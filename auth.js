@@ -73,6 +73,11 @@
       '<p>· 이후 가입자는 오너/관리자가 <b>승인</b>하면 로그인할 수 있고, 역할은 오너/관리자가 <b>임원·부서원·관리자</b>로 바꿔 줄 수 있습니다.</p>' +
       '<p>· 데이터는 교회학교 앱과 같은 Firebase의 <code>together_*</code> 경로에만 저장됩니다.</p>' +
       '</details>' +
+      (C.admin && C.admin.RULES_SNIPPET ?
+        '<details class="gate-help"><summary>🔐 처음 한 번 Firebase 보안 규칙 추가 (401 오류가 날 때)</summary>' +
+        '<p>Firebase 콘솔 → Realtime Database → <b>규칙</b>에서 기존 <code>rules { ... }</code> 안에 아래를 그대로 추가하고 <b>게시</b>해 주세요. 기존 <code>church_*</code> 규칙은 그대로 두면 됩니다.</p>' +
+        '<pre class="rules-pre">' + C.esc(C.admin.RULES_SNIPPET) + '</pre>' +
+        '<button type="button" class="btn ghost small" onclick="TG.admin.copyRules()">📋 규칙 복사</button></details>' : '') +
       '</div>';
     if (msg) setMsg(msg, false);
     var first = gate.querySelector('input'); if (first) setTimeout(function () { first.focus(); }, 40);

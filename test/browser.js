@@ -107,6 +107,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.goto(base0, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.gate-card', { timeout: 8000 });
   check(await exists('.gate-card'), '로그인 게이트 표시');
+  check(await page.evaluate(() => document.getElementById('authGate').textContent.indexOf('together_attendance') >= 0), '로그인 화면 도움말에 together_* 보안 규칙 안내 포함');
   await shot('01-login');
 
   /* ---------- 1. 첫 가입자 오너 자동 가입·로그인 ---------- */

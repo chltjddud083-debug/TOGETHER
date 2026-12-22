@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1222-01';
+  C.VERSION = '1222-02';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
@@ -216,7 +216,7 @@ window.TG = window.TG || {};
   C.handleDbError = function (e) {
     if (!e) return;
     if (e.code === 'DB_AUTH') {
-      C.showBanner('warn', '🔒 <b>Firebase 데이터베이스 접근이 거부되었습니다 (' + (e.status || 401) + ')</b> — 관리 탭의 <b>보안 규칙 안내</b>에 있는 <code>together_*</code> 규칙을 Firebase 콘솔에 추가하면 저장할 수 있습니다. 기존 <code>church_*</code> 규칙은 그대로 두세요.');
+      C.showBanner('warn', '🔒 <b>Firebase 데이터베이스 접근이 거부되었습니다 (' + (e.status || 401) + ')</b> — 로그인 화면 도움말이나 관리 탭의 <b>보안 규칙 안내</b>에 있는 <code>together_*</code> 규칙을 Firebase 콘솔에 추가하면 저장할 수 있습니다. 기존 <code>church_*</code> 규칙은 그대로 두세요.');
     } else if (e.code === 'DB_NET') {
       C.showBanner('err', '📡 <b>네트워크 오류</b> — ' + C.esc(e.message) + ' 저장하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.');
     } else {

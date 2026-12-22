@@ -6,6 +6,10 @@
     },
     {
       "ok": true,
+      "msg": "로그인 화면 도움말에 together_* 보안 규칙 안내 포함"
+    },
+    {
+      "ok": true,
       "msg": "첫 가입자 오너 자동 로그인"
     },
     {
@@ -309,8 +313,8 @@
   ],
   "consoleErrors": [],
   "summary": {
-    "passed": 64,
+    "passed": 65,
     "failed": 0,
-    "total": 64
+    "total": 65
   }
 }

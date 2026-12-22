@@ -1,5 +1,5 @@
 /* 동행부 앱 서비스워커 — 정적 셸 캐시 (버전 관리: CACHE 이름을 올리면 갱신) */
-var CACHE = 'together-v1222-01';
+var CACHE = 'together-v1222-02';
 var ASSETS = [
   './', 'index.html', 'styles.css', 'mcheyne-data.js', 'core.js', 'auth.js',
   'fellowship.js', 'missions.js', 'attendance.js', 'admin.js', 'app.js',
