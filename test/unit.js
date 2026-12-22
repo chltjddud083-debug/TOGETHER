@@ -661,10 +661,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-10', 'index.html 캐시 버전 1223-10');
+  has(idxHtml, '1223-11', 'index.html 캐시 버전 1223-11');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-10', 'sw.js CACHE 1223-10');
-  eq(C.VERSION, '1223-10', 'core VERSION 1223-10');
+  has(swJs, 'together-v1223-11', 'sw.js CACHE 1223-11');
+  eq(C.VERSION, '1223-11', 'core VERSION 1223-11');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1168,7 +1168,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-10', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-11', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1381,8 +1381,18 @@ function makeFirebase() {
   win.print = function () { printCalls++; };
   doc.getElementById('toastRoot').innerHTML = '';
   Acc.print();
-  eq(printCalls, 1, 'PDF 뽑기 → window.print() 호출');
+  eq(printCalls, 0, 'PDF 뽑기 → 즉시 인쇄하지 않고 미리보기 모달 먼저');
+  ok(!!doc.getElementById('accPdfPreview') && !!doc.getElementById('accPdfPaper') && !!doc.getElementById('accPdfRotateBtn') && !!doc.getElementById('accPdfPrintBtn'), '가로 A4 미리보기 모달(#accPdfPreview) + 회전·인쇄·닫기 버튼');
+  eq(doc.getElementById('accPdfPaper').getAttribute('data-ratio'), '297:210', '미리보기 A4 가로 비율 297:210');
+  has(doc.getElementById('accPdfPreview').textContent, '↻ 가로 회전 보기', '가로 회전 보기 버튼');
+  Acc.togglePdfRotate();
+  ok(doc.getElementById('accPdfPreview').classList.contains('rotated') && (doc.getElementById('accPdfPaper').style.transform || '').indexOf('rotate(90deg)') >= 0, '가로 회전 보기 토글 → rotate(90deg)');
+  Acc.togglePdfRotate();
+  ok(!doc.getElementById('accPdfPreview').classList.contains('rotated') && (doc.getElementById('accPdfPaper').style.transform || '').indexOf('rotate(90deg)') < 0, '다시 탭 → 세로(원래) 보기');
+  Acc.doPrint();
+  eq(printCalls, 1, '인쇄 / PDF 저장 → window.print() 호출');
   has(doc.getElementById('toastRoot').textContent, 'PDF로 저장', 'PDF 저장 안내 토스트');
+  C.closeModal();
   win.print = origPrint;
   const printHtml = doc.getElementById('accPrintArea').innerHTML;
   has(printHtml, '광양교회 청년회 동행부 회계장부 · 2026년 12월', 'PDF 전용 헤더(부제 포함)');
@@ -1598,7 +1608,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-10', 'index.html 1223-10');
+  has(idxHtml, '1223-11', 'index.html 1223-11');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1948,7 +1958,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-10', 'index.html bible-viewer.js 로드(1223-10)');
+  has(idxHtml, 'bible-viewer.js?v=1223-11', 'index.html bible-viewer.js 로드(1223-11)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2166,16 +2176,20 @@ function makeFirebase() {
   has(xls, '당월 수입 합계', 'XLS 당월 수입 합계 행');
   has(xls, '당월 지출 합계', 'XLS 당월 지출 합계 행');
   has(xls, C.accounting.num(sXls.monthIncome), 'XLS 당월 수입 합계 숫자(천단위)');
-  has(xls, '>당월 수지<', 'XLS 당월 수지');
+  has(xls, '>당월 수지 (수입 − 지출)<', 'XLS 당월 수지');
   has(xls, '>전월 이월 잔액<', 'XLS 전월 이월 잔액');
   has(xls, '>누적 수입<', 'XLS 누적 수입');
   has(xls, '>누적 지출<', 'XLS 누적 지출');
   has(xls, '>현재 잔액 (이월 포함)<', 'XLS 현재 잔액');
   has(xls, '>' + C.accounting.num(sXls.balance) + '<', 'XLS 현재 잔액 숫자');
   has(xls, 'text-align:right', 'XLS 숫자 우측 정렬 스타일');
-  has(xls, 'width:60px', 'XLS 날짜 열 좁게(60px)');
+  has(xls, 'width:48px', 'XLS 날짜 열 좁게(48px)');
   has(xls, 'background:#dcfce7', 'XLS 수입 헤더 초록 배경');
   has(xls, 'background:#fee2e2', 'XLS 지출 헤더 빨강 배경');
+  has(xls, '<x:Layout x:Orientation="Landscape"/>', 'XLS PageSetup 가로(Landscape)');
+  has(xls, '<x:FitToPage/>', 'XLS FitToPage');
+  has(xls, '<x:FitWidth>1</x:FitWidth><x:FitHeight>1</x:FitHeight>', 'XLS 1×1 페이지 맞춤');
+  has(xls, 'colspan="4">당월 수지 (수입 − 지출)<', 'XLS 요약표 8열 전체 폭(colspan=4+4)');
   await C.db.set('together_accounting/zzcsv', { type: 'expense', date: '2026-12-05', title: '간식, "특별" <테스트>', amount: 1234, memo: '줄1\n줄2', createdAt: 1 });
   const xls2 = C.accounting.xls('2026-12');
   has(xls2, '간식, &quot;특별&quot; &lt;테스트&gt;', 'XLS HTML 이스케이프');
@@ -2621,12 +2635,15 @@ function makeFirebase() {
 
   // (4) 대표 말씀 = 창세기 6:9 (로그인·홈·meta)
   Auth.renderGate('login');
-  has(doc.getElementById('authGate').innerHTML, '노아의 사적은 이러하니라 노아는 의인이요 당세에 완전한 자라 그가 하나님과 동행하였으며 (창 6:9)', '로그인 대표 말씀 = 창 6:9');
+  has(doc.getElementById('authGate').innerHTML, '<h1>동행부 <span class="verse-ref">창 6:9</span></h1>', '로그인: 동행부 옆 창 6:9');
+  ok(doc.getElementById('authGate').innerHTML.indexOf('노아의 사적은') < 0 && doc.getElementById('authGate').innerHTML.indexOf('gate-motto') < 0, '로그인 긴 말씀 구절 제거');
   doc.getElementById('authGate').style.display = 'none';
   doc.getElementById('appShell').style.display = 'block';
   C.ui.tab = 'home'; C.app.render();
-  has(doc.getElementById('app').innerHTML, '노아의 사적은 이러하니라 노아는 의인이요 당세에 완전한 자라 그가 하나님과 동행하였으며 (창 6:9)', '홈 상단 대표 말씀 = 창 6:9');
+  has(doc.getElementById('app').innerHTML, '동행부 <span class="verse-ref">창 6:9</span>', '홈: 동행부 옆 창 6:9');
+  ok(doc.getElementById('app').innerHTML.indexOf('노아의 사적은') < 0 && doc.getElementById('app').innerHTML.indexOf('지어져') < 0 && doc.getElementById('app').innerHTML.indexOf('heroVerse') < 0, '홈 긴 말씀 구절·기존 표어 제거');
   ok(doc.getElementById('app').innerHTML.indexOf('에베소서 2:22') < 0, '기존 엡 2:22 문구 제거');
+  has(idxHtml, '동행부 <span class="verse-ref">창 6:9</span>', 'index.html 헤더: 동행부 옆 창 6:9');
   has(idxHtml, '창 6:9', 'index.html meta 대표 말씀 = 창 6:9');
 
   // (5) sw.js notificationclick — 범용 딥링크 + 열린 창 focus/postMessage
@@ -2653,7 +2670,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-10', 'sw.js CACHE 1223-10');
+  has(swCode, 'together-v1223-11', 'sw.js CACHE 1223-11');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -2773,6 +2790,247 @@ function makeFirebase() {
     ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === preMc, '📖 말씀 버튼 → 체크 상태 유지(토글 안 됨)');
     B.close(true); await flush(16); if (C._ignorePop) C._ignorePop = 0;
     M.closeMission(true); await sleep(200); await flush(12); if (C._ignorePop) C._ignorePop = 0;
+  }
+
+
+  /* ============ 17. 1223-11: 개근상 연별·개인 출석 달력·날짜 수정·햅틱·교제록 접힘·조각말씀·회계 PDF ============ */
+  console.log('17) 1223-11 개선 사항');
+  {
+    // (1) 데이터 재구성: 부서원 4명(장기결석 1명 제외) · 2026년 1분기+4분기 출석
+    await C.db.set('together_members', {
+      m1: { name: '김출석', gender: 'b', order: 1, active: true, createdAt: 1 },
+      m2: { name: '이지각', gender: 's', order: 2, active: true, createdAt: 2 },
+      m3: { name: '박결석', gender: 'b', order: 3, active: true, createdAt: 3 },
+      m4: { name: '위장결', gender: 'b', order: 4, active: true, longAbsent: true, createdAt: 4 }
+    });
+    const ATT = {
+      '2026-01-07': { wed: { m1: true, m2: true, m3: true, m4: true } },
+      '2026-03-04': { wed: { m1: true, m2: 'late', m3: true, m4: true, _reasons: { m2: '야근' } } },
+      '2026-03-07': { sat: { m1: true, m2: true, m3: 'absent', m4: true } },
+      '2026-03-08': { sun: { m1: true, m2: true, m3: true, m4: true } },
+      '2026-12-05': { sat: { m1: true, m2: true, m3: true, m4: true } },
+      '2026-12-06': { sun: { m1: true, m2: true, m3: true, m4: true } },
+      '2026-12-09': { wed: { m1: true, m2: true, m3: 'late', m4: true } },
+      '2026-12-12': { sat: { m1: true, m2: 'late', m3: true, m4: true, _reasons: { m2: '야근' } } },
+      '2026-12-13': { sun: { m1: true, m2: true, m3: 'absent', m4: true } },
+      '2026-12-16': { wed: { m1: true, m2: 'absent', m3: true, m4: true } },
+      '2026-12-19': { sat: { m1: true, m2: true, m3: 'absent', m4: true } },
+      '2026-12-20': { sun: { m1: true, m2: true, m3: 'absent', m4: true } }
+    };
+    await C.db.set('together_attendance', ATT);
+    await flush(8);
+    Auth.logout(); await Auth.login('choe', '5678', true);
+
+    // 개근상 연별/분기별
+    const awY = A.awardsYear(2026);
+    eq([awY.mode, awY.from, awY.to, awY.counts.wed, awY.counts.sat, awY.counts.sun, awY.counts.all], ['year', '2026-01-01', '2026-12-31', 4, 4, 4, 12], '연별 개근상: 2026년 전체 12모임(수4·토4·일4)');
+    eq(awY.memberCount, 3, '연별 개근상: 장기결석 1명 제외 3명 기준');
+    eq(awY.winners.all.map(x => x.id), ['m1'], '연별 전체 개근 = 김출석(12모임 모두 출석) · 이지각 지각 2회 제외');
+    eq(awY.winners.sun.map(x => x.id), ['m1', 'm2'], '연별 주일 개근 = 김출석·이지각 (박결석 결석·장기결석 제외)');
+    eq(awY.winners.wed.map(x => x.id), ['m1'], '연별 수요 개근 = 김출석');
+    const awQ1 = A.awards(2026, 1);
+    eq([awQ1.counts.all, awQ1.winners.all.map(x => x.id)], [4, ['m1']], '1분기 개근상 = 4모임 · 전체 개근 김출석');
+    eq(awQ1.winners.sun.map(x => x.id), ['m1', 'm2', 'm3'], '1분기 주일 개근 = 3명 (연별과 구분됨)');
+    const aw25 = A.awardsYear(2025);
+    eq([aw25.counts.all, aw25.winners.all], [0, null], '기록 없는 연도 → 기록 0·당첨 null');
+    ok(!awY.winners.all.some(x => x.name === '위장결'), '연별 개근상에 장기결석자 제외');
+
+    A.state.stats = { periodType: 'quarter', year: 2026, quarter: 4, month: 12, half: 2, session: 'all', search: '' };
+    A.state.award = { year: 2026, quarter: 4, mode: 'quarter' };
+    C.ui.tab = 'meeting'; C.ui.aView = 'stats';
+    A.render(doc.getElementById('app'));
+    has(doc.getElementById('awardCard').innerHTML, 'data-am="year"', '개근상 카드: 연별 토글 버튼');
+    has(doc.getElementById('awardCard').innerHTML, 'data-am="quarter"', '개근상 카드: 분기별 토글 버튼');
+    has(doc.getElementById('awardCard').textContent, '분기별 개근상', '기본 분기별 개근상');
+    A.setAwardMode('year');
+    const awHtmlY = doc.getElementById('awardCard');
+    has(awHtmlY.textContent, '연간 개근상', '연별 토글 → 연간 개근상 제목');
+    has(awHtmlY.textContent, '2026년 연간 (2026-01-01 ~ 2026-12-31)', '연별 기간 표시');
+    ok(!awHtmlY.querySelector('[data-aq]'), '연별 모드: 분기 칩 숨김');
+    eq(Array.from(awHtmlY.querySelectorAll('.award-badge')).map(e => e.textContent.trim()), ['🏆 김출석b', '🏆 김출석b', '🏆 김출석b', '🏆 이지각s', '🏆 김출석b'], '연별 모드 배지: 전체·수·토 김출석b 4관왕 + 주일 이지각s (지각자 전체 제외)');
+    A.setAward('year', 2025);
+    has(doc.getElementById('awardCard').textContent, '아직 기록이 없습니다', '연별 기록 0건 → 아직 기록이 없습니다');
+    A.setAward('year', 2026); A.setAwardMode('quarter');
+
+    // (2) 개인 출석 달력 · 필터 · 월 이동
+    A.openMemberDetail('m2');
+    ok(!!doc.getElementById('attDetailBody') && !!doc.getElementById('attCalGrid'), '개인 출석 상세: 달력 표시');
+    eq(Array.from(doc.querySelectorAll('#attCalFilter .seg-btn')).map(b => b.getAttribute('data-df')), ['all', 'wed', 'sat', 'sun'], '달력 필터: 전체·수·토·일');
+    eq(Array.from(doc.querySelectorAll('#attCalFilter .seg-btn')).map(b => b.textContent), ['전체', '수', '토', '일'], '달력 필터 라벨');
+    has(doc.getElementById('attCalLabel').textContent, '2026년 12월', '달력 초기 월 = 2026년 12월');
+    const cell = (d) => doc.querySelector('#attCalGrid .att-cal-day[data-date="' + d + '"]');
+    eq(cell('2026-12-12').querySelectorAll('.att-cal-mark').length, 1, '12/12 토요일 셀: 기록 1개');
+    ok(cell('2026-12-12').querySelector('.att-cal-mark.late'), '12/12 이지각 지각 = 주황 △');
+    has(cell('2026-12-12').textContent, '△', '지각 배지 기호 △');
+    ok(cell('2026-12-19').querySelector('.att-cal-mark.present'), '12/19 출석 = 초록 ○');
+    ok(cell('2026-12-16').querySelector('.att-cal-mark.absent'), '12/16 결석 = 빨강 ✕');
+    has(cell('2026-12-16').textContent, '✕', '결석 배지 기호 ✕');
+    A.detailSetFilter('sat');
+    ok(cell('2026-12-16').querySelectorAll('.att-cal-mark').length === 0 && cell('2026-12-12').querySelectorAll('.att-cal-mark').length === 1, '토 필터: 토요일 기록만 표시');
+    A.detailSetFilter('wed');
+    ok(cell('2026-12-16').querySelectorAll('.att-cal-mark').length === 1 && cell('2026-12-12').querySelectorAll('.att-cal-mark').length === 0, '수 필터: 수요일 기록만 표시');
+    A.detailSetFilter('sun');
+    ok(cell('2026-12-20').querySelectorAll('.att-cal-mark').length === 1 && cell('2026-12-19').querySelectorAll('.att-cal-mark').length === 0, '일 필터: 주일 기록만 표시');
+    A.detailSetFilter('all');
+    A.detailMoveMonth(-1);
+    has(doc.getElementById('attCalLabel').textContent, '2026년 11월', '◀ 이전 달 → 2026년 11월');
+    A.detailMoveMonth(-1); A.detailMoveMonth(-1);
+    has(doc.getElementById('attCalLabel').textContent, '2026년 9월', '연도 경계 넘어 9월');
+    A.detailMoveMonth(3);
+    has(doc.getElementById('attCalLabel').textContent, '2026년 12월', '▶ 다음 달 복귀');
+    has(doc.getElementById('attDetailHist').textContent, '야근', '하단 지각·결석 사유 이력 유지');
+
+    // (3) 날짜 칸 탭 → 확인·수정 팝업(두 번째 레이어) + 0ms 즉시 저장 + 삭제 + 사유 + popstate
+    A.openDayEdit('2026-12-12');
+    ok(!!doc.getElementById('attDayEdit') && !!doc.getElementById('attDayBody'), '날짜 탭 → 날짜 확인·수정 팝업 열림');
+    ok(C.topLayer() && C.topLayer().id === 'att:day' && win.history.state && win.history.state.tgModal === 'att:day', '수정 팝업 = 두 번째 레이어(att:day) history push');
+    has(doc.getElementById('attDayBody').textContent, '청년회교제', '토요일 자동 매칭 = 청년회교제');
+    eq(doc.getElementById('attDayStatusPill').textContent, '지각', '현재 상태 = 지각');
+    ok(!!doc.getElementById('attDayReason') && doc.getElementById('attDayReason').value === '야근', '지각 사유 입력칸(야근)');
+    ok(Array.from(doc.querySelectorAll('#attDayBtns .att-btn')).map(b => b.getAttribute('data-dstatus')).join(',') === 'present,late,absent,none', '수정 버튼: 출석/지각/결석/미체크(삭제)');
+    const pSync = A.daySetStatus('present');
+    eq(doc.getElementById('attDayStatusPill').textContent, '출석', '상태 변경 → 서버 응답 전 0ms 낙관적 반영');
+    await pSync; await flush(8);
+    eq(A.attVal('2026-12-12', 'sat', 'm2'), 'present', '출석 저장 → attVal present');
+    eq(A.attReason('2026-12-12', 'sat', 'm2'), '', '출석 변경 → 사유 자동 삭제');
+    ok(cell('2026-12-12').querySelector('.att-cal-mark.present'), '저장 직후 달력 셀 즉시 ○로 갱신');
+    await A.daySetStatus('late'); await flush(8);
+    ok(!!doc.getElementById('attDayReason'), '지각 선택 → 사유 입력칸 표시');
+    eq(A.attVal('2026-12-12', 'sat', 'm2'), 'late', '지각 저장');
+    await A.daySaveReason('교통 지연'); await flush(8);
+    eq(A.attReason('2026-12-12', 'sat', 'm2'), '교통 지연', '수정 팝업 사유 저장');
+    has(doc.getElementById('attDetailHist').textContent, '교통 지연', '사유 저장 → 이력 즉시 갱신');
+    await A.daySetStatus('absent'); await flush(8);
+    eq(doc.getElementById('attDayStatusPill').textContent, '결석', '결석 저장 → 배지 ✕');
+    eq(A.attVal('2026-12-12', 'sat', 'm2'), 'absent', '결석 값 저장');
+    await A.daySetStatus('none'); await flush(8);
+    eq(A.attVal('2026-12-12', 'sat', 'm2'), null, '미체크(삭제) → 상태 제거');
+    eq(A.attReason('2026-12-12', 'sat', 'm2'), '', '미체크(삭제) → 사유도 제거');
+    eq(doc.getElementById('attDayStatusPill').textContent, '미체크', '미체크 상태 표시');
+    ok(cell('2026-12-12').querySelector('.att-cal-mark.none'), '미체크 → 달력 셀 – 표시');
+    // 같은 날짜 다른 모임이 둘일 때 칩 선택
+    await C.db.set('together_attendance/2026-12-12/sun', { m1: true, m2: true });
+    A.refreshDetail();
+    A.openDayEdit('2026-12-12'); // 이미 열려 있음 → 같은 레이어 내용만 교체
+    A.closeDayEdit(); await flush(14); await new Promise(r => setTimeout(r, 25)); if (C._ignorePop) C._ignorePop = 0;
+    A.detailSetFilter('all');
+    A.openDayEdit('2026-12-12');
+    ok(doc.querySelectorAll('#attDaySessions .chip').length === 2, '여러 모임 기록 → 모임 선택 칩 2개(토·일)');
+    A.dayPickSession('sun'); await flush(4);
+    ok(doc.querySelector('#attDaySessions .chip[data-dsess="sun"]').classList.contains('active'), '모임 칩 탭 → 주일말씀 전환');
+    // 뒤로가기(popstate) → 수정 팝업만 닫히고 달력(모달) 유지
+    win.history.back(); await flush(20); await new Promise(r => setTimeout(r, 30));
+    if (C._ignorePop) C._ignorePop = 0;
+    ok(!doc.getElementById('attDayEdit') && !A.detail.day, '뒤로가기 → 수정 팝업만 닫힘');
+    ok(!!doc.getElementById('attDetailBody') && !!doc.getElementById('attCalGrid') && C.topLayer() && C.topLayer().id === 'modal', '뒤로가기 후 개인 달력 모달 유지');
+    // 전체 출석체크로 열기
+    A.openDayEdit('2026-12-19'); await flush(4);
+    A.openDayInCheck(); await flush(12);
+    eq([A.state.checkDate, A.state.checkSession, C.ui.aView], ['2026-12-19', 'sat', 'check'], '전체 출석체크로 열기 → 해당 날짜·모임 출석체크 이동');
+    if (C._ignorePop) C._ignorePop = 0;
+    // 모임 없는 날(월/화/금)
+    C.ui.aView = 'stats'; A.render(doc.getElementById('app'));
+    A.openMemberDetail('m2'); A.openDayEdit('2026-12-21');
+    has(doc.getElementById('attDayBody').textContent, '모임이 없습니다', '모임 없는 날 → 안내');
+    A.closeDayEdit(); C.closeModal(); await flush(8);
+    if (C._ignorePop) C._ignorePop = 0;
+
+    // (4) 일반 부서원(member): 열람 전용 · 수정 차단
+    Auth.logout(); await Auth.login('park', 'zzzz', true);
+    C.ui.tab = 'meeting'; C.ui.aView = 'stats'; A.state.stats = { periodType: 'quarter', year: 2026, quarter: 4, month: 12, half: 2, session: 'all', search: '' };
+    A.render(doc.getElementById('app'));
+    A.openMemberDetail('m2'); A.openDayEdit('2026-12-19'); await flush(4);
+    ok(!doc.getElementById('attDayBtns') && !doc.getElementById('attDayReason'), '부서원: 출석 수정 버튼·사유 입력칸 없음(열람 전용)');
+    has(doc.getElementById('attDayBody').textContent, '출석 수정은 임원 이상만', '부서원: 수정 권한 안내');
+    const beforeM = A.attVal('2026-12-19', 'sat', 'm2');
+    await A.daySetStatus('absent'); await flush(6);
+    eq(A.attVal('2026-12-19', 'sat', 'm2'), beforeM, '부서원: 상태 수정 직접 호출 차단');
+    const reasonDenied = await A.daySaveReason('테스트');
+    eq(reasonDenied, false, '부서원: 사유 저장 직접 호출 차단');
+    A.closeDayEdit(); C.closeModal(); await flush(8);
+    if (C._ignorePop) C._ignorePop = 0;
+    Auth.logout(); await Auth.login('choe', '5678', true);
+    await C.db.set('together_attendance/2026-12-12', { sat: { m1: true, m2: 'late', m3: true, m4: true, _reasons: { m2: '야근' } } });
+
+    // (5) 전역 tap 햅틱: click이 아닌 pointerdown 즉시 + 60ms dedup + 드래그 손잡이 제외
+    let hc2 = [];
+    Object.defineProperty(win.navigator, 'vibrate', { value: function (p) { hc2.push(p); return true; }, configurable: true });
+    C._tapHapticAt = 0;
+    const bTest = doc.createElement('button'); bTest.type = 'button'; bTest.textContent = '햅틱';
+    doc.getElementById('app').appendChild(bTest);
+    bTest.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
+    eq(JSON.stringify(hc2), JSON.stringify([10]), 'pointerdown 즉시 navigator.vibrate(10)');
+    bTest.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
+    eq(hc2.length, 1, '60ms 내 중복 pointerdown → 진동 1회만(dedup)');
+    C._tapHapticAt = Date.now() - 100;
+    bTest.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
+    eq(hc2.length, 2, '60ms 지난 뒤 pointerdown → 다시 진동');
+    C._tapHapticAt = 0;
+    bTest.dispatchEvent(new win.Event('click', { bubbles: true }));
+    eq(hc2.length, 2, '전역 click tap 리스너 제거 → click으로는 진동 없음');
+    const dragH = doc.createElement('span'); dragH.className = 'drag-handle'; dragH.textContent = '≡';
+    doc.getElementById('app').appendChild(dragH);
+    C._tapHapticAt = Date.now() - 100;
+    dragH.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
+    eq(hc2.length, 2, '드래그 손잡이(.drag-handle) pointerdown → 햅틱 예외');
+    bTest.remove(); dragH.remove();
+
+    // (6) 교제록 기본 접힘 카드
+    await C.db.post('together_fellowship', { type: 'dept', date: '2026-12-19', title: '접힘 테스트 교제', people: ['김출석'], body: '숨겨진 본문', author: '최성영', createdAt: 1 });
+    await flush(8);
+    F.open = {};
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'dept'; F.render(doc.getElementById('app'));
+    const fcard = Array.from(doc.querySelectorAll('#fList_dept .fcard')).find(c => c.textContent.indexOf('접힘 테스트 교제') >= 0);
+    ok(!!fcard && fcard.classList.contains('collapsed'), '교제록 카드 기본 접힘(collapsed)');
+    has(fcard.querySelector('.fcard-sum').textContent, '접힘 테스트 교제', '접힘 상태: 제목 표시');
+    has(fcard.querySelector('.fcard-sum').textContent, '2026년 12월 19일', '접힘 상태: 날짜 표시');
+    has(fcard.querySelector('.fcard-sum').textContent, '최성영', '접힘 상태: 작성자 표시');
+    has(fcard.querySelector('.fcard-sum').textContent, '▾', '접힘 상태: ▾ 표시');
+    ok(fcard.querySelector('.fcard-detail').hidden === true, '접힘 상태: 본문·참석자·수정/삭제 숨김(hidden)');
+    F.toggleCard(fcard.querySelector('.fcard-sum'));
+    ok(fcard.classList.contains('open') && fcard.querySelector('.fcard-detail').hidden === false, '카드 탭 → 펼침');
+    has(fcard.querySelector('.fcard-sum').textContent, '▴', '펼침 상태: ▴ 표시');
+    F.open = {}; F.render(doc.getElementById('app'));
+    const fcard2 = Array.from(doc.querySelectorAll('#fList_dept .fcard')).find(c => c.textContent.indexOf('접힘 테스트 교제') >= 0);
+    F.toggleCard(fcard2.querySelector('.fcard-sum'));
+    F.toggleCard(fcard2.querySelector('.fcard-sum'));
+    ok(fcard2.classList.contains('collapsed') && fcard2.querySelector('.fcard-detail').hidden === true && !F.isCardOpen(fcard2.getAttribute('data-id')), '다시 탭 → 접힘 복귀');
+    F.toggleCardById(fcard2.getAttribute('data-id'));
+    ok(fcard2.classList.contains('open'), 'toggleCardById → 펼침');
+
+    // (7) 조각말씀 모아보기: 링크 위 → 묵상 내용 아래 + 큰 글씨
+    await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-22', text: '묵상 내용입니다', link: 'https://example.com/piece11', linkTitle: '조각말씀 링크 제목', createdAt: Date.now() });
+    await flush(6);
+    const pieceListH = M.allListItemsHtml('piece');
+    const idxLink11 = pieceListH.indexOf('🔗 조각말씀 링크 제목');
+    const idxBody11 = pieceListH.indexOf('묵상 내용입니다');
+    ok(idxLink11 > 0 && idxBody11 > 0 && idxLink11 < idxBody11, '조각말씀 모아보기: 링크가 묵상 내용보다 위');
+    has(pieceListH, 'entry-link-row', '조각말씀 링크 행');
+    has(pieceListH, 'piece-body', '조각말씀 묵상 본문 클래스');
+    const sheetPieceH = M.sheetPieceHtml();
+    ok(sheetPieceH.indexOf('id="pieceLink"') < sheetPieceH.indexOf('id="pieceText"'), '조각말씀 입력 폼: 링크가 묵상 입력칸보다 위');
+    has(cssTxt, '.entry-body.piece-body { font-size: 15.5px; line-height: 1.65;', '조각말씀 묵상 본문 큰 글씨(15.5px·1.65 CSS)');
+
+    // (8) 회계 30줄 이상: XLS FitToPage + PDF 미리보기·인쇄 자동 1페이지 스케일
+    const many = {};
+    for (let i = 1; i <= 35; i++) many['p' + i] = { type: 'income', date: '2026-12-' + String((i % 28) + 1).padStart(2, '0'), title: '수입 항목 ' + i, amount: 1000 * i, memo: '', createdAt: i };
+    for (let j = 1; j <= 3; j++) many['e' + j] = { type: 'expense', date: '2026-12-1' + j, title: '지출 항목 ' + j, amount: 5000, memo: '', createdAt: 100 + j };
+    await C.db.set('together_accounting', many); await flush(8);
+    Acc.state.month = '2026-12'; C.ui.tab = 'accounting'; Acc.render(doc.getElementById('app'));
+    const sc35 = Acc.printScaleFor(35);
+    ok(sc35 < 1 && sc35 >= 0.3, '내역 35줄 → 자동 스케일 1 미만(' + sc35 + ')');
+    const pa35 = doc.getElementById('accPrintArea');
+    ok(pa35.getAttribute('data-scale') === String(sc35) && pa35.innerHTML.indexOf('scale(' + sc35 + ')') >= 0, '인쇄 영역 35줄 스케일 적용(' + sc35 + ')');
+    Acc.openPdfPreview();
+    ok(!!doc.getElementById('accPdfPreview') && !!doc.getElementById('accPdfPaper'), '내역 많아도 PDF 미리보기 모달 유지');
+    ok(Acc.preview.scale <= sc35 + 0.001 && Acc.preview.scale >= 0.3, '미리보기도 같은 스케일 이하로 1페이지 맞춤(' + Acc.preview.scale + ')');
+    Acc.togglePdfRotate();
+    ok(doc.getElementById('accPdfPreview').classList.contains('rotated'), '가로 회전 보기 → rotated');
+    C.closeModal(); await flush(6);
+    if (C._ignorePop) C._ignorePop = 0;
+    const xlsMany = Acc.xls('2026-12');
+    has(xlsMany, '<x:FitWidth>1</x:FitWidth><x:FitHeight>1</x:FitHeight>', 'XLS 35줄도 1×1 페이지 맞춤');
+    has(xlsMany, '>12/05<', 'XLS 날짜 MM/DD 표기');
   }
 
   /* ============ 결과 ============ */

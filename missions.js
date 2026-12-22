@@ -1021,11 +1021,13 @@
     var html = '<div class="entry-list all-entries" id="' + listId + '">' + list.slice(0, shown).map(function (p) {
       var can = M.canEditEntry(p);
       var acts = can ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.missions.' + editFn + '(\'' + p.id + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.missions.' + delFn + '(\'' + p.id + '\')">🗑</button></span>' : '';
-      return '<div class="entry" data-id="' + C.esc(p.id) + '">' +
+      /* 조각말씀: 메타 줄 → 링크(맨 위, 눈에 띄게) → 묵상 내용(아래, 큰 글씨) */
+      var linkHtml = (isPiece && p.link) ? '<div class="entry-link-row"><button type="button" class="linklike entry-link piece-link" data-url="' + C.esc(p.link) + '" onclick="TG.missions.openLink(\'' + C.esc(p.link).replace(/'/g, '&#39;') + '\')">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</button></div>' : '';
+      return '<div class="entry' + (isPiece ? ' entry-piece' : '') + '" data-id="' + C.esc(p.id) + '">' +
         '<div class="entry-head"><span class="entry-who"><b>' + C.esc(M.userName(p.userKey)) + '</b> <span class="entry-date">' + C.fmtShort(p.date) + '</span>' + (M.entryLate(kind, p) ? ' <span class="late-badge">지각</span>' : '') + '</span>' + acts + '</div>' +
         (!isPiece && p.title ? '<div class="entry-title">' + C.esc(p.title) + '</div>' : '') +
-        '<div class="entry-body">' + C.esc(p.text || '') + '</div>' +
-        (isPiece && p.link ? '<button type="button" class="linklike small entry-link" data-url="' + C.esc(p.link) + '" onclick="TG.missions.openLink(\'' + C.esc(p.link).replace(/'/g, '&#39;') + '\')">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</button>' : '') +
+        linkHtml +
+        '<div class="' + (isPiece ? 'entry-body piece-body' : 'entry-body') + '">' + C.esc(p.text || '') + '</div>' +
         '</div>';
     }).join('') + '</div>';
     if (list.length > shown) html += '<div class="btn-row"><button type="button" class="btn ghost small" id="' + btnId + '" onclick="TG.missions.' + moreFn + '()">더 보기 (' + (list.length - shown) + '건 남음)</button></div>';

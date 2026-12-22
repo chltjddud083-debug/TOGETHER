@@ -134,7 +134,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.waitForSelector('.gate-card', { timeout: 8000 });
   check(await exists('.gate-card'), '로그인 게이트 표시');
   check(await page.evaluate(() => document.getElementById('authGate').innerHTML.indexOf('Firebase') < 0 && document.getElementById('authGate').innerHTML.indexOf('보안 규칙') < 0 && !document.querySelector('#authGate .rules-pre')), '로그인 화면 Firebase 보안 규칙 안내 제거');
-  check((await textOf('.gate-motto')).indexOf('노아의 사적은 이러하니라') >= 0 && (await textOf('.gate-motto')).indexOf('(창 6:9)') >= 0, '로그인 대표 말씀 = 창세기 6:9');
+  check(await page.evaluate(() => { const h = document.querySelector('.gate-hero h1'); return !!h && h.textContent.indexOf('동행부') >= 0 && !!h.querySelector('.verse-ref') && h.querySelector('.verse-ref').textContent.trim() === '창 6:9' && document.getElementById('authGate').textContent.indexOf('노아의 사적은') < 0 && !document.querySelector('.gate-motto'); }), '로그인: 동행부 옆 창 6:9 · 긴 말씀 구절 제거');
   check(await page.evaluate(() => { const i = document.querySelector('.gate-logo img'); return !!i && i.getAttribute('src') === 'icon-192.png' && i.complete && i.naturalWidth === 192; }), '로그인 화면 로고 = 새 악수 아이콘(192) 로드');
   check(await exists('#installBtnGate'), '로그인 화면 📲 앱으로 설치 버튼');
   check((await textOf('#installBtnGate')).indexOf('앱으로 설치') >= 0, '로그인 화면 설치 버튼 문구');
@@ -162,8 +162,8 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(await exists('.home-hero'), '홈 히어로 표시');
   const todayStr = await page.evaluate(() => TG.today());
   results.sizes.today = todayStr;
-  check((await textOf('.home-hero')).indexOf('주와 함께 가는 길') >= 0, '표어 표시');
-  check((await textOf('.hero-verse')).indexOf('노아의 사적은 이러하니라 노아는 의인이요 당세에 완전한 자라 그가 하나님과 동행하였으며 (창 6:9)') >= 0, '홈 상단 대표 말씀 = 창세기 6:9');
+  check((await textOf('.home-hero')).indexOf('동행부') >= 0 && (await textOf('.home-hero')).indexOf('지어져') < 0, '홈 표어: 동행부만 (기존 지어져 가는 문구 제거)');
+  check(await page.evaluate(() => { const v = document.querySelector('.home-hero .verse-ref'); const b = document.querySelector('.brand-name .verse-ref'); return !!v && v.textContent.trim() === '창 6:9' && !!b && b.textContent.trim() === '창 6:9' && document.getElementById('app').textContent.indexOf('노아의 사적은') < 0 && !document.querySelector('.hero-verse'); }), '홈 상단: 동행부 옆 작은 창 6:9 (긴 구절 제거)');
   check(await page.evaluate(() => document.querySelector('.home-hero').textContent.indexOf('에베소서 2:22') < 0), '기존 엡 2:22 문구 제거');
   // 앱 설치는 상단 헤더 작은 아이콘으로 (홈·관리 큰 버튼 제거)
   check(await exists('#installBtnTop'), '상단 헤더 작은 설치 아이콘 #installBtnTop');
@@ -328,6 +328,17 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#fSaveBtn');
   await wait(() => !document.getElementById('modalRoot').innerHTML && document.querySelector('#app').textContent.indexOf('12월 임원 교제의 밤') >= 0);
   check(await exists('.fcard'), '임원교제록 카드 표시');
+  // 1223-11: 교제록 카드 기본 접힘 → 탭 펼침 → 다시 탭 접힘
+  const fColl = await page.evaluate(() => { const c = document.querySelector('.fcard'); const d = c.querySelector('.fcard-detail'); const sum = c.querySelector('.fcard-sum'); const dr = d.getBoundingClientRect(); return { collapsed: c.classList.contains('collapsed'), hidden: d.hidden, sumTxt: sum.textContent.replace(/\s+/g, ' ').trim(), detailVisible: dr.height > 0, chev: (c.querySelector('.fcard-chev') || {}).textContent || '' }; });
+  results.fCollapsed = fColl;
+  check(fColl.collapsed && fColl.hidden && !fColl.detailVisible && fColl.sumTxt.indexOf('12월 임원 교제의 밤') >= 0 && fColl.sumTxt.indexOf('2026년 12월 20일') >= 0 && fColl.sumTxt.indexOf('최성영') >= 0 && fColl.chev === '▾', '교제록 카드 기본 접힘: 제목+날짜/작성자 한 줄+▾ · 본문 숨김');
+  await click('.fcard .fcard-sum');
+  const fOpen = await page.evaluate(() => { const c = document.querySelector('.fcard'); const d = c.querySelector('.fcard-detail'); return { open: c.classList.contains('open'), hidden: d.hidden, visible: d.getBoundingClientRect().height > 0, chev: (c.querySelector('.fcard-chev') || {}).textContent || '', hasActs: !!d.querySelector('.entry-acts .mini-btn') }; });
+  check(fOpen.open && !fOpen.hidden && fOpen.visible && fOpen.chev === '▴' && fOpen.hasActs, '카드 탭 → 부드럽게 펼침(참석자·본문·수정/삭제 표시)');
+  await click('.fcard .fcard-sum');
+  const fClosed = await page.evaluate(() => { const c = document.querySelector('.fcard'); const d = c.querySelector('.fcard-detail'); return { collapsed: c.classList.contains('collapsed'), hidden: d.hidden, visible: d.getBoundingClientRect().height > 0 }; });
+  check(fClosed.collapsed && fClosed.hidden && !fClosed.visible, '카드 다시 탭 → 접힘');
+  await click('.fcard .fcard-sum');
   // 수정
   await click('.fcard .entry-acts .mini-btn');
   await page.waitForSelector('#fTitle');
@@ -350,6 +361,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check((await textOf('#fList_visit')).indexOf('없습니다') >= 0, '교제록 검색 필터');
   await setVal('#fQ_visit', '김성도');
   await wait(() => !!document.querySelector('#fList_visit .fcard'));
+  await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
   await shot('05-fellowship');
   await overflow('교제(390)');
 
@@ -414,7 +426,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.waitForSelector('#missionSheet #pieceText', { timeout: 6000 });
   check(await page.evaluate(() => TG.missions.sheetKey === 'piece' && !!history.state && history.state.tgModal === 'mission:piece' && document.body.classList.contains('sheet-open')), '조각말씀 카드 → 팝업 시트 열림 + history.pushState');
   check(await page.evaluate(() => document.getElementById('missionSheet').classList.contains('modal-enter') && document.querySelector('.sheet-box').classList.contains('modal-enter')), '팝업 등장 .modal-enter 애니메이션');
-  await shot('06d-mission-popup-piece');
+  await shot('06d-mission-popup-piece-form');
   // 1223-07: 링크 입력 → 제목 자동 조회
   await page.evaluate(() => { window.__extMock = { 'noembed.com': { title: '새벽 묵상 영상' } }; });
   await setVal('#pieceLink', 'https://example.com/sermon');
@@ -435,6 +447,14 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(await page.evaluate(() => Object.values(TG.data.together_mission_piece).some((r) => r.text.indexOf('주와 함께 걷는 한 걸음') >= 0 && r.linkTitle === '새벽 묵상 영상')), '조각말씀 저장 시 linkTitle 함께 저장');
   check(await exists('#allPieceList'), '조각말씀 팝업 안 전체 모아보기');
   check((await textOf('#allPieceList')).indexOf('새벽 묵상 영상') >= 0 && (await textOf('#allPieceList')).indexOf('🔗') >= 0, '모아보기 링크 = 🔗 자동 제목');
+  // 1223-11: 조각말씀 모아보기 — 링크 맨 위 → 묵상 내용 아래 + 큰 글씨
+  const pieceOrder = await page.evaluate(() => { const es = Array.from(document.querySelectorAll('#allPieceList .entry-piece')); const e = es.find(x => x.textContent.indexOf('주와 함께 걷는 한 걸음') >= 0); if (!e) return null; const link = e.querySelector('.entry-link-row .piece-link'); const body = e.querySelector('.piece-body'); if (!link || !body) return null; const rl = link.getBoundingClientRect(), rb = body.getBoundingClientRect(); const cs = getComputedStyle(body); return { linkTop: rl.top < rb.top, linkFirst: e.querySelector('.entry-link-row') === e.children[1], fs: cs.fontSize, lh: parseFloat(cs.lineHeight), linkText: link.textContent.trim() }; });
+  results.pieceOrder = pieceOrder;
+  check(!!pieceOrder && pieceOrder.linkTop && pieceOrder.linkFirst && pieceOrder.linkText.indexOf('새벽 묵상 영상') >= 0, '조각말씀 모아보기: 링크가 메타 줄 바로 아래·묵상 내용 위 (' + (pieceOrder ? pieceOrder.linkText : '') + ')');
+  check(!!pieceOrder && parseFloat(pieceOrder.fs) >= 15.5 && pieceOrder.lh >= 24, '조각말씀 묵상 내용 글씨 확대 (' + (pieceOrder ? pieceOrder.fs + ' / line-height ' + pieceOrder.lh + 'px' : '') + ')');
+  await page.evaluate(() => { const es = Array.from(document.querySelectorAll('#allPieceList .entry-piece')); const e = es.find(x => x.textContent.indexOf('주와 함께 걷는 한 걸음') >= 0); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center' }); });
+  await sleep(250);
+  await shot('06d-mission-popup-piece');
   // 모아보기 검색 0건·포커스 유지·필터 초기화
   check(await exists('#allPieceFilter') && await exists('#allPieceWho') && await exists('#allPieceQ'), '모아보기 필터 바(작성자 select·단어 검색)');
   await page.click('#allPieceQ');
@@ -1038,6 +1058,13 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(JSON.stringify(statCols) === JSON.stringify(['이름', '수 출석', '수 결석', '토 출석', '토 결석', '일 출석', '일 결석', '출석률']), '개인별 통계 컬럼 순서: 수→토→일 (' + statCols.join(',') + ')');
   const awTxt = await textOf('#awardCard');
   check(awTxt.indexOf('수요말씀 개근') >= 0 && awTxt.indexOf('수요말씀 개근') < awTxt.indexOf('청년회교제 개근') && awTxt.indexOf('청년회교제 개근') < awTxt.indexOf('주일말씀 개근'), '개근상 순서: 수요말씀→청년회교제→주일말씀');
+  // 1223-11: 개근상 분기별 / 연별 토글
+  check(await page.evaluate(() => Array.from(document.querySelectorAll('#awardModeSeg .seg-btn')).map(b => b.textContent.trim()).join(',') === '분기별,연별' && !!document.querySelector('#awardModeSeg [data-am="quarter"].active')), '개근상 카드: 분기별 / 연별 미니 토글');
+  await click('#awardModeSeg [data-am="year"]');
+  check((await textOf('#awardCard')).indexOf('연간 개근상') >= 0 && (await textOf('#awardInfo')).indexOf('2026년 연간 (2026-01-01 ~ 2026-12-31)') >= 0 && await page.evaluate(() => document.querySelectorAll('#awardCard [data-aq]').length === 0), '개근상 연별 → 연간 개근상·연간 기간·분기 칩 숨김');
+  check(await page.evaluate(() => document.getElementById('awardCard').textContent.indexOf('연간 개근상') >= 0 && document.getElementById('awardInfo').textContent.indexOf('출석 대상 4명 기준') >= 0 && document.getElementById('awardInfo').textContent.indexOf('장기결석 2명 제외') >= 0), '연별 개근상도 장기결석 제외 기준 유지');
+  await click('#awardModeSeg [data-am="quarter"]');
+  check((await textOf('#awardCard')).indexOf('분기별 개근상') >= 0 && await page.evaluate(() => document.querySelectorAll('#awardCard [data-aq]').length === 4), '개근상 분기별 토글 복귀');
   // 세션 필터 · 월별 전환
   await page.evaluate(() => TG.attendance.setStat('session', 'sat'));
   await wait(() => document.querySelectorAll('.att-meet-tbl tbody tr').length === 3);
@@ -1053,16 +1080,69 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(true, '연별 보기 전환');
   await page.evaluate(() => { TG.attendance.setStat('periodType', 'quarter'); TG.attendance.setStat('quarter', 4); });
   await wait(() => document.getElementById('statRate').textContent === '88%');
-  // 개인 상세 모달
+  // 개인 상세 모달 (1223-11: 달력 + 전체/수/토/일 필터 + 날짜 클릭 확인·수정)
   await click('#statMembersTbl tbody tr:nth-child(2) .member-link');
   await page.waitForSelector('.modal-box');
   check((await textOf('.modal-box')).indexOf('출석 상세') >= 0, '개인 이름 클릭 → 날짜별 상세 이력');
   check((await textOf('.modal-box')).indexOf('사유') >= 0 && (await textOf('.modal-box')).indexOf('야근') >= 0, '출석 상세 이력에 지각·결석 사유(야근) 표시');
+  check(await page.evaluate(() => !!document.getElementById('attCalGrid') && !!document.getElementById('attCalFilter') && document.getElementById('attCalLabel').textContent.indexOf('2026년 12월') >= 0), '개인 출석 상세: 월별 달력(2026년 12월)');
+  check(await page.evaluate(() => Array.from(document.querySelectorAll('#attCalFilter .seg-btn')).map(b => b.textContent.trim()).join(',') === '전체,수,토,일'), '달력 미니 필터: 전체/수/토/일');
+  check(await page.evaluate(() => { const c = document.querySelector('#attCalGrid .att-cal-day[data-date="2026-12-12"]'); return !!c && !!c.querySelector('.att-cal-mark.late') && c.textContent.indexOf('△') >= 0; }), '달력: 12/12 지각 = 주황 △');
+  check(await page.evaluate(() => { const c = document.querySelector('#attCalGrid .att-cal-day[data-date="2026-12-19"]'); return !!c && !!c.querySelector('.att-cal-mark.present') && c.textContent.indexOf('○') >= 0; }), '달력: 12/19 출석 = 초록 ○');
+  check(await page.evaluate(() => { const c = document.querySelector('#attCalGrid .att-cal-day[data-date="2026-12-16"]'); return !!c && !!c.querySelector('.att-cal-mark.absent') && c.textContent.indexOf('✕') >= 0; }), '달력: 12/16 결석 = 빨강 ✕');
+  await page.evaluate(() => TG.attendance.detailSetFilter('sat'));
+  check(await page.evaluate(() => document.querySelector('#attCalFilter [data-df="sat"]').classList.contains('active') && document.querySelectorAll('#attCalGrid [data-date="2026-12-16"] .att-cal-mark').length === 0 && document.querySelectorAll('#attCalGrid [data-date="2026-12-12"] .att-cal-mark').length === 1), '달력 토 필터: 토요일 기록만 표시');
+  await page.evaluate(() => TG.attendance.detailSetFilter('wed'));
+  check(await page.evaluate(() => document.querySelectorAll('#attCalGrid [data-date="2026-12-16"] .att-cal-mark').length === 1 && document.querySelectorAll('#attCalGrid [data-date="2026-12-12"] .att-cal-mark').length === 0), '달력 수 필터: 수요일 기록만 표시');
+  await page.evaluate(() => TG.attendance.detailSetFilter('all'));
+  await click('#attCalPrev');
+  check((await textOf('#attCalLabel')).indexOf('2026년 11월') >= 0, '달력 ◀ 이전 달 → 2026년 11월');
+  await click('#attCalNext');
+  check((await textOf('#attCalLabel')).indexOf('2026년 12월') >= 0, '달력 ▶ 다음 달 → 2026년 12월');
+  check(await page.evaluate(() => { const mb = document.querySelector('.modal-body'); return mb.scrollWidth <= mb.clientWidth + 1; }), '개인 출석 달력 모달 가로 넘침 없음');
+  await page.evaluate(() => { const c = document.getElementById('attCalCard'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' }); });
+  await sleep(220);
+  await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
+  await shot('11c-member-calendar');
+  // 날짜 칸 탭 → 두 번째 레이어 확인·수정 팝업
+  await click('#attCalGrid .att-cal-day[data-date="2026-12-12"]');
+  await page.waitForSelector('#attDayEdit');
+  check(await page.evaluate(() => TG.topLayer().id === 'att:day' && !!history.state && history.state.tgModal === 'att:day' && !!document.getElementById('attDayEdit') && !!document.getElementById('attDetailBody')), '날짜 칸 탭 → 두 번째 레이어 수정 팝업(히스토리 스택 att:day) · 달력 유지');
+  check((await textOf('#attDayBody')).indexOf('청년회교제') >= 0 && (await textOf('#attDayStatusPill')) === '지각' && await page.evaluate(() => document.getElementById('attDayReason').value === '야근'), '날짜 팝업: 토요일→청년회교제 자동 매칭 · 현재 지각 · 사유 야근');
+  await sleep(220);
+  await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
+  await shot('11d-member-day-edit');
+  const daySync = await page.evaluate(() => { const t0 = performance.now(); document.querySelector('#attDayBtns [data-dstatus="present"]').click(); return { el: Math.round(performance.now() - t0), pill: document.getElementById('attDayStatusPill').textContent, cell: !!document.querySelector('#attCalGrid [data-date="2026-12-12"] .att-cal-mark.present') }; });
+  results.daySync = daySync;
+  check(daySync.pill === '출석' && daySync.cell, '상태 수정 → 0ms 즉시 팝업·달력 반영 (' + daySync.el + 'ms)');
+  await page.waitForFunction(() => { const id = TG.attendance.detail.memberId; return TG.attendance.attVal('2026-12-12', 'sat', id) === 'present'; }, { timeout: 4000 });
+  await page.evaluate(() => document.querySelector('#attDayBtns [data-dstatus="late"]').click());
+  await page.waitForSelector('#attDayReason');
+  await setVal('#attDayReason', '교통 지연');
+  await click('#attDayReasonSave');
+  await page.waitForFunction(() => { const id = TG.attendance.detail.memberId; return TG.attendance.attReason('2026-12-12', 'sat', id) === '교통 지연'; }, { timeout: 4000 });
+  check(await page.evaluate(() => document.getElementById('attDetailHist').textContent.indexOf('교통 지연') >= 0), '지각 사유 저장 → 하단 이력 즉시 갱신');
+  await page.evaluate(() => document.querySelector('#attDayBtns [data-dstatus="none"]').click());
+  await page.waitForFunction(() => { const id = TG.attendance.detail.memberId; return TG.attendance.attVal('2026-12-12', 'sat', id) === null && TG.attendance.attReason('2026-12-12', 'sat', id) === ''; }, { timeout: 4000 });
+  check(await page.evaluate(() => !!document.querySelector('#attCalGrid [data-date="2026-12-12"] .att-cal-mark.none') && document.getElementById('attDayStatusPill').textContent === '미체크'), '미체크(삭제) → 상태·사유 제거 · 달력 – 표시');
+  // 원래 데이터(지각 + 야근)로 복원
+  await page.evaluate(() => document.querySelector('#attDayBtns [data-dstatus="late"]').click());
+  await page.waitForSelector('#attDayReason');
+  await setVal('#attDayReason', '야근');
+  await click('#attDayReasonSave');
+  await page.waitForFunction(() => { const id = TG.attendance.detail.memberId; return TG.attendance.attVal('2026-12-12', 'sat', id) === 'late' && TG.attendance.attReason('2026-12-12', 'sat', id) === '야근'; }, { timeout: 4000 });
+  check(await page.evaluate(() => !!document.querySelector('#attCalGrid [data-date="2026-12-12"] .att-cal-mark.late')), '원상 복원: 12/12 지각·야근 · 달력 △');
+  // 뒤로가기(popstate) → 수정 팝업만 닫히고 개인 달력 모달 유지
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => !document.getElementById('attDayEdit') && !!document.getElementById('attDetailBody') && !!document.getElementById('attCalGrid'), { timeout: 4000 });
+  check(await page.evaluate(() => TG.attendance.detail && TG.attendance.detail.day === null && TG.topLayer() && TG.topLayer().id === 'modal'), '뒤로가기 → 수정 팝업만 닫히고 개인 달력(모달) 유지');
   await page.evaluate(() => TG.closeModal());
+  await sleep(220);
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(2800);
   await shot('11-stats');
   await page.evaluate(() => document.getElementById('awardCard').scrollIntoView({ block: 'start' }));
+  await sleep(200);
   await shot('11b-stats-award');
   // 1223-09: 장기결석 해제 → 통계·출석률 즉시 복귀, 재등록 → 다시 제외
   await page.evaluate(async (id) => { await TG.attendance.toggleLongAbsent(id); TG.closeModal(); }, laId);
@@ -1265,8 +1345,22 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   // PDF 뽑기: window.print 호출 + 안내 토스트 + 인쇄 미디어
   await page.evaluate(() => { window.__printed = 0; window.__printOrig = window.print; window.print = function () { window.__printed++; }; });
   await click('#accPrintBtn');
+  await page.waitForSelector('#accPdfPreview', { timeout: 5000 });
+  check(await page.evaluate(() => window.__printed === 0 && !!document.getElementById('accPdfPreview') && !!document.getElementById('accPdfPaper') && !!document.getElementById('accPdfRotateBtn') && !!document.getElementById('accPdfPrintBtn') && !!document.getElementById('accPdfCloseBtn')), 'PDF 버튼 → 즉시 인쇄가 아닌 가로 A4 미리보기 모달(#accPdfPreview)');
+  const apvInfo = await page.evaluate(() => { const p = document.getElementById('accPdfPaper'); const r = p.getBoundingClientRect(); const st = document.getElementById('accPdfStage').getBoundingClientRect(); return { ratio: p.getAttribute('data-ratio'), rw: Math.round(r.width), rh: Math.round(r.height), fits: r.left >= st.left - 2 && r.right <= st.right + 2, cols: document.querySelectorAll('#accPdfPaper .ap-tbl').length, scale: TG.accounting.preview.scale }; });
+  results.apvInfo = apvInfo;
+  check(apvInfo.ratio === '297:210' && apvInfo.fits && apvInfo.cols === 2, '미리보기: A4 가로 비율(297:210)·수입/지출 2단 표가 모달 안에 꽉 참 (' + apvInfo.rw + '×' + apvInfo.rh + 'px, scale ' + apvInfo.scale + ')');
+  await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
+  await shot('17b-accounting-pdf-preview');
+  await click('#accPdfRotateBtn');
+  check(await page.evaluate(() => document.getElementById('accPdfPreview').classList.contains('rotated') && document.getElementById('accPdfPaper').style.transform.indexOf('rotate(90deg)') >= 0), '↻ 가로 회전 보기 토글 → rotate(90deg)');
+  await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
+  await shot('17c-accounting-pdf-preview-rotated');
+  await click('#accPdfRotateBtn');
+  check(await page.evaluate(() => !document.getElementById('accPdfPreview').classList.contains('rotated') && document.getElementById('accPdfPaper').style.transform.indexOf('rotate(90deg)') < 0), '가로 회전 다시 탭 → 원래 보기');
+  await click('#accPdfPrintBtn');
   await wait(() => window.__printed === 1);
-  check((await textOf('#toastRoot')).indexOf('PDF로 저장') >= 0, 'PDF 뽑기 → 인쇄 호출 + "PDF로 저장" 안내 토스트');
+  check((await textOf('#toastRoot')).indexOf('PDF로 저장') >= 0, '인쇄 / PDF 저장 → 인쇄 호출 + "PDF로 저장" 안내 토스트');
   await page.emulateMediaType('print');
   await sleep(250);
   const printInfo = await page.evaluate(() => {
@@ -1302,7 +1396,8 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.emulateMediaType('screen');
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
   await sleep(200);
-  await page.evaluate(() => { window.print = window.__printOrig; });
+  await page.evaluate(() => { window.print = window.__printOrig; TG.closeModal(); });
+  await sleep(250);
 
   // 1223-10: 회계 엑셀(.xls) 다운로드 — PDF와 동일한 2단 표 HTML, UTF-8
   check(await exists('#acctExcelBtn') && (await textOf('#acctExcelBtn')).indexOf('엑셀') >= 0, '회계 툴바에 📊 엑셀 버튼 표시');
@@ -1330,8 +1425,34 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(xlsInfo.text.indexOf('주일 헌금(수정)') >= 0 && xlsInfo.text.indexOf('회비') >= 0 && xlsInfo.text.indexOf('활동비') >= 0, 'XLS 좌우 행에 수입·지출 내역 포함');
   check(xlsInfo.text.indexOf('당월 수입 합계') >= 0 && xlsInfo.text.indexOf('270,000') >= 0 && xlsInfo.text.indexOf('당월 지출 합계') >= 0 && xlsInfo.text.indexOf('80,000') >= 0, 'XLS 당월 수입·지출 합계 행(천단위)');
   check(xlsInfo.text.indexOf('당월 수지') >= 0 && xlsInfo.text.indexOf('190,000') >= 0 && xlsInfo.text.indexOf('전월 이월 잔액') >= 0 && xlsInfo.text.indexOf('70,000') >= 0 && xlsInfo.text.indexOf('누적 수입') >= 0 && xlsInfo.text.indexOf('370,000') >= 0 && xlsInfo.text.indexOf('누적 지출') >= 0 && xlsInfo.text.indexOf('110,000') >= 0 && xlsInfo.text.indexOf('현재 잔액 (이월 포함)') >= 0 && xlsInfo.text.indexOf('260,000') >= 0, 'XLS 요약: 당월 수지·전월 이월·누적·현재 잔액');
-  check(xlsInfo.text.indexOf('text-align:right') >= 0 && xlsInfo.text.indexOf('width:60px') >= 0 && xlsInfo.text.indexOf('background:#dcfce7') >= 0 && xlsInfo.text.indexOf('background:#fee2e2') >= 0, 'XLS 서식: 숫자 우측 정렬·날짜 60px·수입 초록/지출 빨강 헤더');
+  check(xlsInfo.text.indexOf('text-align:right') >= 0 && xlsInfo.text.indexOf('width:48px') >= 0 && xlsInfo.text.indexOf('background:#dcfce7') >= 0 && xlsInfo.text.indexOf('background:#fee2e2') >= 0, 'XLS 서식: 숫자 우측 정렬·날짜 48px·수입 초록/지출 빨강 헤더');
+  check(xlsInfo.text.indexOf('<x:Layout x:Orientation="Landscape"/>') >= 0 && xlsInfo.text.indexOf('<x:FitWidth>1</x:FitWidth><x:FitHeight>1</x:FitHeight>') >= 0 && xlsInfo.text.indexOf('<x:FitToPage/>') >= 0, 'XLS: A4 가로(Landscape)·1×1 페이지 자동 맞춤(PageSetup·FitToPage)');
+  check(xlsInfo.text.indexOf('>' + ymInfo.curDate.slice(5).replace('-', '/') + '<') >= 0 && xlsInfo.text.indexOf(ymInfo.curDate.replace(/-/g, '/')) < 0, 'XLS 날짜 MM/DD 표기 (PDF와 동일: ' + ymInfo.curDate.slice(5).replace('-', '/') + ')');
+  check(xlsInfo.text.indexOf('colspan="4">현재 잔액 (이월 포함)<') >= 0 && xlsInfo.text.indexOf('colspan="4">260,000<') >= 0, 'XLS 요약표 8열 전체 폭(colspan 4+4)');
   check((await textOf('#toastRoot')).indexOf('회계장부 엑셀(XLS)을 저장했어요.') >= 0, '엑셀 저장 완료 토스트(XLS)');
+
+  // 1223-11: 내역 35줄 이상도 PDF 미리보기·인쇄 1페이지 자동 맞춤 + XLS FitToPage
+  const accSnap = await page.evaluate(() => JSON.parse(JSON.stringify(TG.data.together_accounting)));
+  await page.evaluate(async () => {
+    const ym = TG.accounting.ensureMonth();
+    const big = {};
+    for (let i = 1; i <= 35; i++) big['big_i' + i] = { type: 'income', date: ym + '-' + String((i % 28) + 1).padStart(2, '0'), title: '수입 내역 ' + i, amount: 1000 * i, memo: '', createdAt: 1000 + i };
+    big['big_e1'] = { type: 'expense', date: ym + '-05', title: '지출 내역', amount: 5000, memo: '', createdAt: 2000 };
+    await TG.db.set('together_accounting', big);
+    TG.accounting.render(document.getElementById('app'));
+    TG.accounting.openPdfPreview();
+  });
+  await page.waitForSelector('#accPdfPreview');
+  await sleep(250);
+  const fit35 = await page.evaluate(() => { const inner = document.querySelector('#accPdfPaper .ap-inner'); const zoom = document.querySelector('#accPdfPaper .apv-zoom'); const s = TG.accounting.preview.scale; const visH = inner.scrollHeight * s; return { s: s, innerH: inner.scrollHeight, visH: Math.round(visH), boxH: zoom.clientHeight, fits: visH <= zoom.clientHeight + 2, printScale: document.getElementById('accPrintArea').getAttribute('data-scale') }; });
+  results.fit35 = fit35;
+  check(fit35.s < 1 && fit35.s >= 0.3 && fit35.fits && fit35.boxH > 0, '내역 35줄 → 자동 스케일로 A4 가로 1페이지 안에 맞춤 (scale ' + fit35.s + ' · ' + fit35.visH + ' ≤ ' + fit35.boxH + 'px)');
+  const xlsBig = await page.evaluate(() => TG.accounting.xls(TG.accounting.ensureMonth()));
+  check(xlsBig.indexOf('<x:FitWidth>1</x:FitWidth><x:FitHeight>1</x:FitHeight>') >= 0 && xlsBig.indexOf('x:Orientation="Landscape"') >= 0 && xlsBig.indexOf('<x:FitToPage/>') >= 0, 'XLS(35줄): FitWidth 1·FitHeight 1·Landscape 1페이지 설정');
+  await page.evaluate(() => TG.closeModal());
+  await sleep(220);
+  await page.evaluate(async (snap) => { await TG.db.set('together_accounting', snap); TG.accounting.render(document.getElementById('app')); }, accSnap);
+  await sleep(250);
 
   // 부서원(park): 열람 전용 — +수입/+지출 없음 · 내역 탭은 메모 보기 모달
   await page.evaluate(() => TG.auth.logout());

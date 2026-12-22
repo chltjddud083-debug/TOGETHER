@@ -258,8 +258,7 @@
 
     root.innerHTML =
       '<section class="home-hero">' +
-      '<div class="hero-motto">주와 함께 가는 길, 함께 지어져 가는 동행부</div>' +
-      '<div class="hero-verse" id="heroVerse">노아의 사적은 이러하니라 노아는 의인이요 당세에 완전한 자라 그가 하나님과 동행하였으며 (창 6:9)</div>' +
+      '<div class="hero-motto">동행부 <span class="verse-ref">창 6:9</span></div>' +
       '<div class="hero-greet">' + C.esc(me.name || me.id) + ' 님, 오늘도 함께 걸어요 🤝</div>' +
       '<div class="hero-date">' + C.fmtDay(today) + '</div>' +
       '</section>' +
@@ -269,7 +268,6 @@
   C.home.setAttFilter = function (f) {
     if (['all', 'wed', 'sat', 'sun'].indexOf(f) < 0) f = 'all';
     C.home.attFilter = f;
-    C.haptic('tap');
     if (C.ui.tab === 'home' && C.$('app')) C.home.render(C.$('app'));
   };
   C.home.goAttendanceStats = function () {
@@ -282,7 +280,6 @@
     var off = { wed: 2, sat: 5, sun: 6 };
     if (off[session] === undefined) return;
     var date = C.addDays(C.weekStart(C.today()), off[session]);
-    C.haptic('tap');
     if (C.attendance && C.attendance.openDate) C.attendance.openDate(date, session);
   };
   C.home.goFine = function () {
@@ -308,7 +305,6 @@
   };
   /* 우하단 플로팅 홈 버튼 — 어느 탭에서든 가벼운 햅틱과 함께 홈으로 이동 */
   G.fabHome = function () {
-    C.haptic('tap');
     if (C.ui.tab === 'home') return;
     G.go('home');
   };

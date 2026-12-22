@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-10';
+  C.VERSION = '1223-11';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
@@ -800,14 +800,24 @@ window.TG = window.TG || {};
     } catch (e) {}
   })();
 
-  /* 전역 위임: 버튼 터치 시 가벼운 tap 햅틱 (개별 액션에서 check/success 를 덧붙인다) */
+  /* 전역 위임: 버튼 터치 시 가벼운 tap 햅틱 — click이 아닌 pointerdown에서 즉시(터치 반응 지연 제거)
+     한 터치당 중복 진동 방지: 60ms dedup · 손잡이 드래그(.drag-handle)·[data-no-haptic] 제외 */
+  C._tapHapticAt = 0;
+  C._onTapHapticDown = function (ev) {
+    try {
+      if (!ev) return;
+      if (ev.button !== undefined && ev.button > 0) return;
+      var t = ev.target;
+      var el = t && t.closest ? t.closest('button, [role=button], .bnav-btn, .seg-btn, .chip-btn, .summary-card') : null;
+      if (!el || el.disabled) return;
+      if (el.closest && el.closest('.drag-handle, [data-no-haptic]')) return;
+      var now = Date.now();
+      if (C._tapHapticAt && now - C._tapHapticAt < 60) return;
+      C._tapHapticAt = now;
+      C.haptic('tap');
+    } catch (e) {}
+  };
   try {
-    document.addEventListener('click', function (ev) {
-      try {
-        var t = ev.target;
-        var el = t && t.closest ? t.closest('button, [role=button], .bnav-btn, .seg-btn, .chip-btn, .summary-card') : null;
-        if (el && !el.disabled) C.haptic('tap');
-      } catch (e) {}
-    }, true);
+    document.addEventListener('pointerdown', C._onTapHapticDown, { capture: true, passive: true });
   } catch (e) {}
 })();

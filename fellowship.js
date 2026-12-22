@@ -17,6 +17,8 @@
     dept: { q: '', from: '', to: '' }
   };
   F.form = null;
+  /* 펼침 상태(기본 접힘) — 카드 id별로 기억하고 목록 재렌더에도 유지 */
+  F.open = {};
 
   F.setType = function (t) {
     C.ui.fellowshipType = (t === 'dept' || t === 'visit' || t === 'officer') ? t : 'officer';
@@ -90,17 +92,45 @@
     return list.map(function (e) {
       var canEdit = C.auth.isOfficer() || (me && e.authorKey === me.key);
       var people = (e.people || []).filter(Boolean);
-      return '<div class="card fcard" data-id="' + C.esc(e.id) + '">' +
-        '<div class="fcard-head"><span class="tag t-' + type + '">' + t.tag + '</span><span class="fcard-date">' + C.fmtDay(e.date) + '</span>' +
-        (canEdit ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'' + type + '\',\'' + C.esc(e.id) + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button></span>' : '') +
-        '</div>' +
-        '<div class="fcard-title">' + C.esc(e.title || '(제목 없음)') + '</div>' +
+      var open = !!F.open[e.id];
+      return '<div class="card fcard ' + (open ? 'open' : 'collapsed') + '" data-id="' + C.esc(e.id) + '">' +
+        '<button type="button" class="fcard-sum" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="TG.fellowship.toggleCard(this)">' +
+        '<span class="fcard-sum-main"><span class="fcard-title">' + C.esc(e.title || '(제목 없음)') + '</span>' +
+        '<span class="fcard-sumline"><span class="tag t-' + type + '">' + t.tag + '</span><span class="fcard-date">' + C.fmtDay(e.date) + '</span>' + (e.author ? '<span class="fcard-author">· ' + C.esc(e.author) + '</span>' : '') + '</span></span>' +
+        '<span class="fcard-chev" aria-hidden="true">' + (open ? '▴' : '▾') + '</span>' +
+        '</button>' +
+        '<div class="fcard-detail"' + (open ? '' : ' hidden') + '>' +
         '<div class="fcard-meta">' + (people.length ? '👤 ' + people.map(function (p) { return '<span class="person-chip">' + C.esc(memberDisplay(p)) + '</span>'; }).join(' ') : '') + (e.place ? ' <span class="muted">📍 ' + C.esc(e.place) + '</span>' : '') + '</div>' +
         (e.body ? '<div class="fcard-body">' + C.esc(e.body) + '</div>' : '') +
-        '<div class="fcard-foot">' + C.esc(e.author || '') + (e.updatedAt ? ' · 수정 ' + C.tsFmt(e.updatedAt) : (e.createdAt ? ' · ' + C.tsFmt(e.createdAt) : '')) + '</div>' +
+        '<div class="fcard-foot-row"><span class="fcard-foot">' + C.esc(e.author || '') + (e.updatedAt ? ' · 수정 ' + C.tsFmt(e.updatedAt) : (e.createdAt ? ' · ' + C.tsFmt(e.createdAt) : '')) + '</span>' +
+        (canEdit ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'' + type + '\',\'' + C.esc(e.id) + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button></span>' : '') +
+        '</div></div>' +
         '</div>';
     }).join('');
   };
+
+  /* 카드 탭 → 펼침/접힘 (기본 접힘: 제목·날짜·작성자 한 줄만 보이고 본문·참석자·수정/삭제는 숨김) */
+  F.toggleCard = function (el) {
+    var card = el && el.closest ? el.closest('.fcard') : null; if (!card) return;
+    var id = card.getAttribute('data-id');
+    var detail = card.querySelector('.fcard-detail');
+    var isOpen = !card.classList.contains('open');
+    if (isOpen) F.open[id] = true; else delete F.open[id];
+    if (detail) {
+      detail.hidden = !isOpen;
+      if (isOpen) { detail.classList.remove('fcard-anim'); void detail.offsetWidth; detail.classList.add('fcard-anim'); }
+    }
+    card.classList.toggle('open', isOpen);
+    card.classList.toggle('collapsed', !isOpen);
+    el.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    var ch = el.querySelector('.fcard-chev'); if (ch) ch.textContent = isOpen ? '▴' : '▾';
+    C.haptic('toggle');
+  };
+  F.toggleCardById = function (id) {
+    var box = document.querySelector ? document.querySelector('.fcard[data-id="' + String(id).replace(/"/g, '\\"') + '"]') : null;
+    if (box) F.toggleCard(box.querySelector('.fcard-sum'));
+  };
+  F.isCardOpen = function (id) { return !!F.open[id]; };
 
   F.refreshList = function (type) {
     var box = C.$('fList_' + type);

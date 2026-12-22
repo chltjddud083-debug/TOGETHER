@@ -24,7 +24,7 @@
       checkDate: t,
       checkSession: A.defaultSessionFor(t) || 'wed',
       stats: { periodType: 'month', year: d.getFullYear(), month: d.getMonth() + 1, quarter: Math.floor(d.getMonth() / 3) + 1, half: d.getMonth() < 6 ? 1 : 2, session: 'all', search: '' },
-      award: { year: d.getFullYear(), quarter: Math.floor(d.getMonth() / 3) + 1 }
+      award: { year: d.getFullYear(), quarter: Math.floor(d.getMonth() / 3) + 1, mode: 'quarter' }
     };
   };
 
@@ -616,9 +616,8 @@
     return { range: range, sessionFilter: sessionFilter, sessions: sessions, members: per, meetings: meetings, overall: overall };
   };
 
-  A.awards = function (year, quarter) {
-    var sm = (quarter - 1) * 3 + 1;
-    var from = year + '-' + p2(sm) + '-01', to = C.monthEnd(year + '-' + p2(sm + 2) + '-01');
+  /* 기간(from~to)의 개근상 계산 — 분기별/연별 공통 (장기결석자는 rosterMembers에서 제외) */
+  A.awardsIn = function (year, from, to, mode, quarter) {
     var members = A.rosterMembers();
     var recDates = { sat: [], sun: [], wed: [] }, allKeys = [];
     var att = C.data.together_attendance || {};
@@ -629,7 +628,7 @@
         allKeys.push({ date: date, session: s.k });
       });
     });
-    var out = { year: year, quarter: quarter, from: from, to: to, counts: { sat: recDates.sat.length, sun: recDates.sun.length, wed: recDates.wed.length, all: allKeys.length }, winners: { sat: null, sun: null, wed: null, all: null } };
+    var out = { year: year, quarter: quarter == null ? null : quarter, mode: mode || 'quarter', from: from, to: to, counts: { sat: recDates.sat.length, sun: recDates.sun.length, wed: recDates.wed.length, all: allKeys.length }, winners: { sat: null, sun: null, wed: null, all: null } };
     ['wed', 'sat', 'sun'].forEach(function (k) {
       if (!recDates[k].length) { out.winners[k] = null; return; }
       out.winners[k] = members.filter(function (m) { return recDates[k].every(function (d) { return A.attVal(d, k, m.id) === 'present'; }); });
@@ -637,6 +636,22 @@
     if (allKeys.length) out.winners.all = members.filter(function (m) { return allKeys.every(function (x) { return A.attVal(x.date, x.session, m.id) === 'present'; }); });
     out.memberCount = members.length;
     return out;
+  };
+  A.awards = function (year, quarter) {
+    var sm = (quarter - 1) * 3 + 1;
+    var from = year + '-' + p2(sm) + '-01', to = C.monthEnd(year + '-' + p2(sm + 2) + '-01');
+    return A.awardsIn(year, from, to, 'quarter', quarter);
+  };
+  /* 연별 개근상: 선택 연도 1/1~12/31 전체 기록 기준 */
+  A.awardsYear = function (year) {
+    return A.awardsIn(year, year + '-01-01', year + '-12-31', 'year', null);
+  };
+  A.awardCurrent = function () {
+    var q = A.state.award || {};
+    var mode = q.mode === 'year' ? 'year' : 'quarter';
+    var aw = mode === 'year' ? A.awardsYear(q.year) : A.awards(q.year, q.quarter);
+    aw.mode = mode;
+    return aw;
   };
 
   /* ---------------- 통계 화면 ---------------- */
@@ -650,7 +665,12 @@
     else if (k === 'session') st.session = v;
     A.render(C.$('app'));
   };
-  A.setAward = function (k, v) { A.state.award[k] = +v; A.render(C.$('app')); };
+  A.setAward = function (k, v) {
+    if (k === 'mode') A.state.award.mode = v === 'year' ? 'year' : 'quarter';
+    else A.state.award[k] = +v;
+    A.render(C.$('app'));
+  };
+  A.setAwardMode = function (m) { A.setAward('mode', m === 'year' ? 'year' : 'quarter'); C.haptic('tap'); };
   A.setMemberSearch = function (v) {
     A.state.stats.search = v;
     var wrap = C.$('statMembersWrap'); if (wrap) wrap.innerHTML = A.membersTableHtml();
@@ -720,10 +740,11 @@
       chartHtml = '<div class="card"><div class="card-title" style="margin-bottom:6px">📈 모임별 출석 인원 추이</div><div class="empty">이 기간에는 기록된 출석이 없습니다.</div></div>';
     }
 
-    // 개인별 통계
-    var awards = A.awards(A.state.award.year, A.state.award.quarter);
-    var awardYears = A.years();
+    // 개인별 통계 · 개근상(분기별 / 연별)
     var q = A.state.award;
+    var awMode = q.mode === 'year' ? 'year' : 'quarter';
+    var awards = A.awardCurrent();
+    var awardYears = A.years();
     var winHtml = function (key, label, cls) {
       var w = awards.winners[key];
       if (w == null) return '<div class="award-row"><span class="award-cat ' + cls + '">' + label + '</span><span class="muted small">기록 없음</span></div>';
@@ -731,15 +752,26 @@
         (w.length ? w.map(function (m) { return '<span class="award-badge">🏆 ' + C.esc(A.displayName(m)) + '</span>'; }).join('') : '<span class="muted small">해당 없음</span>') + '</div>';
     };
     var laN = A.longAbsentMembers().length;
+    var modeSeg = '<div class="seg mini award-mode-seg" id="awardModeSeg">' +
+      [['quarter', '분기별'], ['year', '연별']].map(function (x) {
+        return '<button type="button" class="seg-btn' + (awMode === x[0] ? ' active' : '') + '" data-am="' + x[0] + '" onclick="TG.attendance.setAwardMode(\'' + x[0] + '\')">' + x[1] + '</button>';
+      }).join('') + '</div>';
+    var qChips = awMode === 'quarter' ? '<div class="chip-row">' + [1, 2, 3, 4].map(function (qq) { return '<button type="button" class="chip' + (qq === q.quarter ? ' active' : '') + '" data-aq="' + qq + '" onclick="TG.attendance.setAward(\'quarter\',' + qq + ')">' + qq + '분기</button>'; }).join('') + '</div>' : '';
+    var awardInfo = awMode === 'year'
+      ? q.year + '년 연간 (' + awards.from + ' ~ ' + awards.to + ') · 출석 대상 ' + awards.memberCount + '명 기준' + (laN ? ' · 장기결석 ' + laN + '명 제외' : '')
+      : q.year + '년 ' + q.quarter + '분기 (' + awards.from + ' ~ ' + awards.to + ') · 출석 대상 ' + awards.memberCount + '명 기준' + (laN ? ' · 장기결석 ' + laN + '명 제외' : '');
+    var awardRows = (awMode === 'year' && awards.counts.all === 0)
+      ? '<div class="empty" id="awardEmpty">아직 기록이 없습니다</div>'
+      : winHtml('wed', '수요말씀 개근 (' + awards.counts.wed + '일)', 'wed') +
+        winHtml('sat', '청년회교제 개근 (' + awards.counts.sat + '일)', 'sat') +
+        winHtml('sun', '주일말씀 개근 (' + awards.counts.sun + '일)', 'sun') +
+        winHtml('all', '전체(수+토+일) 개근 (' + awards.counts.all + '모임)', 'all');
     var awardHtml = '<div class="card award-card" id="awardCard">' +
-      '<div class="card-head"><div><div class="card-title">🏆 분기별 개근상</div><div class="card-sub">선택한 분기에 기록된 모든 출첵 날짜에 <b>모두 출석</b>(지각·결석 제외)한 부서원</div></div></div>' +
+      '<div class="card-head"><div><div class="card-title">' + (awMode === 'year' ? '🏆 연간 개근상' : '🏆 분기별 개근상') + '</div><div class="card-sub">' + (awMode === 'year' ? '선택한 연도에 기록된 모든 출첵 날짜에 <b>모두 출석</b>(지각·결석 제외)한 부서원' : '선택한 분기에 기록된 모든 출첵 날짜에 <b>모두 출석</b>(지각·결석 제외)한 부서원') + '</div></div></div>' +
       '<div class="award-controls"><select class="input sm" id="awardYear" onchange="TG.attendance.setAward(\'year\',this.value)">' + awardYears.map(function (y) { return '<option value="' + y + '"' + (y === q.year ? ' selected' : '') + '>' + y + '년</option>'; }).join('') + '</select>' +
-      '<div class="chip-row">' + [1, 2, 3, 4].map(function (qq) { return '<button type="button" class="chip' + (qq === q.quarter ? ' active' : '') + '" data-aq="' + qq + '" onclick="TG.attendance.setAward(\'quarter\',' + qq + ')">' + qq + '분기</button>'; }).join('') + '</div></div>' +
-      '<div class="muted small" style="margin:4px 0 8px">' + q.year + '년 ' + q.quarter + '분기 (' + awards.from + ' ~ ' + awards.to + ') · 출석 대상 ' + awards.memberCount + '명 기준' + (laN ? ' · 장기결석 ' + laN + '명 제외' : '') + '</div>' +
-      winHtml('wed', '수요말씀 개근 (' + awards.counts.wed + '일)', 'wed') +
-      winHtml('sat', '청년회교제 개근 (' + awards.counts.sat + '일)', 'sat') +
-      winHtml('sun', '주일말씀 개근 (' + awards.counts.sun + '일)', 'sun') +
-      winHtml('all', '전체(수+토+일) 개근 (' + awards.counts.all + '모임)', 'all') +
+      modeSeg + qChips + '</div>' +
+      '<div class="muted small" style="margin:4px 0 8px" id="awardInfo">' + awardInfo + '</div>' +
+      awardRows +
       '</div>';
 
     return '<div class="stat-controls card">' + pTypeSeg +
@@ -775,13 +807,86 @@
       '<div class="foot-note">표는 옆으로 밀어서 볼 수 있습니다 · 출석 칸의 작은 숫자(+)는 지각 횟수 · 결석에는 미체크 포함</div>';
   };
 
-  A.openMemberDetail = function (memberId) {
-    var m = (C.data.together_members || {})[memberId]; if (!m) return;
+  /* ---------------- 개인 출석 달력 · 날짜 확인/수정 팝업 ---------------- */
+  A.detail = null; /* { memberId, year, month, filter:'all|wed|sat|sun', day:{ date, session }|null } */
+
+  /* 월별 달력 셀 계산: 기록된 모임(또는 상태 기록)이 있는 날짜에 해당 부서원 상태 배지 */
+  A.monthCells = function (memberId, year, month, filter) {
+    var flt = (filter === 'wed' || filter === 'sat' || filter === 'sun') ? filter : 'all';
+    var first = new Date(year, month - 1, 1);
+    var daysInMonth = new Date(year, month, 0).getDate();
+    var startDow = first.getDay();
+    var cells = [];
+    for (var i = 0; i < startDow; i++) cells.push({ pad: true });
+    for (var d = 1; d <= daysInMonth; d++) {
+      var date = year + '-' + p2(month) + '-' + p2(d);
+      var marks = [];
+      A.SESSIONS.forEach(function (s) {
+        if (flt !== 'all' && flt !== s.k) return;
+        var v = A.attVal(date, s.k, memberId);
+        if (!A.hasMarks(date, s.k) && !v) return;
+        marks.push({ session: s.k, label: s.label, short: s.short, status: v || 'none' });
+      });
+      cells.push({ pad: false, date: date, day: d, dow: (startDow + d - 1) % 7, marks: marks });
+    }
+    return cells;
+  };
+
+  /* 그 날짜에 가능한 모임: 기록/상태가 있는 모임 + 요일 자동 매칭(수·토·일) — 수→토→일 순 */
+  A.daySessions = function (date, memberId) {
+    var found = [];
+    A.SESSIONS.forEach(function (s) { if (A.hasMarks(date, s.k) || A.attVal(date, s.k, memberId)) found.push(s.k); });
+    var def = A.defaultSessionFor(date);
+    if (def && found.indexOf(def) < 0) found.push(def);
+    return A.SESSIONS.map(function (s) { return s.k; }).filter(function (k) { return found.indexOf(k) >= 0; });
+  };
+
+  A.detailBodyHtml = function () {
+    var de = A.detail; if (!de) return '';
+    var memberId = de.memberId;
+    var m = (C.data.together_members || {})[memberId]; if (!m) return '<div class="empty">부서원 정보를 찾을 수 없습니다.</div>';
     var st = A.state.stats;
     var range = A.periodOf(st);
     var res = A.compute(range, st.session, A.members(false));
     var me = null; res.members.forEach(function (x) { if (x.id === memberId) me = x; });
-    var rows = res.meetings.slice().sort(function (a, b) { return b.date.localeCompare(a.date) || a.session.localeCompare(b.session); }).map(function (mt) {
+    var flt = (de.filter === 'wed' || de.filter === 'sat' || de.filter === 'sun') ? de.filter : 'all';
+    var flabel = flt === 'all' ? '전체 모임' : A.session(flt).label;
+    var filterSeg = '<div class="seg att-cal-filter" id="attCalFilter">' +
+      [['all', '전체'], ['wed', '수'], ['sat', '토'], ['sun', '일']].map(function (x) {
+        var s = x[0] === 'all' ? null : A.session(x[0]);
+        return '<button type="button" class="seg-btn' + (flt === x[0] ? ' active' : '') + '" data-df="' + x[0] + '" title="' + (s ? s.label : '전체 모임') + '" aria-label="' + (s ? s.short + ' ' + s.label : '전체') + '" onclick="TG.attendance.detailSetFilter(\'' + x[0] + '\')">' + x[1] + '</button>';
+      }).join('') + '</div>';
+    var cells = A.monthCells(memberId, de.year, de.month, flt);
+    var today = C.today();
+    var grid = '<div class="att-cal-grid" id="attCalGrid">' +
+      ['일', '월', '화', '수', '목', '금', '토'].map(function (w, i) { return '<div class="att-cal-w' + (i === 0 ? ' sun' : (i === 6 ? ' sat' : '')) + '">' + w + '</div>'; }).join('') +
+      cells.map(function (c) {
+        if (c.pad) return '<div class="att-cal-day pad" aria-hidden="true"></div>';
+        var marks = c.marks || [];
+        var cls = 'att-cal-day';
+        if (c.date === today) cls += ' today';
+        if (c.dow === 0) cls += ' sun'; else if (c.dow === 6) cls += ' sat';
+        if (marks.length === 1) cls += ' st-' + marks[0].status;
+        var markHtml = marks.map(function (mk) {
+          var sym = mk.status === 'present' ? '○' : (mk.status === 'late' ? '△' : (mk.status === 'absent' ? '✕' : '–'));
+          var lbl = mk.status === 'none' ? '미체크' : A.STATUS_LABEL[mk.status];
+          return '<span class="att-cal-mark ' + mk.status + '" data-sess="' + mk.session + '" title="' + mk.label + ' · ' + lbl + '">' + sym + '</span>';
+        }).join('');
+        var aria = de.month + '월 ' + c.day + '일 ' + C.DOW[c.dow] + '요일' + (marks.length ? ' ' + marks.map(function (mk) { return mk.label + ' ' + (mk.status === 'none' ? '미체크' : A.STATUS_LABEL[mk.status]); }).join(', ') : '');
+        return '<button type="button" class="' + cls + '" data-date="' + c.date + '" aria-label="' + C.esc(aria) + '" onclick="TG.attendance.openDayEdit(\'' + c.date + '\')">' +
+          '<span class="att-cal-d">' + c.day + '</span>' +
+          '<span class="att-cal-marks">' + markHtml + '</span>' +
+          '</button>';
+      }).join('') + '</div>';
+    var legend = '<div class="att-cal-legend"><span class="att-cal-mark present">○</span> 출석 <span class="att-cal-mark late">△</span> 지각 <span class="att-cal-mark absent">✕</span> 결석 <span class="att-cal-mark none">–</span> 미체크</div>';
+    var calHtml = '<div class="att-cal-card" id="attCalCard">' +
+      '<div class="att-cal-top"><div class="sub-title">🗓 ' + C.esc(A.displayName(m)) + ' 출석 달력</div>' + filterSeg + '</div>' +
+      '<div class="att-cal-head"><button type="button" class="icon-btn att-cal-nav" id="attCalPrev" aria-label="이전 달" onclick="TG.attendance.detailMoveMonth(-1)">◀</button>' +
+      '<div class="att-cal-label" id="attCalLabel">' + de.year + '년 ' + de.month + '월 <span class="muted small">· ' + flabel + '</span></div>' +
+      '<button type="button" class="icon-btn att-cal-nav" id="attCalNext" aria-label="다음 달" onclick="TG.attendance.detailMoveMonth(1)">▶</button></div>' +
+      grid + legend + '</div>';
+    var histMeetings = res.meetings.slice().filter(function (mt) { return flt === 'all' || mt.session === flt; }).sort(function (a, b) { return b.date.localeCompare(a.date) || a.session.localeCompare(b.session); });
+    var rows = histMeetings.map(function (mt) {
       var v = A.attVal(mt.date, mt.session, memberId) || 'absent';
       var lbl = A.attVal(mt.date, mt.session, memberId) ? A.STATUS_LABEL[v] : '결석(미체크)';
       var cls = v === 'present' ? 'ok' : (v === 'late' ? 'late' : 'absent');
@@ -789,24 +894,231 @@
       return '<tr><td>' + C.fmtShort(mt.date) + '</td><td>' + A.session(mt.session).label + '</td><td><span class="pill ' + cls + '">' + lbl + '</span></td>' +
         '<td class="att-reason-cell">' + (rsn ? C.esc(rsn) : '<span class="muted small">—</span>') + '</td></tr>';
     }).join('');
-    var html = '<div class="detail-sum">' +
-      '<div class="stat-tiles">' +
+    var histHtml = '<div class="att-hist" id="attDetailHist"><div class="sub-title">📋 지각·결석 사유 이력 <span class="muted small">' + range.label + ' · ' + flabel + '</span></div>' +
+      (rows ? '<div class="table-wrap"><table class="tbl att-detail-tbl" id="attDetailTbl"><thead><tr><th>날짜</th><th>모임</th><th>나의 상태</th><th>사유</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty">기록된 모임이 없습니다.</div>') + '</div>';
+    var tiles = '<div class="detail-sum"><div class="stat-tiles">' +
       '<div class="stat-tile"><div class="stat-l">출석</div><div class="stat-v">' + (me ? me.total.present : 0) + '</div></div>' +
       '<div class="stat-tile"><div class="stat-l">지각</div><div class="stat-v">' + (me ? me.total.late : 0) + '</div></div>' +
       '<div class="stat-tile"><div class="stat-l">결석(미체크 포함)</div><div class="stat-v">' + (me ? me.total.absent : 0) + '</div></div>' +
       '<div class="stat-tile"><div class="stat-l">출석률</div><div class="stat-v">' + (me && me.total.rate != null ? me.total.rate + '%' : '—') + '</div></div>' +
-      '</div></div>' +
+      '</div></div>';
+    return tiles +
       '<div class="muted small" style="margin:8px 0">' + C.esc(A.displayName(m)) + ' · ' + range.label + ' · 기록된 모임 ' + res.meetings.length + '회</div>' +
-      (rows ? '<div class="table-wrap"><table class="tbl att-detail-tbl" id="attDetailTbl"><thead><tr><th>날짜</th><th>모임</th><th>나의 상태</th><th>사유</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty">기록된 모임이 없습니다.</div>');
-    C.modal('👤 ' + A.displayName(m) + ' 출석 상세', html, { wide: true });
+      calHtml + histHtml;
   };
 
-  /* 낙관적 데이터 반영 직후(0ms) 열려 있는 부서원 관리 모달도 같은 프레임에 갱신 */
+  A.refreshDetail = function (sub) {
+    if (!A.detail) return;
+    var host = C.$('attDetailBody');
+    if (host) {
+      var sc = null;
+      try { sc = host.closest ? host.closest('.modal-body') : null; } catch (e) {}
+      var top = sc ? sc.scrollTop : 0;
+      host.innerHTML = A.detailBodyHtml();
+      if (sc) sc.scrollTop = top;
+    }
+    if (A.detail.day && C.$('attDayBody')) {
+      var skip = false;
+      try { var ae = document.activeElement; if (ae && ae.id === 'attDayReason' && String(sub || '').indexOf('_reasons') >= 0) skip = true; } catch (e) {}
+      if (!skip) A.refreshDayBody();
+    }
+  };
+
+  A.openMemberDetail = function (memberId) {
+    var m = (C.data.together_members || {})[memberId]; if (!m) return;
+    var st = A.state.stats;
+    var d = C.parseYmd(C.today());
+    var y = st.year || d.getFullYear();
+    var mo = st.month || (d.getMonth() + 1);
+    A.detail = { memberId: memberId, year: y, month: mo, filter: 'all', day: null };
+    C.modal('👤 ' + A.displayName(m) + ' 출석 상세', '<div id="attDetailBody">' + A.detailBodyHtml() + '</div>', {
+      wide: true,
+      onClose: function () {
+        var l = C._hasLayer && C._hasLayer('att:day') ? C.dropLayer('att:day') : null;
+        if (l && C._releaseHistory) C._releaseHistory(l);
+        A._closeDayEditNow();
+        A.detail = null;
+      }
+    });
+  };
+
+  A.detailMoveMonth = function (delta) {
+    if (!A.detail) return;
+    var mo = A.detail.month + (Number(delta) || 0), y = A.detail.year;
+    while (mo < 1) { mo += 12; y--; }
+    while (mo > 12) { mo -= 12; y++; }
+    A.detail.year = y; A.detail.month = mo;
+    C.haptic('tap');
+    A.refreshDetail();
+  };
+  A.detailSetFilter = function (f) {
+    if (!A.detail) return;
+    A.detail.filter = (f === 'wed' || f === 'sat' || f === 'sun') ? f : 'all';
+    C.haptic('tap');
+    A.refreshDetail();
+  };
+
+  /* ---------- 날짜 칸 탭 → 두 번째 레이어(출석 확인·수정 시트) ---------- */
+  A.dayRoot = function (create) {
+    var r = C.$('attDayRoot');
+    if (!r && create) { r = document.createElement('div'); r.id = 'attDayRoot'; (document.body || document.documentElement).appendChild(r); }
+    return r;
+  };
+  A.openDayEdit = function (date) {
+    if (!A.detail || !C.isYmd(date)) return;
+    var memberId = A.detail.memberId;
+    var cands = A.daySessions(date, memberId);
+    var sess = null;
+    if (cands.length) {
+      if (A.detail.filter !== 'all' && cands.indexOf(A.detail.filter) >= 0) sess = A.detail.filter;
+      else { var def = A.defaultSessionFor(date); sess = (def && cands.indexOf(def) >= 0) ? def : cands[0]; }
+    }
+    /* 이미 날짜 팝업이 열려 있으면 히스토리를 더 쌓지 않고 같은 레이어 내용만 교체 */
+    if (A.detail.day && C.$('attDayBody')) {
+      A.detail.day = { date: date, session: sess };
+      A.refreshDayBody();
+      return;
+    }
+    A.detail.day = { date: date, session: sess };
+    var root = A.dayRoot(true);
+    root.innerHTML = '<div class="sheet-bg att-day-bg modal-enter" id="attDayEdit" onclick="if(event.target===this)TG.attendance.closeDayEdit()">' +
+      '<div class="sheet-box att-day-box modal-enter" role="dialog" aria-modal="true" aria-label="출석 확인·수정">' +
+      '<div class="sheet-head"><div class="sheet-title" id="attDayTitle">출석 확인 · 수정</div><button type="button" class="icon-btn sheet-close" id="attDayCloseBtn" aria-label="닫기" onclick="TG.attendance.closeDayEdit()">✕</button></div>' +
+      '<div class="sheet-body" id="attDayBody">' + A.dayEditBodyHtml() + '</div>' +
+      '</div></div>';
+    try { document.body.classList.add('sheet-open'); } catch (e) {}
+    C.pushLayer({ id: 'att:day', close: function () { A._closeDayEditNow(); } });
+    C.haptic('tap');
+  };
+  A.refreshDayBody = function () {
+    var b = C.$('attDayBody');
+    if (b && A.detail && A.detail.day) b.innerHTML = A.dayEditBodyHtml();
+  };
+  A.closeDayEdit = function () {
+    if (!A.detail || !A.detail.day) return;
+    var layer = C.dropLayer ? C.dropLayer('att:day') : null;
+    if (layer && C._releaseHistory) C._releaseHistory(layer);
+    A._closeDayEditNow();
+  };
+  A._closeDayEditNow = function () {
+    var root = C.$('attDayRoot');
+    if (root) root.innerHTML = '';
+    if (A.detail) A.detail.day = null;
+    try { document.body.classList.remove('sheet-open'); } catch (e) {}
+  };
+  A.dayPickSession = function (k) {
+    if (!A.detail || !A.detail.day) return;
+    if (k !== 'wed' && k !== 'sat' && k !== 'sun') return;
+    A.detail.day.session = k;
+    C.haptic('toggle');
+    A.refreshDayBody();
+  };
+
+  A.dayEditBodyHtml = function () {
+    if (!A.detail || !A.detail.day) return '';
+    var de = A.detail.day, memberId = A.detail.memberId;
+    var m = (C.data.together_members || {})[memberId] || { name: '' };
+    var date = de.date, sess = de.session;
+    var cands = A.daySessions(date, memberId);
+    var top = '<div class="att-day-who"><b>' + C.esc(A.displayName(m)) + '</b><span class="muted small">' + C.fmtDay(date) + '</span></div>';
+    if (!cands.length) return top + '<div class="empty">이 날짜에는 모임이 없습니다.<br><span class="muted small">모임은 수요말씀(수)·청년회교제(토)·주일말씀(일)에 기록됩니다.</span></div>';
+    if (!sess || cands.indexOf(sess) < 0) sess = cands[0];
+    var sessHtml;
+    if (cands.length > 1) {
+      sessHtml = '<div class="chip-row att-day-sessions" id="attDaySessions">' + cands.map(function (k) {
+        var s = A.session(k);
+        return '<button type="button" class="chip' + (k === sess ? ' active' : '') + '" data-dsess="' + k + '" onclick="TG.attendance.dayPickSession(\'' + k + '\')">' + s.short + ' ' + s.label + '</button>';
+      }).join('') + '</div>';
+    } else {
+      var s1 = A.session(sess);
+      sessHtml = '<div class="att-day-sess-line"><span class="pill">' + s1.short + ' ' + s1.label + '</span></div>';
+    }
+    var v = A.attVal(date, sess, memberId);
+    var can = C.auth.isOfficer();
+    var statusLbl = v ? A.STATUS_LABEL[v] : '미체크';
+    var cls = v === 'present' ? 'ok' : (v === 'late' ? 'late' : (v === 'absent' ? 'absent' : 'todo'));
+    var cur = '<div class="att-day-current" id="attDayCurrent"><span class="muted small">현재 상태</span> <span class="pill ' + cls + '" id="attDayStatusPill">' + statusLbl + '</span></div>';
+    var reason = (v === 'late' || v === 'absent') ? A.attReason(date, sess, memberId) : '';
+    var editHtml;
+    if (can) {
+      var btn = function (st, label) {
+        return '<button type="button" class="att-btn ' + st + ((v === st || (st === 'none' && !v)) ? ' on' : '') + '" data-dstatus="' + st + '" onclick="TG.attendance.daySetStatus(\'' + st + '\')">' + label + '</button>';
+      };
+      editHtml = '<div class="att-day-btns" id="attDayBtns">' + btn('present', '출석') + btn('late', '지각') + btn('absent', '결석') + btn('none', '미체크(삭제)') + '</div>' +
+        ((v === 'late' || v === 'absent')
+          ? '<div class="att-day-reason"><label class="flabel" for="attDayReason">사유</label><div class="field-with-btn"><input class="input" id="attDayReason" type="text" maxlength="80" placeholder="사유 입력 (예: 야근, 감기, 개인 사정)" value="' + C.esc(reason) + '" onblur="TG.attendance.daySaveReason(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}"><button type="button" class="btn ghost small" id="attDayReasonSave" onclick="TG.attendance.daySaveReasonFromBtn()">저장</button></div></div>'
+          : '<div class="muted small att-day-hint">지각·결석을 선택하면 사유를 입력할 수 있습니다.</div>');
+    } else {
+      editHtml = '<div class="att-day-ro"><div class="muted small">사유</div><div>' + (reason ? C.esc(reason) : '<span class="muted small">—</span>') + '</div><div class="muted small" style="margin-top:6px">🔒 출석 수정은 임원 이상만 할 수 있습니다.</div></div>';
+    }
+    var foot = '<div class="att-day-foot"><button type="button" class="linklike" id="attDayOpenCheck" onclick="TG.attendance.openDayInCheck()">전체 출석체크로 열기 →</button></div>';
+    return top + sessHtml + cur + editHtml + foot;
+  };
+
+  A.daySetStatus = async function (status) {
+    if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    if (!A.detail || !A.detail.day) return;
+    var de = A.detail.day, memberId = A.detail.memberId, date = de.date, sess = de.session;
+    if (!sess || !C.isYmd(date)) return;
+    var base = 'together_attendance/' + date + '/' + sess;
+    var sub = base + '/' + memberId;
+    var cur = A.attVal(date, sess, memberId);
+    var hasReason = !!A.attReason(date, sess, memberId);
+    try {
+      if (status === 'none') {
+        if (!cur && !hasReason) return;
+        if (cur) await C.db.del(sub);
+        if (hasReason) { try { await C.db.del(base + '/_reasons/' + memberId); } catch (e2) {} }
+      } else if (status === 'present') {
+        await C.db.set(sub, true);
+        if (hasReason) { try { await C.db.del(base + '/_reasons/' + memberId); } catch (e2) {} }
+      } else if (status === 'late' || status === 'absent') {
+        await C.db.set(sub, status);
+      } else return;
+      C.haptic(status === 'present' ? 'success' : 'check');
+      A.refreshDetail();
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+  };
+  A.daySaveReason = async function (value) {
+    if (!C.auth.isOfficer()) return false;
+    if (!A.detail || !A.detail.day) return false;
+    var de = A.detail.day, memberId = A.detail.memberId, date = de.date, sess = de.session;
+    if (!sess) return false;
+    var v = A.attVal(date, sess, memberId);
+    if (v !== 'late' && v !== 'absent') return false;
+    try {
+      var reason = String(value == null ? '' : value).trim().slice(0, 80);
+      var curR = A.attReason(date, sess, memberId);
+      if (reason === curR) return true;
+      var sub = 'together_attendance/' + date + '/' + sess + '/_reasons/' + memberId;
+      if (!reason) { if (curR) await C.db.del(sub); return true; }
+      await C.db.set(sub, reason);
+      C.haptic('check');
+      return true;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
+  };
+  A.daySaveReasonFromBtn = function () {
+    var el = C.$('attDayReason'); if (el) return A.daySaveReason(el.value);
+  };
+  A.openDayInCheck = function () {
+    if (!A.detail || !A.detail.day) return;
+    var date = A.detail.day.date, sess = A.detail.day.session;
+    A.closeDayEdit();
+    C.closeModal();
+    A.openDate(date, sess);
+  };
+
+  /* 낙관적 데이터 반영 직후(0ms): 부서원 관리 모달 · 개인 출석 달력/날짜 팝업도 같은 프레임에 갱신 */
   if (C.onDataHooks && C.onDataHooks.push) {
     C.onDataHooks.push(function (sub) {
       sub = String(sub || '');
-      if (sub.indexOf('together_members') !== 0) return;
-      if (C.$('memberList') && C.$('addMemberBtn')) { try { A.openMembers(); } catch (e) {} }
+      if (sub.indexOf('together_members') === 0) {
+        if (C.$('memberList') && C.$('addMemberBtn')) { try { A.openMembers(); } catch (e) {} }
+        return;
+      }
+      if (sub.indexOf('together_attendance') === 0 && A.detail && C.$('attDetailBody')) {
+        try { A.refreshDetail(sub); } catch (e) {}
+      }
     });
   }
 })();

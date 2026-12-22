@@ -78,9 +78,8 @@
       '<div class="gate-card">' +
       '<div class="gate-hero">' +
       '<div class="gate-logo"><img src="icon-192.png" alt="동행부"></div>' +
-      '<h1>동행부</h1>' +
+      '<h1>동행부 <span class="verse-ref">창 6:9</span></h1>' +
       '<div class="gate-church">광양교회 청년회</div>' +
-      '<div class="gate-motto">노아의 사적은 이러하니라 노아는 의인이요 당세에 완전한 자라 그가 하나님과 동행하였으며 (창 6:9)</div>' +
       '</div>' +
       '<div class="gate-tabs">' +
       '<button type="button" class="gate-tab' + (mode !== 'signup' ? ' active' : '') + '" onclick="TG.auth.renderGate(\'login\')">로그인</button>' +

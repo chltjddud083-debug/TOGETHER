@@ -10,7 +10,7 @@
     },
     {
       "ok": true,
-      "msg": "로그인 대표 말씀 = 창세기 6:9"
+      "msg": "로그인: 동행부 옆 창 6:9 · 긴 말씀 구절 제거"
     },
     {
       "ok": true,
@@ -38,11 +38,11 @@
     },
     {
       "ok": true,
-      "msg": "표어 표시"
+      "msg": "홈 표어: 동행부만 (기존 지어져 가는 문구 제거)"
     },
     {
       "ok": true,
-      "msg": "홈 상단 대표 말씀 = 창세기 6:9"
+      "msg": "홈 상단: 동행부 옆 작은 창 6:9 (긴 구절 제거)"
     },
     {
       "ok": true,
@@ -334,6 +334,18 @@
     },
     {
       "ok": true,
+      "msg": "교제록 카드 기본 접힘: 제목+날짜/작성자 한 줄+▾ · 본문 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "카드 탭 → 부드럽게 펼침(참석자·본문·수정/삭제 표시)"
+    },
+    {
+      "ok": true,
+      "msg": "카드 다시 탭 → 접힘"
+    },
+    {
+      "ok": true,
       "msg": "임원교제록 수정"
     },
     {
@@ -455,6 +467,14 @@
     {
       "ok": true,
       "msg": "모아보기 링크 = 🔗 자동 제목"
+    },
+    {
+      "ok": true,
+      "msg": "조각말씀 모아보기: 링크가 메타 줄 바로 아래·묵상 내용 위 (🔗 새벽 묵상 영상)"
+    },
+    {
+      "ok": true,
+      "msg": "조각말씀 묵상 내용 글씨 확대 (15.5px / line-height 25.575px)"
     },
     {
       "ok": true,
@@ -1106,6 +1126,22 @@
     },
     {
       "ok": true,
+      "msg": "개근상 카드: 분기별 / 연별 미니 토글"
+    },
+    {
+      "ok": true,
+      "msg": "개근상 연별 → 연간 개근상·연간 기간·분기 칩 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "연별 개근상도 장기결석 제외 기준 유지"
+    },
+    {
+      "ok": true,
+      "msg": "개근상 분기별 토글 복귀"
+    },
+    {
+      "ok": true,
       "msg": "모임 구분 필터(토요일) → 3회"
     },
     {
@@ -1127,6 +1163,74 @@
     {
       "ok": true,
       "msg": "출석 상세 이력에 지각·결석 사유(야근) 표시"
+    },
+    {
+      "ok": true,
+      "msg": "개인 출석 상세: 월별 달력(2026년 12월)"
+    },
+    {
+      "ok": true,
+      "msg": "달력 미니 필터: 전체/수/토/일"
+    },
+    {
+      "ok": true,
+      "msg": "달력: 12/12 지각 = 주황 △"
+    },
+    {
+      "ok": true,
+      "msg": "달력: 12/19 출석 = 초록 ○"
+    },
+    {
+      "ok": true,
+      "msg": "달력: 12/16 결석 = 빨강 ✕"
+    },
+    {
+      "ok": true,
+      "msg": "달력 토 필터: 토요일 기록만 표시"
+    },
+    {
+      "ok": true,
+      "msg": "달력 수 필터: 수요일 기록만 표시"
+    },
+    {
+      "ok": true,
+      "msg": "달력 ◀ 이전 달 → 2026년 11월"
+    },
+    {
+      "ok": true,
+      "msg": "달력 ▶ 다음 달 → 2026년 12월"
+    },
+    {
+      "ok": true,
+      "msg": "개인 출석 달력 모달 가로 넘침 없음"
+    },
+    {
+      "ok": true,
+      "msg": "날짜 칸 탭 → 두 번째 레이어 수정 팝업(히스토리 스택 att:day) · 달력 유지"
+    },
+    {
+      "ok": true,
+      "msg": "날짜 팝업: 토요일→청년회교제 자동 매칭 · 현재 지각 · 사유 야근"
+    },
+    {
+      "ok": true,
+      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (4ms)"
+    },
+    {
+      "ok": true,
+      "msg": "지각 사유 저장 → 하단 이력 즉시 갱신"
+    },
+    {
+      "ok": true,
+      "msg": "미체크(삭제) → 상태·사유 제거 · 달력 – 표시"
+    },
+    {
+      "ok": true,
+      "msg": "원상 복원: 12/12 지각·야근 · 달력 △"
+    },
+    {
+      "ok": true,
+      "msg": "뒤로가기 → 수정 팝업만 닫히고 개인 달력(모달) 유지"
     },
     {
       "ok": true,
@@ -1306,7 +1410,23 @@
     },
     {
       "ok": true,
-      "msg": "PDF 뽑기 → 인쇄 호출 + \"PDF로 저장\" 안내 토스트"
+      "msg": "PDF 버튼 → 즉시 인쇄가 아닌 가로 A4 미리보기 모달(#accPdfPreview)"
+    },
+    {
+      "ok": true,
+      "msg": "미리보기: A4 가로 비율(297:210)·수입/지출 2단 표가 모달 안에 꽉 참 (356×252px, scale 1)"
+    },
+    {
+      "ok": true,
+      "msg": "↻ 가로 회전 보기 토글 → rotate(90deg)"
+    },
+    {
+      "ok": true,
+      "msg": "가로 회전 다시 탭 → 원래 보기"
+    },
+    {
+      "ok": true,
+      "msg": "인쇄 / PDF 저장 → 인쇄 호출 + \"PDF로 저장\" 안내 토스트"
     },
     {
       "ok": true,
@@ -1370,11 +1490,31 @@
     },
     {
       "ok": true,
-      "msg": "XLS 서식: 숫자 우측 정렬·날짜 60px·수입 초록/지출 빨강 헤더"
+      "msg": "XLS 서식: 숫자 우측 정렬·날짜 48px·수입 초록/지출 빨강 헤더"
+    },
+    {
+      "ok": true,
+      "msg": "XLS: A4 가로(Landscape)·1×1 페이지 자동 맞춤(PageSetup·FitToPage)"
+    },
+    {
+      "ok": true,
+      "msg": "XLS 날짜 MM/DD 표기 (PDF와 동일: 12/23)"
+    },
+    {
+      "ok": true,
+      "msg": "XLS 요약표 8열 전체 폭(colspan 4+4)"
     },
     {
       "ok": true,
       "msg": "엑셀 저장 완료 토스트(XLS)"
+    },
+    {
+      "ok": true,
+      "msg": "내역 35줄 → 자동 스케일로 A4 가로 1페이지 안에 맞춤 (scale 0.5553030303030303 · 733 ≤ 733px)"
+    },
+    {
+      "ok": true,
+      "msg": "XLS(35줄): FitWidth 1·FitHeight 1·Landscape 1페이지 설정"
     },
     {
       "ok": true,
@@ -1554,11 +1694,11 @@
     },
     {
       "ok": true,
-      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (15ms)"
+      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (10ms)"
     },
     {
       "ok": true,
-      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (5ms)"
+      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (10ms)"
     },
     {
       "ok": true,
@@ -1651,6 +1791,7 @@
     "test/shots/04-admin-users.png",
     "test/shots/05-fellowship.png",
     "test/shots/09-config.png",
+    "test/shots/06d-mission-popup-piece-form.png",
     "test/shots/06d-mission-popup-piece.png",
     "test/shots/06b-mission-popup-bible.png",
     "test/shots/06e-bible-viewer.png",
@@ -1660,12 +1801,16 @@
     "test/shots/08-mission-all.png",
     "test/shots/10b-members-manage.png",
     "test/shots/10-attendance.png",
+    "test/shots/11c-member-calendar.png",
+    "test/shots/11d-member-day-edit.png",
     "test/shots/11-stats.png",
     "test/shots/11b-stats-award.png",
     "test/shots/12-dept-fellowship.png",
     "test/shots/13-admin-rules.png",
     "test/shots/15-admin-me.png",
     "test/shots/16-accounting.png",
+    "test/shots/17b-accounting-pdf-preview.png",
+    "test/shots/17c-accounting-pdf-preview-rotated.png",
     "test/shots/17-accounting-print.png"
   ],
   "netPaths": [
@@ -1741,6 +1886,20 @@
     "officer",
     "visit"
   ],
+  "fCollapsed": {
+    "collapsed": true,
+    "hidden": true,
+    "sumTxt": "12월 임원 교제의 밤임원교제2026년 12월 20일 (일)· 최성영▾",
+    "detailVisible": false,
+    "chev": "▾"
+  },
+  "pieceOrder": {
+    "linkTop": true,
+    "linkFirst": true,
+    "fs": "15.5px",
+    "lh": 25.575,
+    "linkText": "🔗 새벽 묵상 영상"
+  },
   "donutBefore": {
     "pct": "0.0%",
     "read": "0 / 1,189장",
@@ -1866,7 +2025,7 @@
       "선가영s"
     ],
     "rows": 4,
-    "awardTxt": "🏆 분기별 개근상선택한 분기에 기록된 모든 출첵 날짜에 모두 출석(지각·결석 제외)한 부서원2026년1분기2분기3분기4분기2026년 4분기 (2026-10-01 ~ 2026-12-31) · 출석 대상 4명 기준 · 장기결석 2명 제외수요말씀 개근 (2일)🏆 김출석청년회교제 개근 (3일)🏆 김출석🏆 박결석주일말씀 개근 (3일)🏆 김출석🏆 이지각전체(수+토+일) 개근 (8모임)🏆 김출석"
+    "awardTxt": "🏆 분기별 개근상선택한 분기에 기록된 모든 출첵 날짜에 모두 출석(지각·결석 제외)한 부서원2026년분기별연별1분기2분기3분기4분기2026년 4분기 (2026-10-01 ~ 2026-12-31) · 출석 대상 4명 기준 · 장기결석 2명 제외수요말씀 개근 (2일)🏆 김출석청년회교제 개근 (3일)🏆 김출석🏆 박결석주일말씀 개근 (3일)🏆 김출석🏆 이지각전체(수+토+일) 개근 (8모임)🏆 김출석"
   },
   "awardBadges": [
     "🏆 김출석",
@@ -1876,6 +2035,11 @@
     "🏆 이지각",
     "🏆 김출석"
   ],
+  "daySync": {
+    "el": 4,
+    "pill": "출석",
+    "cell": true
+  },
   "accountingYm": {
     "today": "2026-12-23",
     "ym": "2026-12",
@@ -1896,8 +2060,16 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzbrbqkjcdm\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzbrbqkjcdm')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzbrbw3jvg1\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzbrbw3jvg1')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
-    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzbrc16nnys\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzbrc16nnys')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzcjly1phck\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzcjly1phck')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzcjm3l7vbm\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzcjm3l7vbm')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
+    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzcjm94w0pe\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzcjm94w0pe')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+  },
+  "apvInfo": {
+    "ratio": "297:210",
+    "rw": 356,
+    "rh": 252,
+    "fits": true,
+    "cols": 2,
+    "scale": 1
   },
   "printInfo": {
     "printVisible": true,
@@ -1933,7 +2105,15 @@
       187,
       191
     ],
-    "len": 3735
+    "len": 4491
+  },
+  "fit35": {
+    "s": 0.5553030303030303,
+    "innerH": 1320,
+    "visH": 733,
+    "boxH": 733,
+    "fits": true,
+    "printScale": "0.732"
   },
   "boot": {
     "immediate": {
@@ -1987,12 +2167,12 @@
     "radius": "50%"
   },
   "optimisticMission": {
-    "el": 15,
+    "el": 10,
     "before": true,
     "after": false
   },
   "optimisticAttendance": {
-    "el": 5,
+    "el": 10,
     "before": false,
     "after": true
   },
@@ -2044,8 +2224,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 410,
+    "passed": 445,
     "failed": 0,
-    "total": 410
+    "total": 445
   }
 }

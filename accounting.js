@@ -209,7 +209,7 @@
           '<div class="foot-note">전월 이월 잔액 = 이 달 이전 모든 기록의 수입 누적 − 지출 누적 · 누적 수입·지출 = 이 달 말까지 합계 · 현재 잔액 = 전월 이월 잔액 + 당월 수지</div>' +
         '</div>' +
       '</div>' +
-      '<div class="acc-print-area" id="accPrintArea">' + A.printHtml(ym, list, s, me) + '</div>' +
+      '<div class="acc-print-area" id="accPrintArea" data-scale="' + A.printScaleFor(Math.max(list.income.length, list.expense.length)) + '">' + A.printPageHtml(ym, list, s, me, A.printScaleFor(Math.max(list.income.length, list.expense.length))) + '</div>' +
       '</div>';
   };
 
@@ -341,8 +341,8 @@
     if (!validYm(ym)) ym = A.ensureMonth();
     return '동행부_회계장부_' + ym + '.xls';
   };
-  function xlsDate(d) { return String(d || '').replace(/-/g, '/'); }
-  /* 2단 좌우(수입|지출) 표 + 요약표 HTML. Excel/한셀/Google Sheets에서 한글 깨짐 없이 열리는 \uFEFF 포함 .xls */
+  function xlsDate(d) { return String(d || '').slice(5).replace('-', '/'); } /* PDF와 동일한 MM/DD (예: 12/05) */
+  /* 2단 좌우(수입|지출) 표 + 요약표 HTML. PDF A4 가로 인쇄 레이아웃과 동일 — .xls */
   A.xls = function (ym) {
     if (!validYm(ym)) ym = A.ensureMonth();
     var list = A.listMonth(ym), s = A.summary(ym), label = A.monthLabel(ym);
@@ -366,43 +366,50 @@
     }
     if (!n) rows = '<tr><td class="x-none" colspan="4">내역 없음</td><td class="x-none" colspan="4">내역 없음</td></tr>';
     var sumRows = [
+      ['전월 이월 잔액', s.prevCarry],
       ['당월 수입 합계', s.monthIncome],
       ['당월 지출 합계', s.monthExpense],
-      ['당월 수지', s.monthNet],
-      ['전월 이월 잔액', s.prevCarry],
+      ['당월 수지 (수입 − 지출)', s.monthNet],
       ['누적 수입', s.cumIncome],
       ['누적 지출', s.cumExpense]
     ];
+    /* 하단 요약표: 장부와 같은 8열 전체 폭 — 라벨 4열(colspan=4) | 금액 4열(colspan=4) */
     var sumHtml = sumRows.map(function (r) {
-      return '<tr><th class="x-sum-l">' + r[0] + '</th><td class="x-sum-v">' + A.num(r[1]) + '</td></tr>';
+      return '<tr><th class="x-sum-l" colspan="4">' + r[0] + '</th><td class="x-sum-v" colspan="4">' + A.num(r[1]) + '</td></tr>';
     }).join('') +
-      '<tr class="x-balance"><th class="x-sum-l">현재 잔액 (이월 포함)</th><td class="x-sum-v">' + A.num(s.balance) + '</td></tr>';
+      '<tr class="x-balance"><th class="x-sum-l" colspan="4">현재 잔액 (이월 포함)</th><td class="x-sum-v" colspan="4">' + A.num(s.balance) + '</td></tr>';
     var style = '' +
       'body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;font-size:11pt;color:#111;}' +
-      'table.xls-tbl,table.xls-sum{border-collapse:collapse;}' +
+      'table.xls-tbl,table.xls-sum{border-collapse:collapse;width:100%;}' +
       '.xls-tbl td,.xls-tbl th,.xls-sum td,.xls-sum th{border:1px solid #999;padding:4px 6px;vertical-align:middle;}' +
       '.x-doc-title{font-size:16pt;font-weight:bold;text-align:center;border:none;padding:6px 0 2px;}' +
       '.x-meta{border:none;text-align:right;font-size:9pt;color:#333;padding:0 0 8px;}' +
       '.x-income{background:#dcfce7;color:#166534;font-size:12pt;text-align:center;}' +
       '.x-expense{background:#fee2e2;color:#991b1b;font-size:12pt;text-align:center;}' +
       '.x-sub th{background:#f1f5f9;font-weight:bold;text-align:center;font-size:9.5pt;}' +
-      '.x-date{width:60px;text-align:center;white-space:nowrap;}' +
-      '.x-title{width:180px;}' +
+      '.x-date{width:48px;text-align:center;white-space:nowrap;}' +
+      '.x-title{width:230px;}' +
       '.x-amt{width:90px;text-align:right;white-space:nowrap;}' +
-      '.x-memo{width:140px;}' +
+      '.x-memo{width:120px;font-size:8.5pt;color:#555;}' +
       '.x-none{text-align:center;color:#666;}' +
       '.x-total th{background:#f8fafc;font-weight:bold;text-align:center;}' +
       '.x-doc-sub{font-size:12pt;font-weight:bold;padding:10px 0 4px;border:none;}' +
-      '.x-sum-l{background:#f3f4f6;font-weight:bold;text-align:left;width:220px;}' +
-      '.x-sum-v{text-align:right;width:160px;}' +
-      '.x-balance th,.x-balance td{background:#e5e7eb;font-weight:bold;font-size:12pt;}';
+      '.x-sum-l{background:#f3f4f6;font-weight:bold;text-align:left;}' +
+      '.x-sum-v{text-align:right;font-weight:bold;}' +
+      '.x-balance th,.x-balance td{background:#e5e7eb;font-weight:bold;font-size:12pt;}' +
+      '@page{size:A4 landscape;margin:8mm 10mm;}';
+    var xlsCols = '<colgroup><col style="width:48px"><col style="width:230px"><col style="width:90px"><col style="width:120px"><col style="width:48px"><col style="width:230px"><col style="width:90px"><col style="width:120px"></colgroup>';
+    var pageSetup = '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>회계장부</x:Name>' +
+      '<x:WorksheetOptions><x:PageSetup><x:Layout x:Orientation="Landscape"/><x:PageMargins x:Bottom="0.3" x:Left="0.3" x:Right="0.3" x:Top="0.3"/></x:PageSetup>' +
+      '<x:Print><x:ValidPrinterInfo/><x:PaperSizeIndex>9</x:PaperSizeIndex><x:FitWidth>1</x:FitWidth><x:FitHeight>1</x:FitHeight></x:Print>' +
+      '<x:FitToPage/><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->';
     return '\uFEFF<!DOCTYPE html><html lang="ko" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head>' +
       '<meta charset="utf-8"><meta http-equiv="Content-Type" content="application/vnd.ms-excel; charset=utf-8">' +
       '<title>광양교회 청년회 동행부 회계장부 · ' + C.esc(label) + '</title>' +
-      '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>회계장부</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->' +
+      pageSetup +
       '<style>' + style + '</style></head><body>' +
       '<table class="xls-tbl" id="xlsLedger">' +
-      '<colgroup><col style="width:60px"><col style="width:180px"><col style="width:90px"><col style="width:140px"><col style="width:60px"><col style="width:180px"><col style="width:90px"><col style="width:140px"></colgroup>' +
+      xlsCols +
       '<tr><td class="x-doc-title" colspan="8">광양교회 청년회 동행부 회계장부 · ' + C.esc(label) + '</td></tr>' +
       '<tr><td class="x-meta" colspan="8">출력일: ' + outDate + ' · 작성자: ' + C.esc(wrName) + ' · 단위: 원</td></tr>' +
       '<tr class="x-head"><th class="x-income" colspan="4">수입</th><th class="x-expense" colspan="4">지출</th></tr>' +
@@ -412,8 +419,9 @@
       '<th colspan="2">당월 지출 합계</th><td class="x-amt">' + A.num(s.monthExpense) + '</td><td></td></tr>' +
       '</table><br>' +
       '<table class="xls-sum" id="xlsSummary">' +
-      '<tr><td class="x-doc-sub" colspan="2">이월 · 누적 · 잔액 요약</td></tr>' +
-      '<tr class="x-sub"><th>구분</th><th>금액</th></tr>' +
+      xlsCols +
+      '<tr><td class="x-doc-sub" colspan="8">이월 · 누적 · 잔액 요약</td></tr>' +
+      '<tr class="x-sub"><th colspan="4">구분</th><th colspan="4">금액</th></tr>' +
       sumHtml +
       '</table></body></html>';
   };
@@ -441,8 +449,103 @@
     }
   };
 
-  A.print = function () {
+  /* ---------------- PDF 미리보기(가로 A4) + 1페이지 자동 맞춤 인쇄 ---------------- */
+  A.PRINT_W = 1047; A.PRINT_H = 733; /* A4 가로(297×210mm) − 여백(좌우 10mm·상하 8mm) @96dpi */
+  A.printScaleFor = function (n) {
+    var est = 312 + Math.max(0, Number(n) || 0) * 19 + 24; /* 헤더·요약·여백 + 행 높이 */
+    if (est <= A.PRINT_H) return 1;
+    return Math.max(0.3, Math.round((A.PRINT_H / est) * 1000) / 1000);
+  };
+  A.printInnerHtml = function (scale, html) {
+    var ps = Number(scale) > 0 ? Math.min(1, Number(scale)) : 1;
+    return '<div class="ap-inner" style="width:calc(100% / ' + ps + ');transform:scale(' + ps + ');transform-origin:top left">' + html + '</div>';
+  };
+  A.printPageHtml = function (ym, list, s, me, scale) {
+    return A.printInnerHtml(scale, A.printHtml(ym, list, s, me));
+  };
+  /* PDF 버튼 → 즉시 인쇄가 아니라 가로 A4 미리보기 모달을 먼저 연다 */
+  A.print = function () { A.openPdfPreview(); };
+  A.doPrint = function () {
     try { C.toast('인쇄 창이 열리면 "PDF로 저장"을 선택하세요.', 'info'); } catch (e) {}
     try { window.print(); } catch (e) {}
+  };
+  A.preview = null;
+  A.openPdfPreview = function () {
+    var ym = A.ensureMonth();
+    var list = A.listMonth(ym), s = A.summary(ym), me = C.auth.me();
+    var n = Math.max(list.income.length, list.expense.length);
+    A.preview = { ym: ym, rotated: false, scale: A.printScaleFor(n) };
+    var html = A.printPageHtml(ym, list, s, me, A.preview.scale);
+    var body = '<div class="apv-wrap" id="accPdfPreview">' +
+      '<div class="apv-bar">' +
+        '<button type="button" class="btn ghost small" id="accPdfRotateBtn" onclick="TG.accounting.togglePdfRotate()">↻ 가로 회전 보기</button>' +
+        '<button type="button" class="btn primary small" id="accPdfPrintBtn" onclick="TG.accounting.doPrint()">🖨️ 인쇄 / PDF 저장</button>' +
+        '<button type="button" class="btn ghost small" id="accPdfCloseBtn" onclick="TG.closeModal()">✕ 닫기</button>' +
+      '</div>' +
+      '<div class="apv-stage" id="accPdfStage">' +
+        '<div class="apv-paper" id="accPdfPaper" data-ratio="297:210"><div class="apv-zoom">' + html + '</div></div>' +
+      '</div>' +
+      '<div class="foot-note apv-note">A4 가로(297×210mm) 미리보기 · 내역이 많으면 자동으로 1페이지에 맞춰 축소됩니다 · 인쇄 창에서 "PDF로 저장"을 선택하세요</div>' +
+    '</div>';
+    C.modal('📄 회계장부 PDF 미리보기', body, { wide: true, onClose: function () { A.preview = null; } });
+    A.fitPdfPaper();
+    A.pdfPreviewLayout();
+    try { setTimeout(function () { A.pdfPreviewLayout(); }, 60); } catch (e) {}
+  };
+  /* 미리보기·인쇄 공통: 실제 내용 높이를 재어 A4 가로 1페이지에 맞는 scale 확정 */
+  A.fitPdfPaper = function () {
+    if (!A.preview) return 1;
+    var paper = C.$('accPdfPaper');
+    var W = A.PRINT_W, H = A.PRINT_H;
+    var list = A.listMonth(A.preview.ym);
+    var s = A.printScaleFor(Math.max(list.income.length, list.expense.length));
+    if (paper) {
+      var zoom = paper.querySelector('.apv-zoom');
+      var inner = paper.querySelector('.ap-inner');
+      if (zoom && inner && zoom.clientHeight) {
+        for (var i = 0; i < 3; i++) {
+          inner.style.width = Math.round(W / s) + 'px';
+          inner.style.transform = 'scale(' + s + ')';
+          var h = inner.scrollHeight;
+          if (!h || h <= H) break;
+          var ns = Math.max(0.3, Math.min(1, H / h));
+          if (Math.abs(ns - s) < 0.01) { s = ns; break; }
+          s = ns;
+        }
+        inner.style.width = Math.round(W / s) + 'px';
+        inner.style.transform = 'scale(' + s + ')';
+      }
+    }
+    A.preview.scale = s;
+    var pa = C.$('accPrintArea');
+    if (pa) { pa.innerHTML = A.printPageHtml(A.preview.ym, list, A.summary(A.preview.ym), C.auth.me(), s); pa.setAttribute('data-scale', String(s)); }
+    return s;
+  };
+  A.pdfPreviewLayout = function () {
+    var st = C.$('accPdfStage'), paper = C.$('accPdfPaper'); if (!st || !paper) return;
+    var W = st.clientWidth || 320;
+    var rot = !!(A.preview && A.preview.rotated);
+    var s, stageH;
+    if (!rot) {
+      s = W / 1123; stageH = Math.max(40, Math.ceil(794 * s));
+    } else {
+      var vh = 700; try { vh = window.innerHeight || 700; } catch (e) { vh = 700; }
+      var availH = Math.max(220, Math.min(Math.round(vh * 0.55), 620));
+      s = Math.min(W / 794, availH / 1123);
+      stageH = Math.max(120, Math.ceil(1123 * s));
+    }
+    st.style.height = stageH + 'px';
+    paper.style.left = (W / 2 - 1123 / 2) + 'px';
+    paper.style.top = (stageH / 2 - 794 / 2) + 'px';
+    paper.style.transform = (rot ? 'rotate(90deg) ' : '') + 'scale(' + s + ')';
+    paper.setAttribute('data-scale', String(Math.round(s * 1000) / 1000));
+    var wrap = C.$('accPdfPreview'); if (wrap) wrap.classList.toggle('rotated', rot);
+    var btn = C.$('accPdfRotateBtn'); if (btn) btn.textContent = rot ? '↺ 원래대로 보기' : '↻ 가로 회전 보기';
+  };
+  A.togglePdfRotate = function () {
+    if (!A.preview) return;
+    A.preview.rotated = !A.preview.rotated;
+    C.haptic('toggle');
+    A.pdfPreviewLayout();
   };
 })();
