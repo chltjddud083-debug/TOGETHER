@@ -50,11 +50,23 @@
     },
     {
       "ok": true,
-      "msg": "하단 탭 순서: 홈→미션→교제록→출석부→관리 (home,mission,fellowship,meeting,admin)"
+      "msg": "하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (home,mission,fellowship,meeting,accounting,admin)"
     },
     {
       "ok": true,
-      "msg": "하단 탭 이름: 홈·미션·교제록·출석부·관리"
+      "msg": "하단 탭 이름: 홈·미션·교제록·출석부·회계·관리"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 6탭 겹침·잘림·넘침 0 (64/64/64/64/64/64px, vw 390)"
+    },
+    {
+      "ok": true,
+      "msg": "홈 별도 기도 타이머·미션 하러가기 버튼 제거"
+    },
+    {
+      "ok": true,
+      "msg": "로딩 오버레이·불러오는 중 문구 없음"
     },
     {
       "ok": true,
@@ -82,11 +94,19 @@
     },
     {
       "ok": true,
+      "msg": "홈 mcheyne 클릭 → 해당 카드 화면으로 스크롤"
+    },
+    {
+      "ok": true,
       "msg": "홈 prayer 클릭 → 미션 탭 내 미션"
     },
     {
       "ok": true,
       "msg": "홈 prayer 클릭 → 해당 카드 #prayerCard"
+    },
+    {
+      "ok": true,
+      "msg": "홈 prayer 클릭 → 해당 카드 화면으로 스크롤"
     },
     {
       "ok": true,
@@ -98,11 +118,19 @@
     },
     {
       "ok": true,
+      "msg": "홈 piece 클릭 → 해당 카드 화면으로 스크롤"
+    },
+    {
+      "ok": true,
       "msg": "홈 thanks 클릭 → 미션 탭 내 미션"
     },
     {
       "ok": true,
       "msg": "홈 thanks 클릭 → 해당 카드 #thanksCard"
+    },
+    {
+      "ok": true,
+      "msg": "홈 thanks 클릭 → 해당 카드 화면으로 스크롤"
     },
     {
       "ok": true,
@@ -214,11 +242,15 @@
     },
     {
       "ok": true,
-      "msg": "비참여자는 전체 참가자 현황에서 제외"
+      "msg": "내 미션 탭에는 전체 참가자 현황 없음"
     },
     {
       "ok": true,
       "msg": "비참여자도 조각말씀 모아보기 열람"
+    },
+    {
+      "ok": true,
+      "msg": "비참여자는 전체 참가자 현황에서 제외"
     },
     {
       "ok": true,
@@ -326,7 +358,11 @@
     },
     {
       "ok": true,
-      "msg": "내 미션 화면 순서: 진행률→참가자현황→성경→기도→조각말씀→감사일기"
+      "msg": "내 미션 화면 순서: 진행률→성경→기도→조각말씀→감사일기"
+    },
+    {
+      "ok": true,
+      "msg": "내 미션 탭에 전체 참가자 현황 없음"
     },
     {
       "ok": true,
@@ -339,18 +375,6 @@
     {
       "ok": true,
       "msg": "그룹별 완료 수 / 전체 수 진행률 표시"
-    },
-    {
-      "ok": true,
-      "msg": "전체 참가자 현황(오너·임원 2명)"
-    },
-    {
-      "ok": true,
-      "msg": "현황표 이름·달성률 x/4"
-    },
-    {
-      "ok": true,
-      "msg": "현황표 O/X 배지"
     },
     {
       "ok": true,
@@ -402,7 +426,15 @@
     },
     {
       "ok": true,
-      "msg": "전체 현황 탭에도 참가자 현황표"
+      "msg": "전체 현황 탭: 전체 참가자 현황(오너·임원 2명)"
+    },
+    {
+      "ok": true,
+      "msg": "현황표 이름·달성률 x/4"
+    },
+    {
+      "ok": true,
+      "msg": "현황표 O/X 배지"
     },
     {
       "ok": true,
@@ -526,7 +558,7 @@
     },
     {
       "ok": true,
-      "msg": "JSON 백업 10개 together_* 경로"
+      "msg": "JSON 백업 11개 together_* 경로"
     },
     {
       "ok": true,
@@ -566,6 +598,118 @@
     },
     {
       "ok": true,
+      "msg": "회계 상단: 월 선택·PDF 뽑기·+ 수입/+ 지출 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "회계 기본 기준 월 = 이번 달 (2026-12)"
+    },
+    {
+      "ok": true,
+      "msg": "390 회계 2단: 왼쪽 수입 / 오른쪽 지출 나란히"
+    },
+    {
+      "ok": true,
+      "msg": "저장 후 해당 달로 이동(전월)"
+    },
+    {
+      "ok": true,
+      "msg": "전월 장부 집계 100,000 − 30,000 = 70,000"
+    },
+    {
+      "ok": true,
+      "msg": "금액 입력 쉼표 자동 표시(200,000)"
+    },
+    {
+      "ok": true,
+      "msg": "당월 수입 250,000 · 지출 80,000 · 수지 170,000"
+    },
+    {
+      "ok": true,
+      "msg": "전월 이월 70,000 · 누적 수입 350,000 · 누적 지출 110,000 · 현재 잔액 240,000"
+    },
+    {
+      "ok": true,
+      "msg": "왼쪽 수입 2줄·합계 / 오른쪽 지출 1줄·합계"
+    },
+    {
+      "ok": true,
+      "msg": "2단 장부 행 금액·메모 표시"
+    },
+    {
+      "ok": true,
+      "msg": "회계(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "내역 탭 → 수정 모달(내역명 표시)"
+    },
+    {
+      "ok": true,
+      "msg": "내역 수정 → 당월 수입 270,000 · 잔액 260,000 · 제목 반영"
+    },
+    {
+      "ok": true,
+      "msg": "삭제 확인 모달"
+    },
+    {
+      "ok": true,
+      "msg": "회계 내역 삭제"
+    },
+    {
+      "ok": true,
+      "msg": "이전 달 ◀ → 그 달 말까지 누적 잔액 70,000원"
+    },
+    {
+      "ok": true,
+      "msg": "다음 달 ▶ 복귀 잔액 260,000원"
+    },
+    {
+      "ok": true,
+      "msg": "PDF 뽑기 → 인쇄 호출 + \"PDF로 저장\" 안내 토스트"
+    },
+    {
+      "ok": true,
+      "msg": "인쇄 미디어: PDF 전용 영역만 표시(상단바·하단네비·화면 UI·토스트 숨김)"
+    },
+    {
+      "ok": true,
+      "msg": "인쇄 미디어: 헤더·출력일·작성자·이월/누적/잔액 요약표"
+    },
+    {
+      "ok": true,
+      "msg": "인쇄 미디어: A4 세로 2단 표(왼쪽 수입·오른쪽 지출)"
+    },
+    {
+      "ok": true,
+      "msg": "부서원: 회계 열람 전용(+수입/+지출 없음 · PDF 뽑기 가능)"
+    },
+    {
+      "ok": true,
+      "msg": "부서원: 회계 장부 열람"
+    },
+    {
+      "ok": true,
+      "msg": "부서원: 내역 탭 → 메모 보기 모달(수정 버튼 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "회계 부서원(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "새로고침/동기화: 캐시로 즉시 렌더 · \"불러오는 중\" 오버레이 없음"
+    },
+    {
+      "ok": true,
+      "msg": "백그라운드 동기화 후에도 화면 유지(잔액 260,000원)"
+    },
+    {
+      "ok": true,
+      "msg": "360 하단 6탭 겹침·잘림·넘침 0 (60/60/60/60/60/60px, vw 360)"
+    },
+    {
+      "ok": true,
       "msg": "360 home 가로 넘침 없음 (360 ≤ 360)"
     },
     {
@@ -590,7 +734,19 @@
     },
     {
       "ok": true,
-      "msg": "모든 Firebase 요청이 together_* 경로 (124건, church_ 0건)"
+      "msg": "360 accounting 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 회계 2단 좌우(수입|지출) 유지 (164px)"
+    },
+    {
+      "ok": true,
+      "msg": "360-end 하단 6탭 겹침·잘림·넘침 0 (60/60/60/60/60/60px, vw 360)"
+    },
+    {
+      "ok": true,
+      "msg": "모든 Firebase 요청이 together_* 경로 (193건, church_ 0건)"
     },
     {
       "ok": true,
@@ -614,7 +770,9 @@
     "test/shots/11b-stats-award.png",
     "test/shots/12-dept-fellowship.png",
     "test/shots/13-admin-rules.png",
-    "test/shots/15-admin-me.png"
+    "test/shots/15-admin-me.png",
+    "test/shots/16-accounting.png",
+    "test/shots/17-accounting-print.png"
   ],
   "netPaths": [
     "GET together_users",
@@ -627,6 +785,7 @@
     "GET together_mission_thanks",
     "GET together_mission_prayer",
     "GET together_attendance",
+    "GET together_accounting",
     "GET together_meta",
     "PATCH together_users",
     "PUT together_mission_mcheyne",
@@ -637,7 +796,10 @@
     "POST together_mission_thanks",
     "POST together_mission_prayer",
     "POST together_members",
-    "PUT together_attendance"
+    "PUT together_attendance",
+    "PUT together_accounting",
+    "PATCH together_accounting",
+    "DELETE together_accounting"
   ],
   "sizes": {
     "today": "2026-12-23"
@@ -660,10 +822,37 @@
       "label": "출석부"
     },
     {
+      "tab": "accounting",
+      "label": "회계"
+    },
+    {
       "tab": "admin",
       "label": "관리"
     }
   ],
+  "navFit_390": {
+    "count": 6,
+    "overlap": false,
+    "inView": true,
+    "clipped": false,
+    "widths": [
+      64,
+      64,
+      64,
+      64,
+      64,
+      64
+    ],
+    "labels": [
+      "홈",
+      "미션",
+      "교제록",
+      "출석부",
+      "회계",
+      "관리"
+    ],
+    "vw": 390
+  },
   "fTabs": [
     "dept",
     "officer",
@@ -714,10 +903,110 @@
     "🏆 김출석",
     "🏆 김출석"
   ],
+  "accountingYm": {
+    "today": "2026-12-23",
+    "ym": "2026-12",
+    "prevYm": "2026-11",
+    "prevDate": "2026-11-15",
+    "curDate": "2026-12-23"
+  },
+  "accountingUi": {
+    "label": "2026년 12월",
+    "income": "250,000원",
+    "expense": "80,000원",
+    "net": "170,000원",
+    "carry": "70,000원",
+    "cumIn": "350,000원",
+    "cumEx": "110,000원",
+    "bal": "240,000원",
+    "inTotal": "250,000원",
+    "exTotal": "80,000원",
+    "inRows": 2,
+    "exRows": 1,
+    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxyx6w8rcdxi\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxyx6w8rcdxi')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxyx6wdt2kvc\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxyx6wdt2kvc')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
+    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxyx6wj3gg5d\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxyx6wj3gg5d')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+  },
+  "printInfo": {
+    "printVisible": true,
+    "screenHidden": true,
+    "navHidden": true,
+    "topHidden": true,
+    "toastHidden": true,
+    "hasHead": true,
+    "hasOutDate": true,
+    "hasWriter": true,
+    "hasCarry": true,
+    "hasCum": true,
+    "hasBal": true,
+    "inTbl": true,
+    "exTbl": true,
+    "cols": "190px 190px",
+    "printBodyDisplay": "rgb(255, 255, 255)"
+  },
+  "boot": {
+    "immediate": {
+      "shellVisible": true,
+      "hasLoadingText": false,
+      "hasBootEl": false,
+      "hasAcc": true,
+      "balance": "260,000원"
+    },
+    "after": {
+      "shellVisible": true,
+      "me": "choe",
+      "balance": "260,000원"
+    }
+  },
+  "navFit_360": {
+    "count": 6,
+    "overlap": false,
+    "inView": true,
+    "clipped": false,
+    "widths": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "labels": [
+      "홈",
+      "미션",
+      "교제록",
+      "출석부",
+      "회계",
+      "관리"
+    ],
+    "vw": 360
+  },
+  "navFit_360-end": {
+    "count": 6,
+    "overlap": false,
+    "inView": true,
+    "clipped": false,
+    "widths": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "labels": [
+      "홈",
+      "미션",
+      "교제록",
+      "출석부",
+      "회계",
+      "관리"
+    ],
+    "vw": 360
+  },
   "consoleErrors": [],
   "summary": {
-    "passed": 149,
+    "passed": 188,
     "failed": 0,
-    "total": 149
+    "total": 188
   }
 }

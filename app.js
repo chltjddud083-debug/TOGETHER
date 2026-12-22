@@ -48,8 +48,18 @@
     else if (tab === 'fellowship') C.fellowship.render(root);
     else if (tab === 'mission') C.missions.render(root);
     else if (tab === 'meeting') C.attendance.render(root);
+    else if (tab === 'accounting') C.accounting.render(root);
     else if (tab === 'admin') C.admin.render(root);
     else C.home.render(root);
+  };
+
+  /* 서버 동기화 후 조용한 재렌더 — 입력 중이거나 모달이 열려 있으면 건드리지 않음 */
+  G.refresh = function () {
+    var me = C.auth.me(); if (!me) return;
+    if (document.body && document.body.classList && document.body.classList.contains('modal-open')) return;
+    var ae = document.activeElement;
+    if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || '') && ae.type !== 'checkbox' && ae.type !== 'radio') return;
+    G.render();
   };
 
   /* ======================= 홈 / 요약 ======================= */
@@ -165,10 +175,6 @@
       '<div class="card-head"><div class="card-title">🎯 내 미션 진행률</div><span class="pill ' + (doneCount === cy.total ? 'ok' : '') + '">달성 ' + doneCount + '/' + cy.total + '</span></div>' +
       homeGroup('homeTodayGroup', '오늘 미션', dailyDefs, cy.dailyDone, cy.dailyTotal, '매일') +
       homeGroup('homeWeekGroup', '이번 주 미션', weeklyDefs, cy.weeklyDone, cy.weeklyTotal, C.fmtShort(C.weekStart(today)) + ' ~ ' + C.fmtShort(C.weekEnd(today))) +
-      '<div class="btn-row" style="margin-top:10px">' +
-      '<button class="btn primary small" onclick="TG.app.go(\'mission\');TG.missions.openPrayer()">⏱ 기도 10분 타이머</button>' +
-      '<button class="btn ghost small" onclick="TG.app.go(\'mission\');TG.missions.setView(\'mine\')">미션 하러 가기 →</button>' +
-      '</div>' +
       '</div>' +
       '<div class="card">' +
       '<div class="card-head"><div class="card-title">💰 주간 벌금 요약 (월~일)</div><button class="btn ghost small" onclick="TG.app.go(\'mission\');TG.missions.setView(\'all\')">전체 현황 →</button></div>' +
@@ -188,10 +194,11 @@
       G.render();
     } catch (e) {}
   };
-  /* 홈의 내 미션 항목 클릭 → 미션(내 미션) 탭의 해당 미션 카드로 바로 이동·포커스 */
+  /* 홈의 내 미션 항목 클릭 → 미션(내 미션) 탭의 해당 미션 카드로 바로 이동·스크롤 */
   C.home.goMission = function (k) {
-    var ids = { mcheyne: 'mcheyneCard', prayer: 'prayerCard', piece: 'pieceCard', thanks: 'thanksCard' };
     C.ui.tab = 'mission'; C.ui.mView = 'mine';
+    if (C.missions && C.missions.goCard) { C.missions.goCard(k); return; }
+    var ids = { mcheyne: 'mcheyneCard', prayer: 'prayerCard', piece: 'pieceCard', thanks: 'thanksCard' };
     if (k === 'mcheyne' && C.missions) C.missions.mcDate = C.today();
     G.render();
     try { window.scrollTo(0, 0); } catch (e) {}

@@ -42,7 +42,7 @@ function makeFirebase() {
   const doc = win.document;
   const fb = makeFirebase();
   win.fetch = fb.fetchMock;
-  for (const f of ['mcheyne-data.js', 'core.js', 'auth.js', 'fellowship.js', 'missions.js', 'attendance.js', 'admin.js', 'app.js']) {
+  for (const f of ['mcheyne-data.js', 'core.js', 'auth.js', 'fellowship.js', 'missions.js', 'attendance.js', 'accounting.js', 'admin.js', 'app.js']) {
     win.eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
   }
   const C = win.TG, M = C.missions, F = C.fellowship, A = C.attendance, D = C.admin, Auth = C.auth;
@@ -586,7 +586,7 @@ function makeFirebase() {
   M.render(doc.getElementById('app'));
   let mh = doc.getElementById('app').innerHTML;
   has(mh, '조각말씀 나누기', '미션 내 미션 조각말씀');
-  has(mh, '맥체인 성경 1독', '미션 내 미션 맥체인');
+  has(mh, '① 성경읽기', '미션 내 미션 맥체인');
   has(mh, '감사일기', '미션 내 미션 감사일기');
   has(mh, '기도 10분 타이머', '미션 내 기도 타이머');
   has(mh, '대하 26', '12/22 맥체인 약어 표시');
@@ -612,7 +612,7 @@ function makeFirebase() {
   has(doc.getElementById('app').innerHTML, '박부서원', '회원 목록');
   // 백업
   const backup = await D.buildBackup();
-  eq(Object.keys(backup.data).sort(), C.PATHS.slice().sort(), '백업에 together_* 10개 경로');
+  eq(Object.keys(backup.data).sort(), C.PATHS.slice().sort(), '백업에 together_* 11개 경로');
   ok(backup.data.together_users && backup.data.together_attendance && backup.data.together_fellowship, '백업에 데이터 포함');
   ok(C.PATHS.every(p => p.indexOf('together_') === 0), '경로 모두 together_*');
   // 복원: church_* 키는 무시
@@ -637,10 +637,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-04', 'index.html 캐시 버전 1223-04');
+  has(idxHtml, '1223-05', 'index.html 캐시 버전 1223-05');
   ok(idxHtml.indexOf('1223-03') < 0, 'index.html 1223-03 잔존 0');
-  has(swJs, 'together-v1223-04', 'sw.js CACHE 1223-04');
-  eq(C.VERSION, '1223-04', 'core VERSION 1223-04');
+  has(swJs, 'together-v1223-05', 'sw.js CACHE 1223-05');
+  eq(C.VERSION, '1223-05', 'core VERSION 1223-05');
   eq(swJs.indexOf('1223-03') < 0, true, 'sw.js 1223-03 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -655,12 +655,13 @@ function makeFirebase() {
   D.setView('rules');
   ok(!!doc.getElementById('rulesPre'), '오너: 보안 규칙 열람 가능');
 
-  // (4) 순서: 진행률 → 전체 참가자 현황 → 성경(맥체인) → 기도 → 조각말씀 → 감사일기
+  // (4) 순서(1223-05): 진행률 → 성경(맥체인) → 기도 → 조각말씀 → 감사일기 (전체 참가자 현황은 전체 현황 탭으로 이동)
   C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
   mh = doc.getElementById('app').innerHTML;
-  const order = ['missionProgress', 'participantOverview', 'mcheyneCard', 'prayerCard', 'pieceCard', 'thanksCard'];
+  const order = ['missionProgress', 'mcheyneCard', 'prayerCard', 'pieceCard', 'thanksCard'];
   const pos = order.map(x => mh.indexOf('id="' + x + '"'));
-  ok(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), '내 미션 순서: 진행률→참가자현황→성경→기도→조각말씀→감사일기 (' + pos.join(',') + ')');
+  ok(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), '내 미션 순서: 진행률→성경→기도→조각말씀→감사일기 (' + pos.join(',') + ')');
+  ok(mh.indexOf('id="participantOverview"') < 0, '내 미션 탭에는 전체 참가자 현황 없음');
   has(mh, '① 성경읽기', '성경읽기 ① 제목');
   has(mh, '② 기도 10분 타이머', '기도 ② 제목');
   has(mh, '③ 조각말씀 나누기', '조각말씀 ③ 제목');
@@ -676,8 +677,11 @@ function makeFirebase() {
   eq(M.cycleStatus(parkKey).status.thanks, 'doing', 'park 감사일기(주1회) 이번 주 진행 중');
   eq(M.cycleStatus(ownerKey).done, 4, 'owner 현재 주기 4/4');
 
-  // (4-2) 전체 참가자 현황표
-  const ovHtml = mh.slice(mh.indexOf('id="participantOverview"'), mh.indexOf('id="mcheyneCard"'));
+  // (4-2) 전체 참가자 현황표 — 전체 현황 · 벌금 탭에만 표시
+  C.ui.mView = 'all'; M.periodKind = 'month'; M.feedKind = 'all'; M.render(doc.getElementById('app'));
+  const allHtml = doc.getElementById('app').innerHTML;
+  has(allHtml, 'id="participantOverview"', '전체 현황 탭에 참가자 현황표');
+  const ovHtml = allHtml.slice(allHtml.indexOf('id="participantOverview"'), allHtml.indexOf('id="totalFineCard"'));
   has(ovHtml, '전체 참가자 현황', '전체 참가자 현황 카드');
   has(ovHtml, 'data-user="' + ownerKey + '"', '현황표에 오너');
   has(ovHtml, 'data-user="' + kimKey + '"', '현황표에 임원');
@@ -688,10 +692,7 @@ function makeFirebase() {
   has(ovHtml, 'mstat done', '현황표 O 배지');
   has(ovHtml, 'mstat todo', '현황표 X 배지');
   has(ovHtml, '진행중', '현황표 진행중 범례');
-  // 전체 현황 탭에도 같은 현황표
-  C.ui.mView = 'all'; M.periodKind = 'month'; M.feedKind = 'all'; M.render(doc.getElementById('app'));
-  has(doc.getElementById('app').innerHTML, 'id="participantOverview"', '전체 현황 탭에도 참가자 현황표');
-  has(doc.getElementById('app').innerHTML, '참여자 2명', '전체 합산 카드 참여자 수');
+  has(allHtml, '참여자 2명', '전체 합산 카드 참여자 수');
   C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
 
   // (4-3) 조각말씀·감사일기 전체 모아보기
@@ -917,15 +918,17 @@ function makeFirebase() {
   C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
   const parkHtml = doc.getElementById('app').innerHTML;
   has(parkHtml, '현재 미션 참여 대상이 아닙니다', '비참여자 내 미션 안내 배너');
-  has(parkHtml, 'id="participantOverview"', '비참여자도 전체 현황 열람');
+  ok(parkHtml.indexOf('id="participantOverview"') < 0, '내 미션 탭에서 전체 참가자 현황 제거');
   has(parkHtml, 'id="allPieceList"', '비참여자도 조각말씀 모아보기 열람');
   has(parkHtml, 'id="allThanksList"', '비참여자도 감사일기 모아보기 열람');
   has(parkHtml, '김임원의 묵상입니다', '비참여자도 다른 참가자 글 열람');
-  const parkOv = parkHtml.slice(parkHtml.indexOf('id="participantOverview"'), parkHtml.indexOf('id="mcheyneCard"'));
-  ok(parkOv.indexOf('data-user="' + parkKey + '"') < 0, '비참여자는 현황표에 나오지 않음');
   ok(!M.report(M.periodRange('month')).users.some(u => u.key === parkKey), '비참여자는 벌금 집계 제외');
   C.ui.mView = 'all'; M.render(doc.getElementById('app'));
-  ok(!doc.getElementById('app').innerHTML.includes('data-user="' + parkKey + '"'), '비참여자는 전체 현황 탭에도 없음');
+  const parkAll = doc.getElementById('app').innerHTML;
+  has(parkAll, 'id="participantOverview"', '비참여자도 전체 현황 탭에서 전체 참가자 현황 열람');
+  const parkOv = parkAll.slice(parkAll.indexOf('id="participantOverview"'), parkAll.indexOf('id="totalFineCard"'));
+  ok(parkOv.indexOf('data-user="' + parkKey + '"') < 0, '비참여자는 현황표에 나오지 않음');
+  ok(!parkAll.includes('data-user="' + parkKey + '"'), '비참여자는 전체 현황 탭에도 없음');
   // member(park): 미션 설정 버튼·보안 규칙 서브탭 없음 + 직접 호출 차단
   C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
   ok(doc.getElementById('app').innerHTML.indexOf('data-view="config"') < 0, '부서원: 미션 설정 버튼 없음');
@@ -966,7 +969,7 @@ function makeFirebase() {
   has(mh, '오늘 미션', '오늘 미션 라벨');
   has(mh, '이번 주 미션', '이번 주 미션 라벨');
   const todayGroup = mh.slice(mh.indexOf('id="todayProgressGroup"'), mh.indexOf('id="weekProgressGroup"'));
-  const weekGroup = mh.slice(mh.indexOf('id="weekProgressGroup"'), mh.indexOf('id="participantOverview"'));
+  const weekGroup = mh.slice(mh.indexOf('id="weekProgressGroup"'), mh.indexOf('id="mcheyneCard"'));
   has(todayGroup, 'data-k="mcheyne"', '오늘 그룹: 맥체인(매일)');
   has(todayGroup, 'data-k="prayer"', '오늘 그룹: 기도(매일)');
   has(todayGroup, 'data-k="piece"', '오늘 그룹: 조각말씀(매일)');
@@ -983,7 +986,7 @@ function makeFirebase() {
   setInputs({ cfgStart: '2026-12-01', cfgLink: 'https://example.com/piece', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: 'daily', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
   await M.saveConfig();
   mh = doc.getElementById('app').innerHTML;
-  const weekEmpty = mh.slice(mh.indexOf('id="weekProgressGroup"'), mh.indexOf('id="participantOverview"'));
+  const weekEmpty = mh.slice(mh.indexOf('id="weekProgressGroup"'), mh.indexOf('id="mcheyneCard"'));
   has(weekEmpty, '없음', '주 1회 미션이 없으면 이번 주 그룹 없음 안내');
   // 원복 (감사일기 주 1회)
   setInputs({ cfgStart: '2026-12-01', cfgLink: 'https://example.com/piece', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
@@ -1118,9 +1121,292 @@ function makeFirebase() {
   M.stopAlarm(true);
   delete win.Notification;
 
-  // 1223-03 잔존 0
+  // 1223-04 잔존 0
   const coreTxt = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-  ok(idxHtml.indexOf('1223-03') < 0 && swJs.indexOf('1223-03') < 0 && coreTxt.indexOf('1223-03') < 0, '1223-03 잔존 0 (index/sw/core)');
+  ok(idxHtml.indexOf('1223-04') < 0 && swJs.indexOf('1223-04') < 0 && coreTxt.indexOf('1223-04') < 0, '1223-04 잔존 0 (index/sw/core)');
+
+  /* ============ 11. 1223-05: 회계 탭(수입·지출 2단 장부·이월/누적·PDF) + UX 다듬기 ============ */
+  console.log('11) 1223-05 회계·UX 개선');
+  const Acc = C.accounting;
+  ok(!!Acc, 'TG.accounting 모듈 로드');
+  ok(C.PATHS.indexOf('together_accounting') >= 0 && C.PATHS.length === 11, 'together_accounting 경로 추가(총 11개)');
+  has(cssTxt, '.acc-ledger', '회계 CSS 클래스');
+  // index.html: 6개 하단 탭(홈·미션·교제록·출석부·회계·관리) + accounting.js 로드 + 로딩 문구 없음
+  const navHtml6 = (idxHtml.match(/<nav class="bnav"[\s\S]*?<\/nav>/) || [''])[0];
+  eq((navHtml6.match(/class="bnav-btn"/g) || []).length, 6, '하단 탭 6개');
+  const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
+  ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
+  has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
+  has(idxHtml, 'accounting.js?v=1223-05', 'index.html accounting.js 로드');
+  has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
+  ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
+  has(cssTxt, '.bnav-btn', '하단 탭 CSS');
+  has(cssTxt, 'flex: 1 1 0', '하단 탭 flex:1 1 0 컴팩트');
+  ok(cssTxt.indexOf('grid-template-columns: repeat(5, 1fr)') < 0, '하단 탭 5열 그리드 제거');
+  // 규칙 스니펫·백업 경로 안내에 together_accounting 포함
+  has(D.RULES_SNIPPET, 'together_accounting', '보안 규칙 스니펫에 together_accounting');
+
+  /* ---- 회계: 달별 수입·지출 CRUD + 이월/누적 계산 ---- */
+  await C.db.set('together_accounting', {});
+  Acc.state.month = '2026-12';
+  C.ui.tab = 'accounting'; C.app.render();
+  let ah = doc.getElementById('app').innerHTML;
+  has(ah, 'id="accPrev"', '회계 이전 달 버튼');
+  has(ah, 'id="accMonth"', '회계 월 선택 input[type=month]');
+  has(ah, 'id="accNext"', '회계 다음 달 버튼');
+  has(ah, 'id="accPrintBtn"', '회계 PDF 뽑기 버튼');
+  has(ah, 'id="accAddIncome"', '오너: + 수입 버튼');
+  has(ah, 'id="accAddExpense"', '오너: + 지출 버튼');
+  has(ah, 'id="accIncomeCol"', '왼쪽 수입 열');
+  has(ah, 'id="accExpenseCol"', '오른쪽 지출 열');
+  ok(ah.indexOf('id="accIncomeCol"') < ah.indexOf('id="accExpenseCol"'), '수입 열이 지출 열보다 왼쪽');
+  eq(doc.getElementById('accMonth').value, '2026-12', '기준 월 기본값 = 이번 달');
+  eq(doc.getElementById('accLabel').textContent, '2026년 12월', '월 라벨');
+  for (const id of ['accMonthIncome', 'accMonthExpense', 'accMonthNet', 'accPrevCarry', 'accCumIncome', 'accCumExpense', 'accBalance']) ok(!!doc.getElementById(id), '요약 카드 ' + id);
+
+  async function addAcc(type, date, title, amount, memo) {
+    Acc.openForm(type);
+    setInputs({ accDate: date, accTitle: title, accAmount: amount, accMemo: memo || '' });
+    await Acc.saveForm();
+  }
+  await addAcc('income', '2026-11-05', '11월 주일 헌금', '100,000', '11월 1주차');
+  eq(Acc.state.month, '2026-11', '저장 후 그 달로 이동');
+  await addAcc('expense', '2026-11-20', '11월 간식비', '30,000', '');
+  await addAcc('income', '2026-12-20', '12월 주일 헌금', '200,000', '');
+  await addAcc('income', '2026-12-22', '12월 회비', '50,000', '');
+  await addAcc('expense', '2026-12-15', '12월 활동비', '80,000', '문구류');
+  await addAcc('income', '2027-01-03', '1월 헌금 예정', '999,999', '');
+  eq(Object.keys(fb.db.together_accounting).length, 6, '수입·지출 6건 저장(together_accounting)');
+
+  // 레코드 구조
+  const decIncomeRec = Object.values(fb.db.together_accounting).find(r => r.title === '12월 주일 헌금');
+  ok(!!decIncomeRec, '수입 레코드 존재');
+  eq(decIncomeRec.type, 'income', '레코드 type=income');
+  eq(decIncomeRec.date, '2026-12-20', '레코드 date');
+  eq(decIncomeRec.amount, 200000, '레코드 amount 숫자');
+  ok(typeof decIncomeRec.amount === 'number', 'amount 숫자 타입');
+  ok(decIncomeRec.id && decIncomeRec.id === Object.keys(fb.db.together_accounting).find(k => fb.db.together_accounting[k].title === '12월 주일 헌금'), '레코드 id = 노드 키');
+  ok(decIncomeRec.authorKey === ownerKey && decIncomeRec.authorName === '최성영', '작성자 authorKey·authorName');
+  ok(decIncomeRec.createdAt > 0 && decIncomeRec.updatedAt > 0, 'createdAt·updatedAt');
+  ok('memo' in decIncomeRec, 'memo 필드 포함');
+  const expRec = Object.values(fb.db.together_accounting).find(r => r.title === '12월 활동비');
+  eq(expRec.type, 'expense', '지출 레코드 type=expense');
+  eq(expRec.memo, '문구류', '메모 저장');
+
+  // 월별 집계: 2026-11 / 2026-12 / 2027-01
+  const s11 = Acc.summary('2026-11');
+  eq([s11.prevCarry, s11.monthIncome, s11.monthExpense, s11.monthNet, s11.cumIncome, s11.cumExpense, s11.balance], [0, 100000, 30000, 70000, 100000, 30000, 70000], '11월 요약');
+  const s12 = Acc.summary('2026-12');
+  eq([s12.prevCarry, s12.monthIncome, s12.monthExpense, s12.monthNet, s12.cumIncome, s12.cumExpense, s12.balance], [70000, 250000, 80000, 170000, 350000, 110000, 240000], '12월 요약(전월 이월 70,000 · 누적 수입 350,000 · 누적 지출 110,000 · 현재 잔액 240,000)');
+  const s01 = Acc.summary('2027-01');
+  eq([s01.prevCarry, s01.monthIncome, s01.monthExpense, s01.monthNet, s01.balance], [240000, 999999, 0, 999999, 1239999], '다음 해 1월 요약(이월 240,000 + 수입)');
+  const list12 = Acc.listMonth('2026-12');
+  eq(list12.income.length, 2, '12월 수입 2건');
+  eq(list12.expense.length, 1, '12월 지출 1건');
+  ok(list12.income[0].date <= list12.income[1].date, '월 목록 날짜순');
+
+  // 화면: 12월 선택
+  Acc.setMonth('2026-12');
+  eq(doc.getElementById('accLabel').textContent, '2026년 12월', '월 전환 2026-12');
+  eq(doc.getElementById('accMonthIncome').textContent, '250,000원', '화면 당월 수입 합계');
+  eq(doc.getElementById('accMonthExpense').textContent, '80,000원', '화면 당월 지출 합계');
+  eq(doc.getElementById('accMonthNet').textContent, '170,000원', '화면 당월 수지');
+  eq(doc.getElementById('accPrevCarry').textContent, '70,000원', '화면 전월 이월 잔액');
+  eq(doc.getElementById('accCumIncome').textContent, '350,000원', '화면 누적 수입');
+  eq(doc.getElementById('accCumExpense').textContent, '110,000원', '화면 누적 지출');
+  eq(doc.getElementById('accBalance').textContent, '240,000원', '화면 현재 잔액(이월 포함)');
+  eq(doc.getElementById('accIncomeTotal').textContent, '250,000원', '왼쪽 수입 열 하단 합계');
+  eq(doc.getElementById('accExpenseTotal').textContent, '80,000원', '오른쪽 지출 열 하단 합계');
+  eq(doc.querySelectorAll('#accIncomeList .acc-row').length, 2, '수입 열 2줄');
+  eq(doc.querySelectorAll('#accExpenseList .acc-row').length, 1, '지출 열 1줄');
+  has(doc.getElementById('accIncomeList').innerHTML, '12/20', '수입 줄 MM/DD 날짜');
+  has(doc.getElementById('accIncomeList').innerHTML, '+200,000원', '수입 줄 금액');
+  has(doc.getElementById('accExpenseList').innerHTML, '−80,000원', '지출 줄 금액');
+  // 월 이동 버튼
+  Acc.stepMonth(-1); eq(Acc.state.month, '2026-11', '◀ 이전 달');
+  eq(doc.getElementById('accLabel').textContent, '2026년 11월', '이전 달 라벨');
+  eq(doc.getElementById('accPrevCarry').textContent, '0원', '11월 전월 이월 0');
+  Acc.stepMonth(-1); eq(Acc.state.month, '2026-10', '이전 달 2');
+  Acc.stepMonth(1); Acc.stepMonth(1); eq(Acc.state.month, '2026-12', '다음 달 복귀');
+  Acc.setMonth('2026-01'); Acc.stepMonth(-1); eq(Acc.state.month, '2025-12', '연도 경계 이전 달');
+  Acc.setMonth('2026-13'); eq(Acc.state.month, '2025-12', '잘못된 월 무시');
+  Acc.setMonth('2026-12');
+
+  // 수정
+  const incId = decIncomeRec.id;
+  Acc.openForm('income', incId);
+  eq(doc.getElementById('accTitle').value, '12월 주일 헌금', '수정 모달 제목 값');
+  eq(doc.getElementById('accAmount').value, '200,000', '수정 모달 금액 쉼표 표시');
+  eq(doc.getElementById('accDate').value, '2026-12-20', '수정 모달 날짜');
+  ok(!!doc.getElementById('accDelBtn'), '수정 모달에 삭제 버튼');
+  ok(!!doc.getElementById('accTypeIncome').classList.contains('on'), '수정 모달 구분=수입');
+  Acc.setFormType('expense');
+  ok(!!doc.getElementById('accTypeExpense').classList.contains('on') && !doc.getElementById('accTypeIncome').classList.contains('on'), '구분 토글 지출');
+  Acc.setFormType('income');
+  setInputs({ accTitle: '12월 주일 헌금(수정)', accAmount: '220,000', accMemo: '수정 메모' });
+  await Acc.saveForm();
+  eq(fb.db.together_accounting[incId].amount, 220000, '수정 금액 저장');
+  eq(fb.db.together_accounting[incId].title, '12월 주일 헌금(수정)', '수정 제목 저장');
+  eq(fb.db.together_accounting[incId].memo, '수정 메모', '수정 메모 저장');
+  ok(fb.db.together_accounting[incId].updatedAt >= fb.db.together_accounting[incId].createdAt, 'updatedAt 갱신');
+  eq(Acc.summary('2026-12').monthIncome, 270000, '수정 후 12월 수입 270,000');
+  eq(Acc.summary('2026-12').balance, 260000, '수정 후 현재 잔액 260,000');
+  // 삭제(확인 포함)
+  await addAcc('income', '2026-12-21', '삭제 테스트', '10,000', '');
+  eq(Object.keys(fb.db.together_accounting).length, 7, '삭제 전 7건');
+  const delId = Object.keys(fb.db.together_accounting).find(k => fb.db.together_accounting[k].title === '삭제 테스트');
+  Acc.confirmDelete(delId);
+  ok(!!doc.getElementById('confirmOk'), '삭제 확인 모달');
+  has(doc.getElementById('modalRoot').innerHTML, '삭제하면 되돌릴 수 없습니다', '삭제 확인 문구');
+  doc.getElementById('confirmOk').click();
+  await flush(12);
+  ok(!fb.db.together_accounting[delId], '삭제 확인 후 레코드 제거');
+  eq(Object.keys(fb.db.together_accounting).length, 6, '삭제 후 6건');
+
+  // 금액 입력: 쉼표 자동 포맷 · 검증
+  const amtEl = doc.getElementById('accAmount') || (() => { const el = doc.createElement('input'); el.id = 'accAmount'; doc.body.appendChild(el); return el; })();
+  amtEl.value = '1234567'; Acc.fmtAmountInput(amtEl);
+  eq(amtEl.value, '1,234,567', '금액 쉼표 포맷');
+  Acc.openForm('expense');
+  setInputs({ accDate: '2026-12-23', accTitle: '', accAmount: '5000', accMemo: '' });
+  const beforeCount = Object.keys(fb.db.together_accounting).length;
+  await Acc.saveForm();
+  eq(Object.keys(fb.db.together_accounting).length, beforeCount, '내역명 없으면 저장 차단');
+  setInputs({ accTitle: '금액 0 테스트', accAmount: '0' });
+  await Acc.saveForm();
+  eq(Object.keys(fb.db.together_accounting).length, beforeCount, '금액 0이면 저장 차단');
+  C.closeModal(); Acc.form = null;
+
+  // 권한: 임원(officer kim) 작성 허용 · 관리자(admin1) 작성 허용 · 부서원(park) 열람 전용·차단
+  Auth.logout(); await Auth.login('kim', 'abcd', true);
+  Acc.state.month = '2026-12'; C.ui.tab = 'accounting'; C.app.render();
+  ok(Auth.isOfficer() && Acc.canEdit(), '임원: 회계 수정 권한');
+  ok(!!doc.getElementById('accAddIncome') && !!doc.getElementById('accAddExpense'), '임원: + 수입/+ 지출 버튼 표시');
+  ok(!doc.getElementById('accReadonly'), '임원: 열람 전용 표시 없음');
+  Acc.openForm('expense');
+  setInputs({ accDate: '2026-12-23', accTitle: '임원 지출', accAmount: '5,000', accMemo: '' });
+  await Acc.saveForm();
+  const kimRecId = Object.keys(fb.db.together_accounting).find(k => fb.db.together_accounting[k].title === '임원 지출');
+  ok(!!kimRecId && fb.db.together_accounting[kimRecId].authorName === '김임원', '임원(officer): 지출 작성 성공');
+  Acc.confirmDelete(kimRecId); doc.getElementById('confirmOk').click(); await flush(12);
+  ok(!fb.db.together_accounting[kimRecId], '임원(officer): 삭제 성공');
+  Auth.logout(); await Auth.login('admin1', 'admn', true);
+  ok(Auth.isAdmin() && Acc.canEdit(), '관리자: 회계 수정 권한');
+  C.ui.tab = 'accounting'; Acc.render(doc.getElementById('app'));
+  ok(!!doc.getElementById('accAddIncome'), '관리자: + 수입 버튼 표시');
+  Acc.openForm('income');
+  setInputs({ accDate: '2026-12-23', accTitle: '관리자 수입', accAmount: '1,000', accMemo: '' });
+  await Acc.saveForm();
+  const admRecId = Object.keys(fb.db.together_accounting).find(k => fb.db.together_accounting[k].title === '관리자 수입');
+  ok(!!admRecId, '관리자(admin): 수입 작성 성공');
+  Acc.confirmDelete(admRecId); doc.getElementById('confirmOk').click(); await flush(12);
+  ok(!fb.db.together_accounting[admRecId], '관리자(admin): 삭제 성공');
+
+  Auth.logout(); await Auth.login('park', 'zzzz', true);
+  Acc.state.month = '2026-12'; C.ui.tab = 'accounting'; C.app.render();
+  ok(!Acc.canEdit(), '부서원(member): 수정 권한 없음');
+  let ph = doc.getElementById('app').innerHTML;
+  ok(!doc.getElementById('accAddIncome') && !doc.getElementById('accAddExpense'), '부서원: + 수입/+ 지출 버튼 없음');
+  ok(!!doc.getElementById('accReadonly'), '부서원: 열람 전용 표시');
+  ok(!!doc.getElementById('accPrintBtn'), '부서원: PDF 뽑기 버튼은 사용 가능');
+  eq(doc.querySelectorAll('#accIncomeList .acc-row').length, 2, '부서원: 수입 장부 열람');
+  ok(ph.indexOf('data-edit=') < 0 && ph.indexOf('accDelBtn') < 0, '부서원: 수정·삭제 버튼 없음');
+  // 내역 탭 → 메모 보기(수정 모달 아님)
+  Acc.rowClick(incId);
+  has(doc.getElementById('modalRoot').innerHTML, '수입 내역', '부서원: 내역 탭 → 보기 모달');
+  ok(!doc.getElementById('accSaveBtn'), '부서원: 보기 모달에 저장 버튼 없음');
+  C.closeModal();
+  // 부서원 직접 호출 차단
+  const cntBefore = Object.keys(fb.db.together_accounting).length;
+  Acc.openForm('income');
+  eq(Acc.form, null, '부서원: openForm 차단');
+  Acc.form = { id: null, type: 'income' };
+  setInputs({ accDate: '2026-12-23', accTitle: '부서원 몰래 입력', accAmount: '1000', accMemo: '' });
+  await Acc.saveForm();
+  eq(Object.keys(fb.db.together_accounting).length, cntBefore, '부서원: saveForm 직접 호출 차단');
+  Acc.form = null;
+  Acc.confirmDelete(incId);
+  ok(!!fb.db.together_accounting[incId], '부서원: confirmDelete 직접 호출 차단');
+  has(doc.getElementById('toastRoot').textContent, '오너·관리자·임원만', '부서원 차단 안내 토스트');
+
+  // 오너 복귀
+  Auth.logout(); await Auth.login('choe', '5678', true);
+  Acc.state.month = '2026-12'; C.ui.tab = 'accounting'; C.app.render();
+
+  // 백업/복원: together_accounting 포함
+  const bk2 = await D.buildBackup();
+  ok(bk2.data.together_accounting && Object.keys(bk2.data.together_accounting).length === 6, '백업에 together_accounting 6건 포함');
+  const snapAcc = JSON.parse(JSON.stringify(fb.db.together_accounting));
+  D.confirmRestore({ data: { together_accounting: snapAcc } });
+  doc.getElementById('confirmOk').click();
+  await flush(16);
+  eq(Object.keys(fb.db.together_accounting).length, 6, '백업 복원에 together_accounting 반영');
+  C.ui.tab = 'accounting'; Acc.state.month = '2026-12'; C.app.render();
+  has(doc.getElementById('app').innerHTML, 'id="accBalance"', '복원 후 회계 화면 렌더');
+
+  // PDF(인쇄): window.print 호출 + 안내 토스트 + 전용 인쇄 영역 + @media print CSS
+  let printCalls = 0;
+  const origPrint = win.print;
+  win.print = function () { printCalls++; };
+  doc.getElementById('toastRoot').innerHTML = '';
+  Acc.print();
+  eq(printCalls, 1, 'PDF 뽑기 → window.print() 호출');
+  has(doc.getElementById('toastRoot').textContent, 'PDF로 저장', 'PDF 저장 안내 토스트');
+  win.print = origPrint;
+  const printHtml = doc.getElementById('accPrintArea').innerHTML;
+  has(printHtml, '광양교회 청년회 동행부 회계장부 · 2026년 12월', 'PDF 전용 헤더(부제 포함)');
+  has(printHtml, '출력일:', 'PDF 출력일');
+  has(printHtml, '작성자: 최성영', 'PDF 작성자 안내');
+  has(printHtml, 'id="accPrintIncomeTbl"', 'PDF 왼쪽 수입 표');
+  has(printHtml, 'id="accPrintExpenseTbl"', 'PDF 오른쪽 지출 표');
+  has(printHtml, 'id="accPrintSummary"', 'PDF 하단 요약표');
+  has(printHtml, '전월 이월 잔액', 'PDF 요약표 이월 잔액');
+  has(printHtml, '누적 수입', 'PDF 요약표 누적 수입');
+  has(printHtml, '누적 지출', 'PDF 요약표 누적 지출');
+  has(printHtml, '현재 잔액 (이월 포함)', 'PDF 요약표 현재 잔액');
+  has(printHtml, '270,000원', 'PDF에 수정 반영된 당월 수입 합계');
+  has(printHtml, '260,000원', 'PDF에 수정 반영된 현재 잔액');
+  has(cssTxt, '@media print', 'CSS @media print');
+  has(cssTxt, '.acc-print-area { display: none; }', '화면에서는 인쇄 영역 숨김');
+  has(cssTxt, '.acc-print-area { display: block !important; }', '인쇄에서는 인쇄 영역만 표시');
+  has(cssTxt, '.acc-screen { display: none !important; }', '인쇄에서 화면 UI 숨김');
+  has(cssTxt, '@page { size: A4 portrait', 'A4 세로 인쇄');
+
+  // 함께 쓰는 Firebase 경로는 together_* 뿐 (church_ 접근 0)
+  ok(fb.log.filter(x => x.p.indexOf('together_accounting') === 0).length > 0, 'together_accounting 경로 요청 기록');
+  eq(fb.log.filter(x => x.p.indexOf('together_') !== 0).length, 0, '회계 포함 모든 Firebase 요청이 together_*만 사용');
+
+  /* ---- UX 다듬기(1223-05): 캐시 즉시 렌더 · 홈 버튼 제거 · 전체 참가자 현황 위치 ---- */
+  // 1) 새로고침: 캐시로 즉시 렌더(서버 응답 전) · '불러오는 중' 문구 없음
+  ok(typeof C.applyCache === 'function', 'C.applyCache 존재');
+  C.data = {};
+  const origFetch = win.fetch;
+  win.fetch = function (url, opt) { return new Promise(resolve => setTimeout(() => resolve(origFetch(url, opt)), 5)); };
+  doc.getElementById('appShell').style.display = 'none';
+  const bootP = Auth.boot();
+  ok(doc.getElementById('appShell').style.display === 'block', '부팅: 서버 응답 전 캐시로 즉시 앱 표시');
+  ok(doc.body.textContent.indexOf('불러오는 중') < 0, '부팅 중 불러오는 중 문구 없음');
+  eq(doc.getElementById('accBalance').textContent, '260,000원', '캐시 데이터로 즉시 렌더한 회계 잔액');
+  await bootP;
+  win.fetch = origFetch;
+  ok(!!Auth.me() && Auth.me().key === ownerKey, '백그라운드 동기화 후 로그인 유지');
+
+  // 2) 홈: 별도 기도 타이머/미션 하러가기 버튼 제거 + 4개 미션 항목 터치로 해당 카드 이동
+  C.ui.tab = 'home'; C.app.render();
+  const homeH = doc.getElementById('app').innerHTML;
+  ok(homeH.indexOf('미션 하러 가기') < 0 && homeH.indexOf('⏱ 기도 10분 타이머') < 0, '홈 별도 기도 타이머·미션 하러가기 버튼 제거');
+  ok(homeH.indexOf('TG.home.goMission(\'mcheyne\')') >= 0 && homeH.indexOf('TG.home.goMission(\'prayer\')') >= 0 && homeH.indexOf('TG.home.goMission(\'piece\')') >= 0 && homeH.indexOf('TG.home.goMission(\'thanks\')') >= 0, '홈 4개 미션 항목 모두 goMission 연결');
+  for (const [k, cardId] of [['mcheyne', 'mcheyneCard'], ['prayer', 'prayerCard'], ['piece', 'pieceCard'], ['thanks', 'thanksCard']]) {
+    C.ui.tab = 'home'; C.app.render();
+    C.home.goMission(k);
+    ok(C.ui.tab === 'mission' && C.ui.mView === 'mine' && !!doc.getElementById(cardId), '홈 ' + k + ' 항목 → 미션 탭 ' + cardId);
+  }
+  // 3) 전체 참가자 현황: 내 미션에는 없음, 전체 현황·벌금 탭에만
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  ok(doc.getElementById('app').innerHTML.indexOf('id="participantOverview"') < 0, '내 미션: 전체 참가자 현황 없음');
+  C.ui.mView = 'all'; M.render(doc.getElementById('app'));
+  ok(!!doc.getElementById('participantOverview') && doc.querySelectorAll('#participantOverview .prow').length >= 2, '전체 현황·벌금 탭: 전체 참가자 현황 표시');
+  C.ui.mView = 'mine';
 
   /* ============ 결과 ============ */
   C.today = realToday;

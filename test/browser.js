@@ -102,6 +102,22 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, bw: document.body.scrollWidth }));
     check(r.sw <= r.iw + 1 && r.bw <= r.iw + 1, label + ' 가로 넘침 없음 (' + r.sw + ' ≤ ' + r.iw + ')');
   };
+  /* 하단 6개 탭이 뷰포트 안에서 겹침·잘림·넘침 없이 들어가는지 */
+  const navFit = async (label) => {
+    const info = await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('#bnav .bnav-btn'));
+      const vw = window.innerWidth;
+      const rects = btns.map((b) => { const r = b.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, sw: b.scrollWidth, cw: b.clientWidth }; });
+      const labels = btns.map((b) => { const s = b.querySelector('span:last-child'); return { text: s ? s.textContent.trim() : '', sw: s ? s.scrollWidth : 0, cw: s ? s.clientWidth : 0 }; });
+      let overlap = false;
+      for (let i = 1; i < rects.length; i++) if (rects[i].l < rects[i - 1].r - 0.5) overlap = true;
+      const inView = rects.every((r) => r.l >= -0.5 && r.r <= vw + 0.5);
+      const clipped = labels.some((l) => l.sw > l.cw + 1) || rects.some((r) => r.sw > r.cw + 1);
+      return { count: btns.length, overlap, inView, clipped, widths: rects.map((r) => Math.round(r.w)), labels: labels.map((l) => l.text), vw };
+    });
+    results['navFit_' + label] = info;
+    check(info.count === 6 && !info.overlap && info.inView && !info.clipped, label + ' 하단 6탭 겹침·잘림·넘침 0 (' + info.widths.join('/') + 'px, vw ' + info.vw + ')');
+  };
 
   const base0 = base;
   await page.goto(base0, { waitUntil: 'domcontentloaded' });
@@ -140,22 +156,28 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(await page.evaluate(() => getComputedStyle(document.getElementById('installBtnTop')).display !== 'none'), '브라우저: 헤더 설치 아이콘 표시');
   check(await page.evaluate(() => { const b = document.getElementById('installBtnTop'); return b.getAttribute('title') === '앱으로 설치' && b.getAttribute('aria-label') === '앱으로 설치' && b.closest('.topbar') !== null; }), '헤더 설치 아이콘 title·aria-label·위치');
   check(!(await exists('#homeInstall')) && !(await exists('#installBtnHome')), '홈 큰 설치 버튼·카드 제거');
-  // 하단 탭 순서: 홈 · 미션 · 교제록 · 출석부 · 관리
+  // 하단 탭 순서(1223-05): 홈 · 미션 · 교제록 · 출석부 · 회계 · 관리
   const navInfo = await page.evaluate(() => Array.from(document.querySelectorAll('#bnav .bnav-btn')).map((b) => ({ tab: b.getAttribute('data-tab'), label: b.querySelector('span:last-child').textContent.trim() })));
   results.nav = navInfo;
-  check(JSON.stringify(navInfo.map((x) => x.tab)) === JSON.stringify(['home', 'mission', 'fellowship', 'meeting', 'admin']), '하단 탭 순서: 홈→미션→교제록→출석부→관리 (' + navInfo.map((x) => x.tab).join(',') + ')');
-  check(JSON.stringify(navInfo.map((x) => x.label)) === JSON.stringify(['홈', '미션', '교제록', '출석부', '관리']), '하단 탭 이름: ' + navInfo.map((x) => x.label).join('·'));
+  check(JSON.stringify(navInfo.map((x) => x.tab)) === JSON.stringify(['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin']), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + navInfo.map((x) => x.tab).join(',') + ')');
+  check(JSON.stringify(navInfo.map((x) => x.label)) === JSON.stringify(['홈', '미션', '교제록', '출석부', '회계', '관리']), '하단 탭 이름: ' + navInfo.map((x) => x.label).join('·'));
+  await navFit('390');
+  // 홈 별도 기도 타이머·미션 하러가기 버튼 제거 + 로딩 문구 없음
+  check(await page.evaluate(() => !document.querySelector('#app button[onclick*="openPrayer"]') && !document.querySelector('#app button[onclick*="setView(\'mine\')"]') && document.getElementById('app').textContent.indexOf('미션 하러 가기') < 0), '홈 별도 기도 타이머·미션 하러가기 버튼 제거');
+  check(await page.evaluate(() => !document.getElementById('boot') && document.body.innerText.indexOf('불러오는 중') < 0), '로딩 오버레이·불러오는 중 문구 없음');
   // 홈 미션 진행률: 오늘 미션 / 이번 주 미션 분리
   check((await textOf('#homeTodayGroup')).indexOf('오늘 미션') >= 0, '홈 진행률 오늘 미션 그룹');
   check((await textOf('#homeWeekGroup')).indexOf('이번 주 미션') >= 0, '홈 진행률 이번 주 미션 그룹');
   check((await textOf('#homeTodayGroup')).indexOf('homeMission_') < 0 && await exists('#homeTodayGroup #homeMission_piece'), '홈 오늘 그룹에 매일 미션(조각말씀·맥체인·기도)');
   check(!(await exists('#homeTodayGroup #homeMission_thanks')) && await exists('#homeWeekGroup #homeMission_thanks'), '홈 이번 주 그룹에 주 1회 미션(감사일기)');
-  // 홈: 미션 항목 클릭 → 미션 탭 해당 카드로 바로 이동
+  // 홈: 미션 항목 클릭 → 미션 탭 해당 카드로 바로 이동·스크롤 (별도 버튼 없음)
   for (const [mk, cardSel] of [['mcheyne', '#mcheyneCard'], ['prayer', '#prayerCard'], ['piece', '#pieceCard'], ['thanks', '#thanksCard']]) {
     await click('#homeMission_' + mk);
     await page.waitForSelector(cardSel, { timeout: 6000 });
     check(await page.evaluate(() => TG.ui.tab === 'mission' && TG.ui.mView === 'mine'), '홈 ' + mk + ' 클릭 → 미션 탭 내 미션');
     check(await exists(cardSel), '홈 ' + mk + ' 클릭 → 해당 카드 ' + cardSel);
+    await sleep(700);
+    check(await page.evaluate((sel) => { const el = document.querySelector(sel); const r = el.getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 0; }, cardSel), '홈 ' + mk + ' 클릭 → 해당 카드 화면으로 스크롤');
     await click('.bnav-btn[data-tab="home"]');
     await page.waitForSelector('.home-hero', { timeout: 6000 });
   }
@@ -285,8 +307,13 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('.bnav-btn[data-tab="mission"]');
   await page.waitForSelector('#notParticipantNote', { timeout: 6000 });
   check((await textOf('#notParticipantNote')).indexOf('현재 미션 참여 대상이 아닙니다') >= 0, '비참여자 내 미션 안내 배너');
-  check(await page.evaluate(() => document.querySelectorAll('#participantOverview .prow').length === 1), '비참여자는 전체 참가자 현황에서 제외');
+  check(await page.evaluate(() => !document.querySelector('#participantOverview')), '내 미션 탭에는 전체 참가자 현황 없음');
   check((await textOf('#pieceCard')).indexOf('전체 참가자 조각말씀 모아보기') >= 0, '비참여자도 조각말씀 모아보기 열람');
+  await click('[data-view="all"]');
+  await page.waitForSelector('#participantOverview');
+  check(await page.evaluate(() => document.querySelectorAll('#participantOverview .prow').length === 1), '비참여자는 전체 참가자 현황에서 제외');
+  await click('[data-view="mine"]');
+  await page.waitForSelector('#notParticipantNote');
   await page.evaluate(() => TG.auth.logout()); await page.waitForSelector('.gate-card', { visible: true });
   await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234'); await click('#btnLogin');
   await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
@@ -396,15 +423,16 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     await TG.db.post('together_mission_thanks', { userKey: k, date: TG.today(), title: '김임원의 감사', text: '함께할 수 있어 감사합니다.', createdAt: Date.now() });
     TG.missions.render(document.getElementById('app'));
   });
-  // 화면 순서: 진행률 → 전체 참가자 현황 → 성경 → 기도 → 조각말씀 → 감사일기
+  // 화면 순서(1223-05): 진행률 → 성경 → 기도 → 조각말씀 → 감사일기 (전체 참가자 현황은 전체 현황 탭에만)
   const orderOk = await page.evaluate(() => {
-    const ids = ['missionProgress', 'participantOverview', 'mcheyneCard', 'prayerCard', 'pieceCard', 'thanksCard'];
+    const ids = ['missionProgress', 'mcheyneCard', 'prayerCard', 'pieceCard', 'thanksCard'];
     const els = ids.map((id) => document.getElementById(id));
     if (els.some((e) => !e)) return false;
     const tops = els.map((e) => e.getBoundingClientRect().top + window.scrollY);
     return tops.every((t, i) => i === 0 || t > tops[i - 1]);
   });
-  check(orderOk, '내 미션 화면 순서: 진행률→참가자현황→성경→기도→조각말씀→감사일기');
+  check(orderOk, '내 미션 화면 순서: 진행률→성경→기도→조각말씀→감사일기');
+  check(await page.evaluate(() => !document.getElementById('participantOverview')), '내 미션 탭에 전체 참가자 현황 없음');
   // 진행률 분리: 오늘 미션(매일) / 이번 주 미션(주 1회, 월~일)
   const progInfo = await page.evaluate(() => {
     const t = document.getElementById('todayProgressGroup'), w = document.getElementById('weekProgressGroup');
@@ -419,9 +447,6 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(progInfo.tText.indexOf('오늘 미션') >= 0 && progInfo.wText.indexOf('이번 주 미션') >= 0, '진행률 카드 오늘 미션 / 이번 주 미션 분리');
   check(JSON.stringify(progInfo.tChips.slice().sort()) === JSON.stringify(['mcheyne', 'piece', 'prayer']) && JSON.stringify(progInfo.wChips) === JSON.stringify(['thanks']), '오늘 미션 3개(매일) / 이번 주 미션 1개(감사일기) 칩');
   check(/\d+\/3/.test(progInfo.tText) && /\d+\/1/.test(progInfo.wText), '그룹별 완료 수 / 전체 수 진행률 표시');
-  check(await page.evaluate(() => document.querySelectorAll('#participantOverview .prow').length === 2), '전체 참가자 현황(오너·임원 2명)');
-  check((await textOf('#participantOverview')).indexOf('김임원') >= 0 && /\d\/4/.test(await textOf('#participantOverview')), '현황표 이름·달성률 x/4');
-  check(await page.evaluate(() => !!document.querySelector('#participantOverview .mstat.done') && !!document.querySelector('#participantOverview .mstat.todo')), '현황표 O/X 배지');
   check((await textOf('#allPieceList')).indexOf('김임원의 조각말씀 묵상입니다.') >= 0 && (await textOf('#allPieceList')).indexOf('김임원') >= 0, '조각말씀 전체 모아보기(작성자·본문)');
   check((await textOf('#allPieceList')).indexOf('https://example.com/kim') >= 0 || await page.evaluate(() => document.querySelector('#allPieceList').innerHTML.indexOf('https://example.com/kim') >= 0), '조각말씀 모아보기에 링크');
   check((await textOf('#allThanksList')).indexOf('김임원의 감사') >= 0 && (await textOf('#allThanksList')).indexOf('김임원') >= 0, '감사일기 전체 모아보기(작성자·제목)');
@@ -448,8 +473,10 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(settleNow.total === settleNow.foot && settleNow.total.indexOf('원') >= 0, '주간 총 정산금 = 정산표 하단 전체 합계 (' + settleNow.total + ')');
   check(await exists('#weekHistoryCard #weekHistTbl'), '누적 주차별 정산 내역(접기/목록)');
   check((await page.evaluate(() => document.querySelectorAll('#weekHistTbl tbody tr').length)) >= 2, '주차별 정산 내역 행(지난주 포함)');
-  check(await page.evaluate(() => document.querySelectorAll('#participantOverview .prow').length === 2), '전체 현황 탭에도 참가자 현황표');
-  check((await page.evaluate(() => document.querySelectorAll('.fine-card').length)) >= 2, '임원 계정별 벌금 카드(오너·임원)');
+  check(await page.evaluate(() => document.querySelectorAll('#participantOverview .prow').length === 2), '전체 현황 탭: 전체 참가자 현황(오너·임원 2명)');
+  check((await textOf('#participantOverview')).indexOf('김임원') >= 0 && /\d\/4/.test(await textOf('#participantOverview')), '현황표 이름·달성률 x/4');
+  check(await page.evaluate(() => !!document.querySelector('#participantOverview .mstat.done') && !!document.querySelector('#participantOverview .mstat.todo')), '현황표 O/X 배지');
+  check(await page.evaluate(() => document.querySelectorAll('.fine-card').length >= 2), '임원 계정별 벌금 카드(오너·임원)');
   check(await exists('#feedList .feed-item'), '미션 수행 내역 피드');
   // 지난주 선택
   await click('[data-period="lastweek"]');
@@ -587,7 +614,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#backupBtn');
   await wait(() => !!TG.admin.lastBackup);
   const backupInfo = await page.evaluate(() => { const b = JSON.parse(TG.admin.lastBackup); return { keys: Object.keys(b.data).sort(), users: Object.keys(b.data.together_users || {}).length, att: Object.keys(b.data.together_attendance || {}).length }; });
-  check(backupInfo.keys.length === 10 && backupInfo.keys.every((k) => k.indexOf('together_') === 0), 'JSON 백업 10개 together_* 경로');
+  check(backupInfo.keys.length === 11 && backupInfo.keys.every((k) => k.indexOf('together_') === 0), 'JSON 백업 11개 together_* 경로');
   check(backupInfo.users === 2 && backupInfo.att === 8, '백업 내용(회원 2·출석 8일)');
   await click('[data-ad="rules"]');
   const rulesTxt = await textOf('#rulesPre');
@@ -619,16 +646,208 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     return btns.every((b) => getComputedStyle(b).display === 'none' || b.offsetParent === null) && document.getElementById('installBtnTop').style.display === 'none';
   }), 'appinstalled 후 모든 설치 버튼 숨김');
 
+  /* ---------- 6b. 회계 탭: 달별 수입·지출 2단 장부 · 이월/잔액 · PDF ---------- */
+  console.log('\n[6b] 회계');
+  await click('.bnav-btn[data-tab="accounting"]');
+  await page.waitForSelector('#accLedger');
+  const ymInfo = await page.evaluate(() => {
+    const t = TG.today(); const [y, m] = t.split('-').map(Number);
+    const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+    const pad = (n) => ('0' + n).slice(-2);
+    return { today: t, ym: t.slice(0, 7), prevYm: py + '-' + pad(pm), prevDate: py + '-' + pad(pm) + '-15', curDate: t };
+  });
+  results.accountingYm = ymInfo;
+  check(await page.evaluate(() => document.querySelectorAll('#app input#accMonth[type="month"]').length === 1 && !!document.getElementById('accPrintBtn') && !!document.getElementById('accAddIncome') && !!document.getElementById('accAddExpense')), '회계 상단: 월 선택·PDF 뽑기·+ 수입/+ 지출 버튼');
+  check((await textOf('#accLabel')) === ymInfo.ym.slice(0, 4) + '년 ' + Number(ymInfo.ym.slice(5)) + '월', '회계 기본 기준 월 = 이번 달 (' + ymInfo.ym + ')');
+  const colGeom = await page.evaluate(() => { const a = document.getElementById('accIncomeCol').getBoundingClientRect(), b = document.getElementById('accExpenseCol').getBoundingClientRect(); return { leftIsIncome: a.left < b.left, sameRow: Math.abs(a.top - b.top) < 4, overlap: a.right > b.left + 1 }; });
+  check(colGeom.leftIsIncome && colGeom.sameRow && !colGeom.overlap, '390 회계 2단: 왼쪽 수입 / 오른쪽 지출 나란히');
+
+  const addAccUi = async (type, date, title, amount, memo) => {
+    await click(type === 'income' ? '#accAddIncome' : '#accAddExpense');
+    await page.waitForSelector('#accTitle');
+    await setVal('#accDate', date);
+    await setVal('#accTitle', title);
+    await setVal('#accAmount', amount);
+    if (memo) await setVal('#accMemo', memo);
+    await click('#accSaveBtn');
+    await page.waitForFunction(() => !document.getElementById('modalRoot').innerHTML);
+  };
+  // 전월 기록 → 전월 이월 잔액 확인
+  await addAccUi('income', ymInfo.prevDate, '전월 헌금', '100000', '전월 1주차');
+  await wait((ym) => TG.accounting.state.month === ym, ymInfo.prevYm);
+  check(true, '저장 후 해당 달로 이동(전월)');
+  await addAccUi('expense', ymInfo.prevDate.replace('-15', '-20'), '전월 간식비', '30000', '');
+  check(await page.evaluate(() => { const v = TG.accounting.summary(TG.accounting.state.month); return v.monthIncome === 100000 && v.monthExpense === 30000 && v.balance === 70000; }), '전월 장부 집계 100,000 − 30,000 = 70,000');
+  await setVal('#accMonth', ymInfo.ym);
+  await wait((ym) => TG.accounting.state.month === ym, ymInfo.ym);
+  // 이번 달 기록(금액 쉼표 자동 포맷)
+  await click('#accAddIncome');
+  await page.waitForSelector('#accAmount');
+  await setVal('#accAmount', '200000');
+  check((await page.$eval('#accAmount', (el) => el.value)) === '200,000', '금액 입력 쉼표 자동 표시(200,000)');
+  await page.evaluate(() => TG.closeModal());
+  await addAccUi('income', ymInfo.curDate, '주일 헌금', '200000', '');
+  await addAccUi('income', ymInfo.curDate, '회비', '50000', '');
+  await addAccUi('expense', ymInfo.curDate, '활동비', '80000', '문구류');
+  await wait(() => TG.accounting.state.month === TG.today().slice(0, 7));
+  const decUi = await page.evaluate(() => ({
+    label: document.getElementById('accLabel').textContent,
+    income: document.getElementById('accMonthIncome').textContent,
+    expense: document.getElementById('accMonthExpense').textContent,
+    net: document.getElementById('accMonthNet').textContent,
+    carry: document.getElementById('accPrevCarry').textContent,
+    cumIn: document.getElementById('accCumIncome').textContent,
+    cumEx: document.getElementById('accCumExpense').textContent,
+    bal: document.getElementById('accBalance').textContent,
+    inTotal: document.getElementById('accIncomeTotal').textContent,
+    exTotal: document.getElementById('accExpenseTotal').textContent,
+    inRows: document.querySelectorAll('#accIncomeList .acc-row').length,
+    exRows: document.querySelectorAll('#accExpenseList .acc-row').length,
+    inHtml: document.getElementById('accIncomeList').innerHTML,
+    exHtml: document.getElementById('accExpenseList').innerHTML
+  }));
+  results.accountingUi = decUi;
+  check(decUi.income === '250,000원' && decUi.expense === '80,000원' && decUi.net === '170,000원', '당월 수입 250,000 · 지출 80,000 · 수지 170,000');
+  check(decUi.carry === '70,000원' && decUi.cumIn === '350,000원' && decUi.cumEx === '110,000원' && decUi.bal === '240,000원', '전월 이월 70,000 · 누적 수입 350,000 · 누적 지출 110,000 · 현재 잔액 240,000');
+  check(decUi.inTotal === '250,000원' && decUi.exTotal === '80,000원' && decUi.inRows === 2 && decUi.exRows === 1, '왼쪽 수입 2줄·합계 / 오른쪽 지출 1줄·합계');
+  check(decUi.inHtml.indexOf('+200,000원') >= 0 && decUi.exHtml.indexOf('−80,000원') >= 0 && decUi.exHtml.indexOf('📝') >= 0, '2단 장부 행 금액·메모 표시');
+  await overflow('회계(390)');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(2700);
+  await shot('16-accounting');
+
+  // 수정: 내역 줄 탭 → 수정 모달
+  await click('#accIncomeList .acc-row[data-id]');
+  await page.waitForSelector('#accTitle');
+  check((await page.$eval('#accTitle', (e) => e.value)) === '주일 헌금', '내역 탭 → 수정 모달(내역명 표시)');
+  await setVal('#accAmount', '220000');
+  await setVal('#accTitle', '주일 헌금(수정)');
+  await click('#accSaveBtn');
+  await wait(() => !document.getElementById('modalRoot').innerHTML && document.getElementById('accMonthIncome').textContent === '270,000원');
+  check((await textOf('#accBalance')) === '260,000원' && (await textOf('#accIncomeList')).indexOf('주일 헌금(수정)') >= 0, '내역 수정 → 당월 수입 270,000 · 잔액 260,000 · 제목 반영');
+  // 삭제: 수정 모달의 삭제 → 확인
+  await addAccUi('expense', ymInfo.curDate, '삭제 테스트', '10000', '');
+  await wait(() => document.getElementById('accMonthExpense').textContent === '90,000원');
+  await page.evaluate(() => { const id = Object.keys(TG.data.together_accounting).find((k) => TG.data.together_accounting[k].title === '삭제 테스트'); TG.accounting.rowClick(id); });
+  await page.waitForSelector('#accDelBtn');
+  await click('#accDelBtn');
+  await page.waitForSelector('#confirmOk');
+  check((await textOf('#confirmOk')) === '확인', '삭제 확인 모달');
+  await click('#confirmOk');
+  await wait(() => !document.getElementById('modalRoot').innerHTML && document.getElementById('accMonthExpense').textContent === '80,000원');
+  check(await page.evaluate(() => !Object.values(TG.data.together_accounting).some((r) => r.title === '삭제 테스트')), '회계 내역 삭제');
+  // 이전 달 / 다음 달
+  await click('#accPrev');
+  await wait((ym) => TG.accounting.state.month === ym, ymInfo.prevYm);
+  check((await textOf('#accBalance')) === '70,000원', '이전 달 ◀ → 그 달 말까지 누적 잔액 70,000원');
+  await click('#accNext');
+  await wait((ym) => TG.accounting.state.month === ym, ymInfo.ym);
+  check((await textOf('#accBalance')) === '260,000원', '다음 달 ▶ 복귀 잔액 260,000원');
+  // PDF 뽑기: window.print 호출 + 안내 토스트 + 인쇄 미디어
+  await page.evaluate(() => { window.__printed = 0; window.__printOrig = window.print; window.print = function () { window.__printed++; }; });
+  await click('#accPrintBtn');
+  await wait(() => window.__printed === 1);
+  check((await textOf('#toastRoot')).indexOf('PDF로 저장') >= 0, 'PDF 뽑기 → 인쇄 호출 + "PDF로 저장" 안내 토스트');
+  await page.emulateMediaType('print');
+  await sleep(250);
+  const printInfo = await page.evaluate(() => {
+    const vis = (sel) => { const el = document.querySelector(sel); if (!el) return false; const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
+    const area = document.getElementById('accPrintArea');
+    const txt = area ? area.innerText.replace(/\s+/g, ' ').trim() : '';
+    const cols = document.querySelector('.ap-cols');
+    return {
+      printVisible: vis('#accPrintArea'), screenHidden: !vis('.acc-screen'), navHidden: !vis('.bnav'), topHidden: !vis('.topbar'), toastHidden: !vis('#toastRoot'),
+      hasHead: txt.indexOf('광양교회 청년회 동행부 회계장부') >= 0 && txt.indexOf('년') >= 0, hasOutDate: txt.indexOf('출력일:') >= 0, hasWriter: txt.indexOf('작성자:') >= 0,
+      hasCarry: txt.indexOf('전월 이월 잔액') >= 0, hasCum: txt.indexOf('누적 수입') >= 0 && txt.indexOf('누적 지출') >= 0, hasBal: txt.indexOf('현재 잔액 (이월 포함)') >= 0 && txt.indexOf('260,000원') >= 0,
+      inTbl: !!document.getElementById('accPrintIncomeTbl'), exTbl: !!document.getElementById('accPrintExpenseTbl'),
+      cols: cols ? getComputedStyle(cols).gridTemplateColumns : '',
+      printBodyDisplay: getComputedStyle(document.body).backgroundColor
+    };
+  });
+  results.printInfo = printInfo;
+  check(printInfo.printVisible && printInfo.screenHidden && printInfo.navHidden && printInfo.topHidden && printInfo.toastHidden, '인쇄 미디어: PDF 전용 영역만 표시(상단바·하단네비·화면 UI·토스트 숨김)');
+  check(printInfo.hasHead && printInfo.hasOutDate && printInfo.hasWriter && printInfo.hasCarry && printInfo.hasCum && printInfo.hasBal, '인쇄 미디어: 헤더·출력일·작성자·이월/누적/잔액 요약표');
+  check(printInfo.inTbl && printInfo.exTbl && printInfo.cols.split(' ').length === 2, '인쇄 미디어: A4 세로 2단 표(왼쪽 수입·오른쪽 지출)');
+  await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(250);
+  await shot('17-accounting-print');
+  await page.emulateMediaType('screen');
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+  await sleep(200);
+  await page.evaluate(() => { window.print = window.__printOrig; });
+
+  // 부서원(park): 열람 전용 — +수입/+지출 없음 · 내역 탭은 메모 보기 모달
+  await page.evaluate(() => TG.auth.logout());
+  await page.waitForSelector('.gate-card', { visible: true });
+  await click('.gate-tab:nth-child(2)');
+  await setVal('#signupId', 'park'); await setVal('#signupName', '박부서원'); await setVal('#signupPw', 'pass'); await setVal('#signupPw2', 'pass');
+  await click('#btnSignup');
+  await wait(() => document.getElementById('authMsg').textContent.indexOf('승인') >= 0);
+  await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234'); await click('#btnLogin');
+  await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
+  await click('.bnav-btn[data-tab="admin"]'); await click('[data-ad="users"]');
+  await page.waitForSelector('.approve-btn');
+  await click('.approve-btn');
+  await wait(() => !document.querySelector('.approve-btn'));
+  await page.evaluate(() => TG.auth.logout()); await page.waitForSelector('.gate-card', { visible: true });
+  await setVal('#loginId', 'park'); await setVal('#loginPw', 'pass'); await click('#btnLogin');
+  await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
+  await click('.bnav-btn[data-tab="accounting"]');
+  await page.waitForSelector('#accLedger');
+  check(await page.evaluate(() => !document.getElementById('accAddIncome') && !document.getElementById('accAddExpense') && !!document.getElementById('accReadonly') && !!document.getElementById('accPrintBtn')), '부서원: 회계 열람 전용(+수입/+지출 없음 · PDF 뽑기 가능)');
+  check(await page.evaluate(() => document.querySelectorAll('#accIncomeList .acc-row, #accExpenseList .acc-row').length >= 3), '부서원: 회계 장부 열람');
+  await click('#accIncomeList .acc-row');
+  await page.waitForSelector('.modal-box');
+  check((await textOf('.modal-box')).indexOf('내역') >= 0 && !(await exists('#accSaveBtn')), '부서원: 내역 탭 → 메모 보기 모달(수정 버튼 없음)');
+  await page.evaluate(() => TG.closeModal());
+  await overflow('회계 부서원(390)');
+  // 오너 복귀
+  await page.evaluate(() => TG.auth.logout()); await page.waitForSelector('.gate-card', { visible: true });
+  await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234'); await click('#btnLogin');
+  await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
+
+  /* ---------- 6c. 새로고침(부팅): 캐시 즉시 렌더 · "불러오는 중" 없음 ---------- */
+  console.log('\n[6c] 캐시 즉시 렌더');
+  await click('.bnav-btn[data-tab="accounting"]');
+  await page.waitForSelector('#accBalance');
+  const bootRes = await page.evaluate(async () => {
+    const realFetch = window.fetch;
+    window.fetch = (url, opt) => new Promise((res) => setTimeout(() => res(realFetch(url, opt)), 500));
+    document.getElementById('appShell').style.display = 'none';
+    TG.data = {};
+    const p = TG.auth.boot();
+    const immediate = {
+      shellVisible: document.getElementById('appShell').style.display !== 'none',
+      hasLoadingText: document.body.innerText.indexOf('불러오는 중') >= 0,
+      hasBootEl: !!document.getElementById('boot'),
+      hasAcc: !!document.getElementById('accBalance'),
+      balance: (document.getElementById('accBalance') || {}).textContent || ''
+    };
+    await p;
+    window.fetch = realFetch;
+    return { immediate, after: { shellVisible: document.getElementById('appShell').style.display !== 'none', me: (TG.auth.me() || {}).id || '', balance: (document.getElementById('accBalance') || {}).textContent || '' } };
+  });
+  results.boot = bootRes;
+  check(bootRes.immediate.shellVisible && bootRes.immediate.hasAcc && !bootRes.immediate.hasLoadingText && !bootRes.immediate.hasBootEl, '새로고침/동기화: 캐시로 즉시 렌더 · "불러오는 중" 오버레이 없음');
+  check(bootRes.immediate.balance === '260,000원' && bootRes.after.balance === '260,000원' && bootRes.after.me === 'choe', '백그라운드 동기화 후에도 화면 유지(잔액 260,000원)');
+
   /* ---------- 7. 360×640 작은 화면 넘침 확인 ---------- */
   console.log('\n[7] 크기별 넘침 확인');
   // 360 레이아웃은 브라우저(인터넷) 상태로 검사 — 헤더 설치 아이콘 포함
   await page.evaluate(() => { TG.install.installed = false; TG.install.applyVisibility(); });
   await page.setViewport({ width: 360, height: 640, deviceScaleFactor: 2 });
-  for (const [tab, prep] of [['home', null], ['mission', () => TG.app.go('mission')], ['mission-mine', () => { TG.app.go('mission'); TG.missions.setView('mine'); }], ['mission-all', () => { TG.app.go('mission'); TG.missions.setPeriod('thisweek'); TG.missions.setView('all'); }], ['meeting', () => { TG.app.go('meeting'); TG.attendance.setView('stats'); }], ['fellowship', () => TG.app.go('fellowship')]]) {
-    await page.evaluate((prepSrc) => { if (prepSrc) eval(prepSrc); else TG.app.go('home'); }, prep ? prep.toString() : null);
+  await navFit('360');
+  for (const [tab, prep] of [['home', null], ['mission', () => TG.app.go('mission')], ['mission-mine', () => { TG.app.go('mission'); TG.missions.setView('mine'); }], ['mission-all', () => { TG.app.go('mission'); TG.missions.setPeriod('thisweek'); TG.missions.setView('all'); }], ['meeting', () => { TG.app.go('meeting'); TG.attendance.setView('stats'); }], ['fellowship', () => TG.app.go('fellowship')], ['accounting', () => TG.app.go('accounting')]]) {
+    await page.evaluate((prepSrc) => { if (prepSrc) { eval('(' + prepSrc + ')')(); } else TG.app.go('home'); }, prep ? prep.toString() : null);
     await sleep(250);
     await overflow('360 ' + tab);
+    if (tab === 'accounting') {
+      const g360 = await page.evaluate(() => { const a = document.getElementById('accIncomeCol'), b = document.getElementById('accExpenseCol'); if (!a || !b) return null; const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return { side: rb.left >= ra.right - 1, sameRow: Math.abs(ra.top - rb.top) < 4, w: Math.round(ra.width) }; });
+      check(!!g360 && g360.side && g360.sameRow, '360 회계 2단 좌우(수입|지출) 유지 (' + (g360 ? g360.w : 0) + 'px)');
+    }
   }
+  await navFit('360-end');
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
   await page.evaluate(() => TG.app.go('home'));
 

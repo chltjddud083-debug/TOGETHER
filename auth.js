@@ -249,15 +249,19 @@
     C.toast('비밀번호가 변경되었습니다.', 'success');
   };
 
-  /* 앱 부팅: 세션 확인 후 데이터 로드 */
+  /* 앱 부팅: 캐시로 즉시 화면 표시 후 서버 데이터는 조용히 동기화 (로딩 화면·문구 없음) */
   A.boot = async function () {
     var s = A.session();
-    var boot = document.getElementById('boot');
     if (!s) { A.renderGate('login'); return; }
-    if (boot) boot.style.display = 'block';
+    C.applyCache();
+    A.noteOwnerExists();
+    var cached = C.data.together_users && C.data.together_users[s.key];
+    if (cached && cached.deletedAt) { A.clearSession(); A.renderGate('login', '삭제된 계정입니다.'); return; }
+    if (cached && cached.status === 'pending') { A.renderGate('login', '승인 대기 중입니다. 오너/관리자의 승인을 기다려 주세요.'); return; }
+    // 로딩 화면 없이 캐시(또는 세션 정보)로 즉시 렌더
+    C.app.start();
     try { await C.db.load(); } catch (e) {}
     A.noteOwnerExists();
-    if (boot) boot.style.display = 'none';
     var u = C.data.together_users && C.data.together_users[s.key];
     if (!u) {
       if (!C.dataLoaded) {
@@ -271,6 +275,7 @@
     }
     if (u.deletedAt) { A.clearSession(); A.renderGate('login', '삭제된 계정입니다.'); return; }
     if (u.status === 'pending') { A.renderGate('login', '승인 대기 중입니다. 오너/관리자의 승인을 기다려 주세요.'); return; }
-    C.app.start();
+    // 서버에서 받아온 최신 데이터로 현재 화면을 조용히 갱신
+    if (C.app && C.app.refresh) C.app.refresh();
   };
 })();

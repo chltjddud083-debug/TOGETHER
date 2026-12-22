@@ -15,6 +15,7 @@
     '  "together_mission_thanks": { ".read": true, ".write": true },\n' +
     '  "together_mission_prayer": { ".read": true, ".write": true },\n' +
     '  "together_attendance": { ".read": true, ".write": true },\n' +
+    '  "together_accounting": { ".read": true, ".write": true },\n' +
     '  "together_meta": { ".read": true, ".write": true }';
 
   D.setView = function (v) {
@@ -177,7 +178,7 @@
     if (!C.auth.isAdmin()) return '<div class="card"><div class="empty">백업·복원은 오너/관리자만 할 수 있습니다. 🔒</div></div>';
     return '<div class="card">' +
       '<div class="card-title" style="margin-bottom:6px">💾 데이터 백업 (JSON 다운로드)</div>' +
-      '<div class="card-sub">함께 쓰는 모든 데이터(<code>together_*</code> 10개 경로)를 JSON 한 파일로 내려받습니다.</div>' +
+      '<div class="card-sub">함께 쓰는 모든 데이터(<code>together_*</code> 11개 경로)를 JSON 한 파일로 내려받습니다.</div>' +
       '<div class="btn-row"><button type="button" class="btn primary" id="backupBtn" onclick="TG.admin.exportBackup()">⬇️ 백업 다운로드</button></div>' +
       '</div>' +
       '<div class="card">' +
@@ -245,7 +246,7 @@
       '</div>' +
       '<div class="card"><div class="card-title" style="margin-bottom:6px">🧪 연결 확인</div>' +
       '<div class="kv"><span>데이터베이스</span><b class="small2">' + C.esc(C.FB.replace('https://', '')) + '</b></div>' +
-      '<div class="kv"><span>저장 경로</span><b class="small2">together_users · together_members · together_fellowship · together_mission_* · together_attendance · together_meta</b></div>' +
+      '<div class="kv"><span>저장 경로</span><b class="small2">together_users · together_members · together_fellowship · together_mission_* · together_attendance · together_accounting · together_meta</b></div>' +
       '<div class="btn-row"><button type="button" class="btn ghost small" onclick="TG.admin.testDb()">🔄 읽기/쓰기 연결 테스트</button></div>' +
       '</div>';
   };

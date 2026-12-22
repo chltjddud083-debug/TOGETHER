@@ -52,16 +52,20 @@ code { background: #eef2ff; padding: 0 4px; border-radius: 4px; font-size: 0.92e
 
 .bnav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: flex; align-items: stretch;
   background: #fff; border-top: 1px solid var(--line);
-  padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+  padding: 5px 3px calc(5px + env(safe-area-inset-bottom));
   box-shadow: 0 -2px 12px rgba(15,23,42,.05);
 }
 .bnav-btn {
+  flex: 1 1 0; min-width: 0; white-space: nowrap;
   border: none; background: transparent; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 1px;
   padding: 5px 0 4px; font-size: 11px; font-weight: 600; color: #64748b; min-height: 52px;
+  letter-spacing: -0.2px;
 }
+.bnav-btn > span { white-space: nowrap; }
+.bnav-btn > span:last-child { line-height: 1.1; }
 .bnav-ico { font-size: 20px; line-height: 1.1; filter: grayscale(.5); opacity: .8; }
 .bnav-btn.active { color: var(--blue-d); font-weight: 800; }
 .bnav-btn.active .bnav-ico { filter: none; opacity: 1; transform: translateY(-1px); }
@@ -504,6 +508,12 @@ button.prog-chip { font: inherit; color: inherit; text-align: left; cursor: poin
   .att-btn { min-width: 36px; padding: 6px 5px; }
   .whoami { max-width: 110px; }
   .whoami b { max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+  .bnav { padding-left: 1px; padding-right: 1px; }
+  .bnav-btn { font-size: 10px; padding-left: 0; padding-right: 0; }
+  .bnav-ico { font-size: 18px; }
+  .acc-nav-btn { padding: 6px 6px; font-size: 10.5px; }
+  .acc-month-label { font-size: 14px; }
+  .acc-balance-v { font-size: 18px; }
 }
 
 /* ---------- 기도 완료 알람 모달 ---------- */
@@ -533,3 +543,95 @@ button.prog-chip { font: inherit; color: inherit; text-align: left; cursor: poin
 .week-hist-tbl th, .week-hist-tbl td { padding: 7px 6px; }
 .week-hist-tbl tbody tr:first-child { background: #fff7ed; }
 .week-hist-tbl td { white-space: nowrap; }
+
+/* ---------- 1223-05: 회계 (달별 수입·지출 2단 장부 · 이월/누적 · PDF) ---------- */
+.acc-head { padding: 12px; }
+.acc-month-nav { display: flex; align-items: center; gap: 6px; }
+.acc-nav-btn { flex: none; padding: 6px 8px; font-size: 11.5px; }
+.acc-month-mid { flex: 1; min-width: 0; text-align: center; }
+.acc-month-label { font-size: 15px; font-weight: 800; color: var(--navy); letter-spacing: -0.3px; line-height: 1.25; white-space: nowrap; }
+.acc-month-input { height: 32px; min-height: 32px; padding: 3px 6px; font-size: 12px; margin: 2px auto 0; width: 100%; max-width: 150px; display: block; text-align: center; }
+.acc-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.acc-toolbar .btn { min-height: 34px; padding: 6px 10px; font-size: 12.5px; }
+.btn.acc-add-in { background: linear-gradient(135deg, #15803d, #166534); box-shadow: 0 2px 8px rgba(21,128,61,.25); }
+.btn.acc-add-ex { background: linear-gradient(135deg, #dc2626, #b91c1c); box-shadow: 0 2px 8px rgba(220,38,38,.25); }
+.acc-readonly { margin-left: auto; }
+.acc-ledger { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 12px; align-items: start; }
+.acc-col { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; min-width: 0; box-shadow: 0 1px 2px rgba(15,23,42,.04); display: flex; flex-direction: column; }
+.acc-col-income { border-top: 3px solid #16a34a; }
+.acc-col-expense { border-top: 3px solid #dc2626; }
+.acc-col-head { display: flex; align-items: center; gap: 4px; padding: 8px 8px 6px; font-size: 13px; font-weight: 800; color: #0f172a; }
+.acc-col-income .acc-col-head { color: #166534; background: #f0fdf4; }
+.acc-col-expense .acc-col-head { color: #991b1b; background: #fef2f2; }
+.acc-col-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: currentColor; }
+.acc-col-count { margin-left: auto; font-size: 10.5px; font-weight: 700; color: #64748b; }
+.acc-list { padding: 2px 4px; flex: 1; }
+.acc-empty { text-align: center; color: #94a3b8; font-size: 11.5px; padding: 18px 4px; }
+.acc-row { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 4px; row-gap: 1px; width: 100%; background: transparent; border: none; border-bottom: 1px dashed var(--line); padding: 6px 3px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.acc-row:last-child { border-bottom: none; }
+.acc-row:active { background: #f8fafc; }
+.acc-row-date { font-size: 10.5px; font-weight: 700; color: #64748b; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.acc-row-amt { font-size: 11px; font-weight: 800; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; }
+.acc-row-income .acc-row-amt { color: #15803d; }
+.acc-row-expense .acc-row-amt { color: #dc2626; }
+.acc-row-title { grid-column: 1 / 3; font-size: 12px; font-weight: 600; color: #1e293b; line-height: 1.35; word-break: break-word; overflow-wrap: anywhere; }
+.acc-memo-ico { font-size: 9.5px; }
+.acc-col-foot { display: flex; flex-direction: column; gap: 1px; padding: 7px 8px 8px; border-top: 2px solid var(--line); font-size: 10.5px; color: #64748b; font-weight: 700; }
+.acc-col-income .acc-col-foot { background: #f0fdf4; }
+.acc-col-expense .acc-col-foot { background: #fef2f2; }
+.acc-col-foot b { font-size: 13px; font-weight: 800; color: #0f172a; white-space: nowrap; }
+.acc-col-income .acc-col-foot b { color: #166534; }
+.acc-col-expense .acc-col-foot b { color: #991b1b; }
+.acc-summary { padding: 13px; }
+.acc-sum-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.acc-sum-item { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px; min-width: 0; }
+.acc-sum-l { font-size: 10.5px; color: #64748b; font-weight: 700; }
+.acc-sum-v { font-size: 14px; font-weight: 800; color: var(--navy); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.acc-sum-v.acc-in { color: #15803d; }
+.acc-sum-v.acc-ex { color: #dc2626; }
+.acc-balance { margin-top: 9px; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.acc-balance-l { font-size: 12px; font-weight: 700; opacity: .92; }
+.acc-balance-v { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.acc-form-type { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.acc-type-btn { border: 1.5px solid #cbd5e1; background: #fff; border-radius: 10px; padding: 8px; font-size: 13.5px; font-weight: 800; color: #475569; cursor: pointer; min-height: 38px; }
+.acc-type-in.on { background: #dcfce7; border-color: #16a34a; color: #166534; }
+.acc-type-ex.on { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+.acc-req { font-weight: 500; color: #94a3b8; font-size: 11px; }
+.acc-form-actions { align-items: center; }
+.acc-actions-spacer { flex: 1; }
+.acc-del-btn { margin-right: auto; }
+.acc-view-memo { white-space: pre-wrap; }
+.acc-print-area { display: none; }
+
+/* ---------- 1223-05: 회계 PDF(인쇄) — A4 세로 2단 표 + 요약표만 출력 ---------- */
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body { background: #fff !important; }
+  body { font-size: 10.5pt; color: #111; }
+  #banner, #boot, #authGate, .topbar, .bnav, #toastRoot, #modalRoot,
+  .banner, .modal-bg, .toast-root, .acc-screen { display: none !important; }
+  .shell { padding-bottom: 0 !important; }
+  .app-main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+  .acc-print-area { display: block !important; }
+  .ap-head { border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
+  .ap-head h1 { font-size: 16pt; font-weight: 800; margin: 0; letter-spacing: -0.3px; }
+  .ap-meta { font-size: 9.5pt; color: #333; margin-top: 4px; }
+  .ap-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .ap-col-title { font-size: 11pt; font-weight: 800; padding: 4px 6px; background: #111; color: #fff; margin-bottom: 4px; }
+  .ap-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5pt; }
+  .ap-tbl th, .ap-tbl td { border: 1px solid #999; padding: 3px 4px; vertical-align: top; text-align: left; word-break: break-word; }
+  .ap-tbl thead th { background: #eee; font-size: 8.5pt; }
+  .ap-tbl .ap-date { width: 34px; white-space: nowrap; }
+  .ap-tbl .ap-amt { width: 66px; text-align: right; white-space: nowrap; }
+  .ap-memo { font-size: 8pt; color: #555; margin-top: 1px; }
+  .ap-none { text-align: center !important; color: #666; padding: 10px 4px !important; }
+  .ap-tbl tfoot th, .ap-tbl tfoot td { font-weight: 800; background: #f3f3f3; }
+  .ap-sum-wrap { margin-top: 12px; page-break-inside: avoid; }
+  .ap-sum-title { font-size: 11pt; font-weight: 800; margin-bottom: 4px; }
+  .ap-sum-tbl { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  .ap-sum-tbl th, .ap-sum-tbl td { border: 1px solid #999; padding: 5px 8px; }
+  .ap-sum-tbl th { text-align: left; background: #f3f3f3; font-weight: 700; width: 60%; }
+  .ap-sum-tbl td { text-align: right; font-weight: 700; }
+  .ap-sum-tbl tr.ap-balance th, .ap-sum-tbl tr.ap-balance td { font-size: 11.5pt; font-weight: 800; background: #e5e5e5; }
+  .ap-foot { margin-top: 8px; font-size: 8.5pt; color: #444; line-height: 1.5; }
+}

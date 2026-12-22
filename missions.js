@@ -860,7 +860,6 @@
 
     return notPartBanner +
       M.renderProgress(me) +
-      M.renderOverview(true) +
       mcheyneHtml + prayerHtml + pieceHtml + thanksHtml;
   };
 

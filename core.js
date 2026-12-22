@@ -4,12 +4,12 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-04';
+  C.VERSION = '1223-05';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
     'together_mission_piece', 'together_mission_mcheyne', 'together_mission_thanks',
-    'together_mission_prayer', 'together_attendance', 'together_meta'
+    'together_mission_prayer', 'together_attendance', 'together_accounting', 'together_meta'
   ];
   C.data = {};
   C.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check' };
@@ -377,6 +377,16 @@ window.TG = window.TG || {};
     for (var i = 0; i < C.PATHS.length; i++) c[C.PATHS[i]] = C.data[C.PATHS[i]];
     C.lsSet('together_cache', c);
   }
+  /* localStorage 캐시를 메모리로 즉시 복원 (새로고침 시 로딩 화면 없이 바로 렌더하기 위함) */
+  C.applyCache = function () {
+    var cache = C.lsGet('together_cache', {}) || {};
+    for (var i = 0; i < C.PATHS.length; i++) {
+      var p = C.PATHS[i];
+      if (cache[p] !== undefined) C.data[p] = cache[p];
+      if (C.data[p] == null && p !== 'together_mission_config') C.data[p] = {};
+    }
+    return cache;
+  };
   C.applyLocal = function (sub, method, val, key) {
     var segs = String(sub).split('/').filter(Boolean), top = segs[0];
     if (C.PATHS.indexOf(top) < 0) return;
@@ -418,13 +428,8 @@ window.TG = window.TG || {};
       return key;
     },
     load: async function () {
-      var cache = C.lsGet('together_cache', {});
+      var cache = C.applyCache();
       // 캐시 먼저 반영 (즉시 표시용)
-      for (var i = 0; i < C.PATHS.length; i++) {
-        var p = C.PATHS[i];
-        if (cache[p] !== undefined) C.data[p] = cache[p];
-        if (C.data[p] == null && p !== 'together_mission_config') C.data[p] = {};
-      }
       var results = await Promise.all(C.PATHS.map(function (p) {
         return C.api(p, 'GET').then(function (v) { return { p: p, v: v, ok: true }; }, function (e) { return { p: p, e: e, ok: false }; });
       }));
