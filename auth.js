@@ -47,6 +47,28 @@
     m.className = 'gate-msg' + (ok ? ' ok' : '');
   }
 
+  /* 첫 오너 존재 여부 — 없을 때만 로그인 화면에 Firebase 보안 규칙 안내를 보여 줄다 */
+  var LOWNER = 'together_has_owner';
+  function hasOwnerIn(users) {
+    if (!users || typeof users !== 'object') return false;
+    for (var k in users) { var u = users[k]; if (u && !u.deletedAt && u.role === 'owner') return true; }
+    return false;
+  }
+  A.noteOwnerExists = function () {
+    var ok = hasOwnerIn(C.data && C.data.together_users);
+    if (ok) { try { localStorage.setItem(LOWNER, '1'); } catch (e) {} }
+    return ok;
+  };
+  A.hasOwner = function () {
+    try { if (localStorage.getItem(LOWNER) === '1') return true; } catch (e) {}
+    if (hasOwnerIn(C.data && C.data.together_users)) { try { localStorage.setItem(LOWNER, '1'); } catch (e2) {} return true; }
+    try {
+      var cache = C.lsGet('together_cache', {});
+      if (cache && hasOwnerIn(cache.together_users)) return true;
+    } catch (e3) {}
+    return false;
+  };
+
   A.renderGate = function (mode, msg) {
     var gate = document.getElementById('authGate'); if (!gate) return;
     var appRoot = document.getElementById('appShell');
@@ -74,7 +96,7 @@
       '<p>· 이후 가입자는 오너/관리자가 <b>승인</b>하면 로그인할 수 있고, 역할은 오너/관리자가 <b>임원·부서원·관리자</b>로 바꿔 줄 수 있습니다.</p>' +
       '<p>· 데이터는 교회학교 앱과 같은 Firebase의 <code>together_*</code> 경로에만 저장됩니다.</p>' +
       '</details>' +
-      (C.admin && C.admin.RULES_SNIPPET ?
+      (C.admin && C.admin.RULES_SNIPPET && !A.hasOwner() ?
         '<details class="gate-help"><summary>🔐 처음 한 번 Firebase 보안 규칙 추가 (401 오류가 날 때)</summary>' +
         '<p>Firebase 콘솔 → Realtime Database → <b>규칙</b>에서 기존 <code>rules { ... }</code> 안에 아래를 그대로 추가하고 <b>게시</b>해 주세요. 기존 <code>church_*</code> 규칙은 그대로 두면 됩니다.</p>' +
         '<pre class="rules-pre">' + C.esc(C.admin.RULES_SNIPPET) + '</pre>' +
@@ -136,6 +158,7 @@
     if (rec.status === 'pending') throw new Error('승인 대기 중입니다. 오너/관리자가 승인하면 로그인할 수 있습니다.');
     A.saveSession({ key: key, id: rec.id || id, name: rec.name, role: rec.role, keep: !!keep }, !!keep);
     await C.db.load();
+    A.noteOwnerExists();
     var u = C.data.together_users && C.data.together_users[key];
     if (u) { C.db.patch('together_users/' + key, { lastSeenAt: Date.now() }).catch(function () {}); }
     C.app.start();
@@ -191,6 +214,7 @@
     var rec = { id: id, username: id, name: name, salt: salt, hash: hash, role: role, status: status, createdAt: Date.now(), lastSeenAt: Date.now() };
     try { await C.db.set('together_users/' + key, rec); }
     catch (e) { throw new Error(e.code === 'DB_AUTH' ? '데이터베이스 접근 권한이 없습니다 (401).' : e.message); }
+    if (!hasOwner) { try { localStorage.setItem(LOWNER, '1'); } catch (e) {} }
     return { key: key, rec: rec, firstOwner: !hasOwner };
   };
 
@@ -232,6 +256,7 @@
     if (!s) { A.renderGate('login'); return; }
     if (boot) boot.style.display = 'block';
     try { await C.db.load(); } catch (e) {}
+    A.noteOwnerExists();
     if (boot) boot.style.display = 'none';
     var u = C.data.together_users && C.data.together_users[s.key];
     if (!u) {

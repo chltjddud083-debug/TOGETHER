@@ -316,6 +316,8 @@
   M.prSave = function (s) { C.lsSet(tkey(), s); };
   M.prRemainMs = function () { var s = M.prState(); if (s.running) return Math.max(0, s.endAt - Date.now()); return Math.max(0, s.remain == null ? TIMER_MS : s.remain); };
   M.prStart = function () {
+    M.unlockAudio();            // 모바일 자동재생 차단 방지: 사용자 탭 시 AudioContext unlock
+    M.askNotifyPermission();    // 브라우저 알림 권한(미결정이면 조용히 요청)
     var s = M.prState();
     var rem = s.running ? Math.max(0, s.endAt - Date.now()) : (s.remain == null ? TIMER_MS : s.remain);
     if (rem <= 0) rem = TIMER_MS;
@@ -357,23 +359,159 @@
     var s = M.prState();
     if (s.running) { M.startTicker(); if (s.endAt - Date.now() <= 0) M.prComplete(s.endAt); }
   };
-  M.vibrate = function () { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {} };
-  M.chime = function () {
+  /* ---------------- 기도 완료 알람: 강한 반복 진동 + 반복 알람음 + 모달 + 브라우저 알림 ---------------- */
+  M.VIB_PATTERN = [600, 150, 600, 150, 800, 200, 600, 150, 800]; // 강한 진동 패턴
+  M.ALARM_MAX_MS = 18000;   // 안전 상한(~18초)
+  M.ALARM_VIB_EVERY = 2500; // 2.5초 간격 반복 진동
+  M.ALARM_SOUND_MAX = 5;    // 알람음 최대 5회 반복
+  M.ALARM_SOUND_EVERY = 2600;
+  M._alarm = { active: false, vibTimer: 0, soundTimer: 0, stopTimer: 0, count: 0 };
+  M._audioCtx = null;
+
+  function getAudioCtx() {
     try {
-      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      var ac = new AC();
-      var notes = [659.25, 783.99, 1046.5];
-      notes.forEach(function (f, i) {
-        var o = ac.createOscillator(), g = ac.createGain();
-        o.type = 'sine'; o.frequency.value = f;
-        var t0 = ac.currentTime + i * 0.22;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!M._audioCtx || M._audioCtx.state === 'closed') M._audioCtx = new AC();
+      return M._audioCtx;
+    } catch (e) { return null; }
+  }
+  /* 사용자가 타이머 시작 버튼을 탭할 때 호출 → 10분 뒤 자동 재생이 막히지 않게 AudioContext resume */
+  M.unlockAudio = function () {
+    try {
+      var ctx = getAudioCtx();
+      if (!ctx) return false;
+      if (ctx.state === 'suspended' && ctx.resume) {
+        try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      }
+      try {
+        if (ctx.createBuffer && ctx.createBufferSource) {
+          var buf = ctx.createBuffer(1, 1, 22050);
+          var src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(0);
+        }
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  };
+  M.vibrate = function (pattern) {
+    try {
+      if (!navigator.vibrate) return false;
+      navigator.vibrate(pattern === undefined ? M.VIB_PATTERN : pattern);
+      return true;
+    } catch (e) { return false; }
+  };
+  /* 뚜렷한 5음 알람 멜로디 (한 번 재생) */
+  M.alarmMelody = function (ctx) {
+    var now = ctx.currentTime || 0;
+    var seq = [
+      { f: 987.77, t: 0.00, d: 0.22, g: 0.30 },
+      { f: 783.99, t: 0.24, d: 0.22, g: 0.30 },
+      { f: 987.77, t: 0.48, d: 0.22, g: 0.32 },
+      { f: 1174.66, t: 0.72, d: 0.34, g: 0.36 },
+      { f: 1567.98, t: 1.10, d: 0.50, g: 0.34 }
+    ];
+    seq.forEach(function (n) {
+      try {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = n.f;
+        var t0 = now + n.t;
         g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
-        o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + 0.4);
-      });
-      setTimeout(function () { try { ac.close(); } catch (e) {} }, 1400);
+        g.gain.exponentialRampToValueAtTime(n.g, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.d);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0); o.stop(t0 + n.d + 0.05);
+      } catch (e) {}
+    });
+  };
+  M.chime = function () {
+    var ctx = getAudioCtx();
+    if (!ctx) return false;
+    try { if (ctx.state === 'suspended' && ctx.resume) { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+    M.alarmMelody(ctx);
+    return true;
+  };
+
+  function clearAlarmTimers() {
+    var A = M._alarm;
+    try { clearInterval(A.vibTimer); } catch (e) {}
+    try { clearTimeout(A.soundTimer); } catch (e) {}
+    try { clearTimeout(A.stopTimer); } catch (e) {}
+    A.vibTimer = 0; A.soundTimer = 0; A.stopTimer = 0;
+  }
+  M.stopAlarm = function (closeModal) {
+    var A = M._alarm;
+    A.active = false;
+    clearAlarmTimers();
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+    if (closeModal) {
+      try { C.closeModal(); } catch (e) {}
+      var el = C.$('prayerAlarm'); if (el && el.parentNode) el.parentNode.removeChild(el);
+    }
+    return A;
+  };
+
+  M.startAlarm = function () {
+    clearAlarmTimers(); // 이전 알람 타이머만 정리(진동은 중단하지 않고 바로 강한 패턴 시작)
+    var A = M._alarm;
+    A.active = true; A.count = 0;
+    // 1) 강한 진동: 즉시 + 2.5초 간격으로 알림 끄기/안전 상한까지
+    M.vibrate(M.VIB_PATTERN);
+    A.vibTimer = setInterval(function () { if (A.active) M.vibrate(M.VIB_PATTERN); }, M.ALARM_VIB_EVERY);
+    // 2) 알람음: 뚜렷한 멜로디를 최대 5회 반복
+    var play = function () {
+      if (!A.active || A.count >= M.ALARM_SOUND_MAX) return;
+      A.count++;
+      M.chime();
+      if (A.count < M.ALARM_SOUND_MAX) A.soundTimer = setTimeout(play, M.ALARM_SOUND_EVERY);
+      else A.soundTimer = 0;
+    };
+    play();
+    // 3) 안전 상한: 최대 18초 뒤 자동 정지
+    A.stopTimer = setTimeout(function () { if (A.active) M.stopAlarm(); }, M.ALARM_MAX_MS);
+    return A;
+  };
+
+  M.showAlarmModal = function (day) {
+    var html = '<div class="alarm-box" id="prayerAlarm">' +
+      '<div class="alarm-ico">🙏</div>' +
+      '<div class="alarm-title">기도 10분 완료!</div>' +
+      '<div class="alarm-sub">' + C.fmtDay(day) + ' · 기도 미션 성공 ✓ 자동 기록되었습니다.</div>' +
+      '<div class="alarm-hint">강한 진동과 알람음이 울리고 있어요.<br>끄려면 아래 <b>알림 끄기</b>를 눌러 주세요.</div>' +
+      '<button type="button" class="btn primary block alarm-stop" id="alarmStopBtn" onclick="TG.missions.stopAlarm(true)">🔕 알림 끄기</button>' +
+      '</div>';
+    C.modal('🙏 기도 10분 완료!', html);
+    try {
+      var x = C.$('modalRoot') && C.$('modalRoot').querySelector('.modal-x');
+      if (x) x.setAttribute('onclick', 'TG.missions.stopAlarm(true)'); // ✕를 눌러도 알람 끄기
     } catch (e) {}
+  };
+
+  M.askNotifyPermission = function () {
+    try {
+      if (typeof Notification === 'undefined') return false;
+      if (Notification.permission === 'default' && Notification.requestPermission) {
+        var p = Notification.requestPermission(function () {});
+        if (p && p.catch) p.catch(function () {});
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  };
+  M.showBrowserNotification = function (day) {
+    try {
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
+      var title = '🙏 기도 10분 완료!';
+      var opts = { body: '오늘의 기도 10분 미션이 자동 기록되었습니다.', vibrate: [600, 150, 600, 150, 800], requireInteraction: true, tag: 'together-prayer-done', icon: 'icon-192.png' };
+      var fallback = function () { try { new Notification(title, opts); } catch (e) {} };
+      if (navigator.serviceWorker && navigator.serviceWorker.ready && navigator.serviceWorker.ready.then) {
+        navigator.serviceWorker.ready.then(function (reg) {
+          try { if (reg && reg.showNotification) reg.showNotification(title, opts); else fallback(); } catch (e) { fallback(); }
+        }).catch(fallback);
+        return true;
+      }
+      fallback();
+      return true;
+    } catch (e) { return false; }
   };
   M.prComplete = async function (endAt) {
     if (M._completing) return; M._completing = true;
@@ -382,9 +520,12 @@
     if (me) {
       var day = C.today();
       try { if (endAt && C.ymd(new Date(endAt)) < day) day = C.ymd(new Date(endAt)); } catch (e) {}
+      /* 완료 알람: 강한 반복 진동 + 반복 알람음 + 모달 + 브라우저 알림 */
+      M.startAlarm();
+      M.showAlarmModal(day);
+      M.showBrowserNotification(day);
       try {
         await C.db.post('together_mission_prayer/' + me.key + '/' + day, { sec: 600, completedAt: Date.now() });
-        M.vibrate(); M.chime();
         C.toast('🙏 기도 10분 완료! ' + C.fmtShort(day) + ' 기도 미션 성공 ✓', 'success');
       } catch (e) { /* 배너는 db에서 표시 */ }
     }
@@ -587,7 +728,15 @@
   };
 
   /* ---------------- 화면 ---------------- */
-  M.setView = function (v) { C.ui.mView = v; M.render(C.$('app')); };
+  /* 미션 설정 탭은 오너·관리자만. 직접 호출·상태 지정 시 내 미션으로 되돌리고 차단 */
+  M.canOpenConfig = function () { return C.auth.isAdmin(); };
+  M.setView = function (v) {
+    if (v === 'config' && !M.canOpenConfig()) {
+      C.toast('오너·관리자만 열 수 있습니다.', 'info');
+      v = 'mine';
+    }
+    C.ui.mView = v; M.render(C.$('app'));
+  };
   M.openPrayer = function () {
     C.ui.mView = 'mine'; M.render(C.$('app'));
     var el = C.$('prayerCard'); if (el) setTimeout(function () { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }, 60);
@@ -596,10 +745,16 @@
   M.render = function (root) {
     if (!root) return;
     var v = C.ui.mView || 'mine';
+    var canCfg = M.canOpenConfig();
+    if (v === 'config' && !canCfg) {
+      C.ui.mView = 'mine';
+      C.toast('오너·관리자만 열 수 있습니다.', 'info');
+      v = 'mine';
+    }
     var seg = '<div class="seg m-seg">' +
       '<button class="seg-btn' + (v === 'mine' ? ' active' : '') + '" data-view="mine" onclick="TG.missions.setView(\'mine\')">내 미션</button>' +
       '<button class="seg-btn' + (v === 'all' ? ' active' : '') + '" data-view="all" onclick="TG.missions.setView(\'all\')">전체 현황 · 벌금</button>' +
-      '<button class="seg-btn' + (v === 'config' ? ' active' : '') + '" data-view="config" onclick="TG.missions.setView(\'config\')">미션 설정</button>' +
+      (canCfg ? '<button class="seg-btn' + (v === 'config' ? ' active' : '') + '" data-view="config" onclick="TG.missions.setView(\'config\')">미션 설정</button>' : '') +
       '</div>';
     var body = v === 'all' ? M.renderAll() : (v === 'config' ? M.renderConfig() : M.renderMine());
     root.innerHTML = '<div class="page mission-page">' + seg + body + '</div>';

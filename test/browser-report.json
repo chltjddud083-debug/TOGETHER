@@ -114,6 +114,10 @@
     },
     {
       "ok": true,
+      "msg": "오너 생성 후: 로그인 화면 보안 규칙 안내 숨김(심플)"
+    },
+    {
+      "ok": true,
       "msg": "로그아웃 → 재로그인 성공"
     },
     {
@@ -134,19 +138,35 @@
     },
     {
       "ok": true,
-      "msg": "임원(officer): 미션 설정 저장 버튼 없음(오너 전용)"
+      "msg": "임원(officer): 미션 설정 세그먼트 버튼 없음"
     },
     {
       "ok": true,
-      "msg": "임원: 오너 전용 안내 문구"
+      "msg": "임원: 내 미션 탭은 표시"
     },
     {
       "ok": true,
-      "msg": "임원: 설정 입력 disabled"
+      "msg": "임원: 미션 설정 직접 호출 → 내 미션으로 되돌림"
     },
     {
       "ok": true,
-      "msg": "임원: 참여자 저장 버튼 없음"
+      "msg": "임원: 미션 설정 차단 토스트"
+    },
+    {
+      "ok": true,
+      "msg": "임원: 미션 설정 화면 미노출"
+    },
+    {
+      "ok": true,
+      "msg": "임원(officer): 보안 규칙 서브탭 없음"
+    },
+    {
+      "ok": true,
+      "msg": "임원: 보안 규칙 직접 호출 차단"
+    },
+    {
+      "ok": true,
+      "msg": "오너 생성 후: 로그인 화면 보안 규칙 안내 숨김"
     },
     {
       "ok": true,
@@ -242,6 +262,10 @@
     },
     {
       "ok": true,
+      "msg": "타이머 시작 → AudioContext unlock(resume)"
+    },
+    {
+      "ok": true,
       "msg": "기도 타이머 시작 → 카운트다운 (09:59)"
     },
     {
@@ -263,6 +287,42 @@
     {
       "ok": true,
       "msg": "완료 축하 토스트 표시"
+    },
+    {
+      "ok": true,
+      "msg": "완료 알람 모달(🙏 기도 10분 완료!)"
+    },
+    {
+      "ok": true,
+      "msg": "알람 모달에 알림 끄기 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "완료 즉시 강한 vibrate 패턴"
+    },
+    {
+      "ok": true,
+      "msg": "반복 알람 활성(진동·알람음·안전상한 타이머)"
+    },
+    {
+      "ok": true,
+      "msg": "완료 알람음(5음 멜로디) 재생"
+    },
+    {
+      "ok": true,
+      "msg": "브라우저 알림(Notification) 표시"
+    },
+    {
+      "ok": true,
+      "msg": "알림 끄기 클릭 → navigator.vibrate(0)"
+    },
+    {
+      "ok": true,
+      "msg": "알림 끄기 → 반복 타이머 정지"
+    },
+    {
+      "ok": true,
+      "msg": "알림 끄기 → 알람 모달 닫힘"
     },
     {
       "ok": true,
@@ -546,6 +606,7 @@
     "test/shots/04-admin-users.png",
     "test/shots/05-fellowship.png",
     "test/shots/09-config.png",
+    "test/shots/07-prayer-alarm.png",
     "test/shots/06-mission-mine.png",
     "test/shots/08-mission-all.png",
     "test/shots/10-attendance.png",
@@ -608,6 +669,21 @@
     "officer",
     "visit"
   ],
+  "alarm": {
+    "vib": [
+      600,
+      150,
+      600,
+      150,
+      800,
+      200,
+      600,
+      150,
+      800
+    ],
+    "osc": 5,
+    "notifs": 1
+  },
   "prog": {
     "tText": "오늘 미션매일3/3📚성경읽기완료 ✓⏱기도 10분완료 ✓📖조각말씀완료 ✓",
     "wText": "이번 주 미션월~일 12/21 (월) ~ 12/27 (일)1/1🙏감사일기완료 ✓",
@@ -640,8 +716,8 @@
   ],
   "consoleErrors": [],
   "summary": {
-    "passed": 134,
+    "passed": 149,
     "failed": 0,
-    "total": 134
+    "total": 149
   }
 }

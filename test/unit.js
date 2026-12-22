@@ -112,6 +112,8 @@ function makeFirebase() {
   /* ============ 3. 계정·로그인·권한 ============ */
   console.log('3) 계정·로그인·권한');
   eq(Auth.session(), null, '초기 세션 없음');
+  Auth.renderGate('login');
+  has(doc.getElementById('authGate').innerHTML, 'Firebase 보안 규칙 추가', '첫 오너 전: 로그인 화면 보안 규칙 안내');
   const r1 = await Auth.signup('choe', '최성영', '1234', '1234');
   ok(r1.firstOwner === true, '첫 가입자 오너');
   const ownerKey = C.ukey('choe');
@@ -643,10 +645,15 @@ function makeFirebase() {
 
   // (1) 오너 전용 미션 설정
   C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, 'data-view="config"', '오너: 미션 설정 세그먼트 버튼 표시');
   ok(!!doc.getElementById('cfgSaveBtn'), '오너: 미션 설정 저장 버튼 표시');
   ok(!doc.getElementById('configReadonlyNote'), '오너: 읽기 전용 안내 없음');
   ok(!!doc.getElementById('participantsCard') && !!doc.getElementById('partSaveBtn'), '오너: 미션 참여자 지정 카드·저장 버튼');
   eq(doc.querySelector('#app #cfgStart').value, '2026-12-01', '오너 설정 기준일 값 표시');
+  C.ui.tab = 'admin'; C.ui.adView = 'me'; D.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, 'data-ad="rules"', '오너: 보안 규칙 서브탭 표시');
+  D.setView('rules');
+  ok(!!doc.getElementById('rulesPre'), '오너: 보안 규칙 열람 가능');
 
   // (4) 순서: 진행률 → 전체 참가자 현황 → 성경(맥체인) → 기도 → 조각말씀 → 감사일기
   C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
@@ -794,22 +801,44 @@ function makeFirebase() {
   C.install.applyVisibility();
   eq(doc.getElementById('installBtnTop').style.display, '', 'standalone 해제 후 헤더 아이콘 표시');
 
-  // (1-b) 비오너(officer)는 설정·참여자 수정 불가
+  // (1-b) 비오너(officer): 미션 설정 탭 자체가 숨김 · 직접 호출·상태 지정도 차단
   Auth.logout(); await Auth.login('kim', 'abcd', true);
-  C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app'));
+  ok(Auth.hasOwner(), '오너 생성 후 hasOwner true');
+  Auth.renderGate('login');
+  ok(doc.getElementById('authGate').innerHTML.indexOf('Firebase 보안 규칙 추가') < 0, '오너 생성 후: 로그인 화면 보안 규칙 안내 숨김');
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
   let nonOwnerHtml = doc.getElementById('app').innerHTML;
-  has(nonOwnerHtml, '오너가 정한 공통 미션 기준입니다. 변경은 오너만 가능합니다.', '비오너 설정 읽기 전용 안내');
-  ok(!doc.getElementById('cfgSaveBtn'), '비오너: 설정 저장 버튼 없음');
-  eq(doc.querySelector('#app #cfgStart').disabled, true, '비오너: 시작 기준일 disabled');
-  eq(doc.querySelector('#app #cfgFine_piece').disabled, true, '비오너: 벌금 입력 disabled');
-  ok(!doc.querySelector('#app #partSaveBtn'), '임원(officer): 참여자 저장 버튼 없음');
-  eq(doc.querySelector('#app #part_' + parkKey).disabled, true, '임원(officer): 참여자 체크박스 disabled');
+  ok(nonOwnerHtml.indexOf('data-view="config"') < 0, '임원: 미션 설정 세그먼트 버튼 없음');
+  has(nonOwnerHtml, 'data-view="mine"', '임원: 내 미션 탭은 표시');
+  has(nonOwnerHtml, 'data-view="all"', '임원: 전체 현황 탭은 표시');
+  // 직접 상태 지정 → 내 미션으로 되돌리고 차단 토스트
+  doc.getElementById('toastRoot').innerHTML = '';
+  C.ui.mView = 'config'; M.render(doc.getElementById('app'));
+  eq(C.ui.mView, 'mine', '임원: config 직접 상태 → 내 미션으로 되돌림');
+  ok(!doc.querySelector('#app #cfgStart') && !doc.querySelector('#app #cfgSaveBtn'), '임원: 미션 설정 화면 미노출');
+  has(doc.getElementById('toastRoot').textContent, '오너·관리자만 열 수 있습니다.', '임원: 미션 설정 차단 토스트');
+  // 직접 호출 setView('config') → 차단
+  doc.getElementById('toastRoot').innerHTML = '';
+  M.setView('config');
+  eq(C.ui.mView, 'mine', '임원: setView(config) → 내 미션');
+  has(doc.getElementById('toastRoot').textContent, '오너·관리자만 열 수 있습니다.', '임원: setView 차단 토스트');
+  ok(!doc.querySelector('#app #cfgStart'), '임원: setView 후에도 설정 화면 미노출');
+  // 규칙·참여자 변경 API도 그대로 차단
   setInputs({ cfgStart: '2026-12-10', cfgLink: '', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000' });
   await M.saveConfig();
   eq(M.cfg().startDate, '2026-12-01', '임원(officer)의 설정 변경 차단');
   eq(await M.setParticipant(parkKey, true), false, 'officer는 참여자 지정 불가');
   eq(M.hasParticipantsSet(), false, 'officer 시도 후 participants 미설정 유지');
   eq(await M.saveParticipants(), false, 'officer는 참여자 저장 불가');
+  // 관리 탭: 보안 규칙 서브탭 숨김 + 직접 호출 차단
+  C.ui.tab = 'admin'; C.ui.adView = 'me'; D.render(doc.getElementById('app'));
+  ok(doc.getElementById('app').innerHTML.indexOf('data-ad="rules"') < 0, '임원: 보안 규칙 서브탭 없음');
+  C.ui.adView = 'rules'; D.render(doc.getElementById('app'));
+  eq(C.ui.adView, 'me', '임원: rules 직접 상태 → 내 정보로 되돌림');
+  ok(!doc.getElementById('rulesPre'), '임원: 보안 규칙 내용 미노출');
+  D.setView('rules');
+  eq(C.ui.adView, 'me', '임원: setView(rules) → 내 정보');
+  ok(!doc.getElementById('rulesPre'), '임원: setView(rules) 후에도 미노출');
   // 비오너(officer)는 남의 글 수정 버튼 없음(본인 글 1건만)
   C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
   nonOwnerHtml = doc.getElementById('app').innerHTML;
@@ -819,17 +848,27 @@ function makeFirebase() {
   M.editPiece(Object.keys(fb.db.together_mission_piece).find(k => fb.db.together_mission_piece[k].userKey === ownerKey));
   eq(M.editingPiece, null, '비오너가 남의 글 editPiece 호출 시 무시');
 
-  // (5) 관리자: 규칙은 오너 전용, 참여자 지정은 오너+관리자
+  // (5) 관리자: 미션 설정 탭 열람 가능(규칙은 읽기 전용) · 보안 규칙 열람 가능 · 참여자 지정 가능
   Auth.logout(); await Auth.login('choe', '5678', true);
   await D.changeRole(adminKey, 'admin');
   Auth.logout(); await Auth.login('admin1', 'admn', true);
-  C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app'));
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, 'data-view="config"', '관리자: 미션 설정 세그먼트 버튼 표시');
+  M.setView('config');
+  eq(C.ui.mView, 'config', '관리자: setView(config) 정상 열림');
   let adminHtml = doc.getElementById('app').innerHTML;
   ok(!doc.querySelector('#app #cfgSaveBtn'), '관리자: 규칙 설정 저장 버튼 없음(오너 전용)');
   eq(doc.querySelector('#app #cfgStart').disabled, true, '관리자: 규칙 입력 disabled');
   has(adminHtml, '오너가 정한 공통 미션 기준입니다. 변경은 오너만 가능합니다.', '관리자도 규칙은 읽기 전용 안내');
   ok(!!doc.querySelector('#app #partSaveBtn'), '관리자: 참여자 저장 버튼 있음');
   eq(doc.querySelector('#app #part_' + parkKey).disabled, false, '관리자: 참여자 체크박스 편집 가능');
+  // 관리 탭: 보안 규칙 서브탭 표시·열람 가능
+  C.ui.tab = 'admin'; C.ui.adView = 'me'; D.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, 'data-ad="rules"', '관리자: 보안 규칙 서브탭 표시');
+  D.setView('rules');
+  ok(!!doc.getElementById('rulesPre'), '관리자: 보안 규칙 열람 가능');
+  // 미션 설정으로 돌아와 규칙 변경 차단 확인
+  C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app'));
   setInputs({ cfgStart: '2026-12-11', cfgLink: '', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000' });
   await M.saveConfig();
   eq(M.cfg().startDate, '2026-12-01', '관리자도 규칙 변경 차단');
@@ -887,6 +926,16 @@ function makeFirebase() {
   ok(!M.report(M.periodRange('month')).users.some(u => u.key === parkKey), '비참여자는 벌금 집계 제외');
   C.ui.mView = 'all'; M.render(doc.getElementById('app'));
   ok(!doc.getElementById('app').innerHTML.includes('data-user="' + parkKey + '"'), '비참여자는 전체 현황 탭에도 없음');
+  // member(park): 미션 설정 버튼·보안 규칙 서브탭 없음 + 직접 호출 차단
+  C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  ok(doc.getElementById('app').innerHTML.indexOf('data-view="config"') < 0, '부서원: 미션 설정 버튼 없음');
+  M.setView('config');
+  eq(C.ui.mView, 'mine', '부서원: setView(config) 차단');
+  C.ui.tab = 'admin'; C.ui.adView = 'me'; D.render(doc.getElementById('app'));
+  ok(doc.getElementById('app').innerHTML.indexOf('data-ad="rules"') < 0, '부서원: 보안 규칙 서브탭 없음');
+  C.ui.adView = 'rules'; D.render(doc.getElementById('app'));
+  eq(C.ui.adView, 'me', '부서원: rules 직접 상태 차단');
+  ok(!doc.getElementById('rulesPre'), '부서원: 보안 규칙 내용 미노출');
 
   /* ============ 10. 1223-04 개선: 진행률 분리·헤더 설치 아이콘·교제록 3탭·출석부·주간 정산 ============ */
   console.log('10) 1223-04 개선 사항');
@@ -1008,6 +1057,67 @@ function makeFirebase() {
   has(doc.getElementById('homeThisWeek').textContent, '이번 주(진행 중)', '홈 이번 주(진행 중) 라벨');
   has(doc.getElementById('homeWeekMine').textContent, '1,000원', '홈 이번 주 내 벌금(진행 중) 1,000원');
   has(doc.getElementById('homeWeekAll').textContent, '6,000원', '홈 이번 주 전체 벌금(진행 중) 6,000원');
+  // (7) 기도 10분 완료 알람 강화: 강한 반복 진동 · 반복 알람음 · 알람 모달 · 브라우저 알림
+  const vibCalls = [];
+  Object.defineProperty(win.navigator, 'vibrate', { value: function (p) { vibCalls.push(p); return true; }, configurable: true });
+  const fakeCtx = {
+    state: 'suspended', currentTime: 0, destination: {}, resumeCount: 0, osc: 0,
+    resume() { this.resumeCount++; this.state = 'running'; return Promise.resolve(); },
+    createBuffer() { return {}; },
+    createBufferSource() { return { buffer: null, connect() {}, start() {} }; },
+    createOscillator() { fakeCtx.osc++; return { type: '', frequency: { value: 0 }, connect() {}, start() {}, stop() {} }; },
+    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+  };
+  win.AudioContext = function () { return fakeCtx; };
+  M._audioCtx = null;
+  const fakeNotifs = [];
+  let notifReq = 0;
+  win.Notification = function (title, opts) { fakeNotifs.push({ title, opts }); };
+  win.Notification.permission = 'default';
+  win.Notification.requestPermission = function () { notifReq++; return Promise.resolve('granted'); };
+  C.lsDel('together_timer_' + ownerKey);
+  M.prStart();
+  ok(M._audioCtx === fakeCtx, 'prStart: AudioContext 미리 생성·공유');
+  ok(fakeCtx.resumeCount >= 1 && fakeCtx.state === 'running', 'prStart: AudioContext.resume() unlock');
+  eq(notifReq, 1, 'prStart: 알림 권한 default → requestPermission 요청');
+  M.prReset();
+  // 완료 → 강한 진동 반복 + 알람음 반복 + 알람 모달 + 브라우저 알림
+  vibCalls.length = 0;
+  const beforeOsc = fakeCtx.osc;
+  win.Notification.permission = 'granted';
+  await M.prComplete(Date.now() - 300);
+  await flush(6);
+  eq(JSON.stringify(vibCalls[0]), JSON.stringify([600, 150, 600, 150, 800, 200, 600, 150, 800]), '완료 즉시 강한 vibrate 패턴');
+  ok(!!doc.getElementById('prayerAlarm') && !!doc.getElementById('alarmStopBtn'), '기도 완료 알람 모달·알림 끄기 버튼');
+  has(doc.getElementById('modalRoot').innerHTML, '기도 10분 완료', '알람 모달 제목');
+  has(doc.getElementById('alarmStopBtn').getAttribute('onclick'), 'TG.missions.stopAlarm(true)', '알림 끄기 버튼 동작');
+  ok(fakeCtx.osc >= beforeOsc + 5, '완료 시 알람 멜로디 재생(5음)');
+  eq(M._alarm.active, true, '알람 반복 활성');
+  ok(!!M._alarm.vibTimer && !!M._alarm.soundTimer && !!M._alarm.stopTimer, '반복 진동·알람음·안전상한 타이머');
+  eq(M.ALARM_SOUND_MAX, 5, '알람음 최대 5회');
+  ok(M.ALARM_MAX_MS >= 15000 && M.ALARM_MAX_MS <= 20000, '알람 안전 상한 15~20초 (' + M.ALARM_MAX_MS + 'ms)');
+  ok(M.ALARM_VIB_EVERY >= 2000 && M.ALARM_VIB_EVERY <= 3000, '반복 진동 간격 2~3초');
+  eq(fakeNotifs.length >= 1, true, '브라우저 알림(Notification) 표시');
+  has(fakeNotifs[fakeNotifs.length - 1].title, '기도 10분 완료', '알림 제목');
+  eq(fakeNotifs[fakeNotifs.length - 1].opts.vibrate, [600, 150, 600, 150, 800], '알림 vibrate 옵션');
+  eq(fakeNotifs[fakeNotifs.length - 1].opts.tag, 'together-prayer-done', '알림 tag');
+  eq(fakeNotifs[fakeNotifs.length - 1].opts.requireInteraction, true, '알림 requireInteraction');
+  // 알림 끄기 → vibrate(0) + 반복 타이머 정지 + 모달 닫힘
+  vibCalls.length = 0;
+  M.stopAlarm(true);
+  eq(JSON.stringify(vibCalls), JSON.stringify([0]), '알림 끄기 → navigator.vibrate(0)');
+  ok(!M._alarm.active && !M._alarm.vibTimer && !M._alarm.soundTimer && !M._alarm.stopTimer, '알림 끄기 → 반복 타이머 정지');
+  ok(!doc.getElementById('modalRoot').innerHTML, '알림 끄기 → 모달 닫힘');
+  // 알림 권한이 거부돼도 타이머·알람은 정상
+  win.Notification.permission = 'denied';
+  const beforeNotif = fakeNotifs.length;
+  await M.prComplete(Date.now() - 300);
+  await flush(4);
+  ok(M._alarm.active, '알림 차단돼도 완료 알람·타이머 정상');
+  eq(fakeNotifs.length, beforeNotif, '알림 거부 시 Notification 미생성');
+  M.stopAlarm(true);
+  delete win.Notification;
+
   // 1223-03 잔존 0
   const coreTxt = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
   ok(idxHtml.indexOf('1223-03') < 0 && swJs.indexOf('1223-03') < 0 && coreTxt.indexOf('1223-03') < 0, '1223-03 잔존 0 (index/sw/core)');

@@ -173,6 +173,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   console.log('\n[2] 로그아웃·회원가입·승인·역할 변경');
   await click('.topbar .icon-btn[onclick="TG.auth.logout()"]');
   await page.waitForSelector('.gate-card', { visible: true });
+  check(await page.evaluate(() => document.getElementById('authGate').innerHTML.indexOf('Firebase 보안 규칙 추가') < 0), '오너 생성 후: 로그인 화면 보안 규칙 안내 숨김(심플)');
   await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234');
   await click('#btnLogin');
   await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
@@ -205,14 +206,22 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await setVal('#loginId', 'kim'); await setVal('#loginPw', 'abcd'); await click('#btnLogin');
   await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
   check((await textOf('#whoami')).indexOf('김임원') >= 0, '임원 계정 로그인');
-  // 임원(officer): 미션 설정은 읽기 전용, 참여자 지정도 불가
+  // 임원(officer): 미션 설정 탭 자체가 없음 · 직접 호출 차단 · 보안 규칙 서브탭도 없음
   await click('.bnav-btn[data-tab="mission"]');
-  await click('[data-view="config"]');
-  check(!(await exists('#cfgSaveBtn')), '임원(officer): 미션 설정 저장 버튼 없음(오너 전용)');
-  check((await textOf('#configReadonlyNote')).indexOf('오너가 정한 공통 미션 기준입니다. 변경은 오너만 가능합니다.') >= 0, '임원: 오너 전용 안내 문구');
-  check(await page.evaluate(() => document.querySelector('#app #cfgStart').disabled === true), '임원: 설정 입력 disabled');
-  check(!(await exists('#partSaveBtn')), '임원: 참여자 저장 버튼 없음');
+  check(!(await exists('[data-view="config"]')), '임원(officer): 미션 설정 세그먼트 버튼 없음');
+  check(await exists('[data-view="mine"]'), '임원: 내 미션 탭은 표시');
+  await page.evaluate(() => TG.missions.setView('config'));
+  await wait(() => TG.ui.mView === 'mine');
+  check(true, '임원: 미션 설정 직접 호출 → 내 미션으로 되돌림');
+  check((await textOf('#toastRoot')).indexOf('오너·관리자만 열 수 있습니다.') >= 0, '임원: 미션 설정 차단 토스트');
+  check(!(await exists('#cfgStart')) && !(await exists('#cfgSaveBtn')), '임원: 미션 설정 화면 미노출');
+  await click('.bnav-btn[data-tab="admin"]');
+  check(!(await exists('[data-ad="rules"]')), '임원(officer): 보안 규칙 서브탭 없음');
+  await page.evaluate(() => TG.admin.setView('rules'));
+  await wait(() => TG.ui.adView === 'me');
+  check(!(await exists('#rulesPre')), '임원: 보안 규칙 직접 호출 차단');
   await page.evaluate(() => TG.auth.logout()); await page.waitForSelector('.gate-card', { visible: true });
+  check(await page.evaluate(() => document.getElementById('authGate').innerHTML.indexOf('Firebase 보안 규칙 추가') < 0), '오너 생성 후: 로그인 화면 보안 규칙 안내 숨김');
   await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234'); await click('#btnLogin');
   await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
 
@@ -318,9 +327,28 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#thanksSaveBtn');
   await wait(() => document.querySelector('#thanksCard').textContent.indexOf('오늘 완료') >= 0);
   check(true, '감사일기 등록 → 오늘 완료');
+  // 타이머 시작 전: vibrate·AudioContext·Notification 스텁
+  await page.evaluate(() => {
+    window.__vib = [];
+    Object.defineProperty(navigator, 'vibrate', { value: (p) => { window.__vib.push(p); return true; }, configurable: true });
+    window.__audio = { resumeCount: 0, osc: 0, state: 'suspended', currentTime: 0, destination: {} };
+    window.__audio.resume = function () { this.resumeCount++; this.state = 'running'; return Promise.resolve(); };
+    window.__audio.createBuffer = function () { return {}; };
+    window.__audio.createBufferSource = function () { return { buffer: null, connect() {}, start() {} }; };
+    window.__audio.createOscillator = function () { window.__audio.osc++; return { type: '', frequency: { value: 0 }, connect() {}, start() {}, stop() {} }; };
+    window.__audio.createGain = function () { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; };
+    window.AudioContext = function () { return window.__audio; };
+    TG.missions._audioCtx = null;
+    window.__notifs = [];
+    window.Notification = function (t, o) { window.__notifs.push({ title: t, opts: o }); };
+    window.Notification.permission = 'granted';
+    window.Notification.requestPermission = () => Promise.resolve('granted');
+  });
   // 기도 10분 타이머
   await click('#prStartBtn');
-  await sleep(1500);
+  await sleep(300);
+  check(await page.evaluate(() => window.__audio.resumeCount >= 1 && window.__audio.state === 'running'), '타이머 시작 → AudioContext unlock(resume)');
+  await sleep(1200);
   const t1 = await textOf('#prTimer');
   check(/^09:5\d$/.test(t1), '기도 타이머 시작 → 카운트다운 (' + t1 + ')');
   await click('#prPauseBtn');
@@ -336,6 +364,31 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check((await textOf('#prayerCard')).indexOf('오늘 완료 1회') >= 0, '타이머 만료 → 자동 성공 기록(오늘 완료 1회)');
   check(await page.evaluate(() => Object.keys(((TG.data.together_mission_prayer || {})[TG.auth.me().key] || {})[TG.today()] || {}).length === 1), '기도 완료 기록이 DB 경로에 저장');
   check(await exists('.toast'), '완료 축하 토스트 표시');
+  // 완료 알람: 강한 반복 진동 + 반복 알람음 + 알람 모달 + 브라우저 알림
+  await page.waitForSelector('#prayerAlarm #alarmStopBtn', { timeout: 6000 });
+  check((await textOf('#prayerAlarm')).indexOf('기도 10분 완료!') >= 0, '완료 알람 모달(🙏 기도 10분 완료!)');
+  check((await textOf('#prayerAlarm')).indexOf('알림 끄기') >= 0, '알람 모달에 알림 끄기 버튼');
+  const alarmInfo = await page.evaluate(() => ({
+    vib: window.__vib.slice(), osc: window.__audio.osc, active: TG.missions._alarm.active,
+    notifs: window.__notifs.slice(),
+    timers: !!TG.missions._alarm.vibTimer && !!TG.missions._alarm.soundTimer && !!TG.missions._alarm.stopTimer
+  }));
+  results.alarm = { vib: alarmInfo.vib[0], osc: alarmInfo.osc, notifs: alarmInfo.notifs.length };
+  check(JSON.stringify(alarmInfo.vib[0]) === JSON.stringify([600, 150, 600, 150, 800, 200, 600, 150, 800]), '완료 즉시 강한 vibrate 패턴');
+  check(alarmInfo.active && alarmInfo.timers, '반복 알람 활성(진동·알람음·안전상한 타이머)');
+  check(alarmInfo.osc >= 5, '완료 알람음(5음 멜로디) 재생');
+  check(alarmInfo.notifs.length >= 1 && alarmInfo.notifs[0].title.indexOf('기도 10분 완료') >= 0 && alarmInfo.notifs[0].opts.tag === 'together-prayer-done' && alarmInfo.notifs[0].opts.requireInteraction === true, '브라우저 알림(Notification) 표시');
+  await shot('07-prayer-alarm');
+  await page.evaluate(() => { window.__vib = []; });
+  await click('#alarmStopBtn');
+  await wait(() => !document.getElementById('modalRoot').innerHTML);
+  const stopInfo = await page.evaluate(() => ({
+    vib: window.__vib.slice(), active: TG.missions._alarm.active,
+    timers: !!(TG.missions._alarm.vibTimer || TG.missions._alarm.soundTimer || TG.missions._alarm.stopTimer)
+  }));
+  check(JSON.stringify(stopInfo.vib) === JSON.stringify([0]), '알림 끄기 클릭 → navigator.vibrate(0)');
+  check(!stopInfo.active && !stopInfo.timers, '알림 끄기 → 반복 타이머 정지');
+  check(!(await exists('#prayerAlarm')), '알림 끄기 → 알람 모달 닫힘');
   // 다른 참가자(김임원) 글 시드 → 전체 모아보기 확인
   await page.evaluate(async () => {
     const k = TG.ukey('kim');

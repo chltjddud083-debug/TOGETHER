@@ -506,6 +506,15 @@ button.prog-chip { font: inherit; color: inherit; text-align: left; cursor: poin
   .whoami b { max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
 }
 
+/* ---------- 기도 완료 알람 모달 ---------- */
+.alarm-box { text-align: center; padding: 4px 0 2px; }
+.alarm-ico { font-size: 46px; line-height: 1.1; animation: alarmPulse 1s ease-in-out infinite; }
+@keyframes alarmPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.alarm-title { font-size: 22px; font-weight: 800; color: var(--navy); margin-top: 6px; letter-spacing: -0.4px; }
+.alarm-sub { font-size: 13px; color: #475569; margin-top: 6px; line-height: 1.5; }
+.alarm-hint { font-size: 12px; color: #94a3b8; margin: 8px 0 12px; line-height: 1.5; }
+.alarm-stop { min-height: 48px; font-size: 16px; border-radius: 12px; }
+
 /* ---------- 1223-04: 홈 진행률 그룹 · 주간 정산 · 주차 선택 ---------- */
 .fine-now { margin-top: 8px; font-size: 12.5px; color: #475569; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .fine-now b { color: var(--navy); }

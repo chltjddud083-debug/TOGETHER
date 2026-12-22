@@ -17,13 +17,26 @@
     '  "together_attendance": { ".read": true, ".write": true },\n' +
     '  "together_meta": { ".read": true, ".write": true }';
 
-  D.setView = function (v) { C.ui.adView = v; D.render(C.$('app')); };
+  D.setView = function (v) {
+    if (v === 'rules' && !C.auth.isAdmin()) {
+      C.toast('오너·관리자만 열 수 있습니다.', 'info');
+      v = 'me';
+    }
+    C.ui.adView = v; D.render(C.$('app'));
+  };
 
   D.render = function (root) {
     if (!root) return;
     var me = C.auth.me(); if (!me) return;
+    var isAdmin = C.auth.isAdmin();
     var v = C.ui.adView || 'me';
-    var tabs = [['me', '👤 내 정보'], ['users', '🛡️ 회원 관리'], ['backup', '💾 백업·복원'], ['rules', '🔐 보안 규칙']];
+    /* 보안 규칙은 오너·관리자만 — 직접 상태로 들어와도 차단하고 내 정보로 되돌림 */
+    if (v === 'rules' && !isAdmin) {
+      C.ui.adView = 'me'; v = 'me';
+      C.toast('오너·관리자만 열 수 있습니다.', 'info');
+    }
+    var tabs = [['me', '👤 내 정보'], ['users', '🛡️ 회원 관리'], ['backup', '💾 백업·복원']];
+    if (isAdmin) tabs.push(['rules', '🔐 보안 규칙']);
     var seg = '<div class="seg ad-seg">' + tabs.map(function (t) {
       return '<button class="seg-btn' + (v === t[0] ? ' active' : '') + '" data-ad="' + t[0] + '" onclick="TG.admin.setView(\'' + t[0] + '\')">' + t[1] + '</button>';
     }).join('') + '</div>';
@@ -221,6 +234,7 @@
 
   /* ---------------- 보안 규칙 안내 ---------------- */
   D.renderRules = function () {
+    if (!C.auth.isAdmin()) return '<div class="card"><div class="empty">보안 규칙은 오너·관리자만 볼 수 있습니다. 🔒</div></div>';
     return '<div class="card">' +
       '<div class="card-title" style="margin-bottom:6px">🔐 Firebase 보안 규칙 (<code>together_*</code> 추가)</div>' +
       '<div class="card-sub">실데이터 저장이 401로 막히면 Firebase 콘솔 → Realtime Database → <b>규칙</b>에서 기존 <code>rules { ... }</code> 안에 아래 항목을 그대로 추가하고 <b>게시</b>하세요. 기존 <code>church_*</code> 규칙은 건드리지 않습니다.</div>' +
