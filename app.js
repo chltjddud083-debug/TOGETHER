@@ -12,6 +12,14 @@
         navigator.serviceWorker.register('sw.js').catch(function () {});
       }
     } catch (e) {}
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+        navigator.serviceWorker.addEventListener('message', function (ev) {
+          var d = ev && ev.data;
+          if (d && d.type === 'TG_NAVIGATE') { try { G.deepLink(d.data || {}); } catch (e) {} }
+        });
+      }
+    } catch (e) {}
     C.auth.boot();
     if (C.install && C.install.applyVisibility) C.install.applyVisibility();
   };
@@ -27,6 +35,57 @@
     if (C.resetGuard) C.resetGuard();
     if (C.pushGuard) C.pushGuard(); // 뒤로가기 가드 엔트리 (탭→홈, 홈 2번→종료)
     if (C.missions && C.missions.resumeTimer) { try { C.missions.resumeTimer(); } catch (e) {} }
+    // 알림 클릭 딥링크 (?tab=mission&open=prayer 등) — 로그인 뒤 진입 시 해당 탭·팝업으로 바로 이동
+    var dl = G.readQuery();
+    if (dl) { try { G.deepLink(dl); } catch (e) {} }
+  };
+
+  /* ---------------- 알림 딥링크: ?tab=…&subtab=…&open=…&date=…&session=… ---------------- */
+  G.DEEP_KEYS = ['tab', 'subtab', 'open', 'date', 'session'];
+  G.readQuery = function () {
+    try {
+      if (!window.URLSearchParams || !location.search) return null;
+      var q = new URLSearchParams(location.search), out = {}, any = false;
+      for (var i = 0; i < G.DEEP_KEYS.length; i++) {
+        var k = G.DEEP_KEYS[i], v = q.get(k);
+        if (v != null && v !== '') { out[k] = v; any = true; }
+      }
+      return any ? out : null;
+    } catch (e) { return null; }
+  };
+  G.clearQuery = function () {
+    try {
+      if (location.search && window.history && history.replaceState) {
+        history.replaceState(history.state, '', location.pathname + (location.hash || ''));
+      }
+    } catch (e) {}
+  };
+  G.deepLink = function (data) {
+    data = data || {};
+    var me = C.auth && C.auth.me && C.auth.me();
+    if (!me) return false;
+    var tab = data.tab;
+    var tabs = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'];
+    if (tabs.indexOf(tab) < 0) tab = null;
+    if (!tab && data.open && ['mcheyne', 'prayer', 'piece', 'thanks'].indexOf(data.open) >= 0) tab = 'mission';
+    if (data.subtab) {
+      if (tab === 'mission' && ['mine', 'all', 'config'].indexOf(data.subtab) >= 0) C.ui.mView = data.subtab;
+      else if (tab === 'fellowship' && ['dept', 'officer', 'visit'].indexOf(data.subtab) >= 0) C.ui.fellowshipType = data.subtab;
+      else if (tab === 'meeting' && ['check', 'stats'].indexOf(data.subtab) >= 0) C.ui.aView = data.subtab;
+      else if (tab === 'admin' && ['me', 'users', 'backup', 'rules'].indexOf(data.subtab) >= 0) C.ui.adView = data.subtab;
+    }
+    if (tab === 'meeting' && data.date && C.attendance && C.attendance.openDate) {
+      C.attendance.openDate(data.date, data.session || null);
+    } else if (tab === 'mission' && data.open && C.missions) {
+      C.ui.mView = data.subtab && ['mine', 'all', 'config'].indexOf(data.subtab) >= 0 ? data.subtab : 'mine';
+      G.go('mission');
+      if (C.missions.openMission) C.missions.openMission(String(data.open));
+    } else if (tab) {
+      G.go(tab);
+    }
+    if (tab === 'meeting' && data.open === 'members' && C.attendance && C.attendance.openMembers) C.attendance.openMembers();
+    G.clearQuery();
+    return true;
   };
 
   /* 탭 전환 시 콘텐츠 페이드+미세 슬라이드 인 (transform/opacity GPU 가속) */
@@ -124,8 +183,6 @@
       return '<button type="button" class="home-att-btn' + (st.attFilter === p[0] ? ' active' : '') + '" data-sf="' + p[0] + '" onclick="event.stopPropagation();TG.home.setAttFilter(\'' + p[0] + '\')">' + C.esc(p[1]) + '</button>';
     }).join('');
     var attRateTxt = st.att.rate == null ? '—' : st.att.rate + '%';
-    var laCnt = (A.longAbsentMembers ? A.longAbsentMembers().length : 0);
-    var attSub = '기록 모임 ' + st.att.meetings + '회 · 평균 ' + (st.att.avg == null ? '—' : st.att.avg + '명') + ' · 출석 ' + st.att.present + ' · 지각 ' + st.att.late + ' · 결석 ' + st.att.absent + (laCnt ? ' · 장기결석 ' + laCnt + '명 제외' : '');
     // 이번 주(월~일) 수·토·일 출석체크 바로가기 버튼
     var wkS = C.weekStart(today);
     var attQuick = '<div class="home-att-quick" id="homeAttQuick">' +
@@ -137,10 +194,11 @@
           '<span class="haq-name">' + q[1] + ' 체크</span>' +
           '<span class="haq-date">(' + md + ')' + (isToday ? ' <span class="haq-today">오늘</span>' : '') + '</span></button>';
       }).join('') + '</div>';
+    // 홈 출석 카드: 미니 필터 + 큰 출석률 퍼센트만 (자세한 수치는 카드를 눌러 출석 통계에서)
     var attCard = '<div class="card home-card home-att" id="homeAttCard" role="button" tabindex="0" onclick="TG.home.goAttendanceStats()">' +
-      '<div class="card-head"><div><div class="card-title">📊 부서원 연간 출석통계</div><div class="card-sub">' + st.year + '년 · ' + C.esc(st.attLabel) + '</div></div><span class="chev">›</span></div>' +
+      '<div class="card-head"><div><div class="card-title">📊 부서원 연간 출석통계</div></div><span class="chev">›</span></div>' +
       '<div class="home-att-filters">' + attBtns + '</div>' +
-      '<div class="home-stat-row"><div class="home-stat-big" id="homeAttRate">' + attRateTxt + '</div><div class="home-stat-desc" id="homeAttSub">' + C.esc(attSub) + '</div></div>' +
+      '<div class="home-stat-row home-att-simple"><div class="home-stat-big" id="homeAttRate">' + attRateTxt + '</div></div>' +
       attQuick +
       '</div>';
 
@@ -201,7 +259,7 @@
     root.innerHTML =
       '<section class="home-hero">' +
       '<div class="hero-motto">주와 함께 가는 길, 함께 지어져 가는 동행부</div>' +
-      '<div class="hero-verse">에베소서 2:22</div>' +
+      '<div class="hero-verse" id="heroVerse">노아의 사적은 이러하니라 노아는 의인이요 당세에 완전한 자라 그가 하나님과 동행하였으며 (창 6:9)</div>' +
       '<div class="hero-greet">' + C.esc(me.name || me.id) + ' 님, 오늘도 함께 걸어요 🤝</div>' +
       '<div class="hero-date">' + C.fmtDay(today) + '</div>' +
       '</section>' +

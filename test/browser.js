@@ -134,6 +134,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.waitForSelector('.gate-card', { timeout: 8000 });
   check(await exists('.gate-card'), '로그인 게이트 표시');
   check(await page.evaluate(() => document.getElementById('authGate').innerHTML.indexOf('Firebase') < 0 && document.getElementById('authGate').innerHTML.indexOf('보안 규칙') < 0 && !document.querySelector('#authGate .rules-pre')), '로그인 화면 Firebase 보안 규칙 안내 제거');
+  check((await textOf('.gate-motto')).indexOf('노아의 사적은 이러하니라') >= 0 && (await textOf('.gate-motto')).indexOf('(창 6:9)') >= 0, '로그인 대표 말씀 = 창세기 6:9');
   check(await page.evaluate(() => { const i = document.querySelector('.gate-logo img'); return !!i && i.getAttribute('src') === 'icon-192.png' && i.complete && i.naturalWidth === 192; }), '로그인 화면 로고 = 새 악수 아이콘(192) 로드');
   check(await exists('#installBtnGate'), '로그인 화면 📲 앱으로 설치 버튼');
   check((await textOf('#installBtnGate')).indexOf('앱으로 설치') >= 0, '로그인 화면 설치 버튼 문구');
@@ -162,6 +163,8 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   const todayStr = await page.evaluate(() => TG.today());
   results.sizes.today = todayStr;
   check((await textOf('.home-hero')).indexOf('주와 함께 가는 길') >= 0, '표어 표시');
+  check((await textOf('.hero-verse')).indexOf('노아의 사적은 이러하니라 노아는 의인이요 당세에 완전한 자라 그가 하나님과 동행하였으며 (창 6:9)') >= 0, '홈 상단 대표 말씀 = 창세기 6:9');
+  check(await page.evaluate(() => document.querySelector('.home-hero').textContent.indexOf('에베소서 2:22') < 0), '기존 엡 2:22 문구 제거');
   // 앱 설치는 상단 헤더 작은 아이콘으로 (홈·관리 큰 버튼 제거)
   check(await exists('#installBtnTop'), '상단 헤더 작은 설치 아이콘 #installBtnTop');
   check(await page.evaluate(() => getComputedStyle(document.getElementById('installBtnTop')).display !== 'none'), '브라우저: 헤더 설치 아이콘 표시');
@@ -229,7 +232,8 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(homeCardOrder.every((t, i) => i === 0 || t > homeCardOrder[i - 1]), '홈 5개 카드 순서: 출석통계→미션→벌금→교제록→회계');
   const homeAttBtns = await page.evaluate(() => Array.from(document.querySelectorAll('#homeAttCard .home-att-btn')).map((b) => b.textContent.trim()));
   check(JSON.stringify(homeAttBtns) === JSON.stringify(['전체', '수(수요말씀)', '토(청년회교제)', '일(주일말씀)']), '홈 출석통계 미니 필터: 전체·수(수요말씀)·토(청년회교제)·일(주일말씀) (' + homeAttBtns.join(',') + ')');
-  check(await exists('#homeAttRate') && await exists('#homeAttSub'), '홈 출석통계 평균 출석률·핵심 수치');
+  check(await exists('#homeAttRate') && !(await exists('#homeAttSub')) && await page.evaluate(() => { const c = document.getElementById('homeAttCard'); return c.textContent.indexOf('기록 모임') < 0 && c.textContent.indexOf('장기결석') < 0 && c.querySelectorAll('.card-sub').length === 0; }), '홈 출석통계: 큰 출석률 퍼센트만(상세 부제·잡다한 숫자 제거)');
+  check(await page.evaluate(() => document.querySelectorAll('#homeAttCard .home-att-go').length === 3 && !!document.getElementById('homeAttQuick')), '홈 출석 카드: 이번 주 출첵 바로가기 3버튼 유지');
   check(/원$/.test(await textOf('#homeAccBalance')) && /원$/.test(await textOf('#homeMyFine')) && /원$/.test(await textOf('#homeAllFine')), '홈 벌금(내·전체)·회계 잔액 금액 표시');
   await click('#homeAttCard .home-att-btn[data-sf="sat"]');
   await wait(() => document.querySelector('#homeAttCard .home-att-btn[data-sf="sat"]').classList.contains('active'));
@@ -451,6 +455,10 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.waitForSelector('#missionSheet #mcDateInput', { timeout: 6000 });
   // 1223-07: 풀 구절 한 줄만(중복 약어 제거) + 전체 체크/해제
   check(await page.evaluate(() => document.querySelectorAll('.mc-read').length === 4 && document.querySelectorAll('.mc-read .mc-abbr').length === 0 && document.querySelectorAll('.mc-read .mc-full').length === 4), '맥체인 4본문 = 풀 구절 한 줄만(중복 약어 줄 없음)');
+  check(await page.evaluate(() => TG.missions.refLabel('요한복음 13') === '요한복음 13장' && TG.missions.refLabel('역대하 27-28') === '역대하 27–28장' && TG.missions.refLabel('시편 1-2') === '시편 1–2장' && TG.missions.refLabel('이사야 9:8-21, 10:1-4') === '이사야 9:8–21, 10:1–4'), '맥체인 장 표시 헬퍼: 요한복음 13장 · 역대하 27–28장 · 시편 1–2장 (절 범위 유지)');
+  const mcFullsNow = await page.evaluate(() => Array.from(document.querySelectorAll('.mc-read .mc-full')).map((e) => e.textContent));
+  const mcFullsExp = await page.evaluate(() => TG.missions.refsOf(TG.today()).map((r) => TG.missions.refLabel(r)));
+  check(JSON.stringify(mcFullsNow) === JSON.stringify(mcFullsExp) && mcFullsNow.every((t) => /장$/.test(t) || /\d+:\d+/.test(t)), '맥체인 본문 목록에 장 표시 (' + mcFullsNow.join(' · ') + ')');
   check((await textOf('.mc-read[data-idx="0"]')).trim().length > 1 && (await textOf('#mcCheckAllBtn')).indexOf('전체 체크') >= 0, '성경읽기 전체 체크 버튼 표시');
   // 1223-08: 성경 1독 달성 원형 그래프(도넛) + 남은 장수
   check(await page.evaluate(() => !!document.getElementById('mcDonutCard') && !!document.getElementById('mcDonutFill') && !!document.getElementById('mcDonutPct') && !!document.getElementById('mcDonutRead') && !!document.getElementById('mcDonutRemain') && !!document.getElementById('mcDonutDays')), '맥체인 팝업 상단 성경 1독 도넛 그래프·남은 장수 카드');
@@ -462,6 +470,21 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(/^\d+(\.\d)?%$/.test(donutBefore.pct) && donutBefore.read.indexOf(' / 1,189장') >= 0 && /^[\d,]+장$/.test(donutBefore.remain) && /^\d+ \/ 365일$/.test(donutBefore.days) && parseFloat(donutBefore.dash) > 0 && parseFloat(donutBefore.off) >= 0, '도넛: 달성률·읽은 장수 / 1,189장·남은 장수·완료 일수 / 365일 (' + JSON.stringify(donutBefore) + ')');
   check(await page.evaluate(() => !!document.getElementById('mcChk0') && !!document.getElementById('mcOpen0') && document.querySelectorAll('.mc-read-row').length === 4), '본문 줄: 왼쪽 ✓ 체크 버튼 + 본문 영역 📖 열기 버튼');
   await shot('06b-mission-popup-bible');
+  // 1223-10/11: 구절 텍스트 탭 = 체크 토글(본문 팝업 안 열림) · 📖 말씀 버튼 = 본문 팝업(체크 상태 유지)
+  const mcBeforeTap = await page.evaluate(() => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0]);
+  check(await page.evaluate(() => { const r = document.querySelector('.mc-read-row[data-idx="0"]'); const b = r && r.querySelector('.mc-read-btn'); return !!r && !!r.querySelector('.mc-chk-btn .mc-full') && !!b && b.textContent.indexOf('말씀') >= 0 && (b.getAttribute('onclick') || '').indexOf('stopPropagation') >= 0; }), '맥체인 줄: 본문 영역(체크박스+텍스트) · 오른쪽 📖 말씀 버튼 분리(stopPropagation)');
+  await page.evaluate(() => document.querySelector('.mc-read-row[data-idx="0"] .mc-chk-btn .mc-full').click());
+  await wait((st) => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === !st, mcBeforeTap);
+  check(await page.evaluate(() => !TG.bible.isOpen() && !document.getElementById('bibleViewer')), '구절 텍스트 탭 = 읽음 체크 토글 · 본문 팝업 안 열림');
+  await page.evaluate(() => document.querySelector('.mc-read-row[data-idx="0"] .mc-chk-btn .mc-full').click());
+  await wait((st) => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === st, mcBeforeTap);
+  check(true, '구절 텍스트 다시 탭 = 체크 원복');
+  await click('#mcOpen0');
+  await page.waitForSelector('#bibleViewer #bibleBody .bible-v', { timeout: 8000 });
+  check(await page.evaluate((st) => TG.bible.isOpen() && TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === st, mcBeforeTap), '📖 말씀 버튼 탭 = 개역한글 본문 팝업 열림 · 체크 상태 유지');
+  await page.evaluate(() => history.back());
+  await wait(() => !document.getElementById('bibleViewer'));
+  await sleep(150);
   await click('#mcCheckAllBtn');
   await wait(() => document.querySelectorAll('.mc-read.done').length === 4);
   check((await textOf('#mcCheckAllBtn')).indexOf('전체 해제') >= 0, '전체 체크 → 4본문 완료·버튼 전체 해제 전환');
@@ -501,13 +524,41 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(fsUp === fsBefore + 1 && fsDown === fsBefore, 'A+/A- 글자 크기 조절 (' + fsBefore + '→' + fsUp + '→' + fsDown + ')');
   const chkState0 = await page.evaluate(() => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0]);
   check((await textOf('#bibleCheckBtn')).indexOf(chkState0 ? '읽음 완료 ✓' : '이 구절 읽음 체크') >= 0, '하단 읽음 체크 버튼 상태 표시');
-  await click('#bibleCheckBtn');
-  await wait((st) => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === !st, chkState0);
-  check(await page.evaluate((st) => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === !st && document.getElementById('bibleCheckBtn').textContent.indexOf(!st ? '읽음 완료 ✓' : '이 구절 읽음 체크') >= 0, chkState0), '하단 읽음 체크 버튼 → 해당 구절 체크 토글·라벨 전환');
-  await click('#bibleCheckBtn');
-  await wait((st) => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === st, chkState0);
-  await shot('06e-bible-viewer');
+  // 1223-10: 구절 탭 → (개역한글) 문구 없이 "책 장:절 본문" 복사 + 하이라이트 + 토스트
+  const copyProbe = await page.evaluate(async () => {
+    window.__copied = null;
+    try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } }, configurable: true }); } catch (e) {}
+    const el = document.querySelector('#bibleBody .bible-v');
+    const vt = el.querySelector('.bible-vtext').textContent.trim();
+    const label = TG.bible.verseRefLabel(Number(el.getAttribute('data-ch')), Number(el.getAttribute('data-v')));
+    el.click();
+    await new Promise((r) => setTimeout(r, 150));
+    return { copied: window.__copied, vt, label, cls: el.classList.contains('copied'), toast: document.getElementById('toastRoot').textContent };
+  });
+  results.copyProbe = { label: copyProbe.label, copiedHead: String(copyProbe.copied || '').slice(0, 40) };
+  check(!!copyProbe.copied && copyProbe.copied.indexOf('개역한글') < 0, '구절 탭 복사문에 (개역한글) 문구 없음');
+  check(copyProbe.copied === copyProbe.label + ' ' + copyProbe.vt && /^\S+ \d+:\d+ /.test(copyProbe.copied || ''), '구절 탭 → "책 장:절 본문" 형식으로 복사 (' + String(copyProbe.copied || '').slice(0, 24) + '…)');
+  check(copyProbe.cls && copyProbe.toast.indexOf('복사했어요: ' + copyProbe.label) >= 0, '구절 탭 → 복사 하이라이트(.copied) + 토스트');
   await overflow('성경 본문 팝업(390)');
+  // 1223-10: 읽음 완료(true)로 전환하면 본문 팝업이 자동으로 닫히고 맥체인 팝업으로 복귀
+  if (chkState0) {
+    await click('#bibleCheckBtn');
+    await wait((st) => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === !st, chkState0);
+    check(await page.evaluate(() => TG.bible.isOpen() && document.getElementById('bibleCheckBtn').textContent.indexOf('이 구절 읽음 체크') >= 0), '읽음 해제 → 본문 팝업 유지·라벨 전환');
+    await shot('06e-bible-viewer');
+    await click('#bibleCheckBtn');
+  } else {
+    await shot('06e-bible-viewer');
+    await click('#bibleCheckBtn');
+  }
+  await wait(() => !TG.bible.isOpen() && !document.getElementById('bibleViewer'), null, 5000);
+  check(await page.evaluate(() => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === true), '하단 읽음 체크 버튼 → 읽음 완료(true) 체크');
+  check(await page.evaluate(() => !TG.bible.isOpen() && !document.getElementById('bibleViewer')), '읽음 완료 전환 → 본문 팝업 자동 닫힘');
+  check(await page.evaluate(() => TG.missions.sheetKey === 'mcheyne' && !!document.getElementById('missionSheet') && history.state && history.state.tgModal === 'mission:mcheyne'), '자동 닫힘 후 맥체인 팝업·히스토리 유지');
+  await sleep(150);
+  // 다시 열어 뒤로가기 → 본문 팝업만 닫힘 (1223-08 유지)
+  await click('#mcOpen0');
+  await page.waitForSelector('#bibleViewer #bibleBody .bible-v', { timeout: 8000 });
   await page.evaluate(() => history.back());
   await wait(() => !document.getElementById('bibleViewer'));
   check(await page.evaluate(() => !TG.bible.isOpen() && TG.missions.sheetKey === 'mcheyne' && !!document.getElementById('missionSheet')), '본문 팝업에서 뒤로가기 → 본문 팝업만 닫히고 맥체인 팝업 유지');
@@ -610,6 +661,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(alarmInfo.active && alarmInfo.timers, '반복 알람 활성(진동·알람음·안전상한 타이머)');
   check(alarmInfo.osc >= 5, '완료 알람음(5음 멜로디) 재생');
   check(alarmInfo.notifs.length >= 1 && alarmInfo.notifs[0].title.indexOf('기도 10분 완료') >= 0 && alarmInfo.notifs[0].opts.tag === 'together-prayer-done' && alarmInfo.notifs[0].opts.requireInteraction === true, '브라우저 알림(Notification) 표시');
+  check(alarmInfo.notifs.length >= 1 && alarmInfo.notifs[0].opts.data && alarmInfo.notifs[0].opts.data.tab === 'mission' && alarmInfo.notifs[0].opts.data.subtab === 'mine' && alarmInfo.notifs[0].opts.data.open === 'prayer', '기도 완료 알림 data → 미션 탭 기도 팝업 딥링크');
   await shot('07-prayer-alarm');
   await page.evaluate(() => { window.__vib = []; });
   await click('#alarmStopBtn');
@@ -813,6 +865,31 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(extraInfo['위건오'].gender === 'b' && extraInfo['위건오'].longAbsent === true && extraInfo['위건오'].longAbsentReason === '군복무' && extraInfo['위건오'].order === 5, '부서원 추가: 위건오b · 장기결석 · 사유 군복무 · order 5');
   check(extraInfo['서주완'].gender === 'b' && extraInfo['서주완'].longAbsent === true && extraInfo['서주완'].order === 6, '부서원 추가: 서주완b · 장기결석 · order 6');
   await page.waitForSelector('#memberList .member-row');
+  // 1223-10/9: 전화·문자·카톡 바로 연결 — 김출석에 연락처 등록 후 확인
+  const phoneMid = await page.evaluate(() => Object.entries(TG.data.together_members).find(([, m]) => m.name === '김출석')[0]);
+  await page.evaluate((id) => TG.attendance.openMemberForm(id), phoneMid);
+  await page.waitForSelector('#mfPhone');
+  await setVal('#mfPhone', '010-1234-5678');
+  await click('#mfSaveBtn');
+  await page.waitForSelector('#addMemberBtn');
+  const contactInfo = await page.evaluate((id) => {
+    const row = document.querySelector('#memberList .member-row[data-mid="' + id + '"]');
+    const c = row && row.querySelector('.member-contact');
+    const others = Array.from(document.querySelectorAll('#memberList .member-row')).filter((r) => r.getAttribute('data-mid') !== id);
+    return { has: !!c, call: c && c.querySelector('[data-contact="call"]').getAttribute('href'), sms: c && c.querySelector('[data-contact="sms"]').getAttribute('href'), kakao: !!(c && c.querySelector('[data-contact="kakao"]')), othersNoBtn: others.length > 0 && others.every((r) => !r.querySelector('.member-contact')) };
+  }, phoneMid);
+  results.memberContact = contactInfo;
+  check(contactInfo.has && contactInfo.call === 'tel:01012345678' && contactInfo.sms === 'sms:01012345678' && contactInfo.kakao, '부서원 관리: 전화(tel:)·문자(sms:)·카톡 바로 연결 버튼');
+  check(contactInfo.othersNoBtn, '번호 없는 부서원 행은 연결 버튼 깔끔히 생략');
+  await overflow('부서원 관리 전화·문자·카톡(390)');
+  await page.evaluate(() => {
+    window.__copiedPhone = null; window.__kakaoLaunch = null;
+    try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__copiedPhone = t; return Promise.resolve(); } }, configurable: true }); } catch (e) {}
+    TG.attendance.launchAppUrl = function (u) { window.__kakaoLaunch = u; return true; };
+  });
+  await click('#memberList .member-row[data-mid="' + phoneMid + '"] [data-contact="kakao"]');
+  await page.waitForFunction(() => !!window.__kakaoLaunch, { timeout: 4000 });
+  check(await page.evaluate(() => window.__copiedPhone === '01012345678' && window.__kakaoLaunch === 'kakaotalk://' && document.getElementById('toastRoot').textContent.indexOf('번호를 복사했어요! 카톡에서 친구 검색으로 열어 주세요.') >= 0), '카톡 버튼 → 번호 복사 + 안내 토스트 + kakaotalk:// 앱 열기 시도');
   const memberRows = await page.evaluate(() => Array.from(document.querySelectorAll('#memberList .member-row')).map((r) => ({ id: r.getAttribute('data-mid'), cls: r.className, text: r.textContent.replace(/\s+/g, ' ').trim(), handle: !!r.querySelector('.drag-handle') })));
   check(memberRows.length === 6 && memberRows.every((r) => r.handle), '부서원 관리: 각 줄 왼쪽 ≡ 드래그 핸들');
   check(memberRows.some((r) => r.text.indexOf('선가영s') >= 0), '부서원 관리: 자매 이름 뒤 s 표시(선가영s)');
@@ -1004,9 +1081,9 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await sleep(160);
   check(true, '장기결석 재등록 → 출석률 88%로 다시 제외');
   await page.evaluate(() => TG.app.go('home'));
-  await page.waitForSelector('#homeAttSub');
-  const homeLong = await page.evaluate(() => ({ rate: document.getElementById('homeAttRate').textContent, sub: document.getElementById('homeAttSub').textContent }));
-  check(homeLong.rate === '88%' && homeLong.sub.indexOf('장기결석 2명 제외') >= 0, '홈 연간 출석통계: 장기결석 2명 제외 반영(88%)');
+  await page.waitForSelector('#homeAttRate');
+  const homeLong = await page.evaluate(() => ({ rate: document.getElementById('homeAttRate').textContent, sub: !!document.getElementById('homeAttSub'), txt: document.getElementById('homeAttCard').textContent }));
+  check(homeLong.rate === '88%' && !homeLong.sub && homeLong.txt.indexOf('장기결석') < 0, '홈 연간 출석통계: 장기결석 2명 제외 반영(88%) · 상세 문구 없이 퍼센트만');
   await page.evaluate(() => TG.app.go('meeting'));
   await page.waitForSelector('.a-seg');
   await page.evaluate(() => TG.attendance.setView('stats'));
@@ -1056,6 +1133,16 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('[data-ad="me"]');
   check((await textOf('#app')).indexOf('비밀번호 변경') >= 0, '내 정보 화면');
   check(!(await exists('#installCard')) && !(await exists('#installBtnAdmin')), '관리(내 정보) 큰 설치 버튼·카드 제거');
+  check(await exists('#notifPrefsCard'), '관리 → 내 정보 출석체크 알림 설정 카드');
+  const npDef = await page.evaluate(() => ({ wed: document.getElementById('notif_wed_time').value, sat: document.getElementById('notif_sat_time').value, sun: document.getElementById('notif_sun_time').value, en: document.getElementById('notif_enabled').checked, text: document.getElementById('notifPrefsCard').textContent }));
+  check(npDef.wed === '19:00' && npDef.sat === '18:30' && npDef.sun === '10:30' && npDef.en === true, '출석체크 알림 기본값 수 19:00 · 토 18:30 · 일 10:30');
+  check(npDef.text.indexOf('FCM') >= 0 && npDef.text.indexOf('출석체크 알림') >= 0, '알림 설정 안내(FCM 준비 후 발송) 문구');
+  await setVal('#notif_wed_time', '19:30');
+  await page.evaluate(() => { const c = document.getElementById('notif_sat_on'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); });
+  await click('#notifPrefsSaveBtn');
+  await wait(() => { const u = TG.data.together_users[TG.auth.me().key]; return !!(u && u.notifPrefs && u.notifPrefs.wed && u.notifPrefs.wed.time === '19:30'); });
+  check(await page.evaluate(() => { const p = TG.data.together_users[TG.auth.me().key].notifPrefs; return p.wed.time === '19:30' && p.sat.on === false && p.sun.time === '10:30' && p.enabled === true; }), '알림 시간 수정 저장 → notifPrefs(수 19:30·토 끔·일 10:30)');
+  check((await textOf('#toastRoot')).indexOf('알림 설정이 저장되었습니다') >= 0, '알림 설정 저장 토스트');
   await sleep(2700);
   await shot('15-admin-me');
   await overflow('내 정보(390)');
@@ -1202,23 +1289,27 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(printInfo.printVisible && printInfo.screenHidden && printInfo.navHidden && printInfo.topHidden && printInfo.toastHidden, '인쇄 미디어: PDF 전용 영역만 표시(상단바·하단네비·화면 UI·토스트 숨김)');
   check(printInfo.hasHead && printInfo.hasOutDate && printInfo.hasWriter && printInfo.hasCarry && printInfo.hasCum && printInfo.hasBal, '인쇄 미디어: 헤더·출력일·작성자·이월/누적/잔액 요약표');
   check(printInfo.inTbl && printInfo.exTbl && printInfo.cols.split(' ').length === 2, '인쇄 미디어: A4 가로 2단 표(왼쪽 수입·오른쪽 지출)');
-  check(printInfo.pageRule.indexOf('landscape') >= 0 && printInfo.pageRule.indexOf('10mm 12mm') >= 0, '인쇄 @page A4 landscape · 여백 10mm 12mm (' + printInfo.pageRule + ')');
+  check(printInfo.pageRule.indexOf('landscape') >= 0 && printInfo.pageRule.indexOf('8mm 10mm') >= 0, '인쇄 @page A4 landscape · 여백 8mm 10mm (' + printInfo.pageRule + ')');
   check(printInfo.dateW > 0 && printInfo.dateW <= 52, '인쇄 날짜 열 폭 좁게 (' + Math.round(printInfo.dateW) + 'px ≤ 52px)');
   await page.setViewport({ width: 1123, height: 794, deviceScaleFactor: 1 });
   await page.evaluate(() => window.scrollTo(0, 0));
-  await sleep(250);
+  await sleep(300);
+  const printWide = await page.evaluate(() => ({ iw: window.innerWidth, area: document.getElementById('accPrintArea').getBoundingClientRect().width, cols: document.querySelector('.ap-cols').getBoundingClientRect().width, tbl: document.getElementById('accPrintIncomeTbl').getBoundingClientRect().width, date: document.querySelector('.ap-date').getBoundingClientRect().width }));
+  results.printWide = printWide;
+  check(printWide.area >= printWide.iw - 2 && printWide.cols >= printWide.iw - 2 && printWide.tbl >= (printWide.cols - 12) / 2, '인쇄 미리보기 A4 가로 꽉 참 (영역 ' + Math.round(printWide.area) + 'px · 좌우 2단 ' + Math.round(printWide.cols) + 'px / ' + printWide.iw + 'px)');
+  check(printWide.date > 0 && printWide.date <= 50, 'A4 가로 인쇄 날짜 열 48px 고정 (' + Math.round(printWide.date) + 'px)');
   await shot('17-accounting-print');
   await page.emulateMediaType('screen');
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
   await sleep(200);
   await page.evaluate(() => { window.print = window.__printOrig; });
 
-  // 1223-08: 회계 엑셀(CSV) 다운로드 — UTF-8 BOM · 2단 좌우 · 요약행
+  // 1223-10: 회계 엑셀(.xls) 다운로드 — PDF와 동일한 2단 표 HTML, UTF-8
   check(await exists('#acctExcelBtn') && (await textOf('#acctExcelBtn')).indexOf('엑셀') >= 0, '회계 툴바에 📊 엑셀 버튼 표시');
   await page.evaluate(() => {
     window.__dl = null; window.__dlBlob = null;
     window.__urlCreateOrig = URL.createObjectURL;
-    URL.createObjectURL = function (b) { window.__dlBlob = b; return 'blob:acct-csv'; };
+    URL.createObjectURL = function (b) { window.__dlBlob = b; return 'blob:acct-xls'; };
     window.__anchorClickOrig = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () { window.__dl = { download: this.download, href: this.href }; };
   });
@@ -1232,14 +1323,15 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   });
   await page.evaluate(() => { URL.createObjectURL = window.__urlCreateOrig; HTMLAnchorElement.prototype.click = window.__anchorClickOrig; });
   results.excelExport = { download: xlsInfo.download, mime: xlsInfo.mime, bom: [xlsInfo.b0, xlsInfo.b1, xlsInfo.b2], len: xlsInfo.len };
-  check(xlsInfo.download === '동행부_회계장부_' + ymInfo.ym + '.csv', '엑셀 클릭 → 동행부_회계장부_YYYY-MM.csv 다운로드 (' + xlsInfo.download + ')');
-  check(xlsInfo.b0 === 0xEF && xlsInfo.b1 === 0xBB && xlsInfo.b2 === 0xBF, 'CSV 파일이 UTF-8 BOM(EF BB BF)으로 시작');
-  check(xlsInfo.text.indexOf('광양교회 청년회 동행부 회계장부') >= 0 && xlsInfo.text.indexOf('기준 월,' + ymInfo.ym.slice(0, 4) + '년 ' + Number(ymInfo.ym.slice(5)) + '월') >= 0, 'CSV 헤더: 제목·기준 월');
-  check(xlsInfo.text.indexOf('수입,,,,지출') >= 0 && xlsInfo.text.indexOf('날짜,내역,메모,금액,날짜,내역,메모,금액') >= 0, 'CSV 2단 좌우: 왼쪽 수입 | 오른쪽 지출');
-  check(xlsInfo.text.indexOf('주일 헌금(수정)') >= 0 && xlsInfo.text.indexOf('회비') >= 0 && xlsInfo.text.indexOf('활동비') >= 0, 'CSV 좌우 행에 수입·지출 내역 포함');
-  check(xlsInfo.text.indexOf('당월 수입 합계,,,270000,당월 지출 합계,,,80000') >= 0, 'CSV 당월 수입·지출 합계 행');
-  check(xlsInfo.text.indexOf('당월 수지,190000') >= 0 && xlsInfo.text.indexOf('전월 이월 잔액,70000') >= 0 && xlsInfo.text.indexOf('누적 수입,370000') >= 0 && xlsInfo.text.indexOf('누적 지출,110000') >= 0 && xlsInfo.text.indexOf('현재 잔액 (이월 포함),260000') >= 0, 'CSV 요약: 당월 수지·전월 이월·누적·현재 잔액');
-  check((await textOf('#toastRoot')).indexOf('회계장부 엑셀(CSV)을 저장했어요.') >= 0, '엑셀 저장 완료 토스트');
+  check(xlsInfo.download === '동행부_회계장부_' + ymInfo.ym + '.xls', '엑셀 클릭 → 동행부_회계장부_YYYY-MM.xls 다운로드 (' + xlsInfo.download + ')');
+  check(xlsInfo.mime.indexOf('application/vnd.ms-excel') >= 0 && xlsInfo.b0 === 0xEF && xlsInfo.b1 === 0xBB && xlsInfo.b2 === 0xBF, 'XLS MIME application/vnd.ms-excel · UTF-8 BOM');
+  check(xlsInfo.text.indexOf('charset="utf-8"') >= 0 && xlsInfo.text.indexOf('광양교회 청년회 동행부 회계장부 · ' + ymInfo.ym.slice(0, 4) + '년 ' + Number(ymInfo.ym.slice(5)) + '월') >= 0 && xlsInfo.text.indexOf('단위: 원') >= 0, 'XLS: UTF-8 meta · PDF와 동일한 상단 병합 제목·단위');
+  check(xlsInfo.text.indexOf('>수입</th>') >= 0 && xlsInfo.text.indexOf('>지출</th>') >= 0 && xlsInfo.text.indexOf('<th>날짜</th><th>내역</th><th>금액</th><th>비고</th><th>날짜</th><th>내역</th><th>금액</th><th>비고</th>') >= 0, 'XLS: 수입|지출 2단 표 헤더(날짜·내역·금액·비고)');
+  check(xlsInfo.text.indexOf('주일 헌금(수정)') >= 0 && xlsInfo.text.indexOf('회비') >= 0 && xlsInfo.text.indexOf('활동비') >= 0, 'XLS 좌우 행에 수입·지출 내역 포함');
+  check(xlsInfo.text.indexOf('당월 수입 합계') >= 0 && xlsInfo.text.indexOf('270,000') >= 0 && xlsInfo.text.indexOf('당월 지출 합계') >= 0 && xlsInfo.text.indexOf('80,000') >= 0, 'XLS 당월 수입·지출 합계 행(천단위)');
+  check(xlsInfo.text.indexOf('당월 수지') >= 0 && xlsInfo.text.indexOf('190,000') >= 0 && xlsInfo.text.indexOf('전월 이월 잔액') >= 0 && xlsInfo.text.indexOf('70,000') >= 0 && xlsInfo.text.indexOf('누적 수입') >= 0 && xlsInfo.text.indexOf('370,000') >= 0 && xlsInfo.text.indexOf('누적 지출') >= 0 && xlsInfo.text.indexOf('110,000') >= 0 && xlsInfo.text.indexOf('현재 잔액 (이월 포함)') >= 0 && xlsInfo.text.indexOf('260,000') >= 0, 'XLS 요약: 당월 수지·전월 이월·누적·현재 잔액');
+  check(xlsInfo.text.indexOf('text-align:right') >= 0 && xlsInfo.text.indexOf('width:60px') >= 0 && xlsInfo.text.indexOf('background:#dcfce7') >= 0 && xlsInfo.text.indexOf('background:#fee2e2') >= 0, 'XLS 서식: 숫자 우측 정렬·날짜 60px·수입 초록/지출 빨강 헤더');
+  check((await textOf('#toastRoot')).indexOf('회계장부 엑셀(XLS)을 저장했어요.') >= 0, '엑셀 저장 완료 토스트(XLS)');
 
   // 부서원(park): 열람 전용 — +수입/+지출 없음 · 내역 탭은 메모 보기 모달
   await page.evaluate(() => TG.auth.logout());
@@ -1488,13 +1580,67 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(() => TG.app.fabHome());
   await page.waitForFunction(() => TG.ui.tab === 'home', { timeout: 4000 });
 
+  /* ---------- 6h. 1223-10: 0초 즉시 반응(낙관적) — 서버 600ms 지연 중에도 50ms 내 UI 반영 ---------- */
+  console.log('\n[6h] 1223-10 0초 즉시 반응(낙관적 업데이트)');
+  await page.evaluate(() => {
+    if (!window.__origFetch) window.__origFetch = window.fetch;
+    window.__delayWritesMs = 600;
+    window.fetch = function (url, opt) {
+      const m = (opt && opt.method) || 'GET';
+      if (window.__delayWritesMs && String(url).indexOf('firebaseio.com') >= 0 && m !== 'GET') {
+        return new Promise((res, rej) => setTimeout(() => window.__origFetch(url, opt).then(res, rej), window.__delayWritesMs));
+      }
+      return window.__origFetch(url, opt);
+    };
+  });
+  await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); TG.missions.mcDate = TG.today(); TG.missions.mcMonth = TG.today().slice(0, 7); TG.missions.openMission('mcheyne'); });
+  await page.waitForSelector('#missionSheet .mc-read');
+  const mMeas = await page.evaluate(() => new Promise((resolve) => {
+    const before = document.querySelector('.mc-read[data-idx="0"]').classList.contains('done');
+    const t0 = performance.now();
+    document.querySelector('#mcChk0').click();
+    (function tick() {
+      const row = document.querySelector('.mc-read[data-idx="0"]');
+      const now = row ? row.classList.contains('done') : before;
+      const el = performance.now() - t0;
+      if (now !== before) resolve({ el: Math.round(el), before, after: now });
+      else if (el > 2000) resolve({ el: -1, before, after: now });
+      else requestAnimationFrame(tick);
+    })();
+  }));
+  results.optimisticMission = mMeas;
+  check(mMeas.el >= 0 && mMeas.el < 50 && mMeas.after === !mMeas.before, '미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (' + mMeas.el + 'ms)');
+  await sleep(850);
+  await page.evaluate(() => { TG.missions.closeMission(true); TG.app.go('meeting'); TG.attendance.setView('check'); TG.attendance.setCheckDate(TG.today()); });
+  await page.waitForSelector('#attMainList .att-row .att-btn.present');
+  const aMeas = await page.evaluate(() => new Promise((resolve) => {
+    const btn = document.querySelector('#attMainList .att-row .att-btn.present');
+    const mid = btn.closest('.att-row').getAttribute('data-mid');
+    const before = btn.classList.contains('on');
+    const t0 = performance.now();
+    btn.click();
+    (function tick() {
+      const b2 = document.querySelector('#attMainList .att-btn.present[data-m="' + mid + '"]');
+      const now = b2 ? b2.classList.contains('on') : before;
+      const el = performance.now() - t0;
+      if (b2 && now !== before) resolve({ el: Math.round(el), before, after: now });
+      else if (el > 2000) resolve({ el: -1, before, after: now });
+      else requestAnimationFrame(tick);
+    })();
+  }));
+  results.optimisticAttendance = aMeas;
+  check(aMeas.el >= 0 && aMeas.el < 50 && aMeas.after === !aMeas.before, '출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (' + aMeas.el + 'ms)');
+  await sleep(850);
+  await page.evaluate(() => { window.__delayWritesMs = 0; window.fetch = window.__origFetch; TG.app.go('home'); });
+  await page.waitForSelector('.home-hero');
+
   /* ---------- 7. 360×640 작은 화면 넘침 확인 ---------- */
   console.log('\n[7] 크기별 넘침 확인');
   // 360 레이아웃은 브라우저(인터넷) 상태로 검사 — 헤더 설치 아이콘 포함
   await page.evaluate(() => { TG.install.installed = false; TG.install.applyVisibility(); });
   await page.setViewport({ width: 360, height: 640, deviceScaleFactor: 2 });
   await navFit('360');
-  for (const [tab, prep] of [['home', null], ['mission', () => TG.app.go('mission')], ['mission-mine', () => { TG.app.go('mission'); TG.missions.setView('mine'); }], ['mission-all', () => { TG.app.go('mission'); TG.missions.setPeriod('thisweek'); TG.missions.setView('all'); }], ['meeting', () => { TG.app.go('meeting'); TG.attendance.setView('stats'); }], ['fellowship', () => TG.app.go('fellowship')], ['accounting', () => TG.app.go('accounting')]]) {
+  for (const [tab, prep] of [['home', null], ['mission', () => TG.app.go('mission')], ['mission-mine', () => { TG.app.go('mission'); TG.missions.setView('mine'); }], ['mission-all', () => { TG.app.go('mission'); TG.missions.setPeriod('thisweek'); TG.missions.setView('all'); }], ['meeting', () => { TG.app.go('meeting'); TG.attendance.setView('stats'); }], ['fellowship', () => TG.app.go('fellowship')], ['accounting', () => TG.app.go('accounting')], ['admin', () => { TG.app.go('admin'); TG.admin.setView('me'); }]]) {
     await page.evaluate((prepSrc) => { if (prepSrc) { eval('(' + prepSrc + ')')(); } else TG.app.go('home'); }, prep ? prep.toString() : null);
     await sleep(250);
     await overflow('360 ' + tab);
@@ -1533,6 +1679,15 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await sleep(200);
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
   await page.evaluate(() => TG.app.go('home'));
+
+  /* ---------- 7b. 1223-10: 알림 딥링크 ?tab=mission&open=prayer ---------- */
+  console.log('\n[7b] 1223-10 알림 클릭 딥링크');
+  await page.goto(base + '?tab=mission&open=prayer', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#missionSheet #prTimer', { timeout: 8000 });
+  check(await page.evaluate(() => TG.ui.tab === 'mission' && TG.ui.mView === 'mine' && TG.missions.sheetKey === 'prayer' && !!document.getElementById('missionSheet')), 'URL ?tab=mission&open=prayer 진입 → 미션 탭 기도 10분 팝업 자동 열림');
+  check(await page.evaluate(() => location.search === '' && history.state && history.state.tgModal === 'mission:prayer'), '딥링크 처리 후 주소창 쿼리 정리·히스토리 상태 = 기도 팝업');
+  await page.evaluate(() => { TG.missions.closeMission(true); });
+  await sleep(200);
 
   /* ---------- 8. 모든 요청 경로 확인 ---------- */
   const net = await page.evaluate(() => window.__net);

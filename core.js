@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-09';
+  C.VERSION = '1223-10';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
@@ -63,6 +63,35 @@ window.TG = window.TG || {};
     return true;
   };
   C.clearRoute = function () { C.lsDel(C.ROUTE_KEY); };
+
+  /* ---------------- 개인별 출석체크 알림 설정 (together_users/<userKey>/notifPrefs) ---------------- */
+  C.NOTIF_DEFAULTS = {
+    enabled: true,
+    wed: { on: true, time: '19:00', label: '수요말씀' },
+    sat: { on: true, time: '18:30', label: '청년회교제' },
+    sun: { on: true, time: '10:30', label: '주일말씀' }
+  };
+  C.notifPrefsDefaults = function () { return C.clone(C.NOTIF_DEFAULTS); };
+  C.validHm = function (t) {
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || ''));
+  };
+  C.normalizeNotifPrefs = function (p) {
+    var d = C.NOTIF_DEFAULTS, src = (p && typeof p === 'object') ? p : {};
+    var out = { enabled: src.enabled === undefined ? d.enabled : !!src.enabled };
+    ['wed', 'sat', 'sun'].forEach(function (k) {
+      var s = (src[k] && typeof src[k] === 'object') ? src[k] : {};
+      out[k] = {
+        on: s.on === undefined ? d[k].on : !!s.on,
+        time: C.validHm(s.time) ? String(s.time) : d[k].time,
+        label: d[k].label
+      };
+    });
+    return out;
+  };
+  C.notifPrefs = function (ukey) {
+    var u = (C.data.together_users || {})[ukey] || {};
+    return C.normalizeNotifPrefs(u.notifPrefs);
+  };
 
   /* ---------------- 날짜 유틸 (로컬 시간 기준 YYYY-MM-DD) ---------------- */
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -581,32 +610,111 @@ window.TG = window.TG || {};
     for (var i = 0; i < fns.length; i++) { try { fns[i](); } catch (e) {} }
     C._renderedVersion = C.dataVersion;
   };
-  /* DB 쓰기 뒤 파생 화면 동기화 훅 (미션 탭이 등록) */
+  /* DB 쓰기 뒤 파생 화면 동기화 훅 (미션 탭이 등록) + 기본 현재 화면 새로고침 */
   C.onDataChanged = null;
+  C.onDataHooks = [];
+  /* 쓰기 직후 현재 화면을 다시 그린다 (미션 탭은 열린 시트까지 refreshViews 가 담당) */
+  C.refreshUI = function () {
+    try {
+      if (!(C.auth && C.auth.me && C.auth.me())) return;
+      if (C.ui && C.ui.tab === 'mission' && C.missions && C.missions.refreshViews) { C.missions.refreshViews(); return; }
+      if (C.app && C.app.render) C.app.render();
+    } catch (e) {}
+  };
   C._notifyData = function (sub) {
-    if (typeof C.onDataChanged === 'function') { try { C.onDataChanged(sub); } catch (e) {} }
+    var handled = false;
+    if (typeof C.onDataChanged === 'function') { try { handled = C.onDataChanged(sub) === true; } catch (e) {} }
+    for (var i = 0; i < C.onDataHooks.length; i++) { try { C.onDataHooks[i](sub); } catch (e) {} }
+    if (!handled) C.requestRender(C.refreshUI);
+  };
+  /* ---------------- 낙관적(즉시) DB 쓰기: 로컬 먼저 반영 → 서버 요청 → 실패 시 경로별 롤백 ---------------- */
+  function pathGet(obj, segs) {
+    var cur = obj;
+    for (var i = 0; i < segs.length; i++) {
+      if (cur == null || typeof cur !== 'object' || !(segs[i] in cur)) return undefined;
+      cur = cur[segs[i]];
+    }
+    return cur;
+  }
+  function pathSet(obj, segs, val) {
+    var cur = obj;
+    for (var i = 0; i < segs.length - 1; i++) {
+      if (cur[segs[i]] == null || typeof cur[segs[i]] !== 'object') cur[segs[i]] = {};
+      cur = cur[segs[i]];
+    }
+    if (val === undefined || val === null) delete cur[segs[segs.length - 1]];
+    else cur[segs[segs.length - 1]] = C.clone(val);
+  }
+  C._snapshotPath = function (sub) {
+    var segs = String(sub).split('/').filter(Boolean), top = segs[0];
+    if (C.PATHS.indexOf(top) < 0) return null;
+    var rest = segs.slice(1);
+    return { top: top, segs: rest, exists: C.data[top] !== undefined, val: C.clone(pathGet(C.data[top], rest)) };
+  };
+  C._restorePath = function (snap) {
+    if (!snap) return;
+    var top = snap.top;
+    if (snap.segs.length === 0) {
+      C.data[top] = snap.exists ? C.clone(snap.val) : (top === 'together_mission_config' ? null : {});
+    } else {
+      if (C.data[top] == null || typeof C.data[top] !== 'object') C.data[top] = {};
+      pathSet(C.data[top], snap.segs, snap.val);
+    }
+    saveCache();
+    C._notifyData(snap.segs.length ? [snap.top].concat(snap.segs).join('/') : snap.top);
+  };
+  function removeLocalKey(sub, key) {
+    var segs = String(sub).split('/').filter(Boolean), top = segs[0];
+    if (C.PATHS.indexOf(top) < 0) return;
+    var cur = pathGet(C.data[top], segs.slice(1));
+    if (cur && typeof cur === 'object' && key in cur) { delete cur[key]; saveCache(); }
+  }
+  C._dbFail = function (e) {
+    try { C.handleDbError(e); } catch (e2) {}
+    try {
+      var msg = (e && e.code === 'DB_NET') ? '네트워크 오류로 저장하지 못했습니다. 이전 상태로 되돌렸습니다.' : '저장하지 못했습니다. 이전 상태로 되돌렸습니다.';
+      C.toast(msg, 'error');
+    } catch (e3) {}
+  };
+  C._dbWrite = function (method, sub, val) {
+    var snap = method === 'POST' ? null : C._snapshotPath(sub);
+    var tempKey = null;
+    if (method === 'POST') {
+      tempKey = 'tmp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      C.applyLocal(sub, 'POST', val, tempKey);
+    } else {
+      C.applyLocal(sub, method === 'DEL' ? 'DELETE' : method, val);
+    }
+    C.hideBanner();
+    C._notifyData(sub); // 0ms 즉시 UI 반영 (렌더는 다음 프레임 배치)
+    var req;
+    if (method === 'DEL') req = C.api(sub, 'DELETE');
+    else if (method === 'POST') req = C.api(sub, 'POST', val);
+    else req = C.api(sub, method, val);
+    return req.then(function (res) {
+      if (method === 'POST') {
+        var key = (res && res.name) || tempKey;
+        if (key !== tempKey) {
+          removeLocalKey(sub, tempKey);
+          C.applyLocal(sub, 'POST', val, key);
+          C._notifyData(sub);
+        }
+        return key;
+      }
+      return undefined;
+    }, function (e) {
+      if (method === 'POST') { removeLocalKey(sub, tempKey); saveCache(); C._notifyData(sub); }
+      else if (snap) C._restorePath(snap);
+      C._dbFail(e);
+      throw e;
+    });
   };
   C.db = {
     get: function (sub) { return C.api(sub, 'GET'); },
-    set: async function (sub, val) {
-      try { await C.api(sub, 'PUT', val); } catch (e) { C.handleDbError(e); throw e; }
-      C.applyLocal(sub, 'PUT', val); C.hideBanner(); C._notifyData(sub);
-    },
-    patch: async function (sub, val) {
-      try { await C.api(sub, 'PATCH', val); } catch (e) { C.handleDbError(e); throw e; }
-      C.applyLocal(sub, 'PATCH', val); C.hideBanner(); C._notifyData(sub);
-    },
-    del: async function (sub) {
-      try { await C.api(sub, 'DELETE'); } catch (e) { C.handleDbError(e); throw e; }
-      C.applyLocal(sub, 'DELETE'); C.hideBanner(); C._notifyData(sub);
-    },
-    post: async function (sub, val) {
-      var res;
-      try { res = await C.api(sub, 'POST', val); } catch (e) { C.handleDbError(e); throw e; }
-      var key = (res && res.name) || ('k_' + Date.now() + Math.random().toString(36).slice(2, 7));
-      C.applyLocal(sub, 'POST', val, key); C.hideBanner(); C._notifyData(sub);
-      return key;
-    },
+    set: function (sub, val) { return C._dbWrite('PUT', sub, val); },
+    patch: function (sub, val) { return C._dbWrite('PATCH', sub, val); },
+    del: function (sub) { return C._dbWrite('DEL', sub); },
+    post: function (sub, val) { return C._dbWrite('POST', sub, val); },
     load: async function () {
       var cache = C.applyCache();
       // 캐시 먼저 반영 (즉시 표시용)

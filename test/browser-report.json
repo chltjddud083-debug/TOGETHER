@@ -10,6 +10,10 @@
     },
     {
       "ok": true,
+      "msg": "로그인 대표 말씀 = 창세기 6:9"
+    },
+    {
+      "ok": true,
       "msg": "로그인 화면 로고 = 새 악수 아이콘(192) 로드"
     },
     {
@@ -35,6 +39,14 @@
     {
       "ok": true,
       "msg": "표어 표시"
+    },
+    {
+      "ok": true,
+      "msg": "홈 상단 대표 말씀 = 창세기 6:9"
+    },
+    {
+      "ok": true,
+      "msg": "기존 엡 2:22 문구 제거"
     },
     {
       "ok": true,
@@ -214,7 +226,11 @@
     },
     {
       "ok": true,
-      "msg": "홈 출석통계 평균 출석률·핵심 수치"
+      "msg": "홈 출석통계: 큰 출석률 퍼센트만(상세 부제·잡다한 숫자 제거)"
+    },
+    {
+      "ok": true,
+      "msg": "홈 출석 카드: 이번 주 출첵 바로가기 3버튼 유지"
     },
     {
       "ok": true,
@@ -466,6 +482,14 @@
     },
     {
       "ok": true,
+      "msg": "맥체인 장 표시 헬퍼: 요한복음 13장 · 역대하 27–28장 · 시편 1–2장 (절 범위 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "맥체인 본문 목록에 장 표시 (역대하 27–28장 · 요한계시록 14장 · 스가랴 10장 · 요한복음 13장)"
+    },
+    {
+      "ok": true,
       "msg": "성경읽기 전체 체크 버튼 표시"
     },
     {
@@ -479,6 +503,22 @@
     {
       "ok": true,
       "msg": "본문 줄: 왼쪽 ✓ 체크 버튼 + 본문 영역 📖 열기 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "맥체인 줄: 본문 영역(체크박스+텍스트) · 오른쪽 📖 말씀 버튼 분리(stopPropagation)"
+    },
+    {
+      "ok": true,
+      "msg": "구절 텍스트 탭 = 읽음 체크 토글 · 본문 팝업 안 열림"
+    },
+    {
+      "ok": true,
+      "msg": "구절 텍스트 다시 탭 = 체크 원복"
+    },
+    {
+      "ok": true,
+      "msg": "📖 말씀 버튼 탭 = 개역한글 본문 팝업 열림 · 체크 상태 유지"
     },
     {
       "ok": true,
@@ -526,11 +566,35 @@
     },
     {
       "ok": true,
-      "msg": "하단 읽음 체크 버튼 → 해당 구절 체크 토글·라벨 전환"
+      "msg": "구절 탭 복사문에 (개역한글) 문구 없음"
+    },
+    {
+      "ok": true,
+      "msg": "구절 탭 → \"책 장:절 본문\" 형식으로 복사 (역대하 27:1 요담이 위에 나아갈 때에 나…)"
+    },
+    {
+      "ok": true,
+      "msg": "구절 탭 → 복사 하이라이트(.copied) + 토스트"
     },
     {
       "ok": true,
       "msg": "성경 본문 팝업(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "읽음 해제 → 본문 팝업 유지·라벨 전환"
+    },
+    {
+      "ok": true,
+      "msg": "하단 읽음 체크 버튼 → 읽음 완료(true) 체크"
+    },
+    {
+      "ok": true,
+      "msg": "읽음 완료 전환 → 본문 팝업 자동 닫힘"
+    },
+    {
+      "ok": true,
+      "msg": "자동 닫힘 후 맥체인 팝업·히스토리 유지"
     },
     {
       "ok": true,
@@ -643,6 +707,10 @@
     {
       "ok": true,
       "msg": "브라우저 알림(Notification) 표시"
+    },
+    {
+      "ok": true,
+      "msg": "기도 완료 알림 data → 미션 탭 기도 팝업 딥링크"
     },
     {
       "ok": true,
@@ -878,6 +946,22 @@
     },
     {
       "ok": true,
+      "msg": "부서원 관리: 전화(tel:)·문자(sms:)·카톡 바로 연결 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "번호 없는 부서원 행은 연결 버튼 깔끔히 생략"
+    },
+    {
+      "ok": true,
+      "msg": "부서원 관리 전화·문자·카톡(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "카톡 버튼 → 번호 복사 + 안내 토스트 + kakaotalk:// 앱 열기 시도"
+    },
+    {
+      "ok": true,
       "msg": "부서원 관리: 각 줄 왼쪽 ≡ 드래그 핸들"
     },
     {
@@ -1058,7 +1142,7 @@
     },
     {
       "ok": true,
-      "msg": "홈 연간 출석통계: 장기결석 2명 제외 반영(88%)"
+      "msg": "홈 연간 출석통계: 장기결석 2명 제외 반영(88%) · 상세 문구 없이 퍼센트만"
     },
     {
       "ok": true,
@@ -1115,6 +1199,26 @@
     {
       "ok": true,
       "msg": "관리(내 정보) 큰 설치 버튼·카드 제거"
+    },
+    {
+      "ok": true,
+      "msg": "관리 → 내 정보 출석체크 알림 설정 카드"
+    },
+    {
+      "ok": true,
+      "msg": "출석체크 알림 기본값 수 19:00 · 토 18:30 · 일 10:30"
+    },
+    {
+      "ok": true,
+      "msg": "알림 설정 안내(FCM 준비 후 발송) 문구"
+    },
+    {
+      "ok": true,
+      "msg": "알림 시간 수정 저장 → notifPrefs(수 19:30·토 끔·일 10:30)"
+    },
+    {
+      "ok": true,
+      "msg": "알림 설정 저장 토스트"
     },
     {
       "ok": true,
@@ -1218,11 +1322,19 @@
     },
     {
       "ok": true,
-      "msg": "인쇄 @page A4 landscape · 여백 10mm 12mm (@page { size: a4 landscape; margin: 10mm 12mm; })"
+      "msg": "인쇄 @page A4 landscape · 여백 8mm 10mm (@page { size: a4 landscape; margin: 8mm 10mm; })"
     },
     {
       "ok": true,
-      "msg": "인쇄 날짜 열 폭 좁게 (46px ≤ 52px)"
+      "msg": "인쇄 날짜 열 폭 좁게 (48px ≤ 52px)"
+    },
+    {
+      "ok": true,
+      "msg": "인쇄 미리보기 A4 가로 꽉 참 (영역 1123px · 좌우 2단 1123px / 1123px)"
+    },
+    {
+      "ok": true,
+      "msg": "A4 가로 인쇄 날짜 열 48px 고정 (48px)"
     },
     {
       "ok": true,
@@ -1230,35 +1342,39 @@
     },
     {
       "ok": true,
-      "msg": "엑셀 클릭 → 동행부_회계장부_YYYY-MM.csv 다운로드 (동행부_회계장부_2026-12.csv)"
+      "msg": "엑셀 클릭 → 동행부_회계장부_YYYY-MM.xls 다운로드 (동행부_회계장부_2026-12.xls)"
     },
     {
       "ok": true,
-      "msg": "CSV 파일이 UTF-8 BOM(EF BB BF)으로 시작"
+      "msg": "XLS MIME application/vnd.ms-excel · UTF-8 BOM"
     },
     {
       "ok": true,
-      "msg": "CSV 헤더: 제목·기준 월"
+      "msg": "XLS: UTF-8 meta · PDF와 동일한 상단 병합 제목·단위"
     },
     {
       "ok": true,
-      "msg": "CSV 2단 좌우: 왼쪽 수입 | 오른쪽 지출"
+      "msg": "XLS: 수입|지출 2단 표 헤더(날짜·내역·금액·비고)"
     },
     {
       "ok": true,
-      "msg": "CSV 좌우 행에 수입·지출 내역 포함"
+      "msg": "XLS 좌우 행에 수입·지출 내역 포함"
     },
     {
       "ok": true,
-      "msg": "CSV 당월 수입·지출 합계 행"
+      "msg": "XLS 당월 수입·지출 합계 행(천단위)"
     },
     {
       "ok": true,
-      "msg": "CSV 요약: 당월 수지·전월 이월·누적·현재 잔액"
+      "msg": "XLS 요약: 당월 수지·전월 이월·누적·현재 잔액"
     },
     {
       "ok": true,
-      "msg": "엑셀 저장 완료 토스트"
+      "msg": "XLS 서식: 숫자 우측 정렬·날짜 60px·수입 초록/지출 빨강 헤더"
+    },
+    {
+      "ok": true,
+      "msg": "엑셀 저장 완료 토스트(XLS)"
     },
     {
       "ok": true,
@@ -1438,6 +1554,14 @@
     },
     {
       "ok": true,
+      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (15ms)"
+    },
+    {
+      "ok": true,
+      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (5ms)"
+    },
+    {
+      "ok": true,
       "msg": "360 하단 6탭 겹침·잘림·넘침 0 (60/60/60/60/60/60px, vw 360)"
     },
     {
@@ -1474,6 +1598,10 @@
     },
     {
       "ok": true,
+      "msg": "360 admin 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
       "msg": "360-end 하단 6탭 겹침·잘림·넘침 0 (60/60/60/60/60/60px, vw 360)"
     },
     {
@@ -1498,7 +1626,15 @@
     },
     {
       "ok": true,
-      "msg": "모든 Firebase 요청이 together_* 경로 (223건, church_ 0건)"
+      "msg": "URL ?tab=mission&open=prayer 진입 → 미션 탭 기도 10분 팝업 자동 열림"
+    },
+    {
+      "ok": true,
+      "msg": "딥링크 처리 후 주소창 쿼리 정리·히스토리 상태 = 기도 팝업"
+    },
+    {
+      "ok": true,
+      "msg": "모든 Firebase 요청이 together_* 경로 (11건, church_ 0건)"
     },
     {
       "ok": true,
@@ -1534,7 +1670,6 @@
   ],
   "netPaths": [
     "GET together_users",
-    "PUT together_users",
     "GET together_members",
     "GET together_fellowship",
     "GET together_mission_config",
@@ -1544,24 +1679,7 @@
     "GET together_mission_prayer",
     "GET together_attendance",
     "GET together_accounting",
-    "GET together_meta",
-    "PATCH together_users",
-    "POST together_fellowship",
-    "PATCH together_fellowship",
-    "PUT together_mission_config",
-    "POST together_mission_piece",
-    "PUT together_mission_mcheyne",
-    "DELETE together_mission_mcheyne",
-    "POST together_mission_thanks",
-    "POST together_mission_prayer",
-    "DELETE together_mission_prayer",
-    "POST together_members",
-    "PATCH together_members",
-    "PUT together_attendance",
-    "DELETE together_attendance",
-    "PUT together_accounting",
-    "PATCH together_accounting",
-    "DELETE together_accounting"
+    "GET together_meta"
   ],
   "sizes": {
     "today": "2026-12-23"
@@ -1634,6 +1752,10 @@
   "bibleViewer": {
     "title": "역대하 27–28장개역한글 · 2026년 12월 23일 (수)",
     "verses": 36
+  },
+  "copyProbe": {
+    "label": "역대하 27:1",
+    "copiedHead": "역대하 27:1 요담이 위에 나아갈 때에 나이 이십 오세라 예루살렘에서 "
   },
   "alarm": {
     "vib": 10,
@@ -1712,6 +1834,13 @@
       "longAbsentReason": ""
     }
   },
+  "memberContact": {
+    "has": true,
+    "call": "tel:01012345678",
+    "sms": "sms:01012345678",
+    "kakao": true,
+    "othersNoBtn": true
+  },
   "attLong": {
     "exists": true,
     "title": "장기결석 (2명) 출석률·통계에서 제외 · 해제하면 다시 포함위건오b 장기결석사유: 군복무출석지각결석서주완b",
@@ -1767,8 +1896,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzaxe2e294c\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzaxe2e294c')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzaxe7ipujf\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzaxe7ipujf')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
-    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzaxecmpfib\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzaxecmpfib')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzbrbqkjcdm\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzbrbqkjcdm')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzbrbw3jvg1\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzbrbw3jvg1')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
+    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzbrc16nnys\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzbrc16nnys')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
   },
   "printInfo": {
     "printVisible": true,
@@ -1785,19 +1914,26 @@
     "inTbl": true,
     "exTbl": true,
     "cols": "190px 190px",
-    "dateW": 46,
-    "pageRule": "@page { size: a4 landscape; margin: 10mm 12mm; }",
+    "dateW": 48,
+    "pageRule": "@page { size: a4 landscape; margin: 8mm 10mm; }",
     "printBodyDisplay": "rgb(255, 255, 255)"
   },
+  "printWide": {
+    "iw": 1123,
+    "area": 1123,
+    "cols": 1123,
+    "tbl": 556.5,
+    "date": 48
+  },
   "excelExport": {
-    "download": "동행부_회계장부_2026-12.csv",
-    "mime": "text/csv;charset=utf-8;",
+    "download": "동행부_회계장부_2026-12.xls",
+    "mime": "application/vnd.ms-excel;charset=utf-8",
     "bom": [
       239,
       187,
       191
     ],
-    "len": 345
+    "len": 3735
   },
   "boot": {
     "immediate": {
@@ -1850,6 +1986,16 @@
     "rightGap": 14,
     "radius": "50%"
   },
+  "optimisticMission": {
+    "el": 15,
+    "before": true,
+    "after": false
+  },
+  "optimisticAttendance": {
+    "el": 5,
+    "before": false,
+    "after": true
+  },
   "navFit_360": {
     "count": 6,
     "overlap": false,
@@ -1898,8 +2044,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 376,
+    "passed": 410,
     "failed": 0,
-    "total": 376
+    "total": 410
   }
 }

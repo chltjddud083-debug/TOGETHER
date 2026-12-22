@@ -336,59 +336,93 @@
     });
   };
 
-  /* ---------------- 엑셀(CSV) 추출 — UTF-8 BOM으로 한글 깨짐 없음 ---------------- */
-  function csvCell(v) {
-    var s = String(v == null ? '' : v);
-    if (/[",\r\n]/.test(s) || /^\s|\s$/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-    return s;
-  }
-  function csvRow(arr) { return arr.map(csvCell).join(','); }
-  A.csvName = function (ym) {
+  /* ---------------- 엑셀(XLS) 추출 — PDF와 동일한 2단 표 형식의 HTML 기반 .xls (UTF-8) ---------------- */
+  A.xlsName = function (ym) {
     if (!validYm(ym)) ym = A.ensureMonth();
-    return '동행부_회계장부_' + ym + '.csv';
+    return '동행부_회계장부_' + ym + '.xls';
   };
-  /* 2단 좌우(수입|지출) 행 + 하단 요약행. BOM(\uFEFF) 포함 CSV 문자열 */
-  A.csv = function (ym) {
+  function xlsDate(d) { return String(d || '').replace(/-/g, '/'); }
+  /* 2단 좌우(수입|지출) 표 + 요약표 HTML. Excel/한셀/Google Sheets에서 한글 깨짐 없이 열리는 \uFEFF 포함 .xls */
+  A.xls = function (ym) {
     if (!validYm(ym)) ym = A.ensureMonth();
     var list = A.listMonth(ym), s = A.summary(ym), label = A.monthLabel(ym);
     var me = C.auth.me();
-    var lines = [];
-    lines.push(csvRow(['광양교회 청년회 동행부 회계장부']));
-    lines.push(csvRow(['기준 월', label]));
-    lines.push(csvRow(['출력일', C.today().replace(/-/g, '.')]));
-    lines.push(csvRow(['작성자', me ? (me.name || me.id || '') : '']));
-    lines.push(csvRow(['단위', '원']));
-    lines.push('');
-    lines.push(csvRow(['수입', '', '', '', '지출', '', '', '']));
-    lines.push(csvRow(['날짜', '내역', '메모', '금액', '날짜', '내역', '메모', '금액']));
+    var wrName = me ? (me.name || me.id || '') : '';
+    var outDate = C.today().replace(/-/g, '.');
     var n = Math.max(list.income.length, list.expense.length);
+    var rows = '';
     for (var i = 0; i < n; i++) {
       var inc = list.income[i], exp = list.expense[i];
-      lines.push(csvRow([
-        inc ? inc.date : '', inc ? inc.title : '', inc ? inc.memo : '', inc ? inc.amount : '',
-        exp ? exp.date : '', exp ? exp.title : '', exp ? exp.memo : '', exp ? exp.amount : ''
-      ]));
+      rows += '<tr>' +
+        '<td class="x-date">' + (inc ? xlsDate(inc.date) : '') + '</td>' +
+        '<td class="x-title">' + (inc ? C.esc(inc.title || '') : '') + '</td>' +
+        '<td class="x-amt">' + (inc ? A.num(inc.amount) : '') + '</td>' +
+        '<td class="x-memo">' + (inc ? C.esc(inc.memo || '') : '') + '</td>' +
+        '<td class="x-date">' + (exp ? xlsDate(exp.date) : '') + '</td>' +
+        '<td class="x-title">' + (exp ? C.esc(exp.title || '') : '') + '</td>' +
+        '<td class="x-amt">' + (exp ? A.num(exp.amount) : '') + '</td>' +
+        '<td class="x-memo">' + (exp ? C.esc(exp.memo || '') : '') + '</td>' +
+        '</tr>';
     }
-    lines.push(csvRow(['당월 수입 합계', '', '', s.monthIncome, '당월 지출 합계', '', '', s.monthExpense]));
-    lines.push('');
-    lines.push(csvRow(['구분', '금액']));
-    [
+    if (!n) rows = '<tr><td class="x-none" colspan="4">내역 없음</td><td class="x-none" colspan="4">내역 없음</td></tr>';
+    var sumRows = [
       ['당월 수입 합계', s.monthIncome],
       ['당월 지출 합계', s.monthExpense],
       ['당월 수지', s.monthNet],
       ['전월 이월 잔액', s.prevCarry],
       ['누적 수입', s.cumIncome],
-      ['누적 지출', s.cumExpense],
-      ['현재 잔액 (이월 포함)', s.balance]
-    ].forEach(function (r) { lines.push(csvRow([r[0], r[1]])); });
-    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+      ['누적 지출', s.cumExpense]
+    ];
+    var sumHtml = sumRows.map(function (r) {
+      return '<tr><th class="x-sum-l">' + r[0] + '</th><td class="x-sum-v">' + A.num(r[1]) + '</td></tr>';
+    }).join('') +
+      '<tr class="x-balance"><th class="x-sum-l">현재 잔액 (이월 포함)</th><td class="x-sum-v">' + A.num(s.balance) + '</td></tr>';
+    var style = '' +
+      'body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;font-size:11pt;color:#111;}' +
+      'table.xls-tbl,table.xls-sum{border-collapse:collapse;}' +
+      '.xls-tbl td,.xls-tbl th,.xls-sum td,.xls-sum th{border:1px solid #999;padding:4px 6px;vertical-align:middle;}' +
+      '.x-doc-title{font-size:16pt;font-weight:bold;text-align:center;border:none;padding:6px 0 2px;}' +
+      '.x-meta{border:none;text-align:right;font-size:9pt;color:#333;padding:0 0 8px;}' +
+      '.x-income{background:#dcfce7;color:#166534;font-size:12pt;text-align:center;}' +
+      '.x-expense{background:#fee2e2;color:#991b1b;font-size:12pt;text-align:center;}' +
+      '.x-sub th{background:#f1f5f9;font-weight:bold;text-align:center;font-size:9.5pt;}' +
+      '.x-date{width:60px;text-align:center;white-space:nowrap;}' +
+      '.x-title{width:180px;}' +
+      '.x-amt{width:90px;text-align:right;white-space:nowrap;}' +
+      '.x-memo{width:140px;}' +
+      '.x-none{text-align:center;color:#666;}' +
+      '.x-total th{background:#f8fafc;font-weight:bold;text-align:center;}' +
+      '.x-doc-sub{font-size:12pt;font-weight:bold;padding:10px 0 4px;border:none;}' +
+      '.x-sum-l{background:#f3f4f6;font-weight:bold;text-align:left;width:220px;}' +
+      '.x-sum-v{text-align:right;width:160px;}' +
+      '.x-balance th,.x-balance td{background:#e5e7eb;font-weight:bold;font-size:12pt;}';
+    return '\uFEFF<!DOCTYPE html><html lang="ko" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head>' +
+      '<meta charset="utf-8"><meta http-equiv="Content-Type" content="application/vnd.ms-excel; charset=utf-8">' +
+      '<title>광양교회 청년회 동행부 회계장부 · ' + C.esc(label) + '</title>' +
+      '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>회계장부</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->' +
+      '<style>' + style + '</style></head><body>' +
+      '<table class="xls-tbl" id="xlsLedger">' +
+      '<colgroup><col style="width:60px"><col style="width:180px"><col style="width:90px"><col style="width:140px"><col style="width:60px"><col style="width:180px"><col style="width:90px"><col style="width:140px"></colgroup>' +
+      '<tr><td class="x-doc-title" colspan="8">광양교회 청년회 동행부 회계장부 · ' + C.esc(label) + '</td></tr>' +
+      '<tr><td class="x-meta" colspan="8">출력일: ' + outDate + ' · 작성자: ' + C.esc(wrName) + ' · 단위: 원</td></tr>' +
+      '<tr class="x-head"><th class="x-income" colspan="4">수입</th><th class="x-expense" colspan="4">지출</th></tr>' +
+      '<tr class="x-sub"><th>날짜</th><th>내역</th><th>금액</th><th>비고</th><th>날짜</th><th>내역</th><th>금액</th><th>비고</th></tr>' +
+      rows +
+      '<tr class="x-total"><th colspan="2">당월 수입 합계</th><td class="x-amt">' + A.num(s.monthIncome) + '</td><td></td>' +
+      '<th colspan="2">당월 지출 합계</th><td class="x-amt">' + A.num(s.monthExpense) + '</td><td></td></tr>' +
+      '</table><br>' +
+      '<table class="xls-sum" id="xlsSummary">' +
+      '<tr><td class="x-doc-sub" colspan="2">이월 · 누적 · 잔액 요약</td></tr>' +
+      '<tr class="x-sub"><th>구분</th><th>금액</th></tr>' +
+      sumHtml +
+      '</table></body></html>';
   };
   A.exportExcel = function () {
     var ym = A.ensureMonth();
-    var csv = A.csv(ym);
-    var name = A.csvName(ym);
+    var html = A.xls(ym);
+    var name = A.xlsName(ym);
     try {
-      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8' });
       var U = window.URL || window.webkitURL;
       var url = U.createObjectURL(blob);
       var a = document.createElement('a');
@@ -397,9 +431,9 @@
       a.click();
       if (a.parentNode) a.parentNode.removeChild(a);
       setTimeout(function () { try { U.revokeObjectURL(url); } catch (e) {} }, 2000);
-      A.lastExport = { name: name, csv: csv, ym: ym };
+      A.lastExport = { name: name, xls: html, mime: 'application/vnd.ms-excel;charset=utf-8', ym: ym };
       C.haptic('success');
-      C.toast(A.monthLabel(ym) + ' 회계장부 엑셀(CSV)을 저장했어요.', 'success');
+      C.toast(A.monthLabel(ym) + ' 회계장부 엑셀(XLS)을 저장했어요.', 'success');
       return true;
     } catch (e) {
       C.toast('엑셀 저장을 준비하지 못했습니다.', 'error');

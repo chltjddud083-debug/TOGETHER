@@ -169,7 +169,7 @@ code { background: #eef2ff; padding: 0 4px; border-radius: 4px; font-size: 0.92e
   box-shadow: 0 8px 22px rgba(30,64,175,.25);
 }
 .hero-motto { font-size: 15.5px; font-weight: 800; line-height: 1.45; letter-spacing: -0.2px; }
-.hero-verse { font-size: 11.5px; opacity: .78; margin-top: 2px; font-weight: 600; }
+.hero-verse { font-size: 12px; opacity: .86; margin-top: 4px; font-weight: 600; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 .hero-greet { margin-top: 11px; font-size: 13.5px; opacity: .95; }
 .hero-date { font-size: 12px; opacity: .8; margin-top: 2px; }
 
@@ -604,34 +604,42 @@ button.prog-chip { font: inherit; color: inherit; text-align: left; cursor: poin
 .acc-view-memo { white-space: pre-wrap; }
 .acc-print-area { display: none; }
 
-/* ---------- 1223-05/07: 회계 PDF(인쇄) — A4 가로 2단 표 + 요약표만 출력 ---------- */
+/* ---------- 1223-05/07/10: 회계 PDF(인쇄) — A4 가로 꽉 찬 2단 표 + 요약표만 출력 ---------- */
 @media print {
-  @page { size: A4 landscape; margin: 10mm 12mm; }
-  html, body { background: #fff !important; }
+  @page { size: A4 landscape; margin: 8mm 10mm; }
+  html, body { width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
   body { font-size: 10.5pt; color: #111; }
   #banner, #boot, #authGate, .topbar, .bnav, #toastRoot, #modalRoot,
   #fabHome, .banner, .modal-bg, .toast-root, .acc-screen { display: none !important; }
+  #appShell, .shell, main, .app-main, .page, .acc-page, .acct-print, .acc-print-area, #accPrintArea {
+    display: block !important;
+    width: 100% !important; max-width: none !important; min-width: 0 !important;
+    margin: 0 !important; padding: 0 !important;
+    box-sizing: border-box !important;
+  }
   .shell { padding-bottom: 0 !important; }
   .app-main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
   .acc-print-area { display: block !important; }
   .ap-head { border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
   .ap-head h1 { font-size: 16pt; font-weight: 800; margin: 0; letter-spacing: -0.3px; }
   .ap-meta { font-size: 9.5pt; color: #333; margin-top: 4px; }
-  .ap-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .ap-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; width: 100% !important; }
+  .ap-col { min-width: 0; }
   .ap-col-title { font-size: 11pt; font-weight: 800; padding: 4px 6px; background: #111; color: #fff; margin-bottom: 4px; }
-  .ap-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5pt; }
+  .ap-tbl { width: 100% !important; border-collapse: collapse; table-layout: fixed; font-size: 9.5pt; }
   .ap-tbl th, .ap-tbl td { border: 1px solid #999; padding: 3px 4px; vertical-align: top; text-align: left; word-break: break-word; }
   .ap-tbl thead th { background: #eee; font-size: 8.5pt; }
-  .ap-tbl .ap-c-date { width: 46px; }
-  .ap-tbl .ap-c-amt { width: 82px; }
-  .ap-tbl .ap-date { width: 46px; white-space: nowrap; font-size: 8.5pt; }
-  .ap-tbl .ap-amt { width: 82px; text-align: right; white-space: nowrap; }
+  .ap-tbl col.ap-c-date, .ap-tbl .ap-c-date { width: 48px !important; }
+  .ap-tbl col.ap-c-title, .ap-tbl .ap-c-title { width: auto !important; }
+  .ap-tbl col.ap-c-amt, .ap-tbl .ap-c-amt { width: 90px !important; }
+  .ap-tbl .ap-date { width: 48px; white-space: nowrap; font-size: 8.5pt; }
+  .ap-tbl .ap-amt { width: 90px; text-align: right; white-space: nowrap; }
   .ap-memo { font-size: 8pt; color: #555; margin-top: 1px; }
   .ap-none { text-align: center !important; color: #666; padding: 10px 4px !important; }
   .ap-tbl tfoot th, .ap-tbl tfoot td { font-weight: 800; background: #f3f3f3; }
   .ap-sum-wrap { margin-top: 12px; page-break-inside: avoid; }
   .ap-sum-title { font-size: 11pt; font-weight: 800; margin-bottom: 4px; }
-  .ap-sum-tbl { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  .ap-sum-tbl { width: 100% !important; border-collapse: collapse; font-size: 10pt; }
   .ap-sum-tbl th, .ap-sum-tbl td { border: 1px solid #999; padding: 5px 8px; }
   .ap-sum-tbl th { text-align: left; background: #f3f3f3; font-weight: 700; width: 60%; }
   .ap-sum-tbl td { text-align: right; font-weight: 700; }
@@ -720,6 +728,8 @@ body.sheet-open { overflow: hidden; }
 .home-att-btn { border: 1px solid #cbd5e1; background: #fff; border-radius: 99px; padding: 5px 9px; font-size: 11.5px; font-weight: 700; color: #475569; cursor: pointer; min-height: 30px; }
 .home-att-btn.active { background: var(--blue-d); border-color: var(--blue-d); color: #fff; }
 .home-stat-row { display: flex; align-items: baseline; gap: 10px; }
+.home-att-simple { margin: 2px 0 2px; }
+.home-att-simple .home-stat-big { font-size: 38px; line-height: 1.05; }
 .home-stat-big { font-size: 30px; font-weight: 800; color: var(--navy); letter-spacing: -0.5px; line-height: 1.15; flex: none; }
 .home-stat-desc { font-size: 12px; color: #475569; line-height: 1.45; min-width: 0; }
 .home-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
@@ -774,10 +784,14 @@ body.sheet-open { overflow: hidden; }
 .mc-donut-row b { font-weight: 800; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* 맥체인 본문 줄: 왼쪽 체크 버튼 + 본문 영역 탭 → 개역한글 팝업 */
-.mc-read-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: stretch; padding: 0; overflow: hidden; }
-.mc-read-row .mc-chk-btn { border: none; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; min-height: 52px; }
-.mc-read-row .mc-open { border: none; background: transparent; display: flex; align-items: center; gap: 6px; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 11px 10px 11px 0; min-width: 0; }
-.mc-read-row .mc-open .mc-full { grid-column: auto; grid-row: auto; flex: 1 1 auto; min-width: 0; font-size: 14.5px; font-weight: 700; color: var(--ink); white-space: normal; line-height: 1.3; }
+.mc-read-row { display: flex; align-items: stretch; padding: 0; overflow: hidden; }
+.mc-read-row .mc-chk-btn { flex: 1 1 auto; min-width: 0; border: none; background: transparent; display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 10px; cursor: pointer; text-align: left; color: inherit; font: inherit; min-height: 54px; touch-action: manipulation; }
+.mc-read-row .mc-chk-btn:active { background: #f0fdf4; }
+.mc-read-row .mc-row-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.mc-read-row .mc-row-txt .mc-full { font-size: 14.5px; font-weight: 700; color: var(--ink); white-space: normal; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+.mc-read-row .mc-read-btn { flex: none; border: none; border-left: 1px solid #dbeafe; background: #eff6ff; color: #1d4ed8; font-weight: 800; font-size: 12px; padding: 0 9px; min-height: 54px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer; white-space: nowrap; touch-action: manipulation; font-family: inherit; }
+.mc-read-row .mc-read-btn:active { background: #dbeafe; }
+.mc-read-row.done .mc-read-btn { background: #ecfdf5; border-left-color: #a7f3d0; color: #047857; }
 .mc-open-ico { flex: none; font-size: 15px; opacity: .5; }
 .mc-read-row.late { border-color: #fdba74; }
 .mc-read-row.late .mc-chk { background: #f59e0b; color: #fff; }
@@ -802,7 +816,9 @@ body.sheet-open { overflow: hidden; }
 .bible-chapter:last-child { margin-bottom: 4px; }
 .bible-ch-title { font-size: 1.02em; font-weight: 800; color: var(--navy); margin: 4px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .bible-verses { display: block; }
-.bible-v { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); column-gap: 4px; margin: 0 0 0.42em; }
+.bible-v { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); column-gap: 4px; margin: 0 0 0.42em; padding: 2px 4px; border-radius: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .18s; }
+.bible-v:active, .bible-v.selected { background: #eff6ff; }
+.bible-v.copied { background: #dcfce7; transition: background-color .1s; }
 .bible-vnum { font-size: 0.72em; font-weight: 800; color: #2563eb; line-height: normal; padding-top: 0.24em; text-align: right; font-variant-numeric: tabular-nums; }
 .bible-vtext { font-size: 1em; line-height: 1.75; color: #1e293b; }
 .bible-foot { flex: none; padding: 9px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
@@ -899,3 +915,20 @@ body.modal-open #fabHome, body.sheet-open #fabHome { display: none !important; }
   #fabHome { width: 42px; height: 42px; right: 12px; font-size: 19px; }
   .ws-out { font-size: 10.5px; padding: 2px 4px; }
 }
+
+/* 개인별 출석체크 알림 설정 (관리 → 내 정보) */
+#notifPrefsCard .card-head { align-items: flex-start; gap: 8px; }
+.notif-all { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 800; color: #334155; white-space: nowrap; flex: none; padding-top: 2px; }
+.notif-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #f1f5f9; }
+.notif-row:first-of-type { border-top: none; }
+.notif-day { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--ink); min-width: 0; }
+.notif-day input { width: 18px; height: 18px; accent-color: #2563eb; flex: none; }
+.notif-time { width: 112px; flex: none; min-height: 38px; padding: 6px 8px; text-align: center; font-variant-numeric: tabular-nums; }
+.notif-all input { width: 17px; height: 17px; accent-color: #2563eb; }
+
+/* 부서원 관리: 전화·문자·카톡 바로 연결 버튼 (1223-10) */
+.member-contact { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.member-contact .contact-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; min-height: 30px; padding: 4px 8px; font-weight: 700; line-height: 1; }
+.member-contact .contact-call { color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff; }
+.member-contact .contact-sms { color: #15803d; border-color: #bbf7d0; background: #f0fdf4; }
+.member-contact .contact-kakao { color: #854d0e; border-color: #fde68a; background: #fef9c3; }

@@ -56,6 +56,7 @@
       '<div class="kv"><span>가입일</span><b>' + C.tsFmt(rec.createdAt) + '</b></div>' +
       '<div class="kv"><span>최근 접속</span><b>' + C.tsFmt(rec.lastSeenAt) + '</b></div>' +
       '</div>' +
+      D.renderNotifPrefsCard(me) +
       '<div class="card">' +
       '<div class="card-title" style="margin-bottom:8px">✏️ 이름 변경</div>' +
       '<div class="field-with-btn"><input class="input" id="meName" type="text" value="' + C.esc(rec.name || me.name || '') + '" maxlength="20" placeholder="이름">' +
@@ -72,6 +73,46 @@
   };
   D.saveName = async function () {
     try { await C.auth.changeName(C.val('meName')); C.app.render(); } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); var b = C.$('meNameBtn'); if (b) b.disabled = false; }
+  };
+
+  /* ---------------- 개인별 출석체크 알림 설정 (together_users/<userKey>/notifPrefs) ---------------- */
+  D.renderNotifPrefsCard = function (me) {
+    var p = C.notifPrefs(me.key);
+    var row = function (k, dayLabel) {
+      var x = p[k];
+      return '<div class="notif-row" data-nk="' + k + '">' +
+        '<label class="notif-day"><input type="checkbox" id="notif_' + k + '_on"' + (x.on ? ' checked' : '') + '> ' + dayLabel +
+        ' <span class="muted small">(' + C.esc(x.label) + ')</span></label>' +
+        '<input class="input notif-time" id="notif_' + k + '_time" type="time" value="' + C.esc(x.time) + '" aria-label="' + dayLabel + ' ' + C.esc(x.label) + ' 알림 시간">' +
+        '</div>';
+    };
+    return '<div class="card" id="notifPrefsCard">' +
+      '<div class="card-head"><div><div class="card-title">🔔 출석체크 알림 설정</div>' +
+      '<div class="card-sub">개인 계정별 설정 · 기본값 수 19:00 · 토 18:30 · 일 10:30</div></div>' +
+      '<label class="notif-all"><input type="checkbox" id="notif_enabled"' + (p.enabled ? ' checked' : '') + '> 전체</label></div>' +
+      row('wed', '수요일') + row('sat', '토요일') + row('sun', '주일') +
+      '<div class="btn-row"><button type="button" class="btn primary" id="notifPrefsSaveBtn" onclick="TG.admin.saveNotifPrefs()">알림 설정 저장</button></div>' +
+      '<div class="foot-note">브라우저/기기 알림 연동(FCM) 준비 후 설정하신 요일·시간에 출석체크 알림이 발송됩니다.</div>' +
+      '</div>';
+  };
+  D.readNotifPrefsFromInputs = function () {
+    var d = C.NOTIF_DEFAULTS;
+    var t = function (k) { var v = C.val('notif_' + k + '_time'); return C.validHm(v) ? v : d[k].time; };
+    return {
+      enabled: C.checked('notif_enabled'),
+      wed: { on: C.checked('notif_wed_on'), time: t('wed'), label: d.wed.label },
+      sat: { on: C.checked('notif_sat_on'), time: t('sat'), label: d.sat.label },
+      sun: { on: C.checked('notif_sun_on'), time: t('sun'), label: d.sun.label }
+    };
+  };
+  D.saveNotifPrefs = async function () {
+    var me = C.auth.me(); if (!me) return false;
+    var prefs = D.readNotifPrefsFromInputs();
+    var pr = C.db.patch('together_users/' + me.key, { notifPrefs: prefs });
+    C.haptic('success');
+    C.toast('알림 설정이 저장되었습니다.', 'success');
+    try { await pr; return true; }
+    catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
   };
   D.savePw = async function () {
     var b = C.$('mePwBtn'); if (b) b.disabled = true;

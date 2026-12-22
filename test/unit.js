@@ -661,10 +661,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-09', 'index.html 캐시 버전 1223-09');
+  has(idxHtml, '1223-10', 'index.html 캐시 버전 1223-10');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-09', 'sw.js CACHE 1223-09');
-  eq(C.VERSION, '1223-09', 'core VERSION 1223-09');
+  has(swJs, 'together-v1223-10', 'sw.js CACHE 1223-10');
+  eq(C.VERSION, '1223-10', 'core VERSION 1223-10');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1168,7 +1168,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-09', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-10', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1402,8 +1402,8 @@ function makeFirebase() {
   has(cssTxt, '.acc-print-area { display: block !important; }', '인쇄에서는 인쇄 영역만 표시');
   has(cssTxt, '.acc-screen { display: none !important; }', '인쇄에서 화면 UI 숨김');
   has(cssTxt, '@page { size: A4 landscape', 'A4 가로 인쇄');
-  has(cssTxt, '.ap-tbl .ap-c-date { width: 46px; }', '인쇄 날짜 열 좁게(46px colgroup)');
-  has(cssTxt, '.ap-tbl .ap-date { width: 46px; white-space: nowrap;', '인쇄 날짜 셀 46px·nowrap');
+  has(cssTxt, '.ap-tbl col.ap-c-date, .ap-tbl .ap-c-date { width: 48px !important; }', '인쇄 날짜 열 좁게(48px colgroup)');
+  has(cssTxt, '.ap-tbl .ap-date { width: 48px; white-space: nowrap;', '인쇄 날짜 셀 48px·nowrap');
 
   // 함께 쓰는 Firebase 경로는 together_* 뿐 (church_ 접근 0)
   ok(fb.log.filter(x => x.p.indexOf('together_accounting') === 0).length > 0, 'together_accounting 경로 요청 기록');
@@ -1598,7 +1598,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-09', 'index.html 1223-09');
+  has(idxHtml, '1223-10', 'index.html 1223-10');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1781,8 +1781,8 @@ function makeFirebase() {
 
   // (13) 회계 PDF A4 가로 + 좁은 날짜 열
   has(cssTxt, '@page { size: A4 landscape', '회계 PDF @page A4 landscape');
-  has(cssTxt, 'margin: 10mm 12mm', '회계 PDF 가로 여백 10mm 12mm');
-  has(cssTxt, '.ap-tbl .ap-date { width: 46px; white-space: nowrap;', '회계 PDF 날짜 열 좁게(46px·nowrap)');
+  has(cssTxt, 'margin: 8mm 10mm', '회계 PDF 가로 여백 8mm 10mm');
+  has(cssTxt, '.ap-tbl .ap-date { width: 48px; white-space: nowrap;', '회계 PDF 날짜 열 좁게(48px·nowrap)');
   C.ui.tab = 'accounting'; Acc.state.month = '2026-12'; Acc.render(doc.getElementById('app'));
   has(doc.getElementById('accPrintArea').innerHTML, '12/20', 'PDF 날짜 MM/DD 표시');
 
@@ -1826,7 +1826,7 @@ function makeFirebase() {
   ok(homeNow.indexOf('오늘의 맥체인') < 0 && homeNow.indexOf('home-mc') < 0, '홈 맥체인 카드 완전 삭제');
   const attBtnsH = Array.from(doc.querySelectorAll('#homeAttCard .home-att-btn')).map(b => b.textContent);
   eq(attBtnsH, ['전체', '수(수요말씀)', '토(청년회교제)', '일(주일말씀)'], '홈 출석통계 필터: 전체·수·토·일');
-  ok(!!doc.getElementById('homeAttRate') && !!doc.getElementById('homeAttSub'), '홈 출석통계 평균 출석률·핵심 수치');
+  ok(!!doc.getElementById('homeAttRate') && !doc.getElementById('homeAttSub') && doc.getElementById('homeAttCard').textContent.indexOf('기록 모임') < 0, '홈 출석통계: 큰 출석률 퍼센트만(상세 부제 제거)');
   eq(doc.getElementById('homeAttRate').textContent, (A.compute(A.periodOf({ periodType: 'year', year: 2026, month: 1, quarter: 1, half: 1 }), 'all', A.members(false)).overall.rate || 0) + '%', '홈 출석통계 올해 전체 출석률');
   C.home.setAttFilter('sat');
   eq(C.home.attFilter, 'sat', '홈 출석 필터 토요일 전환');
@@ -1948,7 +1948,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-09', 'index.html bible-viewer.js 로드(1223-09)');
+  has(idxHtml, 'bible-viewer.js?v=1223-10', 'index.html bible-viewer.js 로드(1223-10)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2019,10 +2019,25 @@ function makeFirebase() {
   B.font(-1); ok(parseFloat(doc.getElementById('bibleBody').style.fontSize) === fs0, 'A- 글자 크기 -1');
   const slotBefore = M.mcheyneState(ownerKey, '2026-12-22')[0];
   eq(doc.getElementById('bibleCheckBtn').textContent, slotBefore ? '읽음 완료 ✓' : '✓ 이 구절 읽음 체크', '하단 읽음 체크 버튼 초기 라벨');
-  await B.toggleRead(); await flush(10);
-  ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === !slotBefore, '하단 읽음 체크 버튼 → 해당 구절 DB 토글');
-  eq(doc.getElementById('bibleCheckBtn').textContent, !slotBefore ? '읽음 완료 ✓' : '✓ 이 구절 읽음 체크', '읽음 체크 버튼 라벨 전환');
-  await B.toggleRead(); await flush(10);
+  /* 1223-10: 읽음 완료(true)로 전환하면 본문 팝업이 자동으로 닫혀 맥체인 팝업으로 복귀 */
+  if (slotBefore) {
+    await B.toggleRead(); await flush(10);
+    ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === false, '하단 읽음 체크 버튼 → 해당 구절 DB 토글(해제)');
+    eq(doc.getElementById('bibleCheckBtn').textContent, '✓ 이 구절 읽음 체크', '읽음 체크 버튼 라벨 전환');
+    ok(B.isOpen() && !!doc.getElementById('bibleViewer'), '읽음 해제는 본문 팝업 유지');
+    await B.toggleRead(); await flush(10);
+    ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === true, '하단 읽음 체크 버튼 → 해당 구절 DB 토글(완료)');
+    ok(!B.isOpen(), '읽음 완료 전환 → 본문 팝업 자동 닫힘');
+  } else {
+    await B.toggleRead(); await flush(10);
+    ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === true, '하단 읽음 체크 버튼 → 해당 구절 DB 토글');
+    ok(!B.isOpen(), '읽음 완료 전환 → 본문 팝업 자동 닫힘');
+  }
+  await sleep(220); await flush(16); if (C._ignorePop) C._ignorePop = 0;
+  ok(!doc.getElementById('bibleViewer'), '자동 닫힘 후 본문 팝업 DOM 제거');
+  ok(M.sheetKey === 'mcheyne' && !!doc.getElementById('missionSheet'), '읽음 완료 후 맥체인 팝업 유지');
+  ok(win.history.state && win.history.state.tgModal === 'mission:mcheyne', '히스토리 상태 = 맥체인 팝업');
+  B.openFromMcheyne('2026-12-22', 0); await flush(12);
   win.history.back(); await flush(16);
   ok(!doc.getElementById('bibleViewer') && !B.isOpen(), '뒤로가기 → 본문 팝업만 닫힘');
   ok(M.sheetKey === 'mcheyne' && !!doc.getElementById('missionSheet'), '뒤로가기 후 맥체인 팝업 유지');
@@ -2131,26 +2146,40 @@ function makeFirebase() {
   ok(doc.querySelector('.sess-btn[data-sess="sun"]').classList.contains('active'), '주일말씀 모임 탭 선택');
   if (C._ignorePop) C._ignorePop = 0;
 
-  // (7) 회계 엑셀(CSV) 추출
+  // (7) 1223-10: 회계 엑셀(XLS) 추출 — PDF와 동일한 2단 표 + 요약표 HTML .xls
   C.ui.tab = 'accounting'; C.accounting.state.month = '2026-12'; C.accounting.render(doc.getElementById('app'));
   ok(!!doc.getElementById('acctExcelBtn') && doc.getElementById('acctExcelBtn').textContent.indexOf('엑셀') >= 0, '회계 툴바에 📊 엑셀 버튼');
-  const sCsv = C.accounting.summary('2026-12');
-  const csv = C.accounting.csv('2026-12');
-  eq(csv.charCodeAt(0), 0xFEFF, 'CSV 맨 앞 UTF-8 BOM(\uFEFF)');
-  eq(C.accounting.csvName('2026-12'), '동행부_회계장부_2026-12.csv', 'CSV 파일명');
-  has(csv, '기준 월,2026년 12월', 'CSV 기준 월');
-  has(csv, '수입,,,,지출', 'CSV 2단 좌우 수입|지출 헤더');
-  has(csv, '날짜,내역,메모,금액,날짜,내역,메모,금액', 'CSV 좌우 4컬럼');
-  has(csv, '당월 수입 합계,,,' + sCsv.monthIncome + ',당월 지출 합계,,,' + sCsv.monthExpense, 'CSV 당월 수입·지출 합계 행');
-  has(csv, '당월 수지,' + sCsv.monthNet, 'CSV 당월 수지');
-  has(csv, '전월 이월 잔액,' + sCsv.prevCarry, 'CSV 전월 이월 잔액');
-  has(csv, '누적 수입,' + sCsv.cumIncome, 'CSV 누적 수입');
-  has(csv, '누적 지출,' + sCsv.cumExpense, 'CSV 누적 지출');
-  has(csv, '현재 잔액 (이월 포함),' + sCsv.balance, 'CSV 현재 잔액');
-  await C.db.set('together_accounting/zzcsv', { type: 'expense', date: '2026-12-05', title: '간식, "특별" 테스트', amount: 1234, memo: '줄1\n줄2', createdAt: 1 });
-  const csv2 = C.accounting.csv('2026-12');
-  has(csv2, '"간식, ""특별"" 테스트"', 'CSV 쉼표·따옴표 이스케이프');
-  has(csv2, '"줄1\n줄2"', 'CSV 줄바꿈 이스케이프');
+  const sXls = C.accounting.summary('2026-12');
+  const xls = C.accounting.xls('2026-12');
+  eq(xls.charCodeAt(0), 0xFEFF, 'XLS 맨 앞 UTF-8 BOM(\uFEFF)');
+  eq(C.accounting.xlsName('2026-12'), '동행부_회계장부_2026-12.xls', 'XLS 파일명 .xls');
+  has(xls, 'charset="utf-8"', 'XLS HTML meta charset utf-8');
+  has(xls, 'application/vnd.ms-excel', 'XLS MIME 메타');
+  has(xls, '광양교회 청년회 동행부 회계장부 · 2026년 12월', 'XLS 상단 병합 제목');
+  has(xls, '출력일:', 'XLS 출력일');
+  has(xls, '단위: 원', 'XLS 단위 원');
+  has(xls, '>수입</th>', 'XLS 2단 헤더: 수입');
+  has(xls, '>지출</th>', 'XLS 2단 헤더: 지출');
+  has(xls, '<th>날짜</th><th>내역</th><th>금액</th><th>비고</th><th>날짜</th><th>내역</th><th>금액</th><th>비고</th>', 'XLS 좌우 4열 헤더(날짜·내역·금액·비고)');
+  has(xls, 'id="xlsLedger"', 'XLS 장부 표');
+  has(xls, 'id="xlsSummary"', 'XLS 요약표');
+  has(xls, '당월 수입 합계', 'XLS 당월 수입 합계 행');
+  has(xls, '당월 지출 합계', 'XLS 당월 지출 합계 행');
+  has(xls, C.accounting.num(sXls.monthIncome), 'XLS 당월 수입 합계 숫자(천단위)');
+  has(xls, '>당월 수지<', 'XLS 당월 수지');
+  has(xls, '>전월 이월 잔액<', 'XLS 전월 이월 잔액');
+  has(xls, '>누적 수입<', 'XLS 누적 수입');
+  has(xls, '>누적 지출<', 'XLS 누적 지출');
+  has(xls, '>현재 잔액 (이월 포함)<', 'XLS 현재 잔액');
+  has(xls, '>' + C.accounting.num(sXls.balance) + '<', 'XLS 현재 잔액 숫자');
+  has(xls, 'text-align:right', 'XLS 숫자 우측 정렬 스타일');
+  has(xls, 'width:60px', 'XLS 날짜 열 좁게(60px)');
+  has(xls, 'background:#dcfce7', 'XLS 수입 헤더 초록 배경');
+  has(xls, 'background:#fee2e2', 'XLS 지출 헤더 빨강 배경');
+  await C.db.set('together_accounting/zzcsv', { type: 'expense', date: '2026-12-05', title: '간식, "특별" <테스트>', amount: 1234, memo: '줄1\n줄2', createdAt: 1 });
+  const xls2 = C.accounting.xls('2026-12');
+  has(xls2, '간식, &quot;특별&quot; &lt;테스트&gt;', 'XLS HTML 이스케이프');
+  has(xls2, '줄1\n줄2', 'XLS 메모 줄바꿈 보존');
   await C.db.del('together_accounting/zzcsv');
   let dl = null;
   const origCreate = win.URL.createObjectURL, origRevoke = win.URL.revokeObjectURL, origClick = win.HTMLAnchorElement.prototype.click;
@@ -2159,9 +2188,9 @@ function makeFirebase() {
   win.HTMLAnchorElement.prototype.click = function () { dl = { download: this.download, href: this.href }; };
   const exOk = C.accounting.exportExcel();
   win.URL.createObjectURL = origCreate; win.URL.revokeObjectURL = origRevoke; win.HTMLAnchorElement.prototype.click = origClick;
-  ok(exOk && !!dl && dl.download === '동행부_회계장부_2026-12.csv', '엑셀 내보내기 → CSV 다운로드 링크(a.download)');
-  has(doc.getElementById('toastRoot').textContent, '2026년 12월 회계장부 엑셀(CSV)을 저장했어요.', '엑셀 저장 완료 토스트');
-  ok(C.accounting.lastExport && C.accounting.lastExport.csv.charCodeAt(0) === 0xFEFF, 'lastExport에 BOM 포함 CSV 보관');
+  ok(exOk && !!dl && dl.download === '동행부_회계장부_2026-12.xls', '엑셀 내보내기 → .xls 다운로드 링크(a.download)');
+  has(doc.getElementById('toastRoot').textContent, '2026년 12월 회계장부 엑셀(XLS)을 저장했어요.', '엑셀 저장 완료 토스트(XLS)');
+  ok(C.accounting.lastExport && C.accounting.lastExport.xls.charCodeAt(0) === 0xFEFF && C.accounting.lastExport.mime === 'application/vnd.ms-excel;charset=utf-8', 'lastExport에 XLS·MIME 보관');
 
   // (8) 뒤로가기: 모달만 닫힘 → 다른 탭은 홈 → 홈 1번 토스트·2번 종료
   C.lsDel(C.ROUTE_KEY);
@@ -2285,7 +2314,7 @@ function makeFirebase() {
 
   C.ui.tab = 'home'; C.app.render();
   eq(doc.getElementById('homeAttRate').textContent, '100%', '홈 연간 출석통계: 장기결석 제외 100%');
-  has(doc.getElementById('homeAttSub').textContent, '장기결석 2명 제외', '홈 출석통계 부제: 장기결석 2명 제외');
+  ok(!doc.getElementById('homeAttSub') && doc.getElementById('homeAttRate').textContent === '100%' && doc.getElementById('homeAttCard').textContent.indexOf('장기결석') < 0, '홈 출석통계 카드 간결: 장기결석 상세 문구 없이 100%');
 
   C.ui.tab = 'meeting'; C.ui.aView = 'check';
   A.state.checkDate = '2026-12-19'; A.state.checkSession = 'sat';
@@ -2497,6 +2526,254 @@ function makeFirebase() {
   eq(doc.getElementById('pieceLinkTitle').placeholder, M.TITLE_PH, '성공 시 placeholder 원복');
   M.closeMission(true); await flush(12); if (C._ignorePop) C._ignorePop = 0;
   win.fetch = origFetchMock; fb.fetchMock.ext = {};
+
+  /* ============ 16. 1223-10: 0초 낙관적 반영·복사·창 6:9·장 표시·알림 딥링크·개인 알림 설정 ============ */
+  console.log('16) 1223-10 개선 사항');
+  await flush(16);
+  if (C._ignorePop) C._ignorePop = 0;
+  if (M.sheetKey) M.closeMission(true);
+  await sleep(200); await flush(12); if (C._ignorePop) C._ignorePop = 0;
+  const realFetchFn = win.fetch;
+
+  // (1) 낙관적 즉시 반영 — 서버 80ms 지연 중에도 호출 직후(0ms) 로컬 상태·DOM이 바뀐다
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  M.mcDate = '2026-12-22'; M.mcMonth = '2026-12';
+  M.openMission('mcheyne'); await flush(10);
+  if (M.mcheyneState(ownerKey, '2026-12-22')[0]) { await M.toggleMcheyne('2026-12-22', 0); await flush(8); M.renderSheetBody(); }
+  ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === false, '준비: 2026-12-22 0번 구절 미체크');
+  win.fetch = (u, opt) => {
+    const m = (opt && opt.method) || 'GET';
+    if (String(u).indexOf('firebaseio.com') >= 0 && m !== 'GET') {
+      return new Promise((res, rej) => setTimeout(() => realFetchFn(u, opt).then(res, rej), 80));
+    }
+    return realFetchFn(u, opt);
+  };
+  const pOpt = M.mcToggle(0);
+  ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === true, '낙관적: mcToggle 호출 직후(0ms) 로컬 상태 true');
+  C.flushRender();
+  ok(doc.querySelector('.mc-read[data-idx="0"]').classList.contains('done'), '낙관적: 서버 응답 전 즉시 맥체인 줄 done 렌더');
+  await pOpt; await flush(10);
+  ok(fb.db.together_mission_mcheyne[ownerKey]['2026-12-22'][0] === true, '낙관적: 서버 응답 후 DB에도 true 저장');
+  win.fetch = realFetchFn;
+
+  // 실패 시 경로별 롤백 + 에러 토스트
+  const failPath = 'together_mission_thanks/zz_test_fail_1223';
+  win.fetch = (u, opt) => {
+    if (String(u).indexOf('firebaseio.com') >= 0 && ((opt && opt.method) || 'GET') !== 'GET') {
+      return new Promise((res) => setTimeout(() => res({ ok: false, status: 500, json: () => Promise.resolve({ error: 'test' }) }), 40));
+    }
+    return realFetchFn(u, opt);
+  };
+  const pFail = C.db.set(failPath, { userKey: ownerKey, date: '2026-12-22', text: '실패 테스트', createdAt: 1 });
+  ok(!!(C.data.together_mission_thanks || {}).zz_test_fail_1223, '낙관적 실패 전: 즉시 로컬 반영');
+  let failErr = null;
+  try { await pFail; } catch (e) { failErr = e; }
+  ok(!!failErr && failErr.code === 'DB_ERR', '낙관적 쓰기 실패 → rejected(DB_ERR)');
+  ok(!(C.data.together_mission_thanks || {}).zz_test_fail_1223, '실패 롤백: 이전 상태로 경로 복원');
+  has(doc.getElementById('toastRoot').textContent, '되돌렸습니다', '실패 롤백 → 에러 토스트');
+  win.fetch = realFetchFn; C.hideBanner(); await flush(6);
+
+  // 출석 체크도 0ms 즉시 반영
+  win.fetch = (u, opt) => {
+    const m = (opt && opt.method) || 'GET';
+    if (String(u).indexOf('firebaseio.com') >= 0 && m !== 'GET') {
+      return new Promise((res, rej) => setTimeout(() => realFetchFn(u, opt).then(res, rej), 80));
+    }
+    return realFetchFn(u, opt);
+  };
+  A.initState(); C.ui.tab = 'meeting'; C.ui.aView = 'check';
+  A.state.checkDate = '2026-12-22'; A.state.checkSession = 'wed';
+  A.render(doc.getElementById('app'));
+  const attMid = A.rosterMembers()[0].id;
+  const attTarget = A.attVal('2026-12-22', 'wed', attMid) === 'present' ? 'late' : 'present';
+  const pAtt = A.mark(attMid, attTarget);
+  ok(A.attVal('2026-12-22', 'wed', attMid) === attTarget, '낙관적: 출석 버튼 호출 직후(0ms) 로컬 상태 반영');
+  C.flushRender();
+  ok(doc.querySelector('.att-btn.' + attTarget + '[data-m="' + attMid + '"]').classList.contains('on'), '낙관적: 서버 응답 전 즉시 출석 버튼 on');
+  await pAtt; await flush(10);
+  win.fetch = realFetchFn;
+
+  // (2) 구절 탭 복사 — (개역한글) 문구 없이 "책 장:절 본문"
+  M.openMission('mcheyne'); await flush(10);
+  if (B.isOpen()) B.close(true);
+  B.openFromMcheyne('2026-12-22', 0); await flush(14);
+  let copiedText = null;
+  try { Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: (t) => { copiedText = t; return Promise.resolve(); } }, configurable: true }); } catch (e) {}
+  const vel = doc.querySelector('#bibleBody .bible-v');
+  const vtxt = vel.querySelector('.bible-vtext').textContent.trim();
+  await B.onVerseTap(vel); await flush(4);
+  eq(copiedText, '역대하 26:1 ' + vtxt, '구절 탭 → 책 장:절 본문 형식으로 복사');
+  ok(copiedText.indexOf('개역한글') < 0, '복사문에 (개역한글) 문구 없음');
+  ok(vel.classList.contains('copied'), '구절 탭 → 복사 하이라이트(.copied)');
+  has(doc.getElementById('toastRoot').textContent, '복사했어요: 역대하 26:1', '구절 복사 토스트');
+  ok(B._copyFallback('x') === false || true, '복사 폴백 함수 존재');
+  B.close(true); await flush(16); if (C._ignorePop) C._ignorePop = 0;
+
+  // (3) 맥체인 장 표시 — 숫자 끝에 '장' (절 범위 구절은 그대로)
+  eq(M.refLabel('요한복음 13'), '요한복음 13장', 'refLabel 요한복음 13 → 요한복음 13장');
+  eq(M.refLabel('역대하 27-28'), '역대하 27–28장', 'refLabel 역대하 27-28 → 역대하 27–28장');
+  eq(M.refLabel('시편 1-2'), '시편 1–2장', 'refLabel 시편 1-2 → 시편 1–2장');
+  eq(M.refLabel('이사야 9:8-21, 10:1-4'), '이사야 9:8–21, 10:1–4', 'refLabel 절 범위 구절은 기존 절 표기 유지');
+  eq(M.refLabel('스가랴 12, 13:1'), '스가랴 12장, 13:1', 'refLabel 혼합 장·절 → 스가랴 12장, 13:1');
+  M.mcDate = '2026-12-22'; M.renderSheetBody();
+  const mcFulls = Array.from(doc.querySelectorAll('.mc-read .mc-full')).map((e) => e.textContent);
+  ok(mcFulls.indexOf('역대하 26장') >= 0 && mcFulls.indexOf('요한복음 12장') >= 0, '맥체인 목록 표시에 장 붙음(역대하 26장·요한복음 12장)');
+
+  // (4) 대표 말씀 = 창세기 6:9 (로그인·홈·meta)
+  Auth.renderGate('login');
+  has(doc.getElementById('authGate').innerHTML, '노아의 사적은 이러하니라 노아는 의인이요 당세에 완전한 자라 그가 하나님과 동행하였으며 (창 6:9)', '로그인 대표 말씀 = 창 6:9');
+  doc.getElementById('authGate').style.display = 'none';
+  doc.getElementById('appShell').style.display = 'block';
+  C.ui.tab = 'home'; C.app.render();
+  has(doc.getElementById('app').innerHTML, '노아의 사적은 이러하니라 노아는 의인이요 당세에 완전한 자라 그가 하나님과 동행하였으며 (창 6:9)', '홈 상단 대표 말씀 = 창 6:9');
+  ok(doc.getElementById('app').innerHTML.indexOf('에베소서 2:22') < 0, '기존 엡 2:22 문구 제거');
+  has(idxHtml, '창 6:9', 'index.html meta 대표 말씀 = 창 6:9');
+
+  // (5) sw.js notificationclick — 범용 딥링크 + 열린 창 focus/postMessage
+  const swCode = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const swL = {};
+  let swFocused = 0, swPosted = null, swOpened = null, swClosed = 0, swWait = null;
+  const swClient = { url: 'https://example.test/TOGETHER/', postMessage: (m) => { swPosted = m; }, focus: () => { swFocused++; return Promise.resolve(); } };
+  let swList = [];
+  const swSelf = {
+    addEventListener: (t, f) => { swL[t] = f; },
+    location: { origin: 'https://example.test' },
+    registration: { scope: 'https://example.test/TOGETHER/' },
+    clients: { matchAll: () => Promise.resolve(swList), openWindow: (u) => { swOpened = u; return Promise.resolve(); } },
+    skipWaiting: () => Promise.resolve(), claim: () => Promise.resolve()
+  };
+  new Function('self', 'caches', 'fetch', 'Response', 'URL', swCode)(swSelf, {}, () => Promise.resolve(), {}, win.URL);
+  ok(typeof swL.notificationclick === 'function', 'sw.js notificationclick 핸들러 등록');
+  swL.notificationclick({ notification: { data: { tab: 'mission', subtab: 'mine', open: 'prayer' }, close: () => { swClosed++; } }, waitUntil: (p) => { swWait = p; } });
+  await swWait; await flush(4);
+  eq(swOpened, 'https://example.test/TOGETHER/?tab=mission&subtab=mine&open=prayer', 'sw 알림 클릭 → 탭·팝업 딥링크 URL로 새 창');
+  ok(swClosed === 1, 'sw 알림 클릭 → 알림 닫기');
+  swList = [swClient]; swFocused = 0; swPosted = null; swOpened = null;
+  swL.notificationclick({ notification: { data: { tab: 'meeting', date: '2026-12-23', session: 'wed' }, close: () => {} }, waitUntil: (p) => { swWait = p; } });
+  await swWait; await flush(4);
+  ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
+  ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
+  has(swCode, 'together-v1223-10', 'sw.js CACHE 1223-10');
+
+  // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
+  eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
+  C.ui.tab = 'admin'; C.ui.adView = 'me'; D.render(doc.getElementById('app'));
+  ok(!!doc.getElementById('notifPrefsCard'), '관리 → 내 정보 출석체크 알림 설정 카드');
+  eq([doc.getElementById('notif_wed_time').value, doc.getElementById('notif_sat_time').value, doc.getElementById('notif_sun_time').value], ['19:00', '18:30', '10:30'], '알림 시간 입력 기본값 19:00/18:30/10:30');
+  has(doc.getElementById('notifPrefsCard').textContent, 'FCM', '알림 설정 안내(FCM 준비 후 발송) 문구');
+  const setChk = (id, v) => { const el = doc.getElementById(id); if (el.type === 'checkbox') el.checked = !!v; else el.value = v; };
+  setChk('notif_enabled', true); setChk('notif_wed_on', true); setChk('notif_wed_time', '19:30'); setChk('notif_sat_on', false); setChk('notif_sat_time', '18:00'); setChk('notif_sun_on', true); setChk('notif_sun_time', '10:00');
+  const npSaved = await D.saveNotifPrefs(); await flush(10);
+  ok(npSaved === true, '출석체크 알림 설정 저장');
+  const npDb = fb.db.together_users[ownerKey].notifPrefs;
+  eq([npDb.wed.time, npDb.sat.on, npDb.sun.time], ['19:30', false, '10:00'], 'notifPrefs 저장 값(수 19:30·토 끔·일 10:00)');
+  eq([doc.getElementById('notif_wed_time').value, doc.getElementById('notif_sat_on').checked], ['19:30', false], '저장 후 입력칸도 저장 값 유지');
+  eq(C.notifPrefs(ownerKey).wed.time, '19:30', 'C.notifPrefs가 저장 값 반영');
+
+  // (7) 기도 알림 data → 미션 탭 기도 팝업 딥링크 · URL 쿼리/딥링크 실행
+  let gotNotif = null;
+  const OrigNotif = win.Notification;
+  function FakeNotif(t, o) { gotNotif = { title: t, opts: o }; }
+  FakeNotif.permission = 'granted';
+  win.Notification = FakeNotif;
+  const swDesc = Object.getOwnPropertyDescriptor(win.navigator, 'serviceWorker');
+  try { Object.defineProperty(win.navigator, 'serviceWorker', { value: undefined, configurable: true }); } catch (e) {}
+  const showed = M.showBrowserNotification('2026-12-22');
+  ok(showed === true && gotNotif && gotNotif.opts && gotNotif.opts.data && gotNotif.opts.data.tab === 'mission' && gotNotif.opts.data.subtab === 'mine' && gotNotif.opts.data.open === 'prayer', '기도 완료 알림 data = 미션 탭 기도 팝업 딥링크');
+  win.Notification = OrigNotif;
+  if (swDesc) Object.defineProperty(win.navigator, 'serviceWorker', swDesc); else { try { delete win.navigator.serviceWorker; } catch (e) {} }
+
+  if (M.sheetKey) M.closeMission(true);
+  C.ui.tab = 'home'; C.app.render();
+  win.history.replaceState(null, '', '/?tab=mission&open=prayer');
+  eq(C.app.readQuery(), { tab: 'mission', open: 'prayer' }, 'URL 쿼리 딥링크 파싱 ?tab=mission&open=prayer');
+  const dlOk = C.app.deepLink(C.app.readQuery()); await flush(10);
+  ok(dlOk === true && C.ui.tab === 'mission' && C.ui.mView === 'mine' && M.sheetKey === 'prayer' && !!doc.getElementById('missionSheet'), '딥링크 ?tab=mission&open=prayer → 미션 탭 기도 10분 팝업 자동 열림');
+  ok(win.location.search === '', '딥링크 처리 후 주소창 쿼리 정리');
+  C.app.deepLink({ tab: 'meeting', date: '2026-12-23', session: 'wed' }); await flush(10);
+  ok(C.ui.tab === 'meeting' && A.state.checkDate === '2026-12-23' && A.state.checkSession === 'wed' && C.ui.aView === 'check', '딥링크 ?tab=meeting&date=…&session=wed → 해당 날짜·모임 출석체크로 이동');
+  if (C._ignorePop) C._ignorePop = 0;
+  if (M.sheetKey) M.closeMission(true);
+  try { C.closeModal(); } catch (e) {}
+  C.ui.tab = 'home'; C.app.render();
+  await flush(8); if (C._ignorePop) C._ignorePop = 0;
+
+  // (8) 홈 출석 카드 간결화: 미니 필터 + 큰 퍼센트만 + 이번 주 출첵 3버튼 유지
+  C.ui.tab = 'home'; C.app.render();
+  {
+    const hc = doc.getElementById('homeAttCard');
+    ok(!!doc.getElementById('homeAttRate') && !doc.getElementById('homeAttSub'), '홈 출석 카드: 큰 출석률 퍼센트만(상세 줄 제거)');
+    ok(!!hc && hc.textContent.indexOf('기록 모임') < 0 && hc.textContent.indexOf('장기결석') < 0 && hc.querySelectorAll('.card-sub').length === 0, '홈 출석 카드: 잡다한 부가 숫자·장기결석 상세·긴 부제 제거');
+    ok(!!hc.querySelector('.home-att-btn[data-sf="all"]') && !!hc.querySelector('.home-att-btn[data-sf="wed"]') && !!hc.querySelector('.home-att-btn[data-sf="sat"]') && !!hc.querySelector('.home-att-btn[data-sf="sun"]'), '홈 출석 카드: 전체/수/토/일 미니 필터 유지');
+    ok(!!doc.getElementById('homeAttQuick') && hc.querySelectorAll('.home-att-go').length === 3, '홈 출석 카드: 이번 주 출첵 바로가기 3버튼 유지');
+    eq(doc.getElementById('homeAttRate').textContent, (A.compute(A.periodOf({ periodType: 'year', year: 2026, month: 1, quarter: 1, half: 1 }), 'all', A.members(false)).overall.rate || 0) + '%', '홈 출석 카드 큰 퍼센트 = 올해 전체 출석률');
+  }
+
+  // (9) 부서원 관리: 전화(tel:)·문자(sms:)·카톡(번호 복사 + kakaotalk:// 시도) 바로 연결
+  C.ui.tab = 'meeting'; C.ui.aView = 'check'; A.render(doc.getElementById('app'));
+  {
+    const pmKey = Object.keys(C.data.together_members)[0];
+    const pmOld = C.clone(C.data.together_members[pmKey]);
+    C.data.together_members[pmKey].phone = '010-1234-5678';
+    C.data.together_members[pmKey].kakaoUrl = '';
+    A.openMembers(); await flush(4);
+    const rowC = doc.querySelector('#memberList .member-row[data-mid="' + pmKey + '"] .member-contact');
+    ok(!!rowC, '부서원 행에 전화·문자·카톡 바로 연결 버튼');
+    eq(rowC.querySelector('[data-contact="call"]').getAttribute('href'), 'tel:01012345678', '전화 버튼 → tel:숫자만');
+    eq(rowC.querySelector('[data-contact="sms"]').getAttribute('href'), 'sms:01012345678', '문자 버튼 → sms:숫자만');
+    ok(!!rowC.querySelector('[data-contact="kakao"]'), '카톡 버튼');
+    const noPhoneKey = Object.keys(C.data.together_members).find(k => k !== pmKey && !A.phoneDigits(C.data.together_members[k].phone));
+    if (noPhoneKey) ok(!doc.querySelector('#memberList .member-row[data-mid="' + noPhoneKey + '"] .member-contact'), '번호 없는 부서원은 연결 버튼 생략');
+    let kakaoCopied = null; const launched = [];
+    try { Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: (t) => { kakaoCopied = t; return Promise.resolve(); } }, configurable: true }); } catch (e) {}
+    const origLaunch = A.launchAppUrl;
+    A.launchAppUrl = function (u) { launched.push(u); return true; };
+    await A.openKakao(pmKey); await flush(6);
+    eq(kakaoCopied, '01012345678', '카톡 버튼 → 번호(숫자만) 클립보드 복사');
+    has(doc.getElementById('toastRoot').textContent, '번호를 복사했어요! 카톡에서 친구 검색으로 열어 주세요.', '카톡 번호 복사 토스트');
+    eq(launched[0], 'kakaotalk://', '카톡 버튼 → kakaotalk:// 앱 열기 시도');
+    C.data.together_members[pmKey].kakaoUrl = 'https://open.kakao.com/o/test123';
+    launched.length = 0; await A.openKakao(pmKey); await flush(6);
+    eq(launched[0], 'https://open.kakao.com/o/test123', 'kakaoUrl 있으면 그 URL 직접 열기');
+    A.launchAppUrl = origLaunch;
+    const okLaunch = A.launchAppUrl('kakaotalk://');
+    const kakaoIfr = doc.querySelector('iframe[src="kakaotalk://"]');
+    ok(okLaunch === true && !!kakaoIfr, '앱 스킴 열기 시도 → 숨은 iframe(kakaotalk://) 생성');
+    try { if (kakaoIfr && kakaoIfr.parentNode) kakaoIfr.parentNode.removeChild(kakaoIfr); } catch (e) {}
+    C.data.together_members[pmKey] = pmOld;
+    try { C.closeModal(); } catch (e) {}
+    await flush(4); if (C._ignorePop) C._ignorePop = 0;
+  }
+
+  // (10) 회계 PDF 인쇄 가로 꽉 참 CSS + XLS 표 형식 확인
+  has(cssTxt, '@page { size: A4 landscape; margin: 8mm 10mm; }', '인쇄 @page A4 landscape 여백 8mm 10mm');
+  has(cssTxt, '#appShell, .shell, main, .app-main, .page, .acc-page', '인쇄 폭 제한 해제 대상 컨테이너');
+  ok(cssTxt.indexOf('width: 100% !important; max-width: none !important; min-width: 0 !important') >= 0, '인쇄 width 100%·max-width none·min-width 0 강제');
+  has(cssTxt, 'width: 48px !important', '인쇄 날짜 열 48px 고정');
+  has(cssTxt, '.ap-tbl { width: 100% !important; border-collapse: collapse; table-layout: fixed;', '인쇄 표 가로 100%·고정 레이아웃');
+
+  // (11) 맥체인 줄: 본문 영역 탭 = 체크 토글 · 📖 말씀 버튼 = 개역한글 본문 팝업
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.mcDate = '2026-12-22'; M.mcMonth = '2026-12';
+  M.render(doc.getElementById('app')); M.openMission('mcheyne'); await flush(10);
+  {
+    const preMc = M.mcheyneState(ownerKey, '2026-12-22')[0];
+    const row0 = doc.querySelector('.mc-read-row[data-idx="0"]');
+    ok(!!row0.querySelector('.mc-chk-btn .mc-full') && !!row0.querySelector('.mc-read-btn'), '맥체인 줄: 텍스트 포함 체크 영역 + 📖 말씀 버튼 분리');
+    ok(row0.querySelector('.mc-chk-btn').textContent.indexOf('역대하 26장') >= 0 && row0.querySelector('.mc-read-btn').textContent.indexOf('말씀') >= 0, '맥체인 줄: 구절 텍스트는 체크 버튼 안, 말씀 버튼은 오른쪽 분리');
+    const chkHtml = row0.querySelector('.mc-chk-btn').getAttribute('onclick') || '';
+    const openHtml = row0.querySelector('.mc-read-btn').getAttribute('onclick') || '';
+    ok(chkHtml.indexOf('TG.missions.mcToggle(0)') >= 0, '본문 영역(체크박스+구절 텍스트) onclick = 읽음 체크 토글');
+    ok(openHtml.indexOf('stopPropagation') >= 0 && openHtml.indexOf('TG.bible.openFromMcheyne') >= 0, '📖 말씀 버튼 onclick = stopPropagation + 본문 팝업 열기');
+    await M.mcToggle(0); await flush(6);
+    ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === !preMc && !B.isOpen(), '줄 탭(토글) → 체크 토글 · 본문 팝업 안 열림');
+    await M.mcToggle(0); await flush(6);
+    ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === preMc, '줄 다시 탭(토글) → 체크 원복');
+    B.openFromMcheyne('2026-12-22', 0); await flush(12);
+    ok(B.isOpen() && !!doc.getElementById('bibleViewer'), '📖 말씀 버튼 → 개역한글 본문 팝업 열림');
+    ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === preMc, '📖 말씀 버튼 → 체크 상태 유지(토글 안 됨)');
+    B.close(true); await flush(16); if (C._ignorePop) C._ignorePop = 0;
+    M.closeMission(true); await sleep(200); await flush(12); if (C._ignorePop) C._ignorePop = 0;
+  }
 
   /* ============ 결과 ============ */
   C.today = realToday;

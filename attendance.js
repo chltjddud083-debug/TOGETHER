@@ -46,6 +46,60 @@
   };
   A.memberDisplayName = function (id) { var m = (C.data.together_members || {})[id]; return m ? A.displayName(m) : ''; };
   A.isLongAbsent = function (m) { return !!(m && m.longAbsent === true); };
+  /* 전화·문자·카톡 바로 연결 (숫자만 추출) */
+  A.phoneDigits = function (p) { return String(p == null ? '' : p).replace(/[^0-9]/g, ''); };
+  A.copyPhoneFallback = function (text) {
+    var ta;
+    try {
+      ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.left = '-1000px'; ta.style.opacity = '0';
+      (document.body || document.documentElement).appendChild(ta);
+      try { ta.focus(); ta.select(); if (ta.setSelectionRange) ta.setSelectionRange(0, text.length); } catch (e) {}
+      var ok = false;
+      try { ok = !!(document.execCommand && document.execCommand('copy')); } catch (e2) { ok = false; }
+      if (ta.parentNode) ta.parentNode.removeChild(ta);
+      return ok;
+    } catch (e) { if (ta && ta.parentNode) ta.parentNode.removeChild(ta); return false; }
+  };
+  A.copyPhone = function (text) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin(ok) { if (done) return; done = true; resolve(!!ok); }
+      try {
+        if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+          var pr = navigator.clipboard.writeText(text);
+          if (pr && pr.then) { pr.then(function () { fin(true); }, function () { fin(A.copyPhoneFallback(text)); }); return; }
+          fin(true); return;
+        }
+      } catch (e) {}
+      fin(A.copyPhoneFallback(text));
+    });
+  };
+  /* 앱 스킴(kakaotalk:// 등)은 숨은 iframe 으로 조용히 열기 시도 (페이지 이탈 없음) */
+  A.launchAppUrl = function (url) {
+    try {
+      var ifr = document.createElement('iframe');
+      ifr.setAttribute('aria-hidden', 'true');
+      ifr.style.position = 'fixed'; ifr.style.width = '0'; ifr.style.height = '0'; ifr.style.border = '0'; ifr.style.opacity = '0';
+      ifr.src = String(url);
+      (document.body || document.documentElement).appendChild(ifr);
+      setTimeout(function () { try { if (ifr.parentNode) ifr.parentNode.removeChild(ifr); } catch (e) {} }, 900);
+      return true;
+    } catch (e) { return false; }
+  };
+  A.openKakao = function (id) {
+    var m = (C.data.together_members || {})[id]; if (!m) return Promise.resolve(false);
+    var digits = A.phoneDigits(m.phone); if (!digits) return Promise.resolve(false);
+    var target = (m.kakaoUrl && /^[a-z][a-z0-9+.-]*:/i.test(String(m.kakaoUrl))) ? String(m.kakaoUrl) : 'kakaotalk://';
+    C.haptic('check');
+    return A.copyPhone(digits).then(function (ok) {
+      if (ok) C.toast('번호를 복사했어요! 카톡에서 친구 검색으로 열어 주세요.', 'success');
+      else C.toast('번호는 복사되지 않았어요. 번호를 길게 눌러 복사해 주세요.', 'info');
+      setTimeout(function () { A.launchAppUrl(target); }, 0);
+      return ok;
+    });
+  };
 
   /* 공통 정렬: order 오름차순(없는 기존 항목은 뒤로) · 동률이면 이름순 */
   function orderNum(m) {
@@ -276,12 +330,19 @@
     var activeN = all.filter(function (m) { return m.active !== false && !A.isLongAbsent(m); }).length;
     var rows = all.length ? all.map(function (m) {
       var la = A.isLongAbsent(m);
+      var pd = A.phoneDigits(m.phone);
+      var contact = pd ? '<div class="member-contact" data-mid="' + C.esc(m.id) + '">' +
+        '<a class="mini-btn contact-btn contact-call" data-contact="call" href="tel:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 전화 걸기">📞 전화</a>' +
+        '<a class="mini-btn contact-btn contact-sms" data-contact="sms" href="sms:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 문자 보내기">💬 문자</a>' +
+        '<button type="button" class="mini-btn contact-btn contact-kakao" data-contact="kakao" onclick="TG.attendance.openKakao(\'' + C.esc(m.id) + '\')" aria-label="' + C.esc(A.displayName(m)) + ' 카톡 열기">💛 카톡</button>' +
+        '</div>' : '';
       return '<div class="member-row' + (la ? ' long-absent' : '') + '" data-mid="' + C.esc(m.id) + '">' +
         (can ? '<span class="drag-handle" title="끌어서 순서 변경" aria-label="순서 변경 손잡이" data-drag="' + C.esc(m.id) + '">≡</span>' : '') +
         '<div class="member-main"><b>' + C.esc(A.displayName(m)) + '</b> ' + (m.role ? '<span class="muted small">' + C.esc(m.role) + '</span>' : '') +
         (la ? ' <span class="pill la-badge">장기결석</span>' : '') + (m.active ? '' : ' <span class="pill todo">비활성</span>') +
         (la && m.longAbsentReason ? '<div class="la-reason">사유: ' + C.esc(m.longAbsentReason) + '</div>' : '') +
-        '<div class="muted small">' + [m.phone, m.birth ? '🎂 ' + m.birth : '', m.note ? '📝 ' + m.note : ''].filter(Boolean).map(C.esc).join(' · ') + '</div></div>' +
+        '<div class="muted small">' + [m.phone, m.birth ? '🎂 ' + m.birth : '', m.note ? '📝 ' + m.note : ''].filter(Boolean).map(C.esc).join(' · ') + '</div>' +
+        contact + '</div>' +
         '<div class="entry-acts"><button type="button" class="mini-btn" onclick="TG.attendance.openMemberForm(\'' + C.esc(m.id) + '\')">✏️ 수정</button>' +
         (can ? '<button type="button" class="mini-btn' + (la ? ' ok' : '') + '" data-la-toggle="' + C.esc(m.id) + '" onclick="TG.attendance.toggleLongAbsent(\'' + C.esc(m.id) + '\')">' + (la ? '장기결석 해제' : '장기결석') + '</button>' : '') +
         '<button type="button" class="mini-btn ' + (m.active ? '' : 'ok') + '" onclick="TG.attendance.toggleMember(\'' + C.esc(m.id) + '\')">' + (m.active ? '⏸ 비활성' : '▶ 활성') + '</button>' +
@@ -739,4 +800,13 @@
       (rows ? '<div class="table-wrap"><table class="tbl att-detail-tbl" id="attDetailTbl"><thead><tr><th>날짜</th><th>모임</th><th>나의 상태</th><th>사유</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty">기록된 모임이 없습니다.</div>');
     C.modal('👤 ' + A.displayName(m) + ' 출석 상세', html, { wide: true });
   };
+
+  /* 낙관적 데이터 반영 직후(0ms) 열려 있는 부서원 관리 모달도 같은 프레임에 갱신 */
+  if (C.onDataHooks && C.onDataHooks.push) {
+    C.onDataHooks.push(function (sub) {
+      sub = String(sub || '');
+      if (sub.indexOf('together_members') !== 0) return;
+      if (C.$('memberList') && C.$('addMemberBtn')) { try { A.openMembers(); } catch (e) {} }
+    });
+  }
 })();

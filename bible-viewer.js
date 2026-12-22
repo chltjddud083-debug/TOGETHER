@@ -77,7 +77,7 @@
     var out = p.chapters.slice().sort(function (a, b) { return a - b; }).map(function (ch) {
       var ss = byCh[ch] || [];
       var ranged = ss.filter(function (s) { return s.from != null; });
-      if (!ranged.length) return String(ch);
+      if (!ranged.length) return ch + '장';
       return ch + ':' + ranged.map(function (s) { return s.from + (s.to !== s.from ? '–' + s.to : ''); }).join(',');
     });
     return p.book + ' ' + out.join(', ');
@@ -200,7 +200,7 @@
           var inRange = segs.some(function (s) { return s.from != null && v >= s.from && v <= s.to; });
           if (!inRange) continue;
         }
-        rows.push('<div class="bible-v" data-v="' + v + '"><span class="bible-vnum">' + v + '</span><span class="bible-vtext">' + C.esc(verses[v - 1]) + '</span></div>');
+        rows.push('<div class="bible-v" data-ch="' + ch + '" data-v="' + v + '" role="button" tabindex="0" onclick="TG.bible.onVerseTap(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();TG.bible.onVerseTap(this);}"><span class="bible-vnum">' + v + '</span><span class="bible-vtext">' + C.esc(verses[v - 1]) + '</span></div>');
       }
       if (!rows.length) rows.push('<div class="empty">본문을 찾을 수 없습니다.</div>');
       out.push('<section class="bible-chapter" data-ch="' + ch + '">' +
@@ -236,27 +236,100 @@
     try { btn.setAttribute('aria-pressed', done ? 'true' : 'false'); } catch (e) {}
   };
 
-  B.toggleRead = async function () {
-    if (!B.state.open) return false;
-    var me = C.auth.me(); if (!me) return false;
-    var M = C.missions;
+  /* ---------------- 구절 탭 → 복사 (개역한글 문구 없이 "책 장:절 본문") ---------------- */
+  B.verseRefLabel = function (ch, v) {
+    var p = B.state.parsed;
+    var book = p ? p.book : '';
+    return book ? (book + ' ' + ch + ':' + v) : (ch + ':' + v);
+  };
+  B.verseCopyText = function (ch, v, text) {
+    return B.verseRefLabel(ch, v) + ' ' + String(text == null ? '' : text).trim();
+  };
+  B._copyFallback = function (text) {
+    var ta;
     try {
-      var ymd = B.state.ymd, idx = B.state.idx;
-      var was = !!M.mcheyneState(me.key, ymd)[idx];
-      await M.toggleMcheyne(ymd, idx);
-      C.haptic('check');
+      ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.left = '-1000px'; ta.style.opacity = '0';
+      (document.body || document.documentElement).appendChild(ta);
+      try { ta.focus(); ta.select(); if (ta.setSelectionRange) ta.setSelectionRange(0, text.length); } catch (e) {}
+      var ok = false;
+      try { ok = !!(document.execCommand && document.execCommand('copy')); } catch (e2) { ok = false; }
+      if (ta.parentNode) ta.parentNode.removeChild(ta);
+      return ok;
+    } catch (e) {
+      if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+      return false;
+    }
+  };
+  B.copyText = function (text) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin(ok) { if (done) return; done = true; resolve(!!ok); }
+      try {
+        if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+          var pr = navigator.clipboard.writeText(text);
+          if (pr && pr.then) { pr.then(function () { fin(true); }, function () { fin(B._copyFallback(text)); }); return; }
+          fin(true); return;
+        }
+      } catch (e) {}
+      fin(B._copyFallback(text));
+    });
+  };
+  B.onVerseTap = function (el) {
+    if (!el || !B.state.open) return Promise.resolve(false);
+    var ch = Number(el.getAttribute('data-ch')), v = Number(el.getAttribute('data-v'));
+    if (!ch || !v) return Promise.resolve(false);
+    var vt = el.querySelector ? el.querySelector('.bible-vtext') : null;
+    var text = vt ? String(vt.textContent || '') : '';
+    var line = B.verseCopyText(ch, v, text);
+    var label = B.verseRefLabel(ch, v);
+    return B.copyText(line).then(function (ok) {
+      if (ok) {
+        el.classList.remove('selected');
+        el.classList.add('copied');
+        setTimeout(function () { try { el.classList.remove('copied'); } catch (e) {} }, 1200);
+        C.haptic('check');
+        C.toast('복사했어요: ' + label, 'success');
+      } else {
+        C.haptic('tap');
+        C.toast('복사가 안 됐어요. 길게 눌러 직접 복사해 주세요.', 'info');
+      }
+      return true;
+    });
+  };
+
+  B.toggleRead = function () {
+    if (!B.state.open) return Promise.resolve(false);
+    var me = C.auth.me(); if (!me) return Promise.resolve(false);
+    var M = C.missions;
+    var ymd = B.state.ymd, idx = B.state.idx;
+    if (!M || !M.refsOf || !M.refsOf(ymd)) { C.toast('이 날짜는 맥체인 읽기표에 없습니다.', 'info'); return Promise.resolve(false); }
+    var was = !!M.mcheyneState(me.key, ymd)[idx];
+    var p;
+    try { p = M.toggleMcheyne(ymd, idx); } // 낙관적 로컬 반영은 이 호출 안에서 동기(0ms)로 끝난다
+    catch (e) { C.toast(e.message || '오류', 'error'); return Promise.resolve(false); }
+    C.haptic('check');
+    if (!was) {
+      /* 읽음 완료로 전환 → 즉시 체크 반영 & 본문 팝업을 닫고 맥체인 팝업으로 복귀 */
+      B.close();
+      if (M.refreshViews) { try { M.refreshViews(); } catch (e) {} }
+    } else {
+      B.updateCheckBtn();
+      if (M.refreshViews) { try { M.refreshViews(); } catch (e) {} }
+    }
+    return Promise.resolve(p).then(function () {
       if (!was && M.isLateFor('mcheyne', ymd)) {
         C.toast('읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)', 'info');
       }
-      B.updateCheckBtn();
-      if (M.refreshViews) M.refreshViews();
-      else if (M.sheetKey === 'mcheyne') M.renderSheetBody();
+      if (M.refreshViews) { try { M.refreshViews(); } catch (e) {} }
       C._renderedVersion = C.dataVersion;
       return true;
-    } catch (e) {
+    }, function (e) {
       if (!e.code) C.toast(e.message || '오류', 'error');
+      if (B.state.open) B.updateCheckBtn();
       return false;
-    }
+    });
   };
 
   B.close = function (immediate) {

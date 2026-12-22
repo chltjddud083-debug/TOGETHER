@@ -129,6 +129,15 @@
   M.dayIndex = function (ymd) { if (!C.isYmd(ymd)) return undefined; var d = C.parseYmd(ymd); if (C.ymd(d) !== ymd) return undefined; return M.buildMap()[(d.getMonth() + 1) + '-' + d.getDate()]; };
   M.refsOf = function (ymd) { var i = M.dayIndex(ymd); return (i === undefined || i === null) ? null : window.MCHEYNE.days[i]; };
   M.todayRefs = M.refsOf;
+  /* 맥체인 구절 표시용: 숫자 끝에 '장'을 붙인다 ("요한복음 13" → "요한복음 13장", "역대하 27-28" → "역대하 27–28장") · 절 범위 구절은 그대로 절 표기 */
+  M.refLabel = function (ref) {
+    var s = String(ref == null ? '' : ref);
+    if (C.bible && C.bible.parseRef) {
+      var p = C.bible.parseRef(s);
+      if (p && p.title) return p.title;
+    }
+    return s;
+  };
   /* 슬롯 값은 기존 boolean true(하위 호환) 또는 {done, completedAt, late} 객체. 메타는 <날짜>/_meta/<i>에도 저장 가능 */
   function slotDone(v) {
     if (v && typeof v === 'object') return v.done === undefined ? true : !!v.done;
@@ -176,14 +185,19 @@
     var cur = M.mcheyneState(me.key, ymd)[i];
     var base = 'together_mission_mcheyne/' + me.key + '/' + ymd;
     if (cur) {
-      await C.db.del(base + '/' + i);
-      if (((C.data.together_mission_mcheyne || {})[me.key] || {})[ymd] && ((C.data.together_mission_mcheyne || {})[me.key] || {})[ymd]._meta) {
-        try { await C.db.del(base + '/_meta/' + i); } catch (e) {}
-      }
+      var dayNode = ((C.data.together_mission_mcheyne || {})[me.key] || {})[ymd] || {};
+      var hasMeta = !!(dayNode._meta && typeof dayNode._meta === 'object' && dayNode._meta[i] !== undefined);
+      var delOps = [C.db.del(base + '/' + i)];
+      if (hasMeta) delOps.push(C.db.del(base + '/_meta/' + i).catch(function () {}));
+      await Promise.all(delOps);
     } else {
       var late = M.isLateFor('mcheyne', ymd);
-      await C.db.set(base + '/_meta/' + i, { completedAt: Date.now(), late: late });
-      await C.db.set(base + '/' + i, true);
+      var ts = Date.now();
+      // 낙관적 로컬 반영이 같은 틱에 끝나도록 두 쓰기를 동시에 시작한다
+      var pMeta = C.db.set(base + '/_meta/' + i, { completedAt: ts, late: late });
+      var pSlot = C.db.set(base + '/' + i, true);
+      try { await Promise.all([pMeta, pSlot]); }
+      catch (e) { try { await Promise.all([pMeta.catch(function () {}), pSlot.catch(function () {})]); } catch (e2) {} throw e; }
     }
     return !cur;
   };
@@ -644,7 +658,7 @@
     try {
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
       var title = '🙏 기도 10분 완료!';
-      var opts = { body: '오늘의 기도 10분 미션이 자동 기록되었습니다.', vibrate: [600, 150, 600, 150, 800], requireInteraction: true, tag: 'together-prayer-done', icon: 'icon-192.png' };
+      var opts = { body: '오늘의 기도 10분 미션이 자동 기록되었습니다.', vibrate: [600, 150, 600, 150, 800], requireInteraction: true, tag: 'together-prayer-done', icon: 'icon-192.png', data: { tab: 'mission', subtab: 'mine', open: 'prayer' } };
       var fallback = function () { try { new Notification(title, opts); } catch (e) {} };
       if (navigator.serviceWorker && navigator.serviceWorker.ready && navigator.serviceWorker.ready.then) {
         navigator.serviceWorker.ready.then(function (reg) {
@@ -1356,12 +1370,13 @@
     var prog = M.mcProgress(me.key);
     var mcBtns = refs ? refs.map(function (r, i) {
       var info = M.mcheyneSlotInfo(me.key, sel, i);
+      var rLabel = M.refLabel(r);
       return '<div class="mc-read mc-read-row' + (st[i] ? ' done' : '') + (info.late ? ' late' : '') + '" data-idx="' + i + '">' +
-        '<button type="button" class="mc-chk-btn" id="mcChk' + i + '" data-idx="' + i + '" onclick="TG.missions.mcToggle(' + i + ')" aria-label="' + (st[i] ? '읽음 해제' : '읽음 체크') + '">' +
-          '<span class="mc-chk">' + (st[i] ? '✓' : (i + 1)) + '</span></button>' +
-        '<button type="button" class="mc-open" id="mcOpen' + i + '" data-idx="' + i + '" onclick="TG.bible.openFromMcheyne(\'' + sel + '\',' + i + ')" title="' + C.esc(r) + ' 개역한글 본문 보기">' +
-          '<span class="mc-full">' + C.esc(r) + '</span>' + (info.late ? '<span class="late-badge">지각</span>' : '') +
-          '<span class="mc-open-ico" aria-hidden="true">📖</span></button></div>';
+        '<button type="button" class="mc-chk-btn mc-row-toggle" id="mcChk' + i + '" data-idx="' + i + '" onclick="TG.missions.mcToggle(' + i + ')" aria-label="' + (st[i] ? '읽음 해제' : '읽음 체크') + '">' +
+          '<span class="mc-chk">' + (st[i] ? '✓' : (i + 1)) + '</span>' +
+          '<span class="mc-row-txt"><span class="mc-full">' + C.esc(rLabel) + '</span>' + (info.late ? '<span class="late-badge">지각</span>' : '') + '</span>' +
+        '</button>' +
+        '<button type="button" class="mc-read-btn mc-open" id="mcOpen' + i + '" data-idx="' + i + '" onclick="event.stopPropagation();TG.bible.openFromMcheyne(\'' + sel + '\',' + i + ')" title="' + C.esc(rLabel) + ' 개역한글 말씀 보기" aria-label="' + C.esc(rLabel) + ' 말씀 보기"><span aria-hidden="true">📖</span> 말씀</button></div>';
     }).join('') : '<div class="empty">이 날짜는 맥체인 읽기표(1월 1일~12월 31일)에 없는 날입니다.</div>';
     var allRead = !!(refs && st[0] && st[1] && st[2] && st[3]);
     var allBtn = refs ? '<div class="mc-all-row">' +
@@ -1810,7 +1825,7 @@
       for (var dt in daysMap) {
         if (!inPeriod(dt) || !M.mcheyneDayDone(uk, dt)) continue;
         var refs = M.refsOf(dt) || [];
-        items.push({ kind: 'mcheyne', date: dt, ts: C.parseYmd(dt).getTime(), user: M.userName(uk), html: '<div class="feed-body">📚 ' + refs.map(function (r) { return C.esc(C.abbrRef(r)); }).join(' · ') + '</div>' });
+        items.push({ kind: 'mcheyne', date: dt, ts: C.parseYmd(dt).getTime(), user: M.userName(uk), html: '<div class="feed-body">📚 ' + refs.map(function (r) { return C.esc(C.abbrRef(M.refLabel(r))); }).join(' · ') + '</div>' });
       }
     }
     var prAll = C.data.together_mission_prayer || {};
@@ -1904,7 +1919,8 @@
 
   /* DB 쓰기 뒤 미션 화면(요약 카드·열린 시트)을 프레임당 한 번만 다시 그린다 */
   C.onDataChanged = function (sub) {
-    if (String(sub || '').indexOf('together_mission_') !== 0) return;
+    if (String(sub || '').indexOf('together_mission_') !== 0) return false;
     C.requestRender(M.refreshViews);
+    return true;
   };
 })();
