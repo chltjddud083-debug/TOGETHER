@@ -22,13 +22,25 @@
     var shell = document.getElementById('appShell'); if (shell) shell.style.display = 'block';
     if (!C.ui.tab) C.ui.tab = 'home';
     G.render();
+    G.animateView();
     if (C.missions && C.missions.resumeTimer) { try { C.missions.resumeTimer(); } catch (e) {} }
   };
 
+  /* 탭 전환 시 콘텐츠 페이드+미세 슬라이드 인 (transform/opacity GPU 가속) */
+  G.animateView = function () {
+    var root = C.$('app'); if (!root || !root.classList) return;
+    root.classList.remove('view-enter');
+    try { void root.offsetWidth; } catch (e) {}
+    root.classList.add('view-enter');
+  };
+
   G.go = function (tab) {
+    var changed = C.ui.tab !== tab;
     C.ui.tab = tab;
     C.closeModal();
+    if (C.missions && C.missions.closeMission) { try { C.missions.closeMission(true); } catch (e) {} }
     G.render();
+    if (changed) G.animateView();
     try { window.scrollTo(0, 0); } catch (e) {}
   };
 
@@ -51,6 +63,7 @@
     else if (tab === 'accounting') C.accounting.render(root);
     else if (tab === 'admin') C.admin.render(root);
     else C.home.render(root);
+    C._renderedVersion = C.dataVersion;
   };
 
   /* 서버 동기화 후 조용한 재렌더 — 입력 중이거나 모달이 열려 있으면 건드리지 않음 */
@@ -97,7 +110,7 @@
         }).join('') +
         '</div>' +
         '<div class="mc-bar"><div class="bar"><div class="bar-fill" style="width:' + (mcCount * 25) + '%"></div></div></div>' +
-        '<button class="btn ghost small" onclick="TG.app.go(\'mission\');TG.missions.setMcDate(\'' + today + '\')">전체 읽기표 보기 →</button>' +
+        '<button class="btn ghost small" onclick="TG.home.goMission(\'mcheyne\')">전체 읽기표 보기 →</button>' +
         '</div>';
     } else {
       mcHtml = '<div class="card home-mc"><div class="card-title">📚 오늘의 맥체인 성경</div><div class="empty">오늘(' + C.fmtDay(today) + ')은 맥체인 365일 읽기표에 없는 날입니다. 3월 1일 본문을 읽거나 전날 본문을 복습해 보세요.</div></div>';
@@ -194,15 +207,13 @@
       G.render();
     } catch (e) {}
   };
-  /* 홈의 내 미션 항목 클릭 → 미션(내 미션) 탭의 해당 미션 카드로 바로 이동·스크롤 */
+  /* 홈의 내 미션 항목 클릭 → 미션(내 미션) 탭으로 이동하면서 해당 미션 팝업 시트를 바로 연다 */
   C.home.goMission = function (k) {
-    C.ui.tab = 'mission'; C.ui.mView = 'mine';
-    if (C.missions && C.missions.goCard) { C.missions.goCard(k); return; }
-    var ids = { mcheyne: 'mcheyneCard', prayer: 'prayerCard', piece: 'pieceCard', thanks: 'thanksCard' };
-    if (k === 'mcheyne' && C.missions) C.missions.mcDate = C.today();
-    G.render();
-    try { window.scrollTo(0, 0); } catch (e) {}
-    var el = C.$(ids[k] || 'missionProgress');
-    if (el) setTimeout(function () { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }, 60);
+    C.ui.mView = 'mine';
+    G.go('mission');
+    if (C.missions && C.missions.openMission) {
+      if (k === 'mcheyne' && C.missions) C.missions.mcDate = C.today();
+      C.missions.openMission(k);
+    }
   };
 })();

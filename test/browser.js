@@ -170,14 +170,17 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check((await textOf('#homeWeekGroup')).indexOf('이번 주 미션') >= 0, '홈 진행률 이번 주 미션 그룹');
   check((await textOf('#homeTodayGroup')).indexOf('homeMission_') < 0 && await exists('#homeTodayGroup #homeMission_piece'), '홈 오늘 그룹에 매일 미션(조각말씀·맥체인·기도)');
   check(!(await exists('#homeTodayGroup #homeMission_thanks')) && await exists('#homeWeekGroup #homeMission_thanks'), '홈 이번 주 그룹에 주 1회 미션(감사일기)');
-  // 홈: 미션 항목 클릭 → 미션 탭 해당 카드로 바로 이동·스크롤 (별도 버튼 없음)
-  for (const [mk, cardSel] of [['mcheyne', '#mcheyneCard'], ['prayer', '#prayerCard'], ['piece', '#pieceCard'], ['thanks', '#thanksCard']]) {
+  // 홈: 미션 항목 클릭 → 미션 탭 내 미션 + 해당 미션 팝업이 바로 열림 (1223-06)
+  for (const [mk, sheetSel] of [['mcheyne', '#mcDateInput'], ['prayer', '#prTimer'], ['piece', '#pieceText'], ['thanks', '#thanksText']]) {
     await click('#homeMission_' + mk);
-    await page.waitForSelector(cardSel, { timeout: 6000 });
+    await page.waitForSelector('#missionSheet', { timeout: 6000 });
+    await page.waitForSelector(sheetSel, { timeout: 6000 });
     check(await page.evaluate(() => TG.ui.tab === 'mission' && TG.ui.mView === 'mine'), '홈 ' + mk + ' 클릭 → 미션 탭 내 미션');
-    check(await exists(cardSel), '홈 ' + mk + ' 클릭 → 해당 카드 ' + cardSel);
-    await sleep(700);
-    check(await page.evaluate((sel) => { const el = document.querySelector(sel); const r = el.getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 0; }, cardSel), '홈 ' + mk + ' 클릭 → 해당 카드 화면으로 스크롤');
+    check(await exists('#missionSheet') && await exists(sheetSel), '홈 ' + mk + ' 클릭 → 해당 미션 팝업 바로 열림 (' + sheetSel + ')');
+    check(await page.evaluate(() => !!(history.state && history.state.tgModal)), '홈 ' + mk + ' 팝업 → history.pushState 상태');
+    await click('#sheetCloseBtn');
+    await wait(() => !document.getElementById('missionSheet'));
+    check(await page.evaluate(() => TG.missions.sheetKey === null), '홈 ' + mk + ' 팝업 닫기(비작성 → 확인 없이 닫힘)');
     await click('.bnav-btn[data-tab="home"]');
     await page.waitForSelector('.home-hero', { timeout: 6000 });
   }
@@ -308,7 +311,11 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.waitForSelector('#notParticipantNote', { timeout: 6000 });
   check((await textOf('#notParticipantNote')).indexOf('현재 미션 참여 대상이 아닙니다') >= 0, '비참여자 내 미션 안내 배너');
   check(await page.evaluate(() => !document.querySelector('#participantOverview')), '내 미션 탭에는 전체 참가자 현황 없음');
-  check((await textOf('#pieceCard')).indexOf('전체 참가자 조각말씀 모아보기') >= 0, '비참여자도 조각말씀 모아보기 열람');
+  await click('#pieceCard');
+  await page.waitForSelector('#sheetBody', { timeout: 6000 });
+  check((await textOf('#sheetBody')).indexOf('전체 참가자 조각말씀 모아보기') >= 0, '비참여자도 조각말씀 모아보기 열람');
+  await click('#sheetCloseBtn');
+  await wait(() => !document.getElementById('missionSheet'));
   await click('[data-view="all"]');
   await page.waitForSelector('#participantOverview');
   check(await page.evaluate(() => document.querySelectorAll('#participantOverview .prow').length === 1), '비참여자는 전체 참가자 현황에서 제외');
@@ -331,29 +338,68 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await sleep(2700);
   await shot('09-config');
   await click('[data-view="mine"]');
-  // 조각말씀
+  // 1223-06: 내 미션 첫 화면 = 진행률 카드 + 4개 컴팩트 요약 카드만 (긴 달력·타이머·입력폼 없음)
+  await page.waitForSelector('#missionSums .mission-sum');
+  check(await page.evaluate(() => document.querySelectorAll('#missionSums .mission-sum').length === 4 && !!document.getElementById('missionProgress')), '내 미션 첫 화면: 진행률 + 4개 미션 요약 카드');
+  check(await page.evaluate(() => !document.querySelector('#app #prTimer') && !document.querySelector('#app #pieceText') && !document.querySelector('#app #thanksText') && !document.querySelector('#app .calendar') && !document.querySelector('#app .mc-read')), '내 미션 첫 화면에 긴 달력·타이머·입력폼 없음');
+  check(await page.evaluate(() => document.querySelector('#app .prog-chip') === null), '진행률 카드에 중복 미션 칩 없음');
+  check(await page.evaluate(() => Array.from(document.querySelectorAll('#missionSums .mission-sum')).map(c => c.getAttribute('data-k')).join(',') === 'mcheyne,prayer,piece,thanks'), '요약 카드 순서 ①성경 ②기도 ③조각말씀 ④감사일기');
+  check(await page.evaluate(() => { const cards = Array.from(document.querySelectorAll('#missionSums .mission-sum')); return cards.length === 4 && cards[3].getBoundingClientRect().bottom <= window.innerHeight && cards[0].getBoundingClientRect().top >= 0; }), '390×844 첫 화면에 4개 요약 카드가 스크롤 없이 들어옴');
+  check((await textOf('#mcheyneCard')).indexOf('/4') >= 0 && (await textOf('#pieceCard')).indexOf('오늘') >= 0 && (await textOf('#pieceCard')).indexOf('이번 주') >= 0, '요약 카드 부제(맥체인 2/4·조각말씀 오늘/이번 주 글 수)');
+
+  // 조각말씀: 요약 카드 → 팝업 시트에서 작성 · dirty 가드 · 뒤로가기
+  await click('#pieceCard');
+  await page.waitForSelector('#missionSheet #pieceText', { timeout: 6000 });
+  check(await page.evaluate(() => TG.missions.sheetKey === 'piece' && !!history.state && history.state.tgModal === 'mission:piece' && document.body.classList.contains('sheet-open')), '조각말씀 카드 → 팝업 시트 열림 + history.pushState');
+  check(await page.evaluate(() => document.getElementById('missionSheet').classList.contains('modal-enter') && document.querySelector('.sheet-box').classList.contains('modal-enter')), '팝업 등장 .modal-enter 애니메이션');
+  await shot('06d-mission-popup-piece');
   await setVal('#pieceText', '오늘의 조각말씀 묵상: 주와 함께 걷는 한 걸음.');
+  check(await page.evaluate(() => TG.missions.sheetDirty() === true), '작성 중 → dirty 감지');
+  await page.evaluate(() => history.back());
+  await page.waitForSelector('#sheetConfirm', { visible: true, timeout: 4000 });
+  check(await page.evaluate(() => document.getElementById('sheetConfirm').textContent.indexOf('작성 중인 내용을 닫을까요?') >= 0 && TG.missions.sheetKey === 'piece' && !!document.getElementById('missionSheet')), '뒤로가기(작성 중) → “작성 중인 내용을 닫을까요?” 확인창 · 팝업 유지');
+  await click('#sheetStayBtn');
+  await wait(() => document.getElementById('sheetConfirm').hidden === true);
+  check(await page.evaluate(() => TG.missions.sheetKey === 'piece' && document.getElementById('pieceText').value === '오늘의 조각말씀 묵상: 주와 함께 걷는 한 걸음.'), '계속 작성 → 입력 내용 보존 · 팝업 유지');
   await click('#pieceSaveBtn');
-  await wait(() => document.querySelector('#pieceCard').textContent.indexOf('오늘 완료') >= 0);
-  check(true, '조각말씀 묵상 등록 → 오늘 완료');
-  // 맥체인: 홈에서 미리 체크한 0·1번은 완료 상태 → 남은 2·3번을 눌러 4/4
+  await wait(() => document.getElementById('pieceCard').textContent.indexOf('완료 ✓') >= 0);
+  check(true, '조각말씀 묵상 등록 → 요약 카드 완료 ✓');
+  check(await exists('#allPieceList'), '조각말씀 팝업 안 전체 모아보기');
+  await click('#sheetCloseBtn');
+  await wait(() => !document.getElementById('missionSheet'));
+  check(await page.evaluate(() => TG.missions.sheetKey === null && !document.body.classList.contains('sheet-open')), '✕ 닫기(비작성) → 확인 없이 부드럽게 퇴장');
+  await sleep(200);
+
+  // 맥체인: 요약 카드 → 팝업에서 날짜·4본문 체크·달력
+  await click('#mcheyneCard');
+  await page.waitForSelector('#missionSheet #mcDateInput', { timeout: 6000 });
   check(await page.evaluate(() => document.querySelectorAll('.mc-read.done').length === 2), '홈에서 체크한 맥체인 2본문 연동');
+  await shot('06b-mission-popup-bible');
   for (const i of [2, 3]) { await click('.mc-read[data-idx="' + i + '"]'); await wait((idx) => document.querySelector('.mc-read[data-idx="' + idx + '"]').classList.contains('done'), i); }
   check(await page.evaluate(() => document.querySelectorAll('.mc-read.done').length === 4), '맥체인 4본문 모두 체크 → 4/4');
-  check((await textOf('#mcheyneCard')).indexOf('오늘 완료') >= 0, '맥체인 오늘 성공 표시');
-  // 월별 달력
+  check((await textOf('#mcheyneCard')).indexOf('완료 ✓') >= 0, '맥체인 오늘 성공 표시(요약 카드)');
+  check(await page.evaluate(() => !document.querySelector('.calendar')), '맥체인 달력 지연 렌더(팝업 열 때 미생성)');
   await click('#mcCalBtn');
   await page.waitForSelector('.calendar .cal-cell');
   check(await page.evaluate(() => document.querySelectorAll('.calendar .cal-cell.done').length >= 1), '맥체인 월별 달력 · 완료일 표시');
-  // 날짜 이동(◀ / ▶)
   await click('#mcPrev'); await wait((t) => document.querySelector('#mcDateInput').value < t, todayStr);
   await click('#mcToday'); await wait((t) => document.querySelector('#mcDateInput').value === t, todayStr);
   check(true, '맥체인 날짜 이전/오늘 이동');
-  // 감사일기
+  await page.evaluate(() => history.back());
+  await wait(() => !document.getElementById('missionSheet'));
+  check(await page.evaluate(() => TG.missions.sheetKey === null), '뒤로가기(비작성) → 확인 없이 즉시 팝업 닫힘');
+  await sleep(200);
+
+  // 감사일기: 요약 카드 → 팝업에서 작성
+  await click('#thanksCard');
+  await page.waitForSelector('#missionSheet #thanksTitle', { timeout: 6000 });
   await setVal('#thanksTitle', '오늘의 감사'); await setVal('#thanksText', '함께 기도할 수 있어 감사합니다.');
   await click('#thanksSaveBtn');
-  await wait(() => document.querySelector('#thanksCard').textContent.indexOf('오늘 완료') >= 0);
-  check(true, '감사일기 등록 → 오늘 완료');
+  await wait(() => document.getElementById('thanksCard').textContent.indexOf('완료 ✓') >= 0);
+  check((await textOf('#allThanksList')).indexOf('오늘의 감사') >= 0, '감사일기 등록 → 오늘 완료 · 팝업 모아보기 반영');
+  await click('#sheetCloseBtn');
+  await wait(() => !document.getElementById('missionSheet'));
+  await sleep(200);
   // 타이머 시작 전: vibrate·AudioContext·Notification 스텁
   await page.evaluate(() => {
     window.__vib = [];
@@ -371,7 +417,10 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     window.Notification.permission = 'granted';
     window.Notification.requestPermission = () => Promise.resolve('granted');
   });
-  // 기도 10분 타이머
+  // 기도 10분 타이머: 요약 카드 → 팝업에서 시작
+  await click('#prayerCard');
+  await page.waitForSelector('#missionSheet #prStartBtn', { timeout: 6000 });
+  await shot('06c-mission-popup-prayer');
   await click('#prStartBtn');
   await sleep(300);
   check(await page.evaluate(() => window.__audio.resumeCount >= 1 && window.__audio.state === 'running'), '타이머 시작 → AudioContext unlock(resume)');
@@ -385,10 +434,20 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await sleep(400);
   const st2 = await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.indexOf('together_timer_') === 0); return JSON.parse(localStorage.getItem(k)); });
   check(st2 && st2.running === true && st2.endAt > Date.now() + 500000, '계속 → 종료 시각(endAt) 재계산');
-  // 600초 완료 시뮬레이션: 종료 시각을 과거로
+  // 팝업을 닫아도 타이머는 계속 · 요약 카드에 남은 시간이 실시간으로 줄어든다
+  await click('#sheetCloseBtn');
+  await wait(() => !document.getElementById('missionSheet'));
+  await sleep(200);
+  check(await exists('#missionPrayerTime'), '기도 팝업 닫힘 → 요약 카드에 남은 시간 배지');
+  const badge1 = await textOf('#missionPrayerTime');
+  await sleep(1300);
+  const badge2 = await textOf('#missionPrayerTime');
+  check(/^\d\d:\d\d$/.test(badge2) && badge2 !== badge1, '팝업 닫힌 상태 카드 남은 시간 실시간 감소 (' + badge1 + ' → ' + badge2 + ')');
+  // 600초 완료 시뮬레이션(팝업 닫힌 상태): 종료 시각을 과거로 → 강한 진동·알람음·완료 알람 모달
   await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.indexOf('together_timer_') === 0); const s = JSON.parse(localStorage.getItem(k)); s.endAt = Date.now() - 300; localStorage.setItem(k, JSON.stringify(s)); });
-  await page.waitForFunction(() => document.querySelector('#app').textContent.indexOf('오늘 완료 1회') >= 0, { timeout: 8000 });
-  check((await textOf('#prayerCard')).indexOf('오늘 완료 1회') >= 0, '타이머 만료 → 자동 성공 기록(오늘 완료 1회)');
+  await page.waitForFunction(() => !!document.getElementById('prayerAlarm'), { timeout: 8000 });
+  check(true, '팝업 닫힌 상태에서 600초 완료 → 완료 알람 모달');
+  check(await page.evaluate(() => TG.missions.sheetKey === null), '완료 알림 시 팝업은 닫힌 채 유지');
   check(await page.evaluate(() => Object.keys(((TG.data.together_mission_prayer || {})[TG.auth.me().key] || {})[TG.today()] || {}).length === 1), '기도 완료 기록이 DB 경로에 저장');
   check(await exists('.toast'), '완료 축하 토스트 표시');
   // 완료 알람: 강한 반복 진동 + 반복 알람음 + 알람 모달 + 브라우저 알림
@@ -416,14 +475,21 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(JSON.stringify(stopInfo.vib) === JSON.stringify([0]), '알림 끄기 클릭 → navigator.vibrate(0)');
   check(!stopInfo.active && !stopInfo.timers, '알림 끄기 → 반복 타이머 정지');
   check(!(await exists('#prayerAlarm')), '알림 끄기 → 알람 모달 닫힘');
-  // 다른 참가자(김임원) 글 시드 → 전체 모아보기 확인
+  check((await textOf('#prayerCard')).indexOf('완료') >= 0, '완료 후 요약 카드 갱신');
+  await click('#prayerCard');
+  await page.waitForSelector('#prTimer', { timeout: 6000 });
+  check((await textOf('#sheetBody')).indexOf('오늘 완료 1회') >= 0, '기도 팝업 오늘 완료 1회 반영');
+  await click('#sheetCloseBtn');
+  await wait(() => !document.getElementById('missionSheet'));
+  await sleep(200);
+  // 다른 참가자(김임원) 글 시드 → 팝업 전체 모아보기 확인
   await page.evaluate(async () => {
     const k = TG.ukey('kim');
     await TG.db.post('together_mission_piece', { userKey: k, date: TG.today(), text: '김임원의 조각말씀 묵상입니다.', link: 'https://example.com/kim', createdAt: Date.now() });
     await TG.db.post('together_mission_thanks', { userKey: k, date: TG.today(), title: '김임원의 감사', text: '함께할 수 있어 감사합니다.', createdAt: Date.now() });
     TG.missions.render(document.getElementById('app'));
   });
-  // 화면 순서(1223-05): 진행률 → 성경 → 기도 → 조각말씀 → 감사일기 (전체 참가자 현황은 전체 현황 탭에만)
+  // 화면 순서(1223-06): 진행률 → 성경 → 기도 → 조각말씀 → 감사일기 (전체 참가자 현황은 전체 현황 탭에만)
   const orderOk = await page.evaluate(() => {
     const ids = ['missionProgress', 'mcheyneCard', 'prayerCard', 'pieceCard', 'thanksCard'];
     const els = ids.map((id) => document.getElementById(id));
@@ -433,27 +499,43 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   });
   check(orderOk, '내 미션 화면 순서: 진행률→성경→기도→조각말씀→감사일기');
   check(await page.evaluate(() => !document.getElementById('participantOverview')), '내 미션 탭에 전체 참가자 현황 없음');
-  // 진행률 분리: 오늘 미션(매일) / 이번 주 미션(주 1회, 월~일)
+  // 진행률 분리: 오늘 미션(매일) / 이번 주 미션(주 1회, 월~일) · 중복 칩 제거
   const progInfo = await page.evaluate(() => {
     const t = document.getElementById('todayProgressGroup'), w = document.getElementById('weekProgressGroup');
     return {
       tText: t ? t.textContent.replace(/\s+/g, ' ').trim() : '',
       wText: w ? w.textContent.replace(/\s+/g, ' ').trim() : '',
-      tChips: t ? Array.from(t.querySelectorAll('.prog-chip')).map((c) => c.getAttribute('data-k')) : [],
-      wChips: w ? Array.from(w.querySelectorAll('.prog-chip')).map((c) => c.getAttribute('data-k')) : []
+      tChips: t ? t.querySelectorAll('.prog-chip').length : -1,
+      wChips: w ? w.querySelectorAll('.prog-chip').length : -1,
+      sums: Array.from(document.querySelectorAll('#missionSums .mission-sum')).map((c) => c.getAttribute('data-k'))
     };
   });
   results.prog = progInfo;
   check(progInfo.tText.indexOf('오늘 미션') >= 0 && progInfo.wText.indexOf('이번 주 미션') >= 0, '진행률 카드 오늘 미션 / 이번 주 미션 분리');
-  check(JSON.stringify(progInfo.tChips.slice().sort()) === JSON.stringify(['mcheyne', 'piece', 'prayer']) && JSON.stringify(progInfo.wChips) === JSON.stringify(['thanks']), '오늘 미션 3개(매일) / 이번 주 미션 1개(감사일기) 칩');
+  check(progInfo.tChips === 0 && progInfo.wChips === 0, '진행률 카드에 중복 미션 칩 없음(중복 제거)');
+  check(JSON.stringify(progInfo.sums) === JSON.stringify(['mcheyne', 'prayer', 'piece', 'thanks']), '4개 미션 요약 카드 순서(성경·기도·조각말씀·감사일기)');
   check(/\d+\/3/.test(progInfo.tText) && /\d+\/1/.test(progInfo.wText), '그룹별 완료 수 / 전체 수 진행률 표시');
+  // 팝업 시트 안 전체 모아보기
+  await click('#pieceCard');
+  await page.waitForSelector('#allPieceList', { timeout: 6000 });
   check((await textOf('#allPieceList')).indexOf('김임원의 조각말씀 묵상입니다.') >= 0 && (await textOf('#allPieceList')).indexOf('김임원') >= 0, '조각말씀 전체 모아보기(작성자·본문)');
   check((await textOf('#allPieceList')).indexOf('https://example.com/kim') >= 0 || await page.evaluate(() => document.querySelector('#allPieceList').innerHTML.indexOf('https://example.com/kim') >= 0), '조각말씀 모아보기에 링크');
+  await click('#sheetCloseBtn');
+  await wait(() => !document.getElementById('missionSheet'));
+  await sleep(200);
+  await click('#thanksCard');
+  await page.waitForSelector('#allThanksList', { timeout: 6000 });
   check((await textOf('#allThanksList')).indexOf('김임원의 감사') >= 0 && (await textOf('#allThanksList')).indexOf('김임원') >= 0, '감사일기 전체 모아보기(작성자·제목)');
-  // 진행률 칩 클릭 → 해당 미션 카드로 이동
-  await click('#weekProgressGroup .prog-chip[data-k="thanks"]');
-  await wait(() => TG.ui.mView === 'mine' && !!document.getElementById('thanksCard'));
-  check(true, '진행률 칩 클릭 → 해당 미션(감사일기) 카드로 이동');
+  await click('#sheetCloseBtn');
+  await wait(() => !document.getElementById('missionSheet'));
+  await sleep(200);
+  // 요약 카드 클릭 → 해당 미션 팝업 · 뒤로가기로 닫기
+  await click('#prayerCard');
+  await page.waitForSelector('#prTimer', { timeout: 6000 });
+  check(await page.evaluate(() => TG.missions.sheetKey === 'prayer' && !!document.getElementById('missionSheet')), '요약 카드 클릭 → 해당 미션(기도) 팝업 열림');
+  await page.evaluate(() => history.back());
+  await wait(() => !document.getElementById('missionSheet'));
+  check(await page.evaluate(() => TG.missions.sheetKey === null), '뒤로가기(비작성) → 팝업 닫힘');
   await sleep(700);
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(200);
@@ -477,7 +559,8 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check((await textOf('#participantOverview')).indexOf('김임원') >= 0 && /\d\/4/.test(await textOf('#participantOverview')), '현황표 이름·달성률 x/4');
   check(await page.evaluate(() => !!document.querySelector('#participantOverview .mstat.done') && !!document.querySelector('#participantOverview .mstat.todo')), '현황표 O/X 배지');
   check(await page.evaluate(() => document.querySelectorAll('.fine-card').length >= 2), '임원 계정별 벌금 카드(오너·임원)');
-  check(await exists('#feedList .feed-item'), '미션 수행 내역 피드');
+  check(await exists('#feedList .feed-item'), '최근 수행 요약 피드');
+  check((await textOf('.feed-card')).indexOf('최근 수행 요약') >= 0 && (await textOf('.feed-card')).indexOf('조각말씀·감사일기 팝업') >= 0, '전체 현황: 최근 수행 요약 + 전체 글은 미션 팝업 안내');
   // 지난주 선택
   await click('[data-period="lastweek"]');
   await wait(() => document.getElementById('weekSettleCard').textContent.indexOf('지난주') >= 0);
@@ -848,6 +931,17 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     }
   }
   await navFit('360-end');
+  // 360: 미션 팝업 시트도 가로 넘침 0
+  await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); TG.missions.openMission('piece'); });
+  await sleep(300);
+  await overflow('360 mission-popup-piece');
+  await page.evaluate(() => TG.missions.closeMission(true));
+  await sleep(150);
+  await page.evaluate(() => { TG.missions.openMission('mcheyne'); TG.missions.toggleCal(); });
+  await sleep(300);
+  await overflow('360 mission-popup-bible-cal');
+  await page.evaluate(() => TG.missions.closeMission(true));
+  await sleep(150);
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
   await page.evaluate(() => TG.app.go('home'));
 

@@ -90,11 +90,15 @@
     },
     {
       "ok": true,
-      "msg": "홈 mcheyne 클릭 → 해당 카드 #mcheyneCard"
+      "msg": "홈 mcheyne 클릭 → 해당 미션 팝업 바로 열림 (#mcDateInput)"
     },
     {
       "ok": true,
-      "msg": "홈 mcheyne 클릭 → 해당 카드 화면으로 스크롤"
+      "msg": "홈 mcheyne 팝업 → history.pushState 상태"
+    },
+    {
+      "ok": true,
+      "msg": "홈 mcheyne 팝업 닫기(비작성 → 확인 없이 닫힘)"
     },
     {
       "ok": true,
@@ -102,11 +106,15 @@
     },
     {
       "ok": true,
-      "msg": "홈 prayer 클릭 → 해당 카드 #prayerCard"
+      "msg": "홈 prayer 클릭 → 해당 미션 팝업 바로 열림 (#prTimer)"
     },
     {
       "ok": true,
-      "msg": "홈 prayer 클릭 → 해당 카드 화면으로 스크롤"
+      "msg": "홈 prayer 팝업 → history.pushState 상태"
+    },
+    {
+      "ok": true,
+      "msg": "홈 prayer 팝업 닫기(비작성 → 확인 없이 닫힘)"
     },
     {
       "ok": true,
@@ -114,11 +122,15 @@
     },
     {
       "ok": true,
-      "msg": "홈 piece 클릭 → 해당 카드 #pieceCard"
+      "msg": "홈 piece 클릭 → 해당 미션 팝업 바로 열림 (#pieceText)"
     },
     {
       "ok": true,
-      "msg": "홈 piece 클릭 → 해당 카드 화면으로 스크롤"
+      "msg": "홈 piece 팝업 → history.pushState 상태"
+    },
+    {
+      "ok": true,
+      "msg": "홈 piece 팝업 닫기(비작성 → 확인 없이 닫힘)"
     },
     {
       "ok": true,
@@ -126,11 +138,15 @@
     },
     {
       "ok": true,
-      "msg": "홈 thanks 클릭 → 해당 카드 #thanksCard"
+      "msg": "홈 thanks 클릭 → 해당 미션 팝업 바로 열림 (#thanksText)"
     },
     {
       "ok": true,
-      "msg": "홈 thanks 클릭 → 해당 카드 화면으로 스크롤"
+      "msg": "홈 thanks 팝업 → history.pushState 상태"
+    },
+    {
+      "ok": true,
+      "msg": "홈 thanks 팝업 닫기(비작성 → 확인 없이 닫힘)"
     },
     {
       "ok": true,
@@ -266,7 +282,59 @@
     },
     {
       "ok": true,
-      "msg": "조각말씀 묵상 등록 → 오늘 완료"
+      "msg": "내 미션 첫 화면: 진행률 + 4개 미션 요약 카드"
+    },
+    {
+      "ok": true,
+      "msg": "내 미션 첫 화면에 긴 달력·타이머·입력폼 없음"
+    },
+    {
+      "ok": true,
+      "msg": "진행률 카드에 중복 미션 칩 없음"
+    },
+    {
+      "ok": true,
+      "msg": "요약 카드 순서 ①성경 ②기도 ③조각말씀 ④감사일기"
+    },
+    {
+      "ok": true,
+      "msg": "390×844 첫 화면에 4개 요약 카드가 스크롤 없이 들어옴"
+    },
+    {
+      "ok": true,
+      "msg": "요약 카드 부제(맥체인 2/4·조각말씀 오늘/이번 주 글 수)"
+    },
+    {
+      "ok": true,
+      "msg": "조각말씀 카드 → 팝업 시트 열림 + history.pushState"
+    },
+    {
+      "ok": true,
+      "msg": "팝업 등장 .modal-enter 애니메이션"
+    },
+    {
+      "ok": true,
+      "msg": "작성 중 → dirty 감지"
+    },
+    {
+      "ok": true,
+      "msg": "뒤로가기(작성 중) → “작성 중인 내용을 닫을까요?” 확인창 · 팝업 유지"
+    },
+    {
+      "ok": true,
+      "msg": "계속 작성 → 입력 내용 보존 · 팝업 유지"
+    },
+    {
+      "ok": true,
+      "msg": "조각말씀 묵상 등록 → 요약 카드 완료 ✓"
+    },
+    {
+      "ok": true,
+      "msg": "조각말씀 팝업 안 전체 모아보기"
+    },
+    {
+      "ok": true,
+      "msg": "✕ 닫기(비작성) → 확인 없이 부드럽게 퇴장"
     },
     {
       "ok": true,
@@ -278,7 +346,11 @@
     },
     {
       "ok": true,
-      "msg": "맥체인 오늘 성공 표시"
+      "msg": "맥체인 오늘 성공 표시(요약 카드)"
+    },
+    {
+      "ok": true,
+      "msg": "맥체인 달력 지연 렌더(팝업 열 때 미생성)"
     },
     {
       "ok": true,
@@ -290,7 +362,11 @@
     },
     {
       "ok": true,
-      "msg": "감사일기 등록 → 오늘 완료"
+      "msg": "뒤로가기(비작성) → 확인 없이 즉시 팝업 닫힘"
+    },
+    {
+      "ok": true,
+      "msg": "감사일기 등록 → 오늘 완료 · 팝업 모아보기 반영"
     },
     {
       "ok": true,
@@ -310,7 +386,19 @@
     },
     {
       "ok": true,
-      "msg": "타이머 만료 → 자동 성공 기록(오늘 완료 1회)"
+      "msg": "기도 팝업 닫힘 → 요약 카드에 남은 시간 배지"
+    },
+    {
+      "ok": true,
+      "msg": "팝업 닫힌 상태 카드 남은 시간 실시간 감소 (09:58 → 09:57)"
+    },
+    {
+      "ok": true,
+      "msg": "팝업 닫힌 상태에서 600초 완료 → 완료 알람 모달"
+    },
+    {
+      "ok": true,
+      "msg": "완료 알림 시 팝업은 닫힌 채 유지"
     },
     {
       "ok": true,
@@ -358,6 +446,14 @@
     },
     {
       "ok": true,
+      "msg": "완료 후 요약 카드 갱신"
+    },
+    {
+      "ok": true,
+      "msg": "기도 팝업 오늘 완료 1회 반영"
+    },
+    {
+      "ok": true,
       "msg": "내 미션 화면 순서: 진행률→성경→기도→조각말씀→감사일기"
     },
     {
@@ -370,7 +466,11 @@
     },
     {
       "ok": true,
-      "msg": "오늘 미션 3개(매일) / 이번 주 미션 1개(감사일기) 칩"
+      "msg": "진행률 카드에 중복 미션 칩 없음(중복 제거)"
+    },
+    {
+      "ok": true,
+      "msg": "4개 미션 요약 카드 순서(성경·기도·조각말씀·감사일기)"
     },
     {
       "ok": true,
@@ -390,7 +490,11 @@
     },
     {
       "ok": true,
-      "msg": "진행률 칩 클릭 → 해당 미션(감사일기) 카드로 이동"
+      "msg": "요약 카드 클릭 → 해당 미션(기도) 팝업 열림"
+    },
+    {
+      "ok": true,
+      "msg": "뒤로가기(비작성) → 팝업 닫힘"
     },
     {
       "ok": true,
@@ -442,7 +546,11 @@
     },
     {
       "ok": true,
-      "msg": "미션 수행 내역 피드"
+      "msg": "최근 수행 요약 피드"
+    },
+    {
+      "ok": true,
+      "msg": "전체 현황: 최근 수행 요약 + 전체 글은 미션 팝업 안내"
     },
     {
       "ok": true,
@@ -746,6 +854,14 @@
     },
     {
       "ok": true,
+      "msg": "360 mission-popup-piece 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 mission-popup-bible-cal 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
       "msg": "모든 Firebase 요청이 together_* 경로 (193건, church_ 0건)"
     },
     {
@@ -762,6 +878,9 @@
     "test/shots/04-admin-users.png",
     "test/shots/05-fellowship.png",
     "test/shots/09-config.png",
+    "test/shots/06d-mission-popup-piece.png",
+    "test/shots/06b-mission-popup-bible.png",
+    "test/shots/06c-mission-popup-prayer.png",
     "test/shots/07-prayer-alarm.png",
     "test/shots/06-mission-mine.png",
     "test/shots/08-mission-all.png",
@@ -874,14 +993,14 @@
     "notifs": 1
   },
   "prog": {
-    "tText": "오늘 미션매일3/3📚성경읽기완료 ✓⏱기도 10분완료 ✓📖조각말씀완료 ✓",
-    "wText": "이번 주 미션월~일 12/21 (월) ~ 12/27 (일)1/1🙏감사일기완료 ✓",
-    "tChips": [
+    "tText": "오늘 미션매일3/3",
+    "wText": "이번 주 미션월~일 12/21 (월) ~ 12/27 (일)1/1",
+    "tChips": 0,
+    "wChips": 0,
+    "sums": [
       "mcheyne",
       "prayer",
-      "piece"
-    ],
-    "wChips": [
+      "piece",
       "thanks"
     ]
   },
@@ -923,8 +1042,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxyx6w8rcdxi\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxyx6w8rcdxi')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxyx6wdt2kvc\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxyx6wdt2kvc')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
-    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxyx6wj3gg5d\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxyx6wj3gg5d')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxyxx657nada\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxyxx657nada')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxyxx6aqarbw\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxyxx6aqarbw')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
+    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxyxx6griebm\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxyxx6griebm')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
   },
   "printInfo": {
     "printVisible": true,
@@ -1005,8 +1124,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 188,
+    "passed": 217,
     "failed": 0,
-    "total": 188
+    "total": 217
   }
 }

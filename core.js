@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-05';
+  C.VERSION = '1223-06';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
@@ -146,6 +146,58 @@ window.TG = window.TG || {};
   /* 아이디 → 계정 키 (동기, 결정적) */
   C.ukey = function (id) { return 'u_' + C.sha256sync('together:' + String(id || '').trim().toLowerCase()).slice(0, 20); };
 
+  /* ---------------- 모달/시트 히스토리 스택 + 뒤로가기(popstate) 스마트 처리 ---------------- */
+  /* 열 때 history.pushState 1회 · 뒤로가기: 일반=즉시 닫힘, dirty=확인 한 번(계속 작성 시 히스토리 복구) */
+  C._layers = [];
+  C._histSeq = 0;
+  C._ignorePop = 0;
+  C._hasLayer = function (id) {
+    for (var i = 0; i < C._layers.length; i++) if (C._layers[i].id === id) return true;
+    return false;
+  };
+  C.topLayer = function () { return C._layers.length ? C._layers[C._layers.length - 1] : null; };
+  C.pushLayer = function (layer) {
+    C._layers.push(layer);
+    try {
+      if (window.history && window.history.pushState) {
+        layer.seq = ++C._histSeq;
+        window.history.pushState({ tgModal: layer.id, seq: layer.seq }, '');
+        layer.histOk = true;
+      }
+    } catch (e) {}
+  };
+  C.dropLayer = function (id) {
+    for (var i = C._layers.length - 1; i >= 0; i--) {
+      if (!id || C._layers[i].id === id) return C._layers.splice(i, 1)[0];
+    }
+    return null;
+  };
+  C._releaseHistory = function (layer) {
+    if (!layer || !layer.histOk) return;
+    layer.histOk = false;
+    try {
+      /* 이 레이어가 쌓은 히스토리 엔트리가 아직 맨 위일 때만 되돌린다 */
+      if (window.history && window.history.state && window.history.state.seq === layer.seq) { C._ignorePop++; window.history.back(); }
+    } catch (e) {}
+  };
+  C._onPopState = function () {
+    if (C._ignorePop > 0) { C._ignorePop--; return; } // 프로그램이 닫으며 되돌린 히스토리 — 무시
+    var layer = C.topLayer();
+    if (!layer) return;
+    layer.histOk = false;
+    if (layer.dirty && layer.dirty()) {
+      /* 저장 안 된 입력이 있음 → 닫지 않고 확인창. 히스토리는 다시 쌓아 팝업을 유지한다 */
+      try {
+        if (window.history && window.history.pushState) { layer.seq = ++C._histSeq; window.history.pushState({ tgModal: layer.id, seq: layer.seq }, ''); layer.histOk = true; }
+      } catch (e) {}
+      if (layer.askClose) { try { layer.askClose(); } catch (e) {} }
+      return;
+    }
+    C.dropLayer(layer.id);
+    if (layer.close) { try { layer.close(true); } catch (e) {} }
+  };
+  try { if (window.addEventListener) window.addEventListener('popstate', C._onPopState); } catch (e) {}
+
   /* ---------------- 토스트 / 배너 / 모달 ---------------- */
   C.toast = function (msg, kind) {
     var root = C.$('toastRoot'); if (!root) return;
@@ -167,15 +219,26 @@ window.TG = window.TG || {};
   C.modal = function (title, html, opts) {
     opts = opts || {};
     var root = C.$('modalRoot'); if (!root) return;
-    root.innerHTML = '<div class="modal-bg" onclick="if(event.target===this)TG.closeModal()">' +
-      '<div class="modal-box' + (opts.wide ? ' wide' : '') + '" role="dialog" aria-modal="true">' +
+    C._modalOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
+    root.innerHTML = '<div class="modal-bg modal-enter" onclick="if(event.target===this)TG.closeModal()">' +
+      '<div class="modal-box modal-enter' + (opts.wide ? ' wide' : '') + '" role="dialog" aria-modal="true">' +
       '<div class="modal-head"><h3>' + C.esc(title) + '</h3><button class="icon-btn modal-x" aria-label="닫기" onclick="TG.closeModal()">✕</button></div>' +
       '<div class="modal-body">' + html + '</div></div></div>';
     document.body.classList.add('modal-open');
+    if (!C._hasLayer('modal')) {
+      C.pushLayer({ id: 'modal', dirty: opts.dirty || null, close: function () { C._closeModalNow(); } });
+    }
   };
-  C.closeModal = function () {
+  C._closeModalNow = function () {
     var root = C.$('modalRoot'); if (root) root.innerHTML = '';
     document.body.classList.remove('modal-open');
+    var fn = C._modalOnClose; C._modalOnClose = null;
+    if (fn) { try { fn(); } catch (e) {} }
+  };
+  C.closeModal = function () {
+    var layer = C.dropLayer('modal');
+    if (layer) C._releaseHistory(layer);
+    C._closeModalNow();
   };
   C.confirmBox = function (msg, onOk) {
     C.modal('확인', '<p class="confirm-msg">' + C.esc(msg) + '</p><div class="modal-actions"><button class="btn ghost" onclick="TG.closeModal()">취소</button><button class="btn danger" id="confirmOk">확인</button></div>');
@@ -376,6 +439,7 @@ window.TG = window.TG || {};
     var c = C.lsGet('together_cache', {});
     for (var i = 0; i < C.PATHS.length; i++) c[C.PATHS[i]] = C.data[C.PATHS[i]];
     C.lsSet('together_cache', c);
+    C.dataVersion++; // 로컬 데이터 변경 표시 — 배치 렌더가 중복 렌더를 걸러낸다
   }
   /* localStorage 캐시를 메모리로 즉시 복원 (새로고침 시 로딩 화면 없이 바로 렌더하기 위함) */
   C.applyCache = function () {
@@ -406,25 +470,65 @@ window.TG = window.TG || {};
     else if (method === 'POST') setDeep(base, segs.slice(1).concat(key), val);
     saveCache();
   };
+  /* ---------------- 렌더 배치: 같은 프레임에 한 번만, 같은 데이터로 이미 그렸으면 생략 ---------------- */
+  C.dataVersion = 0;
+  C._renderedVersion = 0;
+  C._rafId = 0;
+  C._rafType = '';
+  C._rafFns = [];
+  C.requestRender = function (fn) {
+    if (typeof fn === 'function' && C._rafFns.indexOf(fn) < 0) C._rafFns.push(fn);
+    if (C._rafId) return;
+    var run = function () {
+      C._rafId = 0; C._rafType = '';
+      var fns = C._rafFns; C._rafFns = [];
+      if (!fns.length) return;
+      if (C._renderedVersion === C.dataVersion) return; // 이미 같은 데이터로 렌더됨 → 중복 render() 생략
+      for (var i = 0; i < fns.length; i++) { try { fns[i](); } catch (e) {} }
+      C._renderedVersion = C.dataVersion;
+    };
+    try {
+      if (typeof window.requestAnimationFrame === 'function') { C._rafType = 'raf'; C._rafId = window.requestAnimationFrame(run) || 1; }
+      else { C._rafType = 'timer'; C._rafId = setTimeout(run, 16); }
+    } catch (e) { run(); }
+  };
+  C.flushRender = function () {
+    if (!C._rafId) return;
+    try {
+      if (C._rafType === 'raf' && window.cancelAnimationFrame) window.cancelAnimationFrame(C._rafId);
+      else clearTimeout(C._rafId);
+    } catch (e) {}
+    C._rafId = 0; C._rafType = '';
+    var fns = C._rafFns; C._rafFns = [];
+    if (!fns.length) return;
+    if (C._renderedVersion === C.dataVersion) return;
+    for (var i = 0; i < fns.length; i++) { try { fns[i](); } catch (e) {} }
+    C._renderedVersion = C.dataVersion;
+  };
+  /* DB 쓰기 뒤 파생 화면 동기화 훅 (미션 탭이 등록) */
+  C.onDataChanged = null;
+  C._notifyData = function (sub) {
+    if (typeof C.onDataChanged === 'function') { try { C.onDataChanged(sub); } catch (e) {} }
+  };
   C.db = {
     get: function (sub) { return C.api(sub, 'GET'); },
     set: async function (sub, val) {
       try { await C.api(sub, 'PUT', val); } catch (e) { C.handleDbError(e); throw e; }
-      C.applyLocal(sub, 'PUT', val); C.hideBanner();
+      C.applyLocal(sub, 'PUT', val); C.hideBanner(); C._notifyData(sub);
     },
     patch: async function (sub, val) {
       try { await C.api(sub, 'PATCH', val); } catch (e) { C.handleDbError(e); throw e; }
-      C.applyLocal(sub, 'PATCH', val); C.hideBanner();
+      C.applyLocal(sub, 'PATCH', val); C.hideBanner(); C._notifyData(sub);
     },
     del: async function (sub) {
       try { await C.api(sub, 'DELETE'); } catch (e) { C.handleDbError(e); throw e; }
-      C.applyLocal(sub, 'DELETE'); C.hideBanner();
+      C.applyLocal(sub, 'DELETE'); C.hideBanner(); C._notifyData(sub);
     },
     post: async function (sub, val) {
       var res;
       try { res = await C.api(sub, 'POST', val); } catch (e) { C.handleDbError(e); throw e; }
       var key = (res && res.name) || ('k_' + Date.now() + Math.random().toString(36).slice(2, 7));
-      C.applyLocal(sub, 'POST', val, key); C.hideBanner();
+      C.applyLocal(sub, 'POST', val, key); C.hideBanner(); C._notifyData(sub);
       return key;
     },
     load: async function () {

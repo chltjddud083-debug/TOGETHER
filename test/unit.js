@@ -266,6 +266,8 @@ function makeFirebase() {
   await M.saveThanks();
   eq(Object.values(fb.db.together_mission_thanks).filter(x => x.date === '2026-12-22' && x.userKey === ownerKey).length, 1, '오늘 감사일기 등록');
   eq(M.isDone(ownerKey, '2026-12-22').thanks, true, '오늘 감사일기 성공 기록');
+  // 테스트가 body에 주입한 임시 입력 요소 정리 (이후 실제 미션 팝업의 #pieceText 등과 id 충돌 방지)
+  ['pieceText', 'pieceLink', 'thanksTitle', 'thanksText'].forEach(id => { const el = doc.getElementById(id); if (el && el.parentNode === doc.body) el.parentNode.removeChild(el); });
 
   // 이번 달 보고서 (2026-12-01 ~ 12-31, 오늘 12-22, evalEnd 12-21 → 21일)
   const rep = M.report(M.periodRange('month'));
@@ -588,15 +590,18 @@ function makeFirebase() {
   has(mh, '조각말씀 나누기', '미션 내 미션 조각말씀');
   has(mh, '① 성경읽기', '미션 내 미션 맥체인');
   has(mh, '감사일기', '미션 내 미션 감사일기');
-  has(mh, '기도 10분 타이머', '미션 내 기도 타이머');
-  has(mh, '대하 26', '12/22 맥체인 약어 표시');
+  has(mh, '② 기도 10분', '미션 내 기도 타이머');
+  ok(mh.indexOf('prTimer') < 0 && mh.indexOf('pieceText') < 0 && mh.indexOf('calendar') < 0, '내 미션 첫 화면: 긴 타이머·입력폼·달력 없음 (팝업으로)');
+  M.openMission('mcheyne');
+  has(doc.getElementById('sheetRoot').innerHTML, '대하 26', '12/22 맥체인 약어 표시 (팝업)');
+  M.closeMission(true);
   C.ui.mView = 'all'; M.periodKind = 'thisweek'; M.feedKind = 'all';
   M.render(doc.getElementById('app'));
   mh = doc.getElementById('app').innerHTML;
   has(mh, '주간 총 정산금', '전체 현황 주간 총 정산금');
   has(mh, '4,000원', '이번 주 총 정산금');
   has(mh, '주간 정산표', '전체 현황 주간 정산표');
-  has(mh, '미션 수행 내역', '수행 내역 피드');
+  has(mh, '최근 수행 요약', '최근 수행 요약 피드');
   has(mh, '진행 중', '진행 중 표시');
   C.ui.mView = 'config';
   M.render(doc.getElementById('app'));
@@ -637,10 +642,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-05', 'index.html 캐시 버전 1223-05');
+  has(idxHtml, '1223-06', 'index.html 캐시 버전 1223-06');
   ok(idxHtml.indexOf('1223-03') < 0, 'index.html 1223-03 잔존 0');
-  has(swJs, 'together-v1223-05', 'sw.js CACHE 1223-05');
-  eq(C.VERSION, '1223-05', 'core VERSION 1223-05');
+  has(swJs, 'together-v1223-06', 'sw.js CACHE 1223-06');
+  eq(C.VERSION, '1223-06', 'core VERSION 1223-06');
   eq(swJs.indexOf('1223-03') < 0, true, 'sw.js 1223-03 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -663,10 +668,10 @@ function makeFirebase() {
   ok(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), '내 미션 순서: 진행률→성경→기도→조각말씀→감사일기 (' + pos.join(',') + ')');
   ok(mh.indexOf('id="participantOverview"') < 0, '내 미션 탭에는 전체 참가자 현황 없음');
   has(mh, '① 성경읽기', '성경읽기 ① 제목');
-  has(mh, '② 기도 10분 타이머', '기도 ② 제목');
+  has(mh, '② 기도 10분', '기도 ② 제목');
   has(mh, '③ 조각말씀 나누기', '조각말씀 ③ 제목');
   has(mh, '④ 감사일기', '감사일기 ④ 제목');
-  has(mh, '월요일~일요일', '주 1회 월~일 안내');
+  has(mh, '월~일', '주 1회 월~일 안내');
   has(mh, '오늘', '진행률 오늘 바');
   has(mh, '이번 주', '진행률 이번 주 바');
   // 주 1회 판정: 월~일 (2026-12-22 화요일 기준 이번 주 12-21~12-27)
@@ -695,31 +700,36 @@ function makeFirebase() {
   has(allHtml, '참여자 2명', '전체 합산 카드 참여자 수');
   C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
 
-  // (4-3) 조각말씀·감사일기 전체 모아보기
+  // (4-3) 조각말씀·감사일기 전체 모아보기 (팝업 시트 안)
   await C.db.post('together_mission_piece', { userKey: kimKey, date: '2026-12-21', text: '김임원의 묵상입니다', link: 'https://kim.example/1', createdAt: 4000 });
   M.allPieceShown = 5; M.allThanksShown = 5;
-  M.render(doc.getElementById('app'));
-  mh = doc.getElementById('app').innerHTML;
-  const allPieceHtml = mh.slice(mh.indexOf('id="allPieceList"'), mh.indexOf('id="thanksCard"'));
+  M.openMission('piece');
+  mh = doc.getElementById('sheetRoot').innerHTML;
+  const allPieceHtml = mh.slice(mh.indexOf('id="allPieceList"'), mh.indexOf('id="allThanksList"') > 0 ? mh.indexOf('id="allThanksList"') : mh.length);
   has(allPieceHtml, '김임원의 묵상입니다', '다른 참가자 조각말씀 표시');
   has(allPieceHtml, '김임원', '조각말씀 작성자 이름');
   has(allPieceHtml, 'https://kim.example/1', '조각말씀 링크 표시');
   has(allPieceHtml, '오늘의 묵상', '내 조각말씀도 전체 목록에 표시');
+  M.closeMission(true);
+  M.openMission('thanks');
+  mh = doc.getElementById('sheetRoot').innerHTML;
   const allThanksHtml = mh.slice(mh.indexOf('id="allThanksList"'));
   has(allThanksHtml, '감사2', '다른 참가자 감사일기 표시');
   has(allThanksHtml, '김임원', '감사일기 작성자 이름');
   has(allThanksHtml, '오늘의 감사', '내 감사일기도 전체 목록에 표시');
+  M.closeMission(true);
   // 더 보기: 8건 중 5건 → 더 보기 → 8건
   for (let i = 0; i < 4; i++) await C.db.post('together_mission_piece', { userKey: kimKey, date: '2026-12-' + (10 + i), text: '묵상추가' + i, link: '', createdAt: 4100 + i });
-  M.allPieceShown = 5; M.render(doc.getElementById('app'));
-  mh = doc.getElementById('app').innerHTML;
+  M.allPieceShown = 5; M.openMission('piece');
+  mh = doc.getElementById('sheetRoot').innerHTML;
   eq(M.allEntries('piece').length, 8, '전체 조각말씀 8건');
   ok(!!doc.getElementById('morePieceBtn'), '5건 초과 → 더 보기 버튼');
   ok(mh.indexOf('묵상추가0') < 0, '더 보기 전에는 오래된 글 감춤');
   M.morePiece();
-  mh = doc.getElementById('app').innerHTML;
+  mh = doc.getElementById('sheetRoot').innerHTML;
   ok(!doc.getElementById('morePieceBtn'), '더 보기 후 버튼 없음');
   has(mh, '묵상추가0', '더 보기 후 오래된 글 표시');
+  M.closeMission(true);
   // 수정/삭제 권한: 본인 글 또는 오너
   ok(M.canEditEntry({ userKey: ownerKey }) && M.canEditEntry({ userKey: kimKey }), '오너는 모든 글 수정 가능');
 
@@ -745,17 +755,23 @@ function makeFirebase() {
   has(doc.getElementById('app').innerHTML, 'homeMission_prayer', '홈 미션 항목 링크(기도)');
   has(doc.getElementById('app').innerHTML, 'homeMission_piece', '홈 미션 항목 링크(조각말씀)');
   has(doc.getElementById('app').innerHTML, 'homeMission_thanks', '홈 미션 항목 링크(감사일기)');
-  // 홈에서 미션 항목 누르면 미션 탭 해당 카드로 이동
-  C.ui.tab = 'home'; C.home.goMission('piece');
+  // 홈에서 미션 항목 누르면 미션 탭 + 해당 미션 팝업이 바로 열림
+  C.ui.tab = 'home'; C.app.render();
+  C.home.goMission('piece');
   eq(C.ui.tab, 'mission', '홈 미션 클릭 → 미션 탭');
   eq(C.ui.mView, 'mine', '홈 미션 클릭 → 내 미션');
-  ok(!!doc.getElementById('pieceCard'), '홈 조각말씀 클릭 → 조각말씀 카드 렌더');
+  ok(!!doc.getElementById('pieceCard'), '홈 조각말씀 클릭 → 조각말씀 요약 카드');
+  ok(!!doc.getElementById('sheetBody') && !!doc.getElementById('pieceText'), '홈 조각말씀 클릭 → 조각말씀 팝업 열림');
+  M.closeMission(true);
   C.ui.tab = 'home'; C.home.goMission('prayer');
-  ok(!!doc.getElementById('prayerCard'), '홈 기도 클릭 → 기도 카드 렌더');
+  ok(!!doc.getElementById('prayerCard') && !!doc.getElementById('prTimer'), '홈 기도 클릭 → 기도 팝업 열림');
+  M.closeMission(true);
   C.ui.tab = 'home'; C.home.goMission('thanks');
-  ok(!!doc.getElementById('thanksCard'), '홈 감사일기 클릭 → 감사일기 카드 렌더');
+  ok(!!doc.getElementById('thanksCard') && !!doc.getElementById('thanksText'), '홈 감사일기 클릭 → 감사일기 팝업 열림');
+  M.closeMission(true);
   C.ui.tab = 'home'; C.home.goMission('mcheyne');
-  ok(!!doc.getElementById('mcheyneCard') && doc.getElementById('mcDateInput').value === '2026-12-22', '홈 성경읽기 클릭 → 오늘 맥체인 카드');
+  ok(!!doc.getElementById('mcheyneCard') && doc.getElementById('mcDateInput').value === '2026-12-22', '홈 성경읽기 클릭 → 오늘 맥체인 팝업');
+  M.closeMission(true);
   C.ui.tab = 'admin'; C.ui.adView = 'me'; D.render(doc.getElementById('app'));
   ok(doc.getElementById('app').innerHTML.indexOf('installBtnAdmin') < 0, '관리(내 정보) 화면 큰 설치 버튼 제거');
   ok(doc.getElementById('app').innerHTML.indexOf('installCard') < 0, '관리 화면 설치 카드 제거');
@@ -842,12 +858,14 @@ function makeFirebase() {
   ok(!doc.getElementById('rulesPre'), '임원: setView(rules) 후에도 미노출');
   // 비오너(officer)는 남의 글 수정 버튼 없음(본인 글 1건만)
   C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
-  nonOwnerHtml = doc.getElementById('app').innerHTML;
+  M.openMission('piece');
+  nonOwnerHtml = doc.getElementById('sheetRoot').innerHTML;
   eq(nonOwnerHtml.split('editPiece(').length - 1, 5, 'officer: 남의 조각말씀 수정 버튼 없음(본인 5건만)');
   ok(!M.canEditEntry({ userKey: ownerKey }), '비오너는 남의 글 수정 불가');
   ok(M.canEditEntry({ userKey: kimKey }), '본인 글은 수정 가능');
   M.editPiece(Object.keys(fb.db.together_mission_piece).find(k => fb.db.together_mission_piece[k].userKey === ownerKey));
   eq(M.editingPiece, null, '비오너가 남의 글 editPiece 호출 시 무시');
+  M.closeMission(true);
 
   // (5) 관리자: 미션 설정 탭 열람 가능(규칙은 읽기 전용) · 보안 규칙 열람 가능 · 참여자 지정 가능
   Auth.logout(); await Auth.login('choe', '5678', true);
@@ -919,9 +937,14 @@ function makeFirebase() {
   const parkHtml = doc.getElementById('app').innerHTML;
   has(parkHtml, '현재 미션 참여 대상이 아닙니다', '비참여자 내 미션 안내 배너');
   ok(parkHtml.indexOf('id="participantOverview"') < 0, '내 미션 탭에서 전체 참가자 현황 제거');
-  has(parkHtml, 'id="allPieceList"', '비참여자도 조각말씀 모아보기 열람');
-  has(parkHtml, 'id="allThanksList"', '비참여자도 감사일기 모아보기 열람');
-  has(parkHtml, '김임원의 묵상입니다', '비참여자도 다른 참가자 글 열람');
+  M.openMission('piece');
+  const parkPiece = doc.getElementById('sheetRoot').innerHTML;
+  has(parkPiece, 'id="allPieceList"', '비참여자도 조각말씀 모아보기 열람');
+  has(parkPiece, '김임원의 묵상입니다', '비참여자도 다른 참가자 글 열람');
+  M.closeMission(true);
+  M.openMission('thanks');
+  has(doc.getElementById('sheetRoot').innerHTML, 'id="allThanksList"', '비참여자도 감사일기 모아보기 열람');
+  M.closeMission(true);
   ok(!M.report(M.periodRange('month')).users.some(u => u.key === parkKey), '비참여자는 벌금 집계 제외');
   C.ui.mView = 'all'; M.render(doc.getElementById('app'));
   const parkAll = doc.getElementById('app').innerHTML;
@@ -970,18 +993,15 @@ function makeFirebase() {
   has(mh, '이번 주 미션', '이번 주 미션 라벨');
   const todayGroup = mh.slice(mh.indexOf('id="todayProgressGroup"'), mh.indexOf('id="weekProgressGroup"'));
   const weekGroup = mh.slice(mh.indexOf('id="weekProgressGroup"'), mh.indexOf('id="mcheyneCard"'));
-  has(todayGroup, 'data-k="mcheyne"', '오늘 그룹: 맥체인(매일)');
-  has(todayGroup, 'data-k="prayer"', '오늘 그룹: 기도(매일)');
-  has(todayGroup, 'data-k="piece"', '오늘 그룹: 조각말씀(매일)');
-  ok(todayGroup.indexOf('data-k="thanks"') < 0, '오늘 그룹에 주1회 감사일기 없음');
-  has(weekGroup, 'data-k="thanks"', '이번 주 그룹: 감사일기(주1회)');
-  ok(weekGroup.indexOf('data-k="mcheyne"') < 0, '이번 주 그룹에 매일 미션 없음');
   has(todayGroup, '3/3', '오늘 미션 완료 수 3/3');
   has(weekGroup, '1/1', '이번 주 미션 완료 수 1/1');
-  has(todayGroup, '완료 ✓', '오늘 미션 완료 칩');
-  ok(mh.indexOf("onclick=\"TG.missions.goCard('piece')\"") >= 0, '진행률 칩 클릭 → 해당 미션 카드로 이동');
+  ok(todayGroup.indexOf('prog-chip') < 0 && weekGroup.indexOf('prog-chip') < 0, '진행률 카드에 중복 미션 칩 없음(중복 제거)');
+  ok(mh.indexOf('data-k="mcheyne"') >= 0 && mh.indexOf('data-k="prayer"') >= 0 && mh.indexOf('data-k="piece"') >= 0 && mh.indexOf('data-k="thanks"') >= 0, '4개 미션 요약 카드 모두 표시');
+  ok(mh.indexOf("onclick=\"TG.missions.openMission('piece')\"") >= 0, '요약 카드 클릭 → 해당 미션 팝업');
+  ok(mh.indexOf('완료 ✓') >= 0, '요약 카드 완료 ✓ 표시');
   C.ui.mView = 'mine'; C.ui.tab = 'mission'; M.goCard('prayer');
-  ok(!!doc.getElementById('prayerCard'), 'goCard → 기도 카드 렌더');
+  ok(!!doc.getElementById('prTimer'), 'goCard → 기도 팝업 열림');
+  M.closeMission(true);
   // 빈 그룹 처리: 모두 매일 미션으로 바꾸면 이번 주 그룹은 '없음'
   setInputs({ cfgStart: '2026-12-01', cfgLink: 'https://example.com/piece', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: 'daily', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
   await M.saveConfig();
@@ -1137,7 +1157,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-05', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-06', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1399,7 +1419,8 @@ function makeFirebase() {
   for (const [k, cardId] of [['mcheyne', 'mcheyneCard'], ['prayer', 'prayerCard'], ['piece', 'pieceCard'], ['thanks', 'thanksCard']]) {
     C.ui.tab = 'home'; C.app.render();
     C.home.goMission(k);
-    ok(C.ui.tab === 'mission' && C.ui.mView === 'mine' && !!doc.getElementById(cardId), '홈 ' + k + ' 항목 → 미션 탭 ' + cardId);
+    ok(C.ui.tab === 'mission' && C.ui.mView === 'mine' && !!doc.getElementById(cardId) && M.sheetKey === k && !!doc.getElementById('sheetBody'), '홈 ' + k + ' 항목 → 미션 탭 + 해당 미션 팝업');
+    M.closeMission(true);
   }
   // 3) 전체 참가자 현황: 내 미션에는 없음, 전체 현황·벌금 탭에만
   C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
@@ -1407,6 +1428,158 @@ function makeFirebase() {
   C.ui.mView = 'all'; M.render(doc.getElementById('app'));
   ok(!!doc.getElementById('participantOverview') && doc.querySelectorAll('#participantOverview .prow').length >= 2, '전체 현황·벌금 탭: 전체 참가자 현황 표시');
   C.ui.mView = 'mine';
+
+  /* ============ 12. 1223-06: 미션 팝업 시트·중복 정리·스마트 뒤로가기·전환/속도 최적화 ============ */
+  console.log('12) 1223-06 미션 팝업·최적화');
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  await flush(20);
+  if (C._ignorePop) C._ignorePop = 0; // 이전 모달 닫힘의 비동기 popstate 정리
+  ok(idxHtml.indexOf('1223-05') < 0 && swJs.indexOf('1223-05') < 0 && coreTxt.indexOf('1223-05') < 0, '1223-05 잔존 0 (index/sw/core)');
+  has(idxHtml, 'id="sheetRoot"', 'index.html 미션 시트 루트 #sheetRoot');
+  // CSS: 전환·터치·접근성·최적화
+  has(cssTxt, '#app.view-enter', '탭 전환 .view-enter CSS');
+  has(cssTxt, '.modal-bg.modal-enter', '모달·시트 등장 .modal-enter CSS');
+  has(cssTxt, '.modal-box.modal-leave', '모달·시트 퇴장 .modal-leave CSS');
+  has(cssTxt, 'prefers-reduced-motion', 'prefers-reduced-motion 존중');
+  has(cssTxt, 'touch-action: manipulation', '터치 touch-action: manipulation');
+  has(cssTxt, 'contain: layout style', 'contain: layout style 최적화');
+  has(cssTxt, '.sheet-box', '미션 팝업 시트 CSS');
+  has(cssTxt, '.mission-sum', '미션 요약 카드 CSS');
+
+  C.ui.tab = 'mission'; C.ui.mView = 'mine';
+  M.render(doc.getElementById('app'));
+  mh = doc.getElementById('app').innerHTML;
+  // (1) 내 미션 첫 화면: 진행률 + 4개 요약 카드만 (긴 본문 없음)
+  ok(!!doc.getElementById('missionProgress') && doc.querySelectorAll('#missionSums .mission-sum').length === 4, '내 미션: 진행률 + 4개 요약 카드');
+  const sumOrder = Array.from(doc.querySelectorAll('#missionSums .mission-sum')).map(e => e.getAttribute('data-k'));
+  eq(sumOrder, ['mcheyne', 'prayer', 'piece', 'thanks'], '요약 카드 순서: 성경읽기→기도→조각말씀→감사일기');
+  ok(mh.indexOf('prTimer') < 0 && mh.indexOf('pieceText') < 0 && mh.indexOf('thanksText') < 0 && mh.indexOf('calendar') < 0 && mh.indexOf('cal-cell') < 0, '내 미션 첫 화면에 타이머·입력폼·달력 없음');
+  has(doc.getElementById('mcheyneCard').textContent, '완료 ✓', '요약 카드 상태: 완료 ✓');
+  has(doc.getElementById('mcheyneCard').textContent, '/4', '맥체인 요약 2/4');
+  has(doc.getElementById('pieceCard').textContent, '오늘', '조각말씀 요약: 오늘 글 수');
+  has(doc.getElementById('pieceCard').textContent, '이번 주', '조각말씀 요약: 이번 주 글 수');
+  ok(doc.getElementById('pieceCard').textContent.indexOf('오늘') >= 0 && doc.getElementById('pieceCard').textContent.indexOf('건') >= 0, '조각말씀 요약: 글 수 + 최신 한 줄');
+
+  // (2) 팝업 열기/닫기 + 등장/퇴장 클래스 + history.pushState
+  M.openMission('mcheyne');
+  ok(!!doc.getElementById('missionSheet') && M.sheetKey === 'mcheyne', '미션 카드 → 팝업 시트 열림');
+  has(doc.getElementById('missionSheet').className, 'modal-enter', '팝업 등장 .modal-enter 클래스');
+  ok(!!doc.getElementById('sheetCloseBtn') && !!doc.getElementById('mcDateInput') && doc.querySelectorAll('.mc-read').length === 4, '성경읽기 팝업: 날짜·4본문 체크');
+  ok(win.history.state && win.history.state.tgModal === 'mission:mcheyne', '팝업 열기 → history.pushState({tgModal})');
+  ok(doc.body.classList.contains('sheet-open'), '팝업 열림 → body.sheet-open');
+  has(doc.getElementById('sheetTitle').innerHTML, '맥체인 1독', '팝업 헤더 제목·부제');
+  ok(doc.getElementById('sheetBody').innerHTML.indexOf('card-title') < 0, '팝업 본문에 중복 제목 없음');
+  ok(!doc.querySelector('.calendar'), '달력은 팝업 열 때 기본 미생성(지연 렌더)');
+  M.toggleCal();
+  ok(!!doc.querySelector('.calendar .cal-cell'), '월별 달력 버튼 → 그때 생성');
+  M.toggleCal();
+  ok(!doc.querySelector('.calendar'), '달력 접기');
+  M.requestCloseSheet();
+  ok(M.sheetKey === null, '✕ 닫기(비작성) → 시트 닫힘 상태');
+  const leaving = doc.getElementById('missionSheet');
+  ok(!!leaving && leaving.className.indexOf('modal-leave') >= 0, '퇴장 .modal-leave 애니메이션 클래스');
+  await sleep(230); await flush(12);
+  ok(!doc.getElementById('missionSheet'), '퇴장 애니메이션 뒤 DOM 제거');
+  ok(!doc.body.classList.contains('sheet-open'), '닫힘 → body.sheet-open 제거');
+
+  // (3) 스마트 뒤로가기(popstate): 비작성 = 확인 없이 즉시 닫힘
+  if (C._ignorePop) C._ignorePop = 0;
+  M.openMission('thanks');
+  ok(M.sheetKey === 'thanks' && !!doc.getElementById('thanksText'), '감사일기 팝업 열림');
+  ok(win.history.state && win.history.state.tgModal === 'mission:thanks', '감사일기 팝업 히스토리 상태');
+  win.history.back();
+  await flush(14);
+  ok(M.sheetKey === null && !doc.getElementById('missionSheet'), '뒤로가기(비작성) → 확인 없이 즉시 닫힘');
+  // 일반 모달도 뒤로가기로 즉시 닫힘
+  C.modal('테스트 모달', '<p>내용</p>');
+  ok(!!doc.getElementById('modalRoot').innerHTML && win.history.state.tgModal === 'modal', '일반 모달 열기 → 히스토리 상태');
+  win.history.back();
+  await flush(14);
+  ok(!doc.getElementById('modalRoot').innerHTML, '뒤로가기 → 일반 모달 즉시 닫힘');
+
+  // 작성 중(dirty): 뒤로가기·✕ 모두 “작성 중인 내용을 닫을까요?” 확인 한 번
+  M.openMission('piece');
+  doc.getElementById('pieceText').value = '작성 중인 묵상';
+  ok(M.sheetDirty(), '조각말씀 입력 → dirty 감지');
+  win.history.back();
+  await flush(14);
+  ok(M.sheetKey === 'piece' && !!doc.getElementById('missionSheet'), '뒤로가기(dirty) → 팝업 유지');
+  const cf = doc.getElementById('sheetConfirm');
+  ok(!!cf && cf.hidden === false && cf.textContent.indexOf('작성 중인 내용을 닫을까요?') >= 0, '작성 중 확인창 표시(계속 작성/닫기)');
+  ok(win.history.state && win.history.state.tgModal === 'mission:piece', '계속 작성 대비 히스토리 복구(pushState)');
+  M.staySheet();
+  ok(cf.hidden === true && M.sheetKey === 'piece', '계속 작성 → 확인창 닫힘·팝업 유지');
+  eq(doc.getElementById('pieceText').value, '작성 중인 묵상', '계속 작성 → 입력 내용 보존');
+  M.requestCloseSheet();
+  ok(M.sheetKey === 'piece' && cf.hidden === false, '✕ 닫기(dirty) → 확인창 표시');
+  M.discardSheet();
+  ok(M.sheetKey === null, '닫기 선택 → 팝업 닫힘');
+  await sleep(230); await flush(14);
+  ok(!doc.getElementById('missionSheet'), 'dirty 닫기 후 시트 제거');
+  // 수정 모드: 변경 전 dirty 아님 · 변경 후 dirty · 취소 시 해제
+  M.openMission('piece');
+  const pidEdit = Object.keys(fb.db.together_mission_piece).find(k => fb.db.together_mission_piece[k].userKey === ownerKey);
+  M.editPiece(pidEdit);
+  ok(M.editingPiece === pidEdit && !M.sheetDirty(), '수정 모드 진입(변경 전) → dirty 아님');
+  doc.getElementById('pieceText').value += ' 수정';
+  ok(M.sheetDirty(), '수정 중 변경 → dirty');
+  M.cancelEditPiece();
+  ok(M.editingPiece === null && !M.sheetDirty(), '수정 취소 → dirty 해제');
+  M.closeMission(true);
+  await flush(12);
+
+  // (4) 기도 타이머: 팝업 닫힌 상태에서도 카드에 남은 시간 실시간 갱신·틱은 전체 재렌더 없음
+  if (C._ignorePop) C._ignorePop = 0;
+  C.lsDel('together_timer_' + ownerKey);
+  M.prReset();
+  M.openMission('prayer');
+  ok(!!doc.getElementById('prTimer') && !!doc.getElementById('prStartBtn'), '기도 팝업 열림');
+  M.prStart();
+  M.requestCloseSheet();
+  await sleep(230); await flush(12);
+  ok(M.sheetKey === null && !doc.getElementById('prTimer'), '기도 팝업 닫힘');
+  ok(!!doc.getElementById('missionPrayerTime'), '팝업 닫힘 → 요약 카드에 남은 시간 배지');
+  const tk2 = Object.keys(win.localStorage).find(k => k.indexOf('together_timer_') === 0);
+  const stT = JSON.parse(win.localStorage.getItem(tk2));
+  stT.endAt = Date.now() + 5000; win.localStorage.setItem(tk2, JSON.stringify(stT));
+  const cardRef = doc.getElementById('prayerCard');
+  M.prTick();
+  const t2 = doc.getElementById('missionPrayerTime').textContent;
+  ok(t2 === '00:05' || t2 === '00:04', '카드 남은 시간 배지 실시간 갱신 (' + t2 + ')');
+  ok(doc.getElementById('prayerCard') === cardRef, '틱: 전체 탭 DOM 재렌더 없음(노드 동일)');
+  // 팝업 닫힌 상태에서 600초 완료 → 강한 진동·알람음·완료 알람 모달
+  stT.endAt = Date.now() - 200; win.localStorage.setItem(tk2, JSON.stringify(stT));
+  M.prTick();
+  await flush(20);
+  ok(!!doc.getElementById('prayerAlarm'), '팝업 닫힌 상태 600초 완료 → 완료 알람 모달');
+  ok(M.sheetKey === null, '완료 시 팝업은 닫힌 채 유지');
+  ok(doc.getElementById('prayerCard').textContent.indexOf('완료') >= 0, '완료 후 요약 카드 갱신');
+  M.stopAlarm(true);
+  await flush(14);
+
+  // (5) DB 쓰기 → 렌더 배치(프레임당 1회) · 이미 그린 데이터는 중복 render() 생략
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  let renderCount = 0;
+  const origRenderM = M.render;
+  M.render = function (r) { renderCount++; return origRenderM(r); };
+  await C.db.post('together_mission_thanks', { userKey: ownerKey, date: '2026-12-22', title: '배치 테스트', text: '내용', createdAt: 9999 });
+  await sleep(40);
+  eq(renderCount, 1, 'DB 쓰기 후 배치 렌더 1회 (중복 없음)');
+  C.flushRender();
+  eq(renderCount, 1, '같은 데이터 재렌더 요청 → 중복 render() 생략');
+  M.render = origRenderM;
+  const batchKey = Object.keys(fb.db.together_mission_thanks).find(k => fb.db.together_mission_thanks[k].title === '배치 테스트');
+  await C.db.del('together_mission_thanks/' + batchKey);
+  await sleep(40);
+  M.render(doc.getElementById('app'));
+
+  // (6) 탭 전환 애니메이션 클래스 .view-enter
+  C.ui.tab = 'home'; C.app.render();
+  doc.getElementById('app').classList.remove('view-enter');
+  C.app.go('mission');
+  ok(doc.getElementById('app').classList.contains('view-enter'), '탭 전환 → #app.view-enter 애니메이션 클래스');
+  C.ui.mView = 'mine'; M.closeMission(true);
+  await flush(12);
 
   /* ============ 결과 ============ */
   C.today = realToday;
