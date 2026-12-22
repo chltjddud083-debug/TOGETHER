@@ -10,6 +10,18 @@
     },
     {
       "ok": true,
+      "msg": "로그인 화면 📲 앱으로 설치 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "로그인 화면 설치 버튼 문구"
+    },
+    {
+      "ok": true,
+      "msg": "프롬프트 없음 → 브라우저별 설치 안내 모달"
+    },
+    {
+      "ok": true,
       "msg": "첫 가입자 오너 자동 로그인"
     },
     {
@@ -19,6 +31,46 @@
     {
       "ok": true,
       "msg": "표어 표시"
+    },
+    {
+      "ok": true,
+      "msg": "홈 화면 📲 앱으로 설치 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "홈 설치 카드 표시"
+    },
+    {
+      "ok": true,
+      "msg": "홈 mcheyne 클릭 → 미션 탭 내 미션"
+    },
+    {
+      "ok": true,
+      "msg": "홈 mcheyne 클릭 → 해당 카드 #mcheyneCard"
+    },
+    {
+      "ok": true,
+      "msg": "홈 prayer 클릭 → 미션 탭 내 미션"
+    },
+    {
+      "ok": true,
+      "msg": "홈 prayer 클릭 → 해당 카드 #prayerCard"
+    },
+    {
+      "ok": true,
+      "msg": "홈 piece 클릭 → 미션 탭 내 미션"
+    },
+    {
+      "ok": true,
+      "msg": "홈 piece 클릭 → 해당 카드 #pieceCard"
+    },
+    {
+      "ok": true,
+      "msg": "홈 thanks 클릭 → 미션 탭 내 미션"
+    },
+    {
+      "ok": true,
+      "msg": "홈 thanks 클릭 → 해당 카드 #thanksCard"
     },
     {
       "ok": true,
@@ -50,6 +102,22 @@
     },
     {
       "ok": true,
+      "msg": "임원(officer): 미션 설정 저장 버튼 없음(오너 전용)"
+    },
+    {
+      "ok": true,
+      "msg": "임원: 오너 전용 안내 문구"
+    },
+    {
+      "ok": true,
+      "msg": "임원: 설정 입력 disabled"
+    },
+    {
+      "ok": true,
+      "msg": "임원: 참여자 저장 버튼 없음"
+    },
+    {
+      "ok": true,
       "msg": "임원교제록 카드 표시"
     },
     {
@@ -67,6 +135,38 @@
     {
       "ok": true,
       "msg": "교제(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "미션 설정에 참여자 지정 카드·저장 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "기본 참여자(임원) 체크 상태"
+    },
+    {
+      "ok": true,
+      "msg": "참여자 체크 해제 저장 → participants[kim]=false"
+    },
+    {
+      "ok": true,
+      "msg": "비참여자 내 미션 안내 배너"
+    },
+    {
+      "ok": true,
+      "msg": "비참여자는 전체 참가자 현황에서 제외"
+    },
+    {
+      "ok": true,
+      "msg": "비참여자도 조각말씀 모아보기 열람"
+    },
+    {
+      "ok": true,
+      "msg": "참여자 다시 체크 저장 → participants[kim]=true"
+    },
+    {
+      "ok": true,
+      "msg": "오너 규칙 저장 후에도 참여자 명단 보존"
     },
     {
       "ok": true,
@@ -126,7 +226,43 @@
     },
     {
       "ok": true,
+      "msg": "내 미션 화면 순서: 진행률→참가자현황→성경→기도→조각말씀→감사일기"
+    },
+    {
+      "ok": true,
+      "msg": "진행률 카드 오늘/이번 주 바·요약"
+    },
+    {
+      "ok": true,
+      "msg": "전체 참가자 현황(오너·임원 2명)"
+    },
+    {
+      "ok": true,
+      "msg": "현황표 이름·달성률 x/4"
+    },
+    {
+      "ok": true,
+      "msg": "현황표 O/X 배지"
+    },
+    {
+      "ok": true,
+      "msg": "조각말씀 전체 모아보기(작성자·본문)"
+    },
+    {
+      "ok": true,
+      "msg": "조각말씀 모아보기에 링크"
+    },
+    {
+      "ok": true,
+      "msg": "감사일기 전체 모아보기(작성자·제목)"
+    },
+    {
+      "ok": true,
       "msg": "전체 합산 벌금 표시 (50,000원)"
+    },
+    {
+      "ok": true,
+      "msg": "전체 현황 탭에도 참가자 현황표"
     },
     {
       "ok": true,
@@ -234,7 +370,19 @@
     },
     {
       "ok": true,
+      "msg": "관리(내 정보) 화면 📲 앱으로 설치 버튼"
+    },
+    {
+      "ok": true,
       "msg": "내 정보(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "설치 버튼 탭 → 저장된 프롬프트 prompt() 실행"
+    },
+    {
+      "ok": true,
+      "msg": "appinstalled 후 설치됨 표시"
     },
     {
       "ok": true,
@@ -246,6 +394,10 @@
     },
     {
       "ok": true,
+      "msg": "360 mission-mine 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
       "msg": "360 meeting 가로 넘침 없음 (360 ≤ 360)"
     },
     {
@@ -254,7 +406,7 @@
     },
     {
       "ok": true,
-      "msg": "모든 Firebase 요청이 together_* 경로 (96건, church_ 0건)"
+      "msg": "모든 Firebase 요청이 together_* 경로 (124건, church_ 0건)"
     },
     {
       "ok": true,
@@ -263,6 +415,7 @@
   ],
   "errors": [],
   "shots": [
+    "test/shots/14-install-guide.png",
     "test/shots/01-login.png",
     "test/shots/02-home.png",
     "test/shots/03-signup-pending.png",
@@ -275,7 +428,8 @@
     "test/shots/11-stats.png",
     "test/shots/11b-stats-award.png",
     "test/shots/12-dept-fellowship.png",
-    "test/shots/13-admin-rules.png"
+    "test/shots/13-admin-rules.png",
+    "test/shots/15-admin-me.png"
   ],
   "netPaths": [
     "GET together_users",
@@ -313,8 +467,8 @@
   ],
   "consoleErrors": [],
   "summary": {
-    "passed": 65,
+    "passed": 103,
     "failed": 0,
-    "total": 65
+    "total": 103
   }
 }

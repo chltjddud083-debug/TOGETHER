@@ -54,6 +54,9 @@
       '<label class="flabel" for="meNewPw2">새 비밀번호 확인</label><input class="input" id="meNewPw2" type="password" autocomplete="new-password">' +
       '<div class="btn-row"><button type="button" class="btn primary" id="mePwBtn" onclick="TG.admin.savePw()">비밀번호 변경</button></div>' +
       '</div>' +
+      '<div class="card" id="installCard">' +
+      '<div class="card-head"><div><div class="card-title">📲 앱으로 설치</div><div class="card-sub">홈 화면에 추가하면 앱처럼 바로 열려요</div></div>' +
+      (C.install ? C.install.btnHtml('small primary', 'installBtnAdmin') : '') + '</div></div>' +
       '<div class="btn-row"><button type="button" class="btn ghost" id="logoutBtn2" onclick="TG.auth.logout()">🚪 로그아웃</button></div>';
   };
   D.saveName = async function () {
@@ -90,10 +93,15 @@
         roleSel = '<select class="input sm role-sel" data-role-for="' + C.esc(u.key) + '" onchange="TG.admin.changeRole(\'' + C.esc(u.key) + '\',this.value)">' +
           opts.map(function (r) { return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + C.ROLE_ICON[r] + ' ' + C.roleName(r) + '</option>'; }).join('') + '</select>';
       }
+      var missionOn = C.missions ? C.missions.isParticipant(u.key) : false;
+      var missionRow = u.status === 'pending' ? '' :
+        '<div class="user-mission"><span class="muted small">🎯 미션 참여</span>' +
+        '<button type="button" class="mini-btn mission-toggle' + (missionOn ? ' ok' : '') + '" data-mission="' + C.esc(u.key) + '" onclick="TG.admin.toggleMission(\'' + C.esc(u.key) + '\')">' + (missionOn ? '참여 중 ✓' : '미참여') + '</button></div>';
       return '<div class="card user-card" data-user="' + C.esc(u.key) + '">' +
         '<div class="user-head"><div><b>' + C.esc(u.name || u.id) + '</b> <span class="muted small">@' + C.esc(u.id || '') + '</span> ' + statusPill +
         '<div class="muted small">가입 ' + C.tsFmt(u.createdAt) + (u.lastSeenAt ? ' · 접속 ' + C.tsFmt(u.lastSeenAt) : '') + '</div></div>' +
         '<div class="user-role">' + roleSel + '</div></div>' +
+        missionRow +
         (manageable ? '<div class="user-acts">' +
           (u.status === 'pending' ? '<button type="button" class="btn primary small approve-btn" data-approve="' + C.esc(u.key) + '" onclick="TG.admin.approve(\'' + C.esc(u.key) + '\')">✅ 승인</button>' : '') +
           '<button type="button" class="btn ghost small" data-reset="' + C.esc(u.key) + '" onclick="TG.admin.resetPw(\'' + C.esc(u.key) + '\')">🔑 비밀번호 초기화</button>' +
@@ -115,6 +123,12 @@
     if (!tgt || !C.auth.canManage(Object.assign({ key: key }, tgt)) || tgt.role === 'owner') { C.toast('이 계정의 역할은 변경할 수 없습니다.', 'info'); D.render(C.$('app')); return; }
     if (C.auth.role() !== 'owner' && role === 'admin') { C.toast('관리자 지정은 오너만 할 수 있습니다.', 'info'); D.render(C.$('app')); return; }
     try { await C.db.patch('together_users/' + key, { role: role, roleChangedAt: Date.now() }); C.toast('역할이 ' + C.roleName(role) + '(으)로 변경되었습니다.', 'success'); D.render(C.$('app')); } catch (e) { D.render(C.$('app')); }
+  };
+  D.toggleMission = async function (key) {
+    if (!C.missions) return;
+    var on = !C.missions.isParticipant(key);
+    var ok = await C.missions.setParticipant(key, on);
+    if (ok) D.render(C.$('app'));
   };
   D.resetPw = function (key) {
     var u = (C.data.together_users || {})[key]; if (!u) return;

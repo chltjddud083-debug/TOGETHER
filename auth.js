@@ -68,6 +68,7 @@
       (mode === 'signup' ? A.signupFormHtml() : A.loginFormHtml()) +
       '<div class="gate-msg" id="authMsg"></div>' +
       '</div>' +
+      '<div class="gate-install">' + (C.install ? C.install.btnHtml('block', 'installBtnGate') : '') + '</div>' +
       '<details class="gate-help"><summary>처음 사용하시나요?</summary>' +
       '<p>· 첫 번째 가입자는 자동으로 <b>오너</b>가 되어 모두를 관리할 수 있습니다.</p>' +
       '<p>· 이후 가입자는 오너/관리자가 <b>승인</b>하면 로그인할 수 있고, 역할은 오너/관리자가 <b>임원·부서원·관리자</b>로 바꿔 줄 수 있습니다.</p>' +

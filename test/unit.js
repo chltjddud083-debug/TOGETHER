@@ -614,6 +614,237 @@ function makeFirebase() {
   eq(badPaths.length, 0, '모든 Firebase 요청이 together_* 경로만 사용 (church_ 접근 0건)');
   ok(fb.log.length > 30, '요청 로그 기록(' + fb.log.length + ')');
 
+  /* ============ 9. 1223-03 개선: 오너 전용 설정·참여자 지정·순서·모아보기·설치·주기 ============ */
+  console.log('9) 1223-03 개선 사항');
+  const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  has(idxHtml, '1223-03', 'index.html 캐시 버전 1223-03');
+  ok(idxHtml.indexOf('1222-02') < 0, 'index.html 1222-02 잔존 0');
+  has(swJs, 'together-v1223-03', 'sw.js CACHE 1223-03');
+  eq(C.VERSION, '1223-03', 'core VERSION 1223-03');
+  eq(swJs.indexOf('1222-02') < 0, true, 'sw.js 1222-02 잔존 0');
+
+  // (1) 오너 전용 미션 설정
+  C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app'));
+  ok(!!doc.getElementById('cfgSaveBtn'), '오너: 미션 설정 저장 버튼 표시');
+  ok(!doc.getElementById('configReadonlyNote'), '오너: 읽기 전용 안내 없음');
+  ok(!!doc.getElementById('participantsCard') && !!doc.getElementById('partSaveBtn'), '오너: 미션 참여자 지정 카드·저장 버튼');
+  eq(doc.querySelector('#app #cfgStart').value, '2026-12-01', '오너 설정 기준일 값 표시');
+
+  // (4) 순서: 진행률 → 전체 참가자 현황 → 성경(맥체인) → 기도 → 조각말씀 → 감사일기
+  C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  mh = doc.getElementById('app').innerHTML;
+  const order = ['missionProgress', 'participantOverview', 'mcheyneCard', 'prayerCard', 'pieceCard', 'thanksCard'];
+  const pos = order.map(x => mh.indexOf('id="' + x + '"'));
+  ok(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), '내 미션 순서: 진행률→참가자현황→성경→기도→조각말씀→감사일기 (' + pos.join(',') + ')');
+  has(mh, '① 성경읽기', '성경읽기 ① 제목');
+  has(mh, '② 기도 10분 타이머', '기도 ② 제목');
+  has(mh, '③ 조각말씀 나누기', '조각말씀 ③ 제목');
+  has(mh, '④ 감사일기', '감사일기 ④ 제목');
+  has(mh, '월요일~일요일', '주 1회 월~일 안내');
+  has(mh, '오늘', '진행률 오늘 바');
+  has(mh, '이번 주', '진행률 이번 주 바');
+  // 주 1회 판정: 월~일 (2026-12-22 화요일 기준 이번 주 12-21~12-27)
+  eq(C.weekStart('2026-12-22'), '2026-12-21', '주간 시작 월요일');
+  eq(C.weekEnd('2026-12-22'), '2026-12-27', '주간 종료 일요일');
+  eq(M.cycleStatus(kimKey).status.thanks, 'done', 'kim 감사일기(주1회) 이번 주(월~일) 완료 O');
+  eq(M.cycleStatus(kimKey).status.mcheyne, 'todo', 'kim 맥체인 오늘 미완료 X');
+  eq(M.cycleStatus(parkKey).status.thanks, 'doing', 'park 감사일기(주1회) 이번 주 진행 중');
+  eq(M.cycleStatus(ownerKey).done, 4, 'owner 현재 주기 4/4');
+
+  // (4-2) 전체 참가자 현황표
+  const ovHtml = mh.slice(mh.indexOf('id="participantOverview"'), mh.indexOf('id="mcheyneCard"'));
+  has(ovHtml, '전체 참가자 현황', '전체 참가자 현황 카드');
+  has(ovHtml, 'data-user="' + ownerKey + '"', '현황표에 오너');
+  has(ovHtml, 'data-user="' + kimKey + '"', '현황표에 임원');
+  ok(ovHtml.indexOf('data-user="' + parkKey + '"') < 0, '기본 모드에서 부서원은 현황표 제외');
+  has(ovHtml, '4/4', '현황표 달성률 4/4');
+  has(ovHtml, '1/4', '현황표 달성률 1/4(kim)');
+  has(ovHtml, '60,000원', '현황표에 이번 달 벌금 요약');
+  has(ovHtml, 'mstat done', '현황표 O 배지');
+  has(ovHtml, 'mstat todo', '현황표 X 배지');
+  has(ovHtml, '진행중', '현황표 진행중 범례');
+  // 전체 현황 탭에도 같은 현황표
+  C.ui.mView = 'all'; M.periodKind = 'month'; M.feedKind = 'all'; M.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, 'id="participantOverview"', '전체 현황 탭에도 참가자 현황표');
+  has(doc.getElementById('app').innerHTML, '참여자 2명', '전체 합산 카드 참여자 수');
+  C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+
+  // (4-3) 조각말씀·감사일기 전체 모아보기
+  await C.db.post('together_mission_piece', { userKey: kimKey, date: '2026-12-21', text: '김임원의 묵상입니다', link: 'https://kim.example/1', createdAt: 4000 });
+  M.allPieceShown = 5; M.allThanksShown = 5;
+  M.render(doc.getElementById('app'));
+  mh = doc.getElementById('app').innerHTML;
+  const allPieceHtml = mh.slice(mh.indexOf('id="allPieceList"'), mh.indexOf('id="thanksCard"'));
+  has(allPieceHtml, '김임원의 묵상입니다', '다른 참가자 조각말씀 표시');
+  has(allPieceHtml, '김임원', '조각말씀 작성자 이름');
+  has(allPieceHtml, 'https://kim.example/1', '조각말씀 링크 표시');
+  has(allPieceHtml, '오늘의 묵상', '내 조각말씀도 전체 목록에 표시');
+  const allThanksHtml = mh.slice(mh.indexOf('id="allThanksList"'));
+  has(allThanksHtml, '감사2', '다른 참가자 감사일기 표시');
+  has(allThanksHtml, '김임원', '감사일기 작성자 이름');
+  has(allThanksHtml, '오늘의 감사', '내 감사일기도 전체 목록에 표시');
+  // 더 보기: 8건 중 5건 → 더 보기 → 8건
+  for (let i = 0; i < 4; i++) await C.db.post('together_mission_piece', { userKey: kimKey, date: '2026-12-' + (10 + i), text: '묵상추가' + i, link: '', createdAt: 4100 + i });
+  M.allPieceShown = 5; M.render(doc.getElementById('app'));
+  mh = doc.getElementById('app').innerHTML;
+  eq(M.allEntries('piece').length, 8, '전체 조각말씀 8건');
+  ok(!!doc.getElementById('morePieceBtn'), '5건 초과 → 더 보기 버튼');
+  ok(mh.indexOf('묵상추가0') < 0, '더 보기 전에는 오래된 글 감춤');
+  M.morePiece();
+  mh = doc.getElementById('app').innerHTML;
+  ok(!doc.getElementById('morePieceBtn'), '더 보기 후 버튼 없음');
+  has(mh, '묵상추가0', '더 보기 후 오래된 글 표시');
+  // 수정/삭제 권한: 본인 글 또는 오너
+  ok(M.canEditEntry({ userKey: ownerKey }) && M.canEditEntry({ userKey: kimKey }), '오너는 모든 글 수정 가능');
+
+  // (2) 앱 설치 버튼·프롬프트·안내
+  has(C.install.btnHtml('', 'tbtn'), '앱으로 설치', '설치 버튼 HTML');
+  Auth.renderGate('login');
+  has(doc.getElementById('authGate').innerHTML, 'installBtnGate', '로그인 화면 설치 버튼');
+  has(doc.getElementById('authGate').innerHTML, '앱으로 설치', '로그인 화면 설치 버튼 문구');
+  C.app.start();
+  C.ui.tab = 'home'; C.app.render();
+  has(doc.getElementById('app').innerHTML, 'installBtnHome', '홈 화면 설치 버튼');
+  has(doc.getElementById('app').innerHTML, '오늘의 맥체인', '홈 맥체인 카드 유지');
+  has(doc.getElementById('app').innerHTML, 'homeMission_mcheyne', '홈 미션 항목 링크(성경)');
+  has(doc.getElementById('app').innerHTML, 'homeMission_prayer', '홈 미션 항목 링크(기도)');
+  has(doc.getElementById('app').innerHTML, 'homeMission_piece', '홈 미션 항목 링크(조각말씀)');
+  has(doc.getElementById('app').innerHTML, 'homeMission_thanks', '홈 미션 항목 링크(감사일기)');
+  // 홈에서 미션 항목 누르면 미션 탭 해당 카드로 이동
+  C.ui.tab = 'home'; C.home.goMission('piece');
+  eq(C.ui.tab, 'mission', '홈 미션 클릭 → 미션 탭');
+  eq(C.ui.mView, 'mine', '홈 미션 클릭 → 내 미션');
+  ok(!!doc.getElementById('pieceCard'), '홈 조각말씀 클릭 → 조각말씀 카드 렌더');
+  C.ui.tab = 'home'; C.home.goMission('prayer');
+  ok(!!doc.getElementById('prayerCard'), '홈 기도 클릭 → 기도 카드 렌더');
+  C.ui.tab = 'home'; C.home.goMission('thanks');
+  ok(!!doc.getElementById('thanksCard'), '홈 감사일기 클릭 → 감사일기 카드 렌더');
+  C.ui.tab = 'home'; C.home.goMission('mcheyne');
+  ok(!!doc.getElementById('mcheyneCard') && doc.getElementById('mcDateInput').value === '2026-12-22', '홈 성경읽기 클릭 → 오늘 맥체인 카드');
+  C.ui.tab = 'admin'; C.ui.adView = 'me'; D.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, 'installBtnAdmin', '관리(내 정보) 화면 설치 버튼');
+  // beforeinstallprompt 캡처 → 탭 한 번으로 prompt()
+  let prompted = 0;
+  const bip = new win.Event('beforeinstallprompt');
+  bip.prompt = () => { prompted++; };
+  bip.userChoice = Promise.resolve({ outcome: 'accepted' });
+  win.dispatchEvent(bip);
+  ok(C.install.deferred === bip, 'beforeinstallprompt 이벤트 캡처');
+  await C.install.prompt();
+  eq(prompted, 1, '설치 버튼 → prompt() 실행');
+  ok(C.install.deferred === null, 'prompt 후 deferred 비움');
+  // 프롬프트가 없는 환경 → 브라우저별 안내 모달
+  C.install.showGuide();
+  has(doc.getElementById('modalRoot').innerHTML, '홈 화면에 추가', '프롬프트 없을 때 설치 안내 모달');
+  C.closeModal();
+  eq(C.install.detect('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'), 'ios', 'iOS Safari 감지');
+  eq(C.install.detect('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'), 'chrome', 'Android Chrome 감지');
+  eq(C.install.detect('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36; KAKAOTALK 10.0'), 'inapp', '카카오톡 인앱 감지');
+  has(C.install.guideHtml('ios'), '공유', 'iOS 안내 공유');
+  has(C.install.guideHtml('inapp'), '크롬으로 열기', '인앱 안내 크롬으로 열기');
+  has(C.install.guideHtml('chrome'), '앱 설치', '크롬 안내 앱 설치');
+  // appinstalled → 설치됨 표시
+  win.dispatchEvent(new win.Event('appinstalled'));
+  ok(C.install.isInstalled(), 'appinstalled → 설치됨 상태');
+  has(C.install.btnHtml(), '설치됨', '설치 후 설치됨 표시');
+  ok(C.install.btnHtml().indexOf('<button') < 0, '설치 후 버튼 숨김');
+  C.install.installed = false;
+
+  // (1-b) 비오너(officer)는 설정·참여자 수정 불가
+  Auth.logout(); await Auth.login('kim', 'abcd', true);
+  C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app'));
+  let nonOwnerHtml = doc.getElementById('app').innerHTML;
+  has(nonOwnerHtml, '오너가 정한 공통 미션 기준입니다. 변경은 오너만 가능합니다.', '비오너 설정 읽기 전용 안내');
+  ok(!doc.getElementById('cfgSaveBtn'), '비오너: 설정 저장 버튼 없음');
+  eq(doc.querySelector('#app #cfgStart').disabled, true, '비오너: 시작 기준일 disabled');
+  eq(doc.querySelector('#app #cfgFine_piece').disabled, true, '비오너: 벌금 입력 disabled');
+  ok(!doc.querySelector('#app #partSaveBtn'), '임원(officer): 참여자 저장 버튼 없음');
+  eq(doc.querySelector('#app #part_' + parkKey).disabled, true, '임원(officer): 참여자 체크박스 disabled');
+  setInputs({ cfgStart: '2026-12-10', cfgLink: '', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000' });
+  await M.saveConfig();
+  eq(M.cfg().startDate, '2026-12-01', '임원(officer)의 설정 변경 차단');
+  eq(await M.setParticipant(parkKey, true), false, 'officer는 참여자 지정 불가');
+  eq(M.hasParticipantsSet(), false, 'officer 시도 후 participants 미설정 유지');
+  eq(await M.saveParticipants(), false, 'officer는 참여자 저장 불가');
+  // 비오너(officer)는 남의 글 수정 버튼 없음(본인 글 1건만)
+  C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  nonOwnerHtml = doc.getElementById('app').innerHTML;
+  eq(nonOwnerHtml.split('editPiece(').length - 1, 5, 'officer: 남의 조각말씀 수정 버튼 없음(본인 5건만)');
+  ok(!M.canEditEntry({ userKey: ownerKey }), '비오너는 남의 글 수정 불가');
+  ok(M.canEditEntry({ userKey: kimKey }), '본인 글은 수정 가능');
+  M.editPiece(Object.keys(fb.db.together_mission_piece).find(k => fb.db.together_mission_piece[k].userKey === ownerKey));
+  eq(M.editingPiece, null, '비오너가 남의 글 editPiece 호출 시 무시');
+
+  // (5) 관리자: 규칙은 오너 전용, 참여자 지정은 오너+관리자
+  Auth.logout(); await Auth.login('choe', '5678', true);
+  await D.changeRole(adminKey, 'admin');
+  Auth.logout(); await Auth.login('admin1', 'admn', true);
+  C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app'));
+  let adminHtml = doc.getElementById('app').innerHTML;
+  ok(!doc.querySelector('#app #cfgSaveBtn'), '관리자: 규칙 설정 저장 버튼 없음(오너 전용)');
+  eq(doc.querySelector('#app #cfgStart').disabled, true, '관리자: 규칙 입력 disabled');
+  has(adminHtml, '오너가 정한 공통 미션 기준입니다. 변경은 오너만 가능합니다.', '관리자도 규칙은 읽기 전용 안내');
+  ok(!!doc.querySelector('#app #partSaveBtn'), '관리자: 참여자 저장 버튼 있음');
+  eq(doc.querySelector('#app #part_' + parkKey).disabled, false, '관리자: 참여자 체크박스 편집 가능');
+  setInputs({ cfgStart: '2026-12-11', cfgLink: '', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000' });
+  await M.saveConfig();
+  eq(M.cfg().startDate, '2026-12-01', '관리자도 규칙 변경 차단');
+  // 관리자가 member(park)를 미션 참여자로 추가
+  ok(await M.setParticipant(parkKey, true), '관리자: member 미션 참여자 추가');
+  ok(M.isParticipant(parkKey), 'park 참여자 true');
+  ok(M.isParticipant(ownerKey) && M.isParticipant(kimKey) && M.isParticipant(adminKey), '기본 참여자(오너·관리자·임원) 유지');
+  let repP = M.report(M.periodRange('month'));
+  ok(repP.users.some(u => u.key === parkKey), '참여자 추가 → 벌금 report에 member(park) 포함');
+  eq(repP.users.length, 4, '참여자 4명(오너·관리자·임원·부서원)');
+  ok(fb.db.together_mission_config.participants[parkKey] === true, 'participants 맵에 park:true 저장');
+  // 제외하면 현황·벌금에서 빠짐
+  ok(await M.setParticipant(parkKey, false), '관리자: member 참여 제외');
+  repP = M.report(M.periodRange('month'));
+  ok(!repP.users.some(u => u.key === parkKey), '제외 후 report에서 park 빠짐');
+  eq(repP.users.length, 3, '참여자 3명');
+  // 관리 → 회원 관리 미션 참여 토글 버튼
+  C.ui.tab = 'admin'; C.ui.adView = 'users'; D.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, 'data-mission="' + parkKey + '"', '회원 관리: 미션 참여 토글 버튼');
+  has(doc.getElementById('app').innerHTML, 'mission-toggle', '회원 관리: 미션 참여 토글 스타일');
+  await D.toggleMission(parkKey);
+  ok(M.isParticipant(parkKey), '회원 관리 토글 → park 참여');
+  await D.toggleMission(parkKey);
+  ok(!M.isParticipant(parkKey), '회원 관리 토글 → park 제외');
+  await M.setParticipant(kimKey, false);
+  ok(!M.report(M.periodRange('month')).users.some(u => u.key === kimKey), '참여 제외 시 벌금 집계에서 빠짐');
+  await M.setParticipant(kimKey, true);
+  ok(M.report(M.periodRange('month')).users.some(u => u.key === kimKey), '다시 포함 시 벌금 집계 복귀');
+
+  // 오너: 규칙 저장이 participants를 보존, 체크박스 저장
+  Auth.logout(); await Auth.login('choe', '5678', true);
+  ok(M.hasParticipantsSet(), 'participants 설정 유지');
+  await M.setParticipant(parkKey, true);
+  setInputs({ cfgStart: '2026-12-01', cfgLink: 'https://example.com/piece', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000' });
+  await M.saveConfig();
+  ok(M.hasParticipantsSet() && M.isParticipant(parkKey), '규칙 저장 후에도 참여자 명단 보존');
+  eq(M.cfg().startDate, '2026-12-01', '오너 규칙 저장');
+  C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app'));
+  doc.querySelector('#app #part_' + parkKey).checked = false;
+  ok(await M.saveParticipants(), '오너: 체크박스 참여자 저장');
+  ok(!M.isParticipant(parkKey), '체크 해제 저장 → park 제외');
+  ok(M.isParticipant(ownerKey) && M.isParticipant(kimKey), '나머지 체크 계정 유지');
+
+  // 비참여자 화면: 안내 배너 + 전체 현황·모아보기 열람 가능, 현황표·벌금에서는 제외
+  Auth.logout(); await Auth.login('park', 'zzzz', true);
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  const parkHtml = doc.getElementById('app').innerHTML;
+  has(parkHtml, '현재 미션 참여 대상이 아닙니다', '비참여자 내 미션 안내 배너');
+  has(parkHtml, 'id="participantOverview"', '비참여자도 전체 현황 열람');
+  has(parkHtml, 'id="allPieceList"', '비참여자도 조각말씀 모아보기 열람');
+  has(parkHtml, 'id="allThanksList"', '비참여자도 감사일기 모아보기 열람');
+  has(parkHtml, '김임원의 묵상입니다', '비참여자도 다른 참가자 글 열람');
+  const parkOv = parkHtml.slice(parkHtml.indexOf('id="participantOverview"'), parkHtml.indexOf('id="mcheyneCard"'));
+  ok(parkOv.indexOf('data-user="' + parkKey + '"') < 0, '비참여자는 현황표에 나오지 않음');
+  ok(!M.report(M.periodRange('month')).users.some(u => u.key === parkKey), '비참여자는 벌금 집계 제외');
+  C.ui.mView = 'all'; M.render(doc.getElementById('app'));
+  ok(!doc.getElementById('app').innerHTML.includes('data-user="' + parkKey + '"'), '비참여자는 전체 현황 탭에도 없음');
+
   /* ============ 결과 ============ */
   C.today = realToday;
   console.log('\n=== 결과: ' + pass + ' 통과, ' + fail + ' 실패 ===');

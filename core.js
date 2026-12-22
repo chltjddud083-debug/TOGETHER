@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1222-02';
+  C.VERSION = '1223-03';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
@@ -182,6 +182,96 @@ window.TG = window.TG || {};
     var b = C.$('confirmOk'); if (b) b.onclick = function () { C.closeModal(); onOk(); };
   };
 
+  /* ---------------- 앱 설치 (PWA): beforeinstallprompt 캡처 + 브라우저별 안내 ---------------- */
+  C.install = (function () {
+    var I = { deferred: null, installed: false };
+    I.isStandalone = function () {
+      try { if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {}
+      try { if (window.navigator && window.navigator.standalone === true) return true; } catch (e) {}
+      return false;
+    };
+    I.isInstalled = function () { return I.installed || I.isStandalone(); };
+    I._onPrompt = function (ev) {
+      try { ev.preventDefault(); } catch (e) {}
+      I.deferred = ev;
+    };
+    I._onInstalled = function () {
+      I.installed = true; I.deferred = null;
+      C.toast('📲 앱이 설치되었습니다! 홈 화면에서 열 수 있어요.', 'success');
+      try {
+        var shell = document.getElementById('appShell');
+        var gate = document.getElementById('authGate');
+        if (shell && shell.style.display !== 'none' && C.app && C.app.render) C.app.render();
+        else if (gate && gate.style.display !== 'none' && C.auth && C.auth.renderGate) C.auth.renderGate('login');
+      } catch (e) {}
+    };
+    try { if (window.addEventListener) { window.addEventListener('beforeinstallprompt', I._onPrompt); window.addEventListener('appinstalled', I._onInstalled); } } catch (e) {}
+    I.detect = function (ua) {
+      ua = String(ua == null ? ((window.navigator && window.navigator.userAgent) || '') : ua);
+      if (/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps/i.test(ua)) return 'inapp';
+      if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+      if (/SamsungBrowser/i.test(ua)) return 'samsung';
+      if (/Android/i.test(ua)) return /Chrome/i.test(ua) ? 'chrome' : 'android';
+      if (/Edg|Chrome|Chromium/i.test(ua)) return 'chrome';
+      return 'other';
+    };
+    I.guideHtml = function (kind) {
+      function step(t, b) { return '<div class="install-guide-item"><div class="install-guide-t">' + t + '</div><div class="install-guide-b">' + b + '</div></div>'; }
+      if (kind === 'ios') {
+        return '<div class="notice">아이폰·아이패드 <b>Safari</b>에서 설치하는 방법입니다.</div>' +
+          step('1. 공유 버튼 누르기', 'Safari 아래쪽의 <b>공유</b> 버튼(↑가 든 상자 모양)을 누릅니다.') +
+          step('2. 홈 화면에 추가', '메뉴에서 <b>홈 화면에 추가</b>를 선택한 뒤 <b>추가</b>를 누릅니다.') +
+          '<div class="foot-note">카카오톡·네이버 등 앱 안에서 열었다면 먼저 <b>크롬 / Safari로 열기</b>를 해 주세요.</div>';
+      }
+      if (kind === 'inapp') {
+        return '<div class="notice">카카오톡 등 앱 안 브라우저에서는 설치 메뉴가 없을 수 있습니다.</div>' +
+          step('1. 크롬으로 열기', '오른쪽 위 메뉴(⋯ 또는 ⋮)에서 <b>다른 브라우저로 열기</b> → <b>Chrome</b>을 선택합니다. (아이폰은 <b>Safari로 열기</b>)') +
+          step('2. 크롬에서 설치', '크롬 오른쪽 위 <b>⋮</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누릅니다.') +
+          '<div class="foot-note">주소를 직접 열어도 됩니다: chltjddud083-debug.github.io/TOGETHER/</div>';
+      }
+      if (kind === 'samsung') {
+        return '<div class="notice">삼성 인터넷에서 설치하는 방법입니다.</div>' +
+          step('1. 메뉴 열기', '아래쪽 <b>≡</b> 메뉴를 누릅니다.') +
+          step('2. 홈 화면에 추가', '<b>현재 페이지 추가</b> → <b>홈 화면</b>을 선택하고 <b>추가</b>를 누릅니다.') +
+          '<div class="foot-note">크롬에서 <b>⋮ → 앱 설치</b>로 설치할 수도 있습니다.</div>';
+      }
+      if (kind === 'chrome' || kind === 'android') {
+        return '<div class="notice">크롬에서 설치하는 방법입니다.</div>' +
+          step('1. 메뉴 열기', '오른쪽 위 <b>⋮</b>(점 세 개)를 누릅니다.') +
+          step('2. 앱 설치', '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 선택하고 <b>설치</b>를 누릅니다.') +
+          '<div class="foot-note">한 번 설치하면 홈 화면 아이콘으로 앱처럼 열립니다.</div>';
+      }
+      return '<div class="notice">브라우저 메뉴에서 홈 화면에 추가하면 앱처럼 열립니다.</div>' +
+        step('크롬', '오른쪽 위 <b>⋮</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>') +
+        step('아이폰 Safari', '<b>공유</b> → <b>홈 화면에 추가</b>') +
+        step('인앱 브라우저(카톡 등)', '메뉴에서 <b>크롬으로 열기</b> 후 설치') +
+        '<div class="foot-note">이미 홈 화면에서 앱으로 열고 있다면 <b>설치됨</b> 상태입니다.</div>';
+    };
+    I.showGuide = function () {
+      C.modal('📲 앱으로 설치하기', I.guideHtml(I.detect()));
+    };
+    I.btnHtml = function (cls, id) {
+      if (I.isInstalled()) return '<span class="pill ok install-done"' + (id ? ' id="' + id + '"' : '') + '>📲 설치됨</span>';
+      return '<button type="button" class="btn install-btn' + (cls ? ' ' + cls : '') + '"' + (id ? ' id="' + id + '"' : '') + ' onclick="TG.install.prompt()">📲 앱으로 설치</button>';
+    };
+    I.prompt = async function () {
+      if (I.isInstalled()) { C.toast('이미 앱으로 설치되어 있습니다.', 'info'); return; }
+      var d = I.deferred;
+      if (d) {
+        I.deferred = null;
+        try {
+          d.prompt();
+          var ch = await d.userChoice;
+          if (ch && ch.outcome === 'accepted') C.toast('설치를 진행합니다…', 'success');
+          else C.toast('설치를 취소했습니다. 나중에 다시 설치할 수 있어요.', 'info');
+        } catch (e) { I.showGuide(); }
+        return;
+      }
+      I.showGuide();
+    };
+    return I;
+  })();
+
   /* ---------------- 역할 ---------------- */
   C.ROLE_LABEL = { owner: '오너', admin: '관리자', officer: '임원', member: '부서원' };
   C.ROLE_ICON = { owner: '👑', admin: '🛡️', officer: '✨', member: '🙂' };
@@ -269,9 +359,12 @@ window.TG = window.TG || {};
     var segs = String(sub).split('/').filter(Boolean), top = segs[0];
     if (C.PATHS.indexOf(top) < 0) return;
     if (top === 'together_mission_config') {
-      var cfg = ensureBase(top) || {};
-      if (method === 'PUT') { TG.data[top] = C.clone(val); saveCache(); return; }
-      if (segs.length > 1) { if (!TG.data[top]) TG.data[top] = {}; setDeep(TG.data[top], segs.slice(1), val); } else mergeDeep(TG.data[top] || (TG.data[top] = {}), [], val);
+      if (method === 'PUT') {
+        if (segs.length === 1) { TG.data[top] = val == null ? null : C.clone(val); saveCache(); return; }
+        if (!TG.data[top] || typeof TG.data[top] !== 'object') TG.data[top] = {};
+        setDeep(TG.data[top], segs.slice(1), val); saveCache(); return;
+      }
+      if (segs.length > 1) { if (!TG.data[top] || typeof TG.data[top] !== 'object') TG.data[top] = {}; setDeep(TG.data[top], segs.slice(1), val); } else mergeDeep(TG.data[top] || (TG.data[top] = {}), [], val);
       saveCache(); return;
     }
     var base = ensureBase(top);

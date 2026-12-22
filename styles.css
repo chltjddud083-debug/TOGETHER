@@ -413,6 +413,70 @@ body.modal-open { overflow: hidden; }
 .toast.error { background: #b91c1c; }
 .toast.out { opacity: 0; transform: translateY(6px); }
 
+/* ---------- 앱 설치 · 미션 진행률 · 참여자 현황 ---------- */
+.gate-install { margin-top: 10px; }
+.install-btn { background: #fff; border: 1.5px solid #93c5fd; color: var(--blue-d); }
+.install-btn.primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border-color: transparent; }
+.install-card .card-head { align-items: center; margin-bottom: 0; }
+.install-done { font-size: 12.5px; padding: 6px 10px; }
+.install-guide-item { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+.install-guide-t { font-weight: 800; font-size: 13.5px; color: var(--navy); }
+.install-guide-b { font-size: 13px; color: #334155; margin-top: 3px; line-height: 1.55; }
+
+.mprog-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 0;
+  border: none; border-bottom: 1px dashed var(--line); background: transparent;
+  text-align: left; cursor: pointer; font: inherit; color: inherit;
+}
+.mprog-row:last-of-type { border-bottom: none; }
+.mprog-row .chev { font-size: 16px; }
+
+.progress-card { padding: 12px 13px; }
+.prog-bars { margin: 8px 0 4px; display: grid; gap: 5px; }
+.prog-bar-row { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: #475569; }
+.prog-bar-l { width: 40px; flex: none; font-weight: 700; }
+.prog-bar-row .bar { flex: 1; height: 7px; }
+.prog-bar-row b { width: 30px; text-align: right; flex: none; font-size: 11.5px; color: var(--navy); }
+.prog-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.prog-chip { display: flex; align-items: center; gap: 5px; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font-size: 12px; min-width: 0; }
+.prog-chip .prog-name { font-weight: 700; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prog-chip .prog-st { font-size: 10.5px; font-weight: 700; color: #64748b; white-space: nowrap; }
+.prog-chip.done { background: #ecfdf5; border-color: #86efac; }
+.prog-chip.done .prog-st { color: #15803d; }
+.prog-chip.doing .prog-st { color: #b45309; }
+
+.mstat { display: inline-flex; align-items: center; gap: 2px; padding: 2px 6px; border-radius: 7px; font-size: 11px; font-weight: 600; white-space: nowrap; background: #f1f5f9; color: #64748b; }
+.mstat b { font-weight: 800; }
+.mstat.done { background: #dcfce7; color: #15803d; }
+.mstat.doing { background: #fef3c7; color: #b45309; }
+.mstat.todo { background: #f1f5f9; color: #64748b; }
+
+.overview-card { padding: 12px 13px; }
+.ov-list { display: grid; gap: 2px; }
+.prow { padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.prow:last-child { border-bottom: none; }
+.prow.me { background: #f8fbff; margin: 0 -6px; padding: 7px 6px; border-radius: 8px; }
+.prow-head { display: flex; align-items: center; gap: 6px; }
+.prow-name { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prow-name .badge { font-size: 9.5px; padding: 1px 5px; }
+.prow-rate { font-weight: 800; font-size: 12.5px; color: var(--navy); white-space: nowrap; }
+.prow-fine { font-size: 11.5px; font-weight: 700; color: #94a3b8; white-space: nowrap; min-width: 56px; text-align: right; }
+.prow-fine.has { color: var(--red); }
+.prow-missions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ov-legend { margin-top: 8px; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+.all-list-head { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.all-list-head .sub-title { margin-bottom: 0; }
+.entry-who { font-size: 12.5px; }
+.entry-who b { color: #1e3a8a; }
+
+.part-list { display: grid; gap: 2px; }
+.part-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 13px; cursor: pointer; }
+.part-row:last-child { border-bottom: none; }
+.part-row input { width: 18px; height: 18px; flex: none; accent-color: var(--blue); }
+.part-name { min-width: 0; }
+.user-mission { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+
 @media (max-width: 380px) {
   .timer { font-size: 50px; }
   .cal-cell { height: 40px; }

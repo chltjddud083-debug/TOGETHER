@@ -60,7 +60,8 @@
     var mc = M.mcheyneState(me.key, today); // [bool,bool,bool,bool]
     var mcCount = mc.filter(Boolean).length;
     var done = M.isDone(me.key, today);
-    var doneCount = ['piece', 'mcheyne', 'thanks', 'prayer'].filter(function (k) { return done[k]; }).length;
+    var cy = M.cycleStatus(me.key);
+    var doneCount = cy.done;
     var cfg = M.cfg();
 
     var rep = M.report(M.periodRange('month'));
@@ -86,17 +87,18 @@
       mcHtml = '<div class="card home-mc"><div class="card-title">📚 오늘의 맥체인 성경</div><div class="empty">오늘(' + C.fmtDay(today) + ')은 맥체인 365일 읽기표에 없는 날입니다. 3월 1일 본문을 읽거나 전날 본문을 복습해 보세요.</div></div>';
     }
 
-    // 내 미션 진행률
+    // 내 미션 진행률 (각 항목 클릭 → 미션 탭 해당 카드로 이동)
     var mdefs = M.DEFS;
     var rows = mdefs.map(function (d) {
-      var ok = done[d.k];
+      var ok = cy.status[d.k] === 'done';
       var mcfg = cfg[d.k] || {};
-      var freqLabel = mcfg.freq === 'weekly' ? '주 1회' : '매일';
-      return '<div class="mprog-row' + (ok ? ' ok' : '') + '">' +
+      var weekly = mcfg.freq === 'weekly';
+      var pillTxt = weekly ? (ok ? '이번 주 완료 ✓' : '이번 주 진행 중') : (ok ? '오늘 완료 ✓' : '오늘 미완료');
+      return '<button type="button" class="mprog-row' + (ok ? ' ok' : '') + '" id="homeMission_' + d.k + '" onclick="TG.home.goMission(\'' + d.k + '\')">' +
         '<span class="mprog-ico">' + d.icon + '</span>' +
-        '<span class="mprog-name">' + d.name + ' <span class="muted small">' + freqLabel + '</span></span>' +
-        '<span class="pill ' + (ok ? 'ok' : 'todo') + '">' + (ok ? '오늘 완료 ✓' : '오늘 미완료') + '</span>' +
-        '</div>';
+        '<span class="mprog-name">' + d.name + ' <span class="muted small">' + (weekly ? '주 1회(월~일)' : '매일') + '</span></span>' +
+        '<span class="pill ' + (ok ? 'ok' : 'todo') + '">' + pillTxt + '</span>' +
+        '<span class="chev">›</span></button>';
     }).join('');
 
     var fineHtml = '';
@@ -108,7 +110,7 @@
     } else {
       fineHtml = '<div class="fine-mini">' +
         '<div class="fine-mini-item"><div class="fine-mini-l">이번 달 임원 전체 벌금</div><div class="fine-mini-v accent" id="homeAllFine">' + C.won(rep.totalFine) + '</div></div>' +
-        '<div class="fine-mini-item"><div class="fine-mini-l">내 계정</div><div class="fine-mini-v">' + C.esc(C.roleName(me.role)) + ' · 벌금 대상 아님</div></div>' +
+        '<div class="fine-mini-item"><div class="fine-mini-l">내 계정</div><div class="fine-mini-v">' + C.esc(C.roleName(me.role)) + ' · 미션 미참여</div></div>' +
         '</div>';
     }
 
@@ -139,6 +141,9 @@
       '<div class="hero-greet">' + C.esc(me.name || me.id) + ' 님, 오늘도 함께 걸어요 🤝</div>' +
       '<div class="hero-date">' + C.fmtDay(today) + '</div>' +
       '</section>' +
+      '<div class="card install-card" id="homeInstall">' +
+      '<div class="card-head"><div><div class="card-title">📲 앱으로 설치</div><div class="card-sub">홈 화면에 추가하면 앱처럼 바로 열려요</div></div>' +
+      C.install.btnHtml('small primary', 'installBtnHome') + '</div></div>' +
       mcHtml +
       '<div class="card">' +
       '<div class="card-head"><div class="card-title">🎯 내 미션 진행률</div><span class="pill ' + (doneCount === 4 ? 'ok' : '') + '">오늘 ' + doneCount + '/4</span></div>' +
@@ -166,5 +171,15 @@
       await C.missions.toggleMcheyne(C.today(), i);
       G.render();
     } catch (e) {}
+  };
+  /* 홈의 내 미션 항목 클릭 → 미션(내 미션) 탭의 해당 미션 카드로 바로 이동·포커스 */
+  C.home.goMission = function (k) {
+    var ids = { mcheyne: 'mcheyneCard', prayer: 'prayerCard', piece: 'pieceCard', thanks: 'thanksCard' };
+    C.ui.tab = 'mission'; C.ui.mView = 'mine';
+    if (k === 'mcheyne' && C.missions) C.missions.mcDate = C.today();
+    G.render();
+    try { window.scrollTo(0, 0); } catch (e) {}
+    var el = C.$(ids[k] || 'missionProgress');
+    if (el) setTimeout(function () { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }, 60);
   };
 })();
