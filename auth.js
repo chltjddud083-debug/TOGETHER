@@ -77,7 +77,7 @@
     gate.innerHTML =
       '<div class="gate-card">' +
       '<div class="gate-hero">' +
-      '<div class="gate-logo">🤝</div>' +
+      '<div class="gate-logo"><img src="icon-192.png" alt="동행부"></div>' +
       '<h1>동행부</h1>' +
       '<div class="gate-church">광양교회 청년회</div>' +
       '<div class="gate-motto">주와 함께 가는 길,<br>함께 지어져 가는 동행부 · 엡 2:22</div>' +
@@ -94,13 +94,7 @@
       '<details class="gate-help"><summary>처음 사용하시나요?</summary>' +
       '<p>· 첫 번째 가입자는 자동으로 <b>오너</b>가 되어 모두를 관리할 수 있습니다.</p>' +
       '<p>· 이후 가입자는 오너/관리자가 <b>승인</b>하면 로그인할 수 있고, 역할은 오너/관리자가 <b>임원·부서원·관리자</b>로 바꿔 줄 수 있습니다.</p>' +
-      '<p>· 데이터는 교회학교 앱과 같은 Firebase의 <code>together_*</code> 경로에만 저장됩니다.</p>' +
       '</details>' +
-      (C.admin && C.admin.RULES_SNIPPET && !A.hasOwner() ?
-        '<details class="gate-help"><summary>🔐 처음 한 번 Firebase 보안 규칙 추가 (401 오류가 날 때)</summary>' +
-        '<p>Firebase 콘솔 → Realtime Database → <b>규칙</b>에서 기존 <code>rules { ... }</code> 안에 아래를 그대로 추가하고 <b>게시</b>해 주세요. 기존 <code>church_*</code> 규칙은 그대로 두면 됩니다.</p>' +
-        '<pre class="rules-pre">' + C.esc(C.admin.RULES_SNIPPET) + '</pre>' +
-        '<button type="button" class="btn ghost small" onclick="TG.admin.copyRules()">📋 규칙 복사</button></details>' : '') +
       '</div>';
     if (msg) setMsg(msg, false);
     var first = gate.querySelector('input'); if (first) setTimeout(function () { first.focus(); }, 40);
@@ -222,6 +216,7 @@
     A.clearSession();
     C.closeModal();
     C.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check' };
+    if (C.clearRoute) C.clearRoute();
     A.renderGate('login');
   };
 

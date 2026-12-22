@@ -20,6 +20,7 @@
 
   F.setType = function (t) {
     C.ui.fellowshipType = (t === 'dept' || t === 'visit' || t === 'officer') ? t : 'officer';
+    C.saveRoute();
     F.render(C.$('app'));
   };
   F.setView = F.setType;
@@ -125,15 +126,34 @@
     names.sort(function (a, b) { return a.localeCompare(b, 'ko'); });
     return names;
   };
+  /* 임원 교제록: 승인된 임원(오너·관리자·임원) 계정 이름 / 부서·심방: 출석부 부서원 현황 연동 */
+  F.officerPool = function () {
+    var users = C.data.together_users || {}, list = [], seen = {};
+    for (var k in users) {
+      var u = users[k]; if (!u || u.deletedAt || u.status === 'pending' || u.status === 'rejected') continue;
+      if (u.role !== 'owner' && u.role !== 'admin' && u.role !== 'officer') continue;
+      var nm = u.name || u.id || ''; if (!nm || seen[nm]) continue;
+      seen[nm] = 1;
+      list.push({ name: nm, role: u.role });
+    }
+    var ord = { owner: 0, admin: 1, officer: 2 };
+    list.sort(function (a, b) { return (ord[a.role] - ord[b.role]) || a.name.localeCompare(b.name, 'ko'); });
+    return list.map(function (x) { return x.name; });
+  };
+  F.peoplePoolFor = function (type) {
+    if (type === 'officer') return F.officerPool();
+    return F.peoplePool();
+  };
 
   F.openForm = function (type, id) {
     if (!C.auth.isOfficer()) { C.toast('교제록 작성·수정은 임원 이상만 할 수 있습니다.', 'info'); return; }
     var e = id ? (C.data.together_fellowship || {})[id] : null;
     var t = F.TYPES[type] || F.TYPES.officer;
     F.form = { type: type, id: id || null, people: e && Array.isArray(e.people) ? e.people.slice() : [] };
-    var pool = F.peoplePool();
+    var pool = F.peoplePoolFor(type);
     var extra = F.form.people.filter(function (p) { return pool.indexOf(p) < 0; });
     F._pool = pool.concat(extra);
+    F._extra = extra.slice();
     var html = '' +
       '<div class="form-grid">' +
       '<label class="cfg-lab">날짜<input class="input" id="fDate" type="date" value="' + C.esc(e && C.isYmd(e.date) ? e.date : C.today()) + '"></label>' +
@@ -141,8 +161,8 @@
       '</div>' +
       '<label class="flabel" for="fTitle">' + (type === 'visit' ? '제목 (심방 대상·목적)' : (type === 'dept' ? '제목 (모임명)' : '제목 (모임명)')) + '</label>' +
       '<input class="input" id="fTitle" type="text" placeholder="' + (type === 'visit' ? '예: 김OO 성도 가정 심방' : '예: 12월 임원 교제의 밤') + '" value="' + C.esc(e ? (e.title || '') : '') + '">' +
-      '<div class="flabel">' + (type === 'visit' ? '심방 대상자' : '참여자') + ' <span class="muted small">부서원을 누르거나 직접 입력</span></div>' +
-      '<div id="fPeopleBox" class="people-box">' + F.peopleBoxHtml(extra) + '</div>' +
+      '<div class="flabel">' + (type === 'visit' ? '심방 대상자' : (type === 'officer' ? '참석 임원' : '참석자')) + ' <span class="muted small">' + (type === 'officer' ? '임원 계정을 누르면 참석 선택' : '부서원을 누르면 참석 선택 · 직접 입력도 가능') + '</span></div>' +
+      '<div id="fPeopleBox" class="people-box">' + F.peopleBoxHtml() + '</div>' +
       '<div class="field-with-btn"><input class="input" id="fPeopleAdd" type="text" placeholder="이름 직접 입력" onkeydown="if(event.key===\'Enter\'){event.preventDefault();TG.fellowship.addPerson()}">' +
       '<button type="button" class="btn ghost" onclick="TG.fellowship.addPerson()">추가</button></div>' +
       '<label class="flabel" for="fBody">본문 (교제 내용·기도제목)</label>' +
@@ -151,23 +171,39 @@
     C.modal((id ? '✏️ ' : '➕ ') + t.label, html, { wide: true });
   };
 
-  F.peopleBoxHtml = function (extra) {
-    var pool = F._pool || F.peoplePool();
-    if (extra) pool = pool.concat(extra.filter(function (p) { return pool.indexOf(p) < 0; }));
+  F.peopleBoxHtml = function () {
+    var pool = (F._pool || []).slice();
     var sel = (F.form && F.form.people) || [];
-    if (!pool.length && !sel.length) return '<div class="muted small">등록된 부서원이 없습니다. 아래에서 이름을 직접 입력하세요.</div>';
     var names = pool.slice();
     sel.forEach(function (p) { if (names.indexOf(p) < 0) names.push(p); });
-    return names.map(function (n) {
+    var tools = '<div class="people-tools">' +
+      '<button type="button" class="mini-btn" id="fPeopleAll" onclick="TG.fellowship.setAllPeople(true)">✓ 전체 선택</button>' +
+      '<button type="button" class="mini-btn" id="fPeopleNone" onclick="TG.fellowship.setAllPeople(false)">전체 해제</button>' +
+      '<span class="muted small people-count">' + sel.length + '명 선택</span></div>';
+    if (!names.length) return tools + '<div class="muted small">등록된 후보가 없습니다. 아래에서 이름을 직접 입력하세요.</div>';
+    var chips = '<div class="people-chips">' + names.map(function (n) {
       var on = sel.indexOf(n) >= 0;
-      return '<button type="button" class="person-toggle' + (on ? ' on' : '') + '" data-p="' + C.esc(n) + '" onclick="TG.fellowship.togglePerson(this.getAttribute(\'data-p\'))">' + (on ? '✓ ' : '') + C.esc(n) + '</button>';
-    }).join('');
+      return '<button type="button" class="person-toggle' + (on ? ' on' : '') + '" data-p="' + C.esc(n) + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="TG.fellowship.togglePerson(this.getAttribute(\'data-p\'))">' + (on ? '✓ ' : '') + C.esc(n) + '</button>';
+    }).join('') + '</div>';
+    return tools + chips;
   };
+  F.renderPeopleBox = function () { var box = C.$('fPeopleBox'); if (box) box.innerHTML = F.peopleBoxHtml(); };
   F.togglePerson = function (name) {
     if (!F.form) return;
     var i = F.form.people.indexOf(name);
     if (i >= 0) F.form.people.splice(i, 1); else F.form.people.push(name);
-    var box = C.$('fPeopleBox'); if (box) box.innerHTML = F.peopleBoxHtml(null);
+    C.haptic('toggle');
+    F.renderPeopleBox();
+  };
+  F.setAllPeople = function (on) {
+    if (!F.form) return;
+    if (on) {
+      var all = (F._pool || []).slice();
+      (F._extra || []).forEach(function (p) { if (all.indexOf(p) < 0) all.push(p); });
+      F.form.people = all;
+    } else F.form.people = [];
+    C.haptic('toggle');
+    F.renderPeopleBox();
   };
   F.addPerson = function () {
     if (!F.form) return;
@@ -176,9 +212,11 @@
     if (!names.length) return;
     names.forEach(function (n) { if (F.form.people.indexOf(n) < 0) F.form.people.push(n); });
     inp.value = '';
-    var pool = F._pool || F.peoplePool();
+    var pool = F._pool || [];
     F._pool = pool.concat(names.filter(function (n) { return pool.indexOf(n) < 0; }));
-    var box = C.$('fPeopleBox'); if (box) box.innerHTML = F.peopleBoxHtml(null);
+    F._extra = (F._extra || []).concat(names.filter(function (n) { return F._extra.indexOf(n) < 0; }));
+    C.haptic('check');
+    F.renderPeopleBox();
   };
 
   F.saveForm = async function () {
@@ -198,6 +236,7 @@
         await C.db.post('together_fellowship', { type: type, date: date, title: title, people: people, place: place, body: body, author: me.name || me.id, authorKey: me.key, createdAt: Date.now() });
         C.toast('교제록이 저장되었습니다.', 'success');
       }
+      C.haptic('success');
       F.form = null;
       C.closeModal();
       F.renderCurrent();

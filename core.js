@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-06';
+  C.VERSION = '1223-07';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
@@ -28,6 +28,41 @@ window.TG = window.TG || {};
   C.lsGet = function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   C.lsSet = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   C.lsDel = function (k) { try { localStorage.removeItem(k); } catch (e) {} };
+
+  /* ---------------- 햅틱(진동) 피드백 ---------------- */
+  C.HAPTIC = { tap: 10, toggle: 14, check: 14, success: [18, 30, 22], warn: [30, 40, 30] };
+  C.haptic = function (type) {
+    var p = C.HAPTIC[type]; if (p === undefined) p = C.HAPTIC.tap;
+    try {
+      if (window.navigator && typeof window.navigator.vibrate === 'function') { window.navigator.vibrate(p); return true; }
+    } catch (e) {}
+    return false;
+  };
+
+  /* ---------------- 마지막 화면(탭·서브탭) 저장/복원 ---------------- */
+  C.ROUTE_KEY = 'tg_last_route';
+  C.saveRoute = function () {
+    try {
+      C.lsSet(C.ROUTE_KEY, {
+        tab: C.ui.tab || 'home', mView: C.ui.mView || 'mine', fellowshipType: C.ui.fellowshipType || 'officer',
+        aView: C.ui.aView || 'check', adView: C.ui.adView || 'me'
+      });
+    } catch (e) {}
+  };
+  C.restoreRoute = function () {
+    var r = C.lsGet(C.ROUTE_KEY, null); if (!r || typeof r !== 'object') return false;
+    var tabs = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'];
+    if (tabs.indexOf(r.tab) >= 0) C.ui.tab = r.tab;
+    if (['mine', 'all', 'config'].indexOf(r.mView) >= 0) C.ui.mView = r.mView;
+    if (['dept', 'officer', 'visit'].indexOf(r.fellowshipType) >= 0) C.ui.fellowshipType = r.fellowshipType;
+    if (['check', 'stats'].indexOf(r.aView) >= 0) C.ui.aView = r.aView;
+    if (['me', 'users', 'backup', 'rules'].indexOf(r.adView) >= 0) C.ui.adView = r.adView;
+    var admin = !!(C.auth && C.auth.isAdmin && C.auth.isAdmin());
+    if (C.ui.mView === 'config' && !admin) C.ui.mView = 'mine';
+    if (C.ui.adView === 'rules' && !admin) C.ui.adView = 'me';
+    return true;
+  };
+  C.clearRoute = function () { C.lsDel(C.ROUTE_KEY); };
 
   /* ---------------- 날짜 유틸 (로컬 시간 기준 YYYY-MM-DD) ---------------- */
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -391,7 +426,7 @@ window.TG = window.TG || {};
   C.handleDbError = function (e) {
     if (!e) return;
     if (e.code === 'DB_AUTH') {
-      C.showBanner('warn', '🔒 <b>Firebase 데이터베이스 접근이 거부되었습니다 (' + (e.status || 401) + ')</b> — 로그인 화면 도움말이나 관리 탭의 <b>보안 규칙 안내</b>에 있는 <code>together_*</code> 규칙을 Firebase 콘솔에 추가하면 저장할 수 있습니다. 기존 <code>church_*</code> 규칙은 그대로 두세요.');
+      C.showBanner('warn', '🔒 <b>Firebase 데이터베이스 접근이 거부되었습니다 (' + (e.status || 401) + ')</b> — 관리 탭의 <b>보안 규칙 안내</b>에 있는 <code>together_*</code> 규칙을 Firebase 콘솔에 추가하면 저장할 수 있습니다. 기존 <code>church_*</code> 규칙은 그대로 두세요.');
     } else if (e.code === 'DB_NET') {
       C.showBanner('err', '📡 <b>네트워크 오류</b> — ' + C.esc(e.message) + ' 저장하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.');
     } else {
@@ -552,4 +587,78 @@ window.TG = window.TG || {};
       return results;
     }
   };
+  /* ---------------- 큰 탭 안 좌우 스와이프 → 세부 탭 이동 ---------------- */
+  C.SUBTAB_ORDER = function (tab) {
+    if (tab === 'mission') return (C.missions && C.missions.canOpenConfig && C.missions.canOpenConfig()) ? ['mine', 'all', 'config'] : ['mine', 'all'];
+    if (tab === 'fellowship') return ['dept', 'officer', 'visit'];
+    if (tab === 'meeting') return ['check', 'stats'];
+    if (tab === 'admin') return (C.auth && C.auth.isAdmin && C.auth.isAdmin()) ? ['me', 'users', 'backup', 'rules'] : ['me', 'users', 'backup'];
+    return [];
+  };
+  C.currentSubtab = function (tab) {
+    tab = tab || C.ui.tab;
+    if (tab === 'mission') return C.ui.mView || 'mine';
+    if (tab === 'fellowship') return C.ui.fellowshipType || 'officer';
+    if (tab === 'meeting') return C.ui.aView || 'check';
+    if (tab === 'admin') return C.ui.adView || 'me';
+    return '';
+  };
+  C.swipeSubtab = function (dir) {
+    var tab = C.ui.tab, order = C.SUBTAB_ORDER(tab);
+    if (order.length < 2) return false;
+    var cur = C.currentSubtab(tab), i = order.indexOf(cur); if (i < 0) i = 0;
+    var ni = i + (dir > 0 ? 1 : -1);
+    if (ni < 0 || ni >= order.length) return false;
+    var next = order[ni];
+    if (tab === 'mission' && C.missions) C.missions.setView(next);
+    else if (tab === 'fellowship' && C.fellowship) C.fellowship.setType(next);
+    else if (tab === 'meeting' && C.attendance) C.attendance.setView(next);
+    else if (tab === 'admin' && C.admin) C.admin.setView(next);
+    if (C.app && C.app.animateView) { try { C.app.animateView(); } catch (e) {} }
+    C.haptic('tap');
+    return true;
+  };
+  (function () {
+    var sx = 0, sy = 0, st = 0, armed = false;
+    function blocked(target) {
+      try {
+        if (document.body && (document.body.classList.contains('modal-open') || document.body.classList.contains('sheet-open'))) return true;
+        if (document.querySelector && (document.querySelector('.modal-bg') || document.querySelector('.sheet-bg'))) return true;
+        var el = target && target.closest ? target : null;
+        if (!el) return false;
+        if (el.closest('input, textarea, select, [contenteditable="true"], .seg, .table-wrap, .acc-ledger, .barchart, .calendar, .people-box, .chip-row')) return true;
+      } catch (e) {}
+      return false;
+    }
+    try {
+      document.addEventListener('touchstart', function (ev) {
+        try {
+          var t = ev.touches && ev.touches[0]; if (!t) return;
+          sx = t.clientX; sy = t.clientY; st = Date.now(); armed = !blocked(ev.target);
+        } catch (e) {}
+      }, { passive: true });
+      document.addEventListener('touchend', function (ev) {
+        try {
+          if (!armed) return; armed = false;
+          var t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]); if (!t) return;
+          var dx = t.clientX - sx, dy = t.clientY - sy, dt = Date.now() - st;
+          if (dt > 500) return;
+          if (Math.abs(dx) <= 56) return;
+          if (Math.abs(dx) <= Math.abs(dy) * 1.6) return;
+          C.swipeSubtab(dx < 0 ? 1 : -1);
+        } catch (e) {}
+      }, { passive: true });
+    } catch (e) {}
+  })();
+
+  /* 전역 위임: 버튼 터치 시 가벼운 tap 햅틱 (개별 액션에서 check/success 를 덧붙인다) */
+  try {
+    document.addEventListener('click', function (ev) {
+      try {
+        var t = ev.target;
+        var el = t && t.closest ? t.closest('button, [role=button], .bnav-btn, .seg-btn, .chip-btn, .summary-card') : null;
+        if (el && !el.disabled) C.haptic('tap');
+      } catch (e) {}
+    }, true);
+  } catch (e) {}
 })();

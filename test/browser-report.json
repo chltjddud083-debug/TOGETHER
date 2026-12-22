@@ -6,7 +6,11 @@
     },
     {
       "ok": true,
-      "msg": "로그인 화면 도움말에 together_* 보안 규칙 안내 포함"
+      "msg": "로그인 화면 Firebase 보안 규칙 안내 제거"
+    },
+    {
+      "ok": true,
+      "msg": "로그인 화면 로고 = 새 악수 아이콘(192) 로드"
     },
     {
       "ok": true,
@@ -47,6 +51,14 @@
     {
       "ok": true,
       "msg": "홈 큰 설치 버튼·카드 제거"
+    },
+    {
+      "ok": true,
+      "msg": "상단 로고 = 새 악수 아이콘 이미지"
+    },
+    {
+      "ok": true,
+      "msg": "파비콘·apple-touch-icon = 새 아이콘"
     },
     {
       "ok": true,
@@ -150,15 +162,43 @@
     },
     {
       "ok": true,
+      "msg": "홈 맥체인 카드 삭제"
+    },
+    {
+      "ok": true,
+      "msg": "홈 5개 카드(출석통계·미션·벌금·교제록·회계) 모두 표시"
+    },
+    {
+      "ok": true,
+      "msg": "홈 5개 카드 순서: 출석통계→미션→벌금→교제록→회계"
+    },
+    {
+      "ok": true,
+      "msg": "홈 출석통계 미니 필터: 전체·수(수요말씀)·토(청년회교제)·일(주일말씀) (전체,수(수요말씀),토(청년회교제),일(주일말씀))"
+    },
+    {
+      "ok": true,
+      "msg": "홈 출석통계 평균 출석률·핵심 수치"
+    },
+    {
+      "ok": true,
+      "msg": "홈 벌금(내·전체)·회계 잔액 금액 표시"
+    },
+    {
+      "ok": true,
+      "msg": "홈 출석통계 토요일 필터 전환"
+    },
+    {
+      "ok": true,
+      "msg": "홈 필터 버튼은 탭 이동을 일으키지 않음"
+    },
+    {
+      "ok": true,
       "msg": "홈(390) 가로 넘침 없음 (390 ≤ 390)"
     },
     {
       "ok": true,
-      "msg": "홈 맥체인 빠른 체크 2/4"
-    },
-    {
-      "ok": true,
-      "msg": "오너 생성 후: 로그인 화면 보안 규칙 안내 숨김(심플)"
+      "msg": "오너 생성 후에도 로그인 화면 Firebase 안내 없음"
     },
     {
       "ok": true,
@@ -210,7 +250,7 @@
     },
     {
       "ok": true,
-      "msg": "오너 생성 후: 로그인 화면 보안 규칙 안내 숨김"
+      "msg": "오너 생성 후에도 로그인 화면 Firebase 안내 없음"
     },
     {
       "ok": true,
@@ -219,6 +259,22 @@
     {
       "ok": true,
       "msg": "교제록 서브탭 라벨: 부서·임원·심방"
+    },
+    {
+      "ok": true,
+      "msg": "임원 교제록: 승인 임원 계정 터치 칩 + 전체 선택/해제"
+    },
+    {
+      "ok": true,
+      "msg": "임원 칩 탭 한 번 → 참석 선택"
+    },
+    {
+      "ok": true,
+      "msg": "전체 해제 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "전체 선택 버튼 → 임원 다중 선택"
     },
     {
       "ok": true,
@@ -266,7 +322,7 @@
     },
     {
       "ok": true,
-      "msg": "비참여자는 전체 참가자 현황에서 제외"
+      "msg": "비참여자 전체 현황 탭에도 중복 참가자 현황표 없음"
     },
     {
       "ok": true,
@@ -314,6 +370,14 @@
     },
     {
       "ok": true,
+      "msg": "링크 입력 → 제목 자동 조회·미리보기 칩"
+    },
+    {
+      "ok": true,
+      "msg": "linkTitle 입력칸 자동 채움"
+    },
+    {
+      "ok": true,
       "msg": "작성 중 → dirty 감지"
     },
     {
@@ -330,7 +394,31 @@
     },
     {
       "ok": true,
+      "msg": "조각말씀 저장 시 linkTitle 함께 저장"
+    },
+    {
+      "ok": true,
       "msg": "조각말씀 팝업 안 전체 모아보기"
+    },
+    {
+      "ok": true,
+      "msg": "모아보기 링크 = 🔗 자동 제목"
+    },
+    {
+      "ok": true,
+      "msg": "모아보기 필터 바(작성자 select·단어 검색)"
+    },
+    {
+      "ok": true,
+      "msg": "단어 검색 0건 안내 · 입력칸 포커스 유지(부분 갱신)"
+    },
+    {
+      "ok": true,
+      "msg": "0건 → 필터 초기화 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "필터 초기화 → 전체 목록 복귀"
     },
     {
       "ok": true,
@@ -338,7 +426,23 @@
     },
     {
       "ok": true,
-      "msg": "홈에서 체크한 맥체인 2본문 연동"
+      "msg": "맥체인 4본문 = 풀 구절 한 줄만(중복 약어 줄 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "성경읽기 전체 체크 버튼 표시"
+    },
+    {
+      "ok": true,
+      "msg": "전체 체크 → 4본문 완료·버튼 전체 해제 전환"
+    },
+    {
+      "ok": true,
+      "msg": "전체 체크 → DB 4본문 반영"
+    },
+    {
+      "ok": true,
+      "msg": "전체 해제 → DB 날짜 노드 삭제"
     },
     {
       "ok": true,
@@ -454,6 +558,18 @@
     },
     {
       "ok": true,
+      "msg": "기도 완료 목록 각 항목에 취소 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "기도 완료 취소 확인 모달"
+    },
+    {
+      "ok": true,
+      "msg": "기도 완료 취소 → DB 기록 삭제·즉시 반영"
+    },
+    {
+      "ok": true,
       "msg": "내 미션 화면 순서: 진행률→성경→기도→조각말씀→감사일기"
     },
     {
@@ -486,6 +602,22 @@
     },
     {
       "ok": true,
+      "msg": "작성자 필터 옵션: 전체 + 작성자(김임원)"
+    },
+    {
+      "ok": true,
+      "msg": "작성자(이름) 필터 → 김임원 글만"
+    },
+    {
+      "ok": true,
+      "msg": "작성자 필터 전체 → 모든 글"
+    },
+    {
+      "ok": true,
+      "msg": "단어 검색 — linkTitle(새벽 묵상 영상) 포함 매칭"
+    },
+    {
+      "ok": true,
       "msg": "감사일기 전체 모아보기(작성자·제목)"
     },
     {
@@ -495,6 +627,22 @@
     {
       "ok": true,
       "msg": "뒤로가기(비작성) → 팝업 닫힘"
+    },
+    {
+      "ok": true,
+      "msg": "기간 선택: 주차 정산·전체 누적 2개만 (weekpick:주차 정산 / all:전체 누적)"
+    },
+    {
+      "ok": true,
+      "msg": "이번 주/지난주 버튼 제거"
+    },
+    {
+      "ok": true,
+      "msg": "주차 선택 바 바로 아래(맨 위)에 총 정산금 카드"
+    },
+    {
+      "ok": true,
+      "msg": "중복 전체 참가자 현황표 제거"
     },
     {
       "ok": true,
@@ -530,18 +678,6 @@
     },
     {
       "ok": true,
-      "msg": "전체 현황 탭: 전체 참가자 현황(오너·임원 2명)"
-    },
-    {
-      "ok": true,
-      "msg": "현황표 이름·달성률 x/4"
-    },
-    {
-      "ok": true,
-      "msg": "현황표 O/X 배지"
-    },
-    {
-      "ok": true,
       "msg": "임원 계정별 벌금 카드(오너·임원)"
     },
     {
@@ -554,15 +690,19 @@
     },
     {
       "ok": true,
-      "msg": "지난주 주간 정산표"
+      "msg": "최근 수행 요약 링크에 자동 제목 표시"
     },
     {
       "ok": true,
-      "msg": "주차 선택: 이전주/다음주 버튼·드롭다운"
+      "msg": "주차 정산: 이전주/다음주 버튼·드롭다운"
     },
     {
       "ok": true,
       "msg": "이전 주 이동 (2026-12-21 → 2026-12-14)"
+    },
+    {
+      "ok": true,
+      "msg": "이전 주 → 지난주 정산표"
     },
     {
       "ok": true,
@@ -574,7 +714,7 @@
     },
     {
       "ok": true,
-      "msg": "전체 누적 정산표"
+      "msg": "전체 누적 모드: 누적 총 정산금 라벨"
     },
     {
       "ok": true,
@@ -582,11 +722,11 @@
     },
     {
       "ok": true,
-      "msg": "홈 지난주 전체 벌금 요약 반영"
+      "msg": "홈 연간 누적 벌금 요약 반영"
     },
     {
       "ok": true,
-      "msg": "홈 벌금 요약: 지난주 정산 / 이번 주(진행 중)"
+      "msg": "홈 벌금 카드: 내 벌금 · 전체 벌금"
     },
     {
       "ok": true,
@@ -602,7 +742,31 @@
     },
     {
       "ok": true,
-      "msg": "날짜(토요일) 선택 → 토요일(부서모임) 자동 선택"
+      "msg": "날짜(토요일) 선택 → 청년회교제 자동 선택"
+    },
+    {
+      "ok": true,
+      "msg": "출석체크 순서·명칭: 수(수요말씀)→토(청년회교제)→일(주일말씀) (wed:수요말씀 / sat:청년회교제 / sun:주일말씀)"
+    },
+    {
+      "ok": true,
+      "msg": "지각 체크 → 사유 입력칸 표시"
+    },
+    {
+      "ok": true,
+      "msg": "사유 입력 placeholder"
+    },
+    {
+      "ok": true,
+      "msg": "지각 사유 입력·저장(_reasons)"
+    },
+    {
+      "ok": true,
+      "msg": "결석 체크 → 사유 입력칸 표시"
+    },
+    {
+      "ok": true,
+      "msg": "결석 사유 blur 자동 저장"
     },
     {
       "ok": true,
@@ -630,7 +794,19 @@
     },
     {
       "ok": true,
-      "msg": "개근상 배지 6개(김출석 4관왕) — 🏆 김출석, 🏆 박결석, 🏆 김출석, 🏆 이지각, 🏆 김출석, 🏆 김출석"
+      "msg": "개근상 배지 6개(김출석 4관왕) — 🏆 김출석, 🏆 김출석, 🏆 박결석, 🏆 김출석, 🏆 이지각, 🏆 김출석"
+    },
+    {
+      "ok": true,
+      "msg": "통계 모임 필터 순서·명칭: 전체·수요말씀·청년회교제·주일말씀 (전체,수요말씀,청년회교제,주일말씀)"
+    },
+    {
+      "ok": true,
+      "msg": "개인별 통계 컬럼 순서: 수→토→일 (이름,수 출석,수 결석,토 출석,토 결석,일 출석,일 결석,출석률)"
+    },
+    {
+      "ok": true,
+      "msg": "개근상 순서: 수요말씀→청년회교제→주일말씀"
     },
     {
       "ok": true,
@@ -654,11 +830,27 @@
     },
     {
       "ok": true,
+      "msg": "출석 상세 이력에 지각·결석 사유(야근) 표시"
+    },
+    {
+      "ok": true,
       "msg": "통계(390) 가로 넘침 없음 (390 ≤ 390)"
     },
     {
       "ok": true,
-      "msg": "부서 교제록 작성"
+      "msg": "부서 교제록: 출석부 부서원 현황 터치 칩 연동 + 전체 선택/해제"
+    },
+    {
+      "ok": true,
+      "msg": "부서 교제록 전체 선택 → 활성 부서원 3명 다중 선택"
+    },
+    {
+      "ok": true,
+      "msg": "부서 교제록 작성(칩 선택 2명)"
+    },
+    {
+      "ok": true,
+      "msg": "칩으로 고른 참석자가 교제록에 저장"
     },
     {
       "ok": true,
@@ -786,7 +978,15 @@
     },
     {
       "ok": true,
-      "msg": "인쇄 미디어: A4 세로 2단 표(왼쪽 수입·오른쪽 지출)"
+      "msg": "인쇄 미디어: A4 가로 2단 표(왼쪽 수입·오른쪽 지출)"
+    },
+    {
+      "ok": true,
+      "msg": "인쇄 @page A4 landscape · 여백 10mm 12mm (@page { size: a4 landscape; margin: 10mm 12mm; })"
+    },
+    {
+      "ok": true,
+      "msg": "인쇄 날짜 열 폭 좁게 (46px ≤ 52px)"
     },
     {
       "ok": true,
@@ -811,6 +1011,70 @@
     {
       "ok": true,
       "msg": "백그라운드 동기화 후에도 화면 유지(잔액 260,000원)"
+    },
+    {
+      "ok": true,
+      "msg": "마지막 탭·서브탭 localStorage 저장 (tg_last_route)"
+    },
+    {
+      "ok": true,
+      "msg": "재시작(새로고침) → 보던 탭·서브탭 그대로 복원"
+    },
+    {
+      "ok": true,
+      "msg": "미션 서브탭(전체 현황)도 새로고침 후 유지"
+    },
+    {
+      "ok": true,
+      "msg": "왼쪽 스와이프 → 교제록 다음 서브탭(임원 교제록)"
+    },
+    {
+      "ok": true,
+      "msg": "오른쪽 스와이프 → 교제록 이전 서브탭(부서 교제록)"
+    },
+    {
+      "ok": true,
+      "msg": ".seg 영역에서 시작한 스와이프는 무시"
+    },
+    {
+      "ok": true,
+      "msg": "미션 스와이프 → 전체 현황 · 벌금"
+    },
+    {
+      "ok": true,
+      "msg": "출석부 스와이프 → 출석 통계 · 개근상"
+    },
+    {
+      "ok": true,
+      "msg": "관리 스와이프 → 회원 관리"
+    },
+    {
+      "ok": true,
+      "msg": "홈 출석통계 카드 클릭 → 출석부 통계"
+    },
+    {
+      "ok": true,
+      "msg": "홈 연간 벌금 카드 클릭 → 미션 전체 현황 · 벌금"
+    },
+    {
+      "ok": true,
+      "msg": "홈 심방 교제록 바로가기 클릭 → 심방 교제록"
+    },
+    {
+      "ok": true,
+      "msg": "홈 회계 현재 잔액 카드 클릭 → 회계 탭"
+    },
+    {
+      "ok": true,
+      "msg": "TG.haptic 패턴: tap/check/success/warn"
+    },
+    {
+      "ok": true,
+      "msg": "버튼 터치 전역 tap 햅틱(10ms)"
+    },
+    {
+      "ok": true,
+      "msg": "링크 제목 조회 실패 → 빈 값 폴백(오류 없음)"
     },
     {
       "ok": true,
@@ -862,7 +1126,7 @@
     },
     {
       "ok": true,
-      "msg": "모든 Firebase 요청이 together_* 경로 (193건, church_ 0건)"
+      "msg": "모든 Firebase 요청이 together_* 경로 (198건, church_ 0건)"
     },
     {
       "ok": true,
@@ -907,13 +1171,15 @@
     "GET together_accounting",
     "GET together_meta",
     "PATCH together_users",
-    "PUT together_mission_mcheyne",
     "POST together_fellowship",
     "PATCH together_fellowship",
     "PUT together_mission_config",
     "POST together_mission_piece",
+    "PUT together_mission_mcheyne",
+    "DELETE together_mission_mcheyne",
     "POST together_mission_thanks",
     "POST together_mission_prayer",
+    "DELETE together_mission_prayer",
     "POST together_members",
     "PUT together_attendance",
     "PUT together_accounting",
@@ -978,22 +1244,12 @@
     "visit"
   ],
   "alarm": {
-    "vib": [
-      600,
-      150,
-      600,
-      150,
-      800,
-      200,
-      600,
-      150,
-      800
-    ],
+    "vib": 10,
     "osc": 5,
     "notifs": 1
   },
   "prog": {
-    "tText": "오늘 미션매일3/3",
+    "tText": "오늘 미션매일2/3",
     "wText": "이번 주 미션월~일 12/21 (월) ~ 12/27 (일)1/1",
     "tChips": 0,
     "wChips": 0,
@@ -1016,10 +1272,10 @@
   ],
   "awardBadges": [
     "🏆 김출석",
+    "🏆 김출석",
     "🏆 박결석",
     "🏆 김출석",
     "🏆 이지각",
-    "🏆 김출석",
     "🏆 김출석"
   ],
   "accountingYm": {
@@ -1042,8 +1298,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxyxx657nada\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxyxx657nada')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxyxx6aqarbw\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxyxx6aqarbw')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
-    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxyxx6griebm\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxyxx6griebm')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxz9cy8qb7cq\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxz9cy8qb7cq')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxz9cyeceu8g\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxz9cyeceu8g')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
+    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxz9cyju1ja3\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxz9cyju1ja3')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
   },
   "printInfo": {
     "printVisible": true,
@@ -1060,6 +1316,8 @@
     "inTbl": true,
     "exTbl": true,
     "cols": "190px 190px",
+    "dateW": 46,
+    "pageRule": "@page { size: a4 landscape; margin: 10mm 12mm; }",
     "printBodyDisplay": "rgb(255, 255, 255)"
   },
   "boot": {
@@ -1124,8 +1382,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 217,
+    "passed": 283,
     "failed": 0,
-    "total": 217
+    "total": 283
   }
 }

@@ -23,7 +23,7 @@
       C.toast('오너·관리자만 열 수 있습니다.', 'info');
       v = 'me';
     }
-    C.ui.adView = v; D.render(C.$('app'));
+    C.ui.adView = v; C.saveRoute(); C.haptic('tap'); D.render(C.$('app'));
   };
 
   D.render = function (root) {

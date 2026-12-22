@@ -39,10 +39,14 @@ function stubPage(seed) {
   function setPath(p, v) { const seg = p.split('/').filter(Boolean); let cur = db; for (let i = 0; i < seg.length - 1; i++) { if (cur[seg[i]] == null || typeof cur[seg[i]] !== 'object') cur[seg[i]] = {}; cur = cur[seg[i]]; } if (v == null) delete cur[seg[seg.length - 1]]; else cur[seg[seg.length - 1]] = JSON.parse(JSON.stringify(v)); }
   function mergeInto(obj, patch) { for (const k of Object.keys(patch)) { const v = patch[k]; if (v === null) delete obj[k]; else if (v && typeof v === 'object' && !Array.isArray(v)) { if (!obj[k] || typeof obj[k] !== 'object') obj[k] = {}; mergeInto(obj[k], v); } else obj[k] = JSON.parse(JSON.stringify(v)); } }
   let seq = 0;
-  const realFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.__extMock = {};
   window.fetch = function (url, opt) {
     const u = String(url);
-    if (u.indexOf('firebaseio.com/') < 0) return realFetch ? realFetch(url, opt) : Promise.reject(new Error('blocked ' + u));
+    if (u.indexOf('firebaseio.com/') < 0) {
+      const hit = Object.keys(window.__extMock || {}).find((k) => u.indexOf(k) >= 0);
+      if (!hit) return Promise.resolve({ ok: false, status: 0, json: () => Promise.resolve(null) });
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(window.__extMock[hit]) });
+    }
     const m = (opt && opt.method) || 'GET';
     const p = u.split('.firebaseio.com/')[1].split('.json')[0];
     window.__net.push({ m, p });
@@ -123,7 +127,8 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.goto(base0, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.gate-card', { timeout: 8000 });
   check(await exists('.gate-card'), '로그인 게이트 표시');
-  check(await page.evaluate(() => document.getElementById('authGate').textContent.indexOf('together_attendance') >= 0), '로그인 화면 도움말에 together_* 보안 규칙 안내 포함');
+  check(await page.evaluate(() => document.getElementById('authGate').innerHTML.indexOf('Firebase') < 0 && document.getElementById('authGate').innerHTML.indexOf('보안 규칙') < 0 && !document.querySelector('#authGate .rules-pre')), '로그인 화면 Firebase 보안 규칙 안내 제거');
+  check(await page.evaluate(() => { const i = document.querySelector('.gate-logo img'); return !!i && i.getAttribute('src') === 'icon-192.png' && i.complete && i.naturalWidth === 192; }), '로그인 화면 로고 = 새 악수 아이콘(192) 로드');
   check(await exists('#installBtnGate'), '로그인 화면 📲 앱으로 설치 버튼');
   check((await textOf('#installBtnGate')).indexOf('앱으로 설치') >= 0, '로그인 화면 설치 버튼 문구');
   // 헤드리스 크롬이 beforeinstallprompt를 잡았을 수 있어, 프롬프트 없는 환경(iOS/인앱 등)을 가정해 안내 모달 확인
@@ -156,6 +161,8 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(await page.evaluate(() => getComputedStyle(document.getElementById('installBtnTop')).display !== 'none'), '브라우저: 헤더 설치 아이콘 표시');
   check(await page.evaluate(() => { const b = document.getElementById('installBtnTop'); return b.getAttribute('title') === '앱으로 설치' && b.getAttribute('aria-label') === '앱으로 설치' && b.closest('.topbar') !== null; }), '헤더 설치 아이콘 title·aria-label·위치');
   check(!(await exists('#homeInstall')) && !(await exists('#installBtnHome')), '홈 큰 설치 버튼·카드 제거');
+  check(await page.evaluate(() => { const i = document.querySelector('.topbar .brand-mark'); return !!i && i.tagName === 'IMG' && i.getAttribute('src') === 'icon-192.png' && i.naturalWidth === 192; }), '상단 로고 = 새 악수 아이콘 이미지');
+  check(await page.evaluate(() => { const l = document.querySelector('link[rel="icon"]'); const a = document.querySelector('link[rel="apple-touch-icon"]'); return !!l && l.getAttribute('href') === 'icon-192.png' && !!a && a.getAttribute('href') === 'icon-192.png'; }), '파비콘·apple-touch-icon = 새 아이콘');
   // 하단 탭 순서(1223-05): 홈 · 미션 · 교제록 · 출석부 · 회계 · 관리
   const navInfo = await page.evaluate(() => Array.from(document.querySelectorAll('#bnav .bnav-btn')).map((b) => ({ tab: b.getAttribute('data-tab'), label: b.querySelector('span:last-child').textContent.trim() })));
   results.nav = navInfo;
@@ -184,13 +191,23 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     await click('.bnav-btn[data-tab="home"]');
     await page.waitForSelector('.home-hero', { timeout: 6000 });
   }
+  // 1223-07: 홈 심플 5카드 + 맥체인 카드 삭제
+  check(await page.evaluate(() => !document.querySelector('.home-mc') && !document.getElementById('homeMc0') && document.getElementById('app').textContent.indexOf('오늘의 맥체인') < 0), '홈 맥체인 카드 삭제');
+  const homeCardIds = await page.evaluate(() => ['homeAttCard', 'homeMissionCard', 'homeFineCard', 'homeFellowshipCard', 'homeAccCard'].map((id) => !!document.getElementById(id)));
+  check(homeCardIds.every(Boolean), '홈 5개 카드(출석통계·미션·벌금·교제록·회계) 모두 표시');
+  const homeCardOrder = await page.evaluate(() => ['homeAttCard', 'homeMissionCard', 'homeFineCard', 'homeFellowshipCard', 'homeAccCard'].map((id) => document.getElementById(id).getBoundingClientRect().top));
+  check(homeCardOrder.every((t, i) => i === 0 || t > homeCardOrder[i - 1]), '홈 5개 카드 순서: 출석통계→미션→벌금→교제록→회계');
+  const homeAttBtns = await page.evaluate(() => Array.from(document.querySelectorAll('#homeAttCard .home-att-btn')).map((b) => b.textContent.trim()));
+  check(JSON.stringify(homeAttBtns) === JSON.stringify(['전체', '수(수요말씀)', '토(청년회교제)', '일(주일말씀)']), '홈 출석통계 미니 필터: 전체·수(수요말씀)·토(청년회교제)·일(주일말씀) (' + homeAttBtns.join(',') + ')');
+  check(await exists('#homeAttRate') && await exists('#homeAttSub'), '홈 출석통계 평균 출석률·핵심 수치');
+  check(/원$/.test(await textOf('#homeAccBalance')) && /원$/.test(await textOf('#homeMyFine')) && /원$/.test(await textOf('#homeAllFine')), '홈 벌금(내·전체)·회계 잔액 금액 표시');
+  await click('#homeAttCard .home-att-btn[data-sf="sat"]');
+  await wait(() => document.querySelector('#homeAttCard .home-att-btn[data-sf="sat"]').classList.contains('active'));
+  check((await textOf('#homeAttCard')).indexOf('청년회교제') >= 0, '홈 출석통계 토요일 필터 전환');
+  await click('#homeAttCard .home-att-btn[data-sf="all"]');
+  await wait(() => document.querySelector('#homeAttCard .home-att-btn[data-sf="all"]').classList.contains('active'));
+  check(await page.evaluate(() => TG.ui.tab === 'home' && !document.getElementById('missionSheet')), '홈 필터 버튼은 탭 이동을 일으키지 않음');
   await overflow('홈(390)');
-  // 홈 맥체인 빠른 체크 2개
-  await click('#homeMc0');
-  await wait(() => document.querySelector('#homeMc0').classList.contains('done'));
-  await click('#homeMc1');
-  await wait(() => document.querySelector('#homeMc1').classList.contains('done'));
-  check(await page.evaluate(() => document.querySelectorAll('.home-mc .mc-chip.done').length === 2), '홈 맥체인 빠른 체크 2/4');
   await sleep(2700);
   await shot('02-home');
 
@@ -198,7 +215,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   console.log('\n[2] 로그아웃·회원가입·승인·역할 변경');
   await click('.topbar .icon-btn[onclick="TG.auth.logout()"]');
   await page.waitForSelector('.gate-card', { visible: true });
-  check(await page.evaluate(() => document.getElementById('authGate').innerHTML.indexOf('Firebase 보안 규칙 추가') < 0), '오너 생성 후: 로그인 화면 보안 규칙 안내 숨김(심플)');
+  check(await page.evaluate(() => document.getElementById('authGate').innerHTML.indexOf('Firebase') < 0 && document.getElementById('authGate').innerHTML.indexOf('보안 규칙') < 0), '오너 생성 후에도 로그인 화면 Firebase 안내 없음');
   await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234');
   await click('#btnLogin');
   await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
@@ -246,7 +263,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await wait(() => TG.ui.adView === 'me');
   check(!(await exists('#rulesPre')), '임원: 보안 규칙 직접 호출 차단');
   await page.evaluate(() => TG.auth.logout()); await page.waitForSelector('.gate-card', { visible: true });
-  check(await page.evaluate(() => document.getElementById('authGate').innerHTML.indexOf('Firebase 보안 규칙 추가') < 0), '오너 생성 후: 로그인 화면 보안 규칙 안내 숨김');
+  check(await page.evaluate(() => document.getElementById('authGate').innerHTML.indexOf('Firebase') < 0 && document.getElementById('authGate').innerHTML.indexOf('보안 규칙') < 0), '오너 생성 후에도 로그인 화면 Firebase 안내 없음');
   await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234'); await click('#btnLogin');
   await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
 
@@ -261,8 +278,19 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.waitForSelector('#fTitle');
   await setVal('#fDate', '2026-12-20'); await setVal('#fTitle', '12월 임원 교제의 밤'); await setVal('#fPlace', '청년부실');
   await setVal('#fBody', '한 해를 돌아보며 감사 나눔\n기도제목: 청년회 부흥');
-  await setVal('#fPeopleAdd', '김임원'); await click('button[onclick="TG.fellowship.addPerson()"]');
-  await wait(() => document.querySelector('#fPeopleBox').textContent.indexOf('김임원') >= 0);
+  // 1223-07: 임원 교제록 참석 임원 터치 칩 다중 선택
+  check(await page.evaluate(() => !!document.querySelector('#fPeopleBox [data-p="최성영"]') && !!document.querySelector('#fPeopleBox [data-p="김임원"]') && !!document.getElementById('fPeopleAll') && !!document.getElementById('fPeopleNone')), '임원 교제록: 승인 임원 계정 터치 칩 + 전체 선택/해제');
+  await click('#fPeopleBox [data-p="김임원"]');
+  await wait(() => document.querySelector('#fPeopleBox [data-p="김임원"]').classList.contains('on'));
+  check(await page.evaluate(() => TG.fellowship.form.people.indexOf('김임원') >= 0), '임원 칩 탭 한 번 → 참석 선택');
+  await click('#fPeopleBox [data-p="최성영"]');
+  await wait(() => document.querySelector('#fPeopleBox [data-p="최성영"]').classList.contains('on'));
+  await click('#fPeopleNone');
+  await wait(() => document.querySelectorAll('#fPeopleBox .person-toggle.on').length === 0);
+  check(await page.evaluate(() => TG.fellowship.form.people.length === 0), '전체 해제 버튼');
+  await click('#fPeopleAll');
+  await wait(() => document.querySelectorAll('#fPeopleBox .person-toggle.on').length >= 2);
+  check(await page.evaluate(() => TG.fellowship.form.people.indexOf('김임원') >= 0 && TG.fellowship.form.people.indexOf('최성영') >= 0), '전체 선택 버튼 → 임원 다중 선택');
   await click('#fSaveBtn');
   await wait(() => !document.getElementById('modalRoot').innerHTML && document.querySelector('#app').textContent.indexOf('12월 임원 교제의 밤') >= 0);
   check(await exists('.fcard'), '임원교제록 카드 표시');
@@ -317,8 +345,8 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#sheetCloseBtn');
   await wait(() => !document.getElementById('missionSheet'));
   await click('[data-view="all"]');
-  await page.waitForSelector('#participantOverview');
-  check(await page.evaluate(() => document.querySelectorAll('#participantOverview .prow').length === 1), '비참여자는 전체 참가자 현황에서 제외');
+  await page.waitForSelector('#totalFineCard');
+  check(await page.evaluate(() => !document.querySelector('#participantOverview')), '비참여자 전체 현황 탭에도 중복 참가자 현황표 없음');
   await click('[data-view="mine"]');
   await page.waitForSelector('#notParticipantNote');
   await page.evaluate(() => TG.auth.logout()); await page.waitForSelector('.gate-card', { visible: true });
@@ -353,6 +381,12 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(await page.evaluate(() => TG.missions.sheetKey === 'piece' && !!history.state && history.state.tgModal === 'mission:piece' && document.body.classList.contains('sheet-open')), '조각말씀 카드 → 팝업 시트 열림 + history.pushState');
   check(await page.evaluate(() => document.getElementById('missionSheet').classList.contains('modal-enter') && document.querySelector('.sheet-box').classList.contains('modal-enter')), '팝업 등장 .modal-enter 애니메이션');
   await shot('06d-mission-popup-piece');
+  // 1223-07: 링크 입력 → 제목 자동 조회
+  await page.evaluate(() => { window.__extMock = { 'noembed.com': { title: '새벽 묵상 영상' } }; });
+  await setVal('#pieceLink', 'https://example.com/sermon');
+  await page.waitForFunction(() => document.getElementById('pieceLinkTitle').value === '새벽 묵상 영상', { timeout: 6000 });
+  check((await textOf('#pieceLinkPreview')).indexOf('새벽 묵상 영상') >= 0, '링크 입력 → 제목 자동 조회·미리보기 칩');
+  check((await page.$eval('#pieceLinkTitle', (e) => e.value)) === '새벽 묵상 영상', 'linkTitle 입력칸 자동 채움');
   await setVal('#pieceText', '오늘의 조각말씀 묵상: 주와 함께 걷는 한 걸음.');
   check(await page.evaluate(() => TG.missions.sheetDirty() === true), '작성 중 → dirty 감지');
   await page.evaluate(() => history.back());
@@ -364,7 +398,19 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#pieceSaveBtn');
   await wait(() => document.getElementById('pieceCard').textContent.indexOf('완료 ✓') >= 0);
   check(true, '조각말씀 묵상 등록 → 요약 카드 완료 ✓');
+  check(await page.evaluate(() => Object.values(TG.data.together_mission_piece).some((r) => r.text.indexOf('주와 함께 걷는 한 걸음') >= 0 && r.linkTitle === '새벽 묵상 영상')), '조각말씀 저장 시 linkTitle 함께 저장');
   check(await exists('#allPieceList'), '조각말씀 팝업 안 전체 모아보기');
+  check((await textOf('#allPieceList')).indexOf('새벽 묵상 영상') >= 0 && (await textOf('#allPieceList')).indexOf('🔗') >= 0, '모아보기 링크 = 🔗 자동 제목');
+  // 모아보기 검색 0건·포커스 유지·필터 초기화
+  check(await exists('#allPieceFilter') && await exists('#allPieceWho') && await exists('#allPieceQ'), '모아보기 필터 바(작성자 select·단어 검색)');
+  await page.click('#allPieceQ');
+  await page.type('#allPieceQ', '절대없는단어zzz');
+  await page.waitForFunction(() => document.getElementById('allPieceList').textContent.indexOf('조건에 맞는 글이 없습니다') >= 0, { timeout: 4000 });
+  check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'allPieceQ' && !!document.querySelector('#allPieceQ')), '단어 검색 0건 안내 · 입력칸 포커스 유지(부분 갱신)');
+  check(await exists('#allResetPiece'), '0건 → 필터 초기화 버튼');
+  await click('#allResetPiece');
+  await wait(() => document.getElementById('allPieceList').textContent.indexOf('오늘의 조각말씀 묵상') >= 0);
+  check(true, '필터 초기화 → 전체 목록 복귀');
   await click('#sheetCloseBtn');
   await wait(() => !document.getElementById('missionSheet'));
   check(await page.evaluate(() => TG.missions.sheetKey === null && !document.body.classList.contains('sheet-open')), '✕ 닫기(비작성) → 확인 없이 부드럽게 퇴장');
@@ -373,9 +419,18 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   // 맥체인: 요약 카드 → 팝업에서 날짜·4본문 체크·달력
   await click('#mcheyneCard');
   await page.waitForSelector('#missionSheet #mcDateInput', { timeout: 6000 });
-  check(await page.evaluate(() => document.querySelectorAll('.mc-read.done').length === 2), '홈에서 체크한 맥체인 2본문 연동');
+  // 1223-07: 풀 구절 한 줄만(중복 약어 제거) + 전체 체크/해제
+  check(await page.evaluate(() => document.querySelectorAll('.mc-read').length === 4 && document.querySelectorAll('.mc-read .mc-abbr').length === 0 && document.querySelectorAll('.mc-read .mc-full').length === 4), '맥체인 4본문 = 풀 구절 한 줄만(중복 약어 줄 없음)');
+  check((await textOf('.mc-read[data-idx="0"]')).trim().length > 1 && (await textOf('#mcCheckAllBtn')).indexOf('전체 체크') >= 0, '성경읽기 전체 체크 버튼 표시');
   await shot('06b-mission-popup-bible');
-  for (const i of [2, 3]) { await click('.mc-read[data-idx="' + i + '"]'); await wait((idx) => document.querySelector('.mc-read[data-idx="' + idx + '"]').classList.contains('done'), i); }
+  await click('#mcCheckAllBtn');
+  await wait(() => document.querySelectorAll('.mc-read.done').length === 4);
+  check((await textOf('#mcCheckAllBtn')).indexOf('전체 해제') >= 0, '전체 체크 → 4본문 완료·버튼 전체 해제 전환');
+  check(await page.evaluate(() => Object.keys(TG.data.together_mission_mcheyne[TG.auth.me().key][TG.today()] || {}).length === 4), '전체 체크 → DB 4본문 반영');
+  await click('#mcCheckAllBtn');
+  await wait(() => document.querySelectorAll('.mc-read.done').length === 0);
+  check(await page.evaluate(() => !TG.data.together_mission_mcheyne[TG.auth.me().key][TG.today()]), '전체 해제 → DB 날짜 노드 삭제');
+  for (const i of [0, 1, 2, 3]) { await click('.mc-read[data-idx="' + i + '"]'); await wait((idx) => document.querySelector('.mc-read[data-idx="' + idx + '"]').classList.contains('done'), i); }
   check(await page.evaluate(() => document.querySelectorAll('.mc-read.done').length === 4), '맥체인 4본문 모두 체크 → 4/4');
   check((await textOf('#mcheyneCard')).indexOf('완료 ✓') >= 0, '맥체인 오늘 성공 표시(요약 카드)');
   check(await page.evaluate(() => !document.querySelector('.calendar')), '맥체인 달력 지연 렌더(팝업 열 때 미생성)');
@@ -460,7 +515,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     timers: !!TG.missions._alarm.vibTimer && !!TG.missions._alarm.soundTimer && !!TG.missions._alarm.stopTimer
   }));
   results.alarm = { vib: alarmInfo.vib[0], osc: alarmInfo.osc, notifs: alarmInfo.notifs.length };
-  check(JSON.stringify(alarmInfo.vib[0]) === JSON.stringify([600, 150, 600, 150, 800, 200, 600, 150, 800]), '완료 즉시 강한 vibrate 패턴');
+  check(alarmInfo.vib.some((v) => JSON.stringify(v) === JSON.stringify([600, 150, 600, 150, 800, 200, 600, 150, 800])), '완료 즉시 강한 vibrate 패턴');
   check(alarmInfo.active && alarmInfo.timers, '반복 알람 활성(진동·알람음·안전상한 타이머)');
   check(alarmInfo.osc >= 5, '완료 알람음(5음 멜로디) 재생');
   check(alarmInfo.notifs.length >= 1 && alarmInfo.notifs[0].title.indexOf('기도 10분 완료') >= 0 && alarmInfo.notifs[0].opts.tag === 'together-prayer-done' && alarmInfo.notifs[0].opts.requireInteraction === true, '브라우저 알림(Notification) 표시');
@@ -472,13 +527,21 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     vib: window.__vib.slice(), active: TG.missions._alarm.active,
     timers: !!(TG.missions._alarm.vibTimer || TG.missions._alarm.soundTimer || TG.missions._alarm.stopTimer)
   }));
-  check(JSON.stringify(stopInfo.vib) === JSON.stringify([0]), '알림 끄기 클릭 → navigator.vibrate(0)');
+  check(stopInfo.vib.indexOf(0) >= 0, '알림 끄기 클릭 → navigator.vibrate(0)');
   check(!stopInfo.active && !stopInfo.timers, '알림 끄기 → 반복 타이머 정지');
   check(!(await exists('#prayerAlarm')), '알림 끄기 → 알람 모달 닫힘');
   check((await textOf('#prayerCard')).indexOf('완료') >= 0, '완료 후 요약 카드 갱신');
   await click('#prayerCard');
   await page.waitForSelector('#prTimer', { timeout: 6000 });
   check((await textOf('#sheetBody')).indexOf('오늘 완료 1회') >= 0, '기도 팝업 오늘 완료 1회 반영');
+  // 1223-07: 기도 완료 기록 취소
+  check(await exists('#prayerTodayLog .pr-cancel'), '기도 완료 목록 각 항목에 취소 버튼');
+  await click('#prayerTodayLog .pr-cancel');
+  await page.waitForSelector('#confirmOk', { timeout: 4000 });
+  check((await textOf('.modal-box')).indexOf('이 기도 완료 기록을 취소할까요?') >= 0, '기도 완료 취소 확인 모달');
+  await click('#confirmOk');
+  await wait(() => document.getElementById('sheetBody').textContent.indexOf('오늘 완료 0회') >= 0);
+  check(await page.evaluate(() => Object.keys(((TG.data.together_mission_prayer || {})[TG.auth.me().key] || {})[TG.today()] || {}).length === 0), '기도 완료 취소 → DB 기록 삭제·즉시 반영');
   await click('#sheetCloseBtn');
   await wait(() => !document.getElementById('missionSheet'));
   await sleep(200);
@@ -520,6 +583,19 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.waitForSelector('#allPieceList', { timeout: 6000 });
   check((await textOf('#allPieceList')).indexOf('김임원의 조각말씀 묵상입니다.') >= 0 && (await textOf('#allPieceList')).indexOf('김임원') >= 0, '조각말씀 전체 모아보기(작성자·본문)');
   check((await textOf('#allPieceList')).indexOf('https://example.com/kim') >= 0 || await page.evaluate(() => document.querySelector('#allPieceList').innerHTML.indexOf('https://example.com/kim') >= 0), '조각말씀 모아보기에 링크');
+  // 작성자(이름) 필터 · linkTitle 검색
+  const kimWho = await page.evaluate(() => TG.ukey('kim'));
+  const whoOpts = await page.evaluate(() => Array.from(document.querySelectorAll('#allPieceWho option')).map((o) => o.value));
+  check(whoOpts.indexOf('') >= 0 && whoOpts.indexOf(kimWho) >= 0, '작성자 필터 옵션: 전체 + 작성자(김임원)');
+  await page.select('#allPieceWho', kimWho);
+  await page.waitForFunction((k) => TG.missions.allFilter.piece.who === k, {}, kimWho);
+  check((await textOf('#allPieceList')).indexOf('김임원의 조각말씀 묵상입니다.') >= 0 && (await textOf('#allPieceList')).indexOf('주와 함께 걷는 한 걸음') < 0, '작성자(이름) 필터 → 김임원 글만');
+  await page.select('#allPieceWho', '');
+  await page.waitForFunction(() => TG.missions.allFilter.piece.who === '');
+  check((await textOf('#allPieceList')).indexOf('주와 함께 걷는 한 걸음') >= 0, '작성자 필터 전체 → 모든 글');
+  await page.evaluate(() => TG.missions.setAllFilter('piece', 'q', '새벽 묵상 영상'));
+  check((await textOf('#allPieceList')).indexOf('주와 함께 걷는 한 걸음') >= 0 && (await textOf('#allPieceList')).indexOf('김임원의 조각말씀') < 0, '단어 검색 — linkTitle(새벽 묵상 영상) 포함 매칭');
+  await page.evaluate(() => TG.missions.resetAllFilter('piece'));
   await click('#sheetCloseBtn');
   await wait(() => !document.getElementById('missionSheet'));
   await sleep(200);
@@ -540,9 +616,18 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(200);
   await shot('06-mission-mine');
-  // 전체 현황 · 벌금 (주 단위 월~일 정산)
+  // 전체 현황 · 벌금 (주 단위 월~일 정산 · 1223-07 단순화)
   await click('[data-view="all"]');
   await wait(() => !!document.getElementById('totalFine'));
+  const periodTabs = await page.evaluate(() => Array.from(document.querySelectorAll('.m-period-seg .seg-btn')).map((b) => b.getAttribute('data-period') + ':' + b.textContent.trim()));
+  check(JSON.stringify(periodTabs) === JSON.stringify(['weekpick:주차 정산', 'all:전체 누적']), '기간 선택: 주차 정산·전체 누적 2개만 (' + periodTabs.join(' / ') + ')');
+  check(await page.evaluate(() => !document.querySelector('[data-period="thisweek"]') && !document.querySelector('[data-period="lastweek"]')), '이번 주/지난주 버튼 제거');
+  const topInfo = await page.evaluate(() => {
+    const t = document.getElementById('totalFineCard'), w = document.getElementById('weekNav'), s = document.getElementById('weekSettleCard');
+    return { tAbove: t.getBoundingClientRect().top <= s.getBoundingClientRect().top, navAbove: !w || w.getBoundingClientRect().bottom <= t.getBoundingClientRect().top + 1, hasNav: !!w };
+  });
+  check(topInfo.hasNav && topInfo.navAbove && topInfo.tAbove, '주차 선택 바 바로 아래(맨 위)에 총 정산금 카드');
+  check(await page.evaluate(() => !document.getElementById('participantOverview')), '중복 전체 참가자 현황표 제거');
   const totalTxt = await textOf('#totalFine');
   check(/원$/.test(totalTxt), '주간 총 정산금 표시 (' + totalTxt + ')');
   check((await textOf('#totalFineCard')).indexOf('주간 총 정산금') >= 0, '주간 총 정산금 라벨');
@@ -555,25 +640,19 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(settleNow.total === settleNow.foot && settleNow.total.indexOf('원') >= 0, '주간 총 정산금 = 정산표 하단 전체 합계 (' + settleNow.total + ')');
   check(await exists('#weekHistoryCard #weekHistTbl'), '누적 주차별 정산 내역(접기/목록)');
   check((await page.evaluate(() => document.querySelectorAll('#weekHistTbl tbody tr').length)) >= 2, '주차별 정산 내역 행(지난주 포함)');
-  check(await page.evaluate(() => document.querySelectorAll('#participantOverview .prow').length === 2), '전체 현황 탭: 전체 참가자 현황(오너·임원 2명)');
-  check((await textOf('#participantOverview')).indexOf('김임원') >= 0 && /\d\/4/.test(await textOf('#participantOverview')), '현황표 이름·달성률 x/4');
-  check(await page.evaluate(() => !!document.querySelector('#participantOverview .mstat.done') && !!document.querySelector('#participantOverview .mstat.todo')), '현황표 O/X 배지');
   check(await page.evaluate(() => document.querySelectorAll('.fine-card').length >= 2), '임원 계정별 벌금 카드(오너·임원)');
   check(await exists('#feedList .feed-item'), '최근 수행 요약 피드');
   check((await textOf('.feed-card')).indexOf('최근 수행 요약') >= 0 && (await textOf('.feed-card')).indexOf('조각말씀·감사일기 팝업') >= 0, '전체 현황: 최근 수행 요약 + 전체 글은 미션 팝업 안내');
-  // 지난주 선택
-  await click('[data-period="lastweek"]');
-  await wait(() => document.getElementById('weekSettleCard').textContent.indexOf('지난주') >= 0);
-  check(true, '지난주 주간 정산표');
-  // 주차 선택 + 이전주 ◀ / 드롭다운 / 다음주 ▶
-  await click('[data-period="weekpick"]');
+  check((await textOf('#feedList')).indexOf('새벽 묵상 영상') >= 0, '최근 수행 요약 링크에 자동 제목 표시');
+  // 주차 이동 ◀ / 드롭다운 / ▶
   await page.waitForSelector('#weekSelect');
-  check(await exists('#weekPrev') && await exists('#weekNext'), '주차 선택: 이전주/다음주 버튼·드롭다운');
+  check(await exists('#weekPrev') && await exists('#weekNext'), '주차 정산: 이전주/다음주 버튼·드롭다운');
   const ws0 = await page.evaluate(() => TG.missions.periodWeek);
   await click('#weekPrev');
   await wait((w) => TG.missions.periodWeek < w, ws0);
   const ws1 = await page.evaluate(() => TG.missions.periodWeek);
   check(ws1 < ws0, '이전 주 이동 (' + ws0 + ' → ' + ws1 + ')');
+  check((await textOf('#weekSettleCard')).indexOf('지난주') >= 0, '이전 주 → 지난주 정산표');
   await page.select('#weekSelect', ws0);
   await wait((w) => TG.missions.periodWeek === w, ws0);
   check(true, '주차 드롭다운 선택 → ' + ws0);
@@ -583,17 +662,18 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   // 전체 누적
   await click('[data-period="all"]');
   await wait(() => document.getElementById('weekSettleCard').textContent.indexOf('전체 누적') >= 0);
-  check(true, '전체 누적 정산표');
-  await click('[data-period="thisweek"]');
-  await wait(() => !!document.getElementById('totalFine'));
+  check((await textOf('#totalFineCard')).indexOf('누적 총 정산금') >= 0, '전체 누적 모드: 누적 총 정산금 라벨');
+  await click('[data-period="weekpick"]');
+  await wait(() => !!document.getElementById('weekSelect'));
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(2700);
   await shot('08-mission-all');
   await overflow('미션(390)');
-  // 홈으로 돌아가 주간 벌금 요약 확인
+  // 홈으로 돌아가 연간 누적 벌금 확인
   await click('.bnav-btn[data-tab="home"]');
-  check((await textOf('#homeAllFine')).indexOf('원') >= 0, '홈 지난주 전체 벌금 요약 반영');
-  check((await textOf('#app')).indexOf('지난주 내 벌금') >= 0 && (await textOf('#app')).indexOf('이번 주(진행 중)') >= 0, '홈 벌금 요약: 지난주 정산 / 이번 주(진행 중)');
+  await page.waitForSelector('#homeFineCard');
+  check((await textOf('#homeFineCard')).indexOf('연간 누적 벌금') >= 0 && (await textOf('#homeAllFine')).indexOf('원') >= 0, '홈 연간 누적 벌금 요약 반영');
+  check((await textOf('#homeFineCard')).indexOf('내 벌금') >= 0 && (await textOf('#homeFineCard')).indexOf('전체 벌금') >= 0, '홈 벌금 카드: 내 벌금 · 전체 벌금');
 
   /* ---------- 5. 출석부: 출석체크·통계·개근상 (부서 교제록은 교제록 탭) ---------- */
   console.log('\n[5] 출석부');
@@ -615,14 +695,27 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   // 2026-12-19(토) 자동 선택 확인
   await setVal('#attDate', '2026-12-19');
   await wait(() => document.querySelector('.sess-btn[data-sess="sat"]').classList.contains('active'));
-  check(true, '날짜(토요일) 선택 → 토요일(부서모임) 자동 선택');
+  check(true, '날짜(토요일) 선택 → 청년회교제 자동 선택');
+  const sessOrder = await page.evaluate(() => Array.from(document.querySelectorAll('.sess-btn')).map((b) => b.getAttribute('data-sess') + ':' + b.textContent.replace(/\d+/g, '').trim()));
+  check(JSON.stringify(sessOrder) === JSON.stringify(['wed:수요말씀', 'sat:청년회교제', 'sun:주일말씀']), '출석체크 순서·명칭: 수(수요말씀)→토(청년회교제)→일(주일말씀) (' + sessOrder.join(' / ') + ')');
   const ids = await page.evaluate(() => { const o = {}; Object.entries(TG.data.together_members).forEach(([id, m]) => o[m.name] = id); return o; });
   await click('[data-m="' + ids['김출석'] + '"][data-s="present"]');
   await wait((id) => document.querySelector('[data-m="' + id + '"][data-s="present"]').classList.contains('on'), ids['김출석']);
   await click('[data-m="' + ids['이지각'] + '"][data-s="late"]');
   await wait(() => document.querySelectorAll('.att-btn.late.on').length === 1);
+  check(await exists('#attReason_' + ids['이지각']), '지각 체크 → 사유 입력칸 표시');
+  check((await page.$eval('#attReason_' + ids['이지각'], (e) => e.getAttribute('placeholder'))).indexOf('사유 입력') >= 0, '사유 입력 placeholder');
+  await setVal('#attReason_' + ids['이지각'], '야근');
+  await click('.att-reason-save[data-mid="' + ids['이지각'] + '"]');
+  await page.waitForFunction((id) => TG.attendance.attReason('2026-12-19', 'sat', id) === '야근', { timeout: 4000 }, ids['이지각']);
+  check(await page.evaluate((id) => TG.data.together_attendance['2026-12-19'].sat._reasons[id] === '야근', ids['이지각']), '지각 사유 입력·저장(_reasons)');
   await click('[data-m="' + ids['박결석'] + '"][data-s="absent"]');
   await wait(() => document.querySelectorAll('.att-btn.absent.on').length === 1);
+  check(await exists('#attReason_' + ids['박결석']), '결석 체크 → 사유 입력칸 표시');
+  await setVal('#attReason_' + ids['박결석'], '감기');
+  await page.$eval('#attReason_' + ids['박결석'], (e) => { e.focus(); e.blur(); });
+  await page.waitForFunction((id) => TG.attendance.attReason('2026-12-19', 'sat', id) === '감기', { timeout: 4000 }, ids['박결석']);
+  check(true, '결석 사유 blur 자동 저장');
   check(await page.evaluate(() => { const rec = TG.data.together_attendance['2026-12-19'].sat; const vals = Object.values(rec); return vals.filter((v) => v === true).length === 1 && vals.indexOf('late') >= 0 && vals.indexOf('absent') >= 0; }), '출석/지각/결석 터치 저장(true/late/absent)');
   check((await textOf('.att-summary')).indexOf('출석 1') >= 0, '출석 요약 카운트');
   await shot('10-attendance');
@@ -632,7 +725,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     const { '김출석': a, '이지각': b, '박결석': c } = ids;
     const seed = {
       '2026-12-05': { sat: { [a]: true, [b]: true, [c]: true } },
-      '2026-12-12': { sat: { [a]: true, [b]: 'late', [c]: true } },
+      '2026-12-12': { sat: { [a]: true, [b]: 'late', [c]: true, _reasons: { [b]: '야근' } } },
       '2026-12-19': { sat: { [a]: true, [b]: true, [c]: true } },
       '2026-12-06': { sun: { [a]: true, [b]: true, [c]: true } },
       '2026-12-13': { sun: { [a]: true, [b]: true, [c]: 'absent' } },
@@ -652,6 +745,12 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   const badges = await page.evaluate(() => Array.from(document.querySelectorAll('#awardCard .award-badge')).map((e) => e.textContent.trim()));
   results.awardBadges = badges;
   check(badges.length === 6 && badges.filter((b) => b.indexOf('김출석') >= 0).length === 4, '개근상 배지 6개(김출석 4관왕) — ' + badges.join(', '));
+  const statChips = await page.evaluate(() => Array.from(document.querySelectorAll('.stat-controls .chip-row .chip')).map((c) => c.textContent.trim()));
+  check(JSON.stringify(statChips) === JSON.stringify(['전체', '수요말씀', '청년회교제', '주일말씀']), '통계 모임 필터 순서·명칭: 전체·수요말씀·청년회교제·주일말씀 (' + statChips.join(',') + ')');
+  const statCols = await page.evaluate(() => Array.from(document.querySelectorAll('#statMembersTbl thead th')).map((t) => t.textContent.trim()));
+  check(JSON.stringify(statCols) === JSON.stringify(['이름', '수 출석', '수 결석', '토 출석', '토 결석', '일 출석', '일 결석', '출석률']), '개인별 통계 컬럼 순서: 수→토→일 (' + statCols.join(',') + ')');
+  const awTxt = await textOf('#awardCard');
+  check(awTxt.indexOf('수요말씀 개근') >= 0 && awTxt.indexOf('수요말씀 개근') < awTxt.indexOf('청년회교제 개근') && awTxt.indexOf('청년회교제 개근') < awTxt.indexOf('주일말씀 개근'), '개근상 순서: 수요말씀→청년회교제→주일말씀');
   // 세션 필터 · 월별 전환
   await page.evaluate(() => TG.attendance.setStat('session', 'sat'));
   await wait(() => document.querySelectorAll('.att-meet-tbl tbody tr').length === 3);
@@ -671,6 +770,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#statMembersTbl tbody tr:nth-child(2) .member-link');
   await page.waitForSelector('.modal-box');
   check((await textOf('.modal-box')).indexOf('출석 상세') >= 0, '개인 이름 클릭 → 날짜별 상세 이력');
+  check((await textOf('.modal-box')).indexOf('사유') >= 0 && (await textOf('.modal-box')).indexOf('야근') >= 0, '출석 상세 이력에 지각·결석 사유(야근) 표시');
   await page.evaluate(() => TG.closeModal());
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(2800);
@@ -683,10 +783,22 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('[data-ft="dept"]');
   await click('#fNew_dept');
   await page.waitForSelector('#fTitle');
+  check(await page.evaluate(() => !!document.querySelector('#fPeopleBox [data-p="김출석"]') && !!document.querySelector('#fPeopleBox [data-p="이지각"]') && !!document.querySelector('#fPeopleBox [data-p="박결석"]') && !!document.getElementById('fPeopleAll') && !!document.getElementById('fPeopleNone')), '부서 교제록: 출석부 부서원 현황 터치 칩 연동 + 전체 선택/해제');
+  await click('#fPeopleBox [data-p="김출석"]');
+  await wait(() => document.querySelector('#fPeopleBox [data-p="김출석"]').classList.contains('on'));
+  await click('#fPeopleAll');
+  await wait(() => document.querySelectorAll('#fPeopleBox .person-toggle.on').length === 3);
+  check(await page.evaluate(() => TG.fellowship.form.people.length === 3), '부서 교제록 전체 선택 → 활성 부서원 3명 다중 선택');
+  await click('#fPeopleNone');
+  await wait(() => document.querySelectorAll('#fPeopleBox .person-toggle.on').length === 0);
+  await click('#fPeopleBox [data-p="김출석"]');
+  await click('#fPeopleBox [data-p="이지각"]');
+  await wait(() => document.querySelectorAll('#fPeopleBox .person-toggle.on').length === 2);
   await setVal('#fDate', '2026-12-19'); await setVal('#fTitle', '부서 송년회'); await setVal('#fPlace', '식당'); await setVal('#fBody', '함께 식사하며 나눔');
   await click('#fSaveBtn');
   await wait(() => document.querySelector('#app').textContent.indexOf('부서 송년회') >= 0);
-  check(true, '부서 교제록 작성');
+  check(true, '부서 교제록 작성(칩 선택 2명)');
+  check(await page.evaluate(() => { const e = Object.values(TG.data.together_fellowship).find((x) => x.title === '부서 송년회'); return e && e.people.indexOf('김출석') >= 0 && e.people.indexOf('이지각') >= 0; }), '칩으로 고른 참석자가 교제록에 저장');
   await shot('12-dept-fellowship');
   await overflow('부서교제(390)');
 
@@ -844,14 +956,18 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
       hasCarry: txt.indexOf('전월 이월 잔액') >= 0, hasCum: txt.indexOf('누적 수입') >= 0 && txt.indexOf('누적 지출') >= 0, hasBal: txt.indexOf('현재 잔액 (이월 포함)') >= 0 && txt.indexOf('260,000원') >= 0,
       inTbl: !!document.getElementById('accPrintIncomeTbl'), exTbl: !!document.getElementById('accPrintExpenseTbl'),
       cols: cols ? getComputedStyle(cols).gridTemplateColumns : '',
+      dateW: (document.querySelector('.ap-date') || { getBoundingClientRect: () => ({ width: 0 }) }).getBoundingClientRect().width,
+      pageRule: (function () { try { const out = []; const walk = (rules) => { for (const r of rules) { if (r.cssText && r.cssText.indexOf('@page') === 0) out.push(r.cssText); if (r.cssRules) walk(r.cssRules); } }; for (const sh of document.styleSheets) walk(sh.cssRules); return out.join(' | '); } catch (e) { return ''; } })(),
       printBodyDisplay: getComputedStyle(document.body).backgroundColor
     };
   });
   results.printInfo = printInfo;
   check(printInfo.printVisible && printInfo.screenHidden && printInfo.navHidden && printInfo.topHidden && printInfo.toastHidden, '인쇄 미디어: PDF 전용 영역만 표시(상단바·하단네비·화면 UI·토스트 숨김)');
   check(printInfo.hasHead && printInfo.hasOutDate && printInfo.hasWriter && printInfo.hasCarry && printInfo.hasCum && printInfo.hasBal, '인쇄 미디어: 헤더·출력일·작성자·이월/누적/잔액 요약표');
-  check(printInfo.inTbl && printInfo.exTbl && printInfo.cols.split(' ').length === 2, '인쇄 미디어: A4 세로 2단 표(왼쪽 수입·오른쪽 지출)');
-  await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1 });
+  check(printInfo.inTbl && printInfo.exTbl && printInfo.cols.split(' ').length === 2, '인쇄 미디어: A4 가로 2단 표(왼쪽 수입·오른쪽 지출)');
+  check(printInfo.pageRule.indexOf('landscape') >= 0 && printInfo.pageRule.indexOf('10mm 12mm') >= 0, '인쇄 @page A4 landscape · 여백 10mm 12mm (' + printInfo.pageRule + ')');
+  check(printInfo.dateW > 0 && printInfo.dateW <= 52, '인쇄 날짜 열 폭 좁게 (' + Math.round(printInfo.dateW) + 'px ≤ 52px)');
+  await page.setViewport({ width: 1123, height: 794, deviceScaleFactor: 1 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(250);
   await shot('17-accounting-print');
@@ -914,6 +1030,89 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   results.boot = bootRes;
   check(bootRes.immediate.shellVisible && bootRes.immediate.hasAcc && !bootRes.immediate.hasLoadingText && !bootRes.immediate.hasBootEl, '새로고침/동기화: 캐시로 즉시 렌더 · "불러오는 중" 오버레이 없음');
   check(bootRes.immediate.balance === '260,000원' && bootRes.after.balance === '260,000원' && bootRes.after.me === 'choe', '백그라운드 동기화 후에도 화면 유지(잔액 260,000원)');
+
+  /* ---------- 6d. 1223-07: 탭 유지·스와이프·홈 카드 이동·햅틱·링크 제목 폴백 ---------- */
+  console.log('\n[6d] 1223-07 탭 유지·스와이프·홈 이동·햅틱');
+  await click('.bnav-btn[data-tab="meeting"]');
+  await click('[data-av="stats"]');
+  await page.waitForSelector('#statRate');
+  check(await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('tg_last_route') || 'null'); return !!r && r.tab === 'meeting' && r.aView === 'stats'; }), '마지막 탭·서브탭 localStorage 저장 (tg_last_route)');
+  await page.evaluate(() => { TG.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check' }; TG.app.start(); });
+  await page.waitForSelector('#statRate');
+  check(await page.evaluate(() => TG.ui.tab === 'meeting' && TG.ui.aView === 'stats'), '재시작(새로고침) → 보던 탭·서브탭 그대로 복원');
+  await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('all'); });
+  await page.waitForSelector('#totalFineCard');
+  await page.evaluate(() => { TG.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check' }; TG.app.start(); });
+  await page.waitForSelector('#totalFineCard');
+  check(await page.evaluate(() => TG.ui.tab === 'mission' && TG.ui.mView === 'all'), '미션 서브탭(전체 현황)도 새로고침 후 유지');
+
+  const swipe = (dx) => page.evaluate((dx) => {
+    const el = document.getElementById('app');
+    const ts = new Event('touchstart', { bubbles: true }); Object.defineProperty(ts, 'touches', { value: [{ clientX: 300, clientY: 300 }] });
+    el.dispatchEvent(ts);
+    const te = new Event('touchend', { bubbles: true }); Object.defineProperty(te, 'changedTouches', { value: [{ clientX: 300 + dx, clientY: 304 }] });
+    el.dispatchEvent(te);
+  }, dx);
+  await page.evaluate(() => { TG.app.go('fellowship'); TG.fellowship.setType('dept'); });
+  await page.waitForSelector('.f-seg');
+  await swipe(-120);
+  await page.waitForFunction(() => TG.ui.fellowshipType === 'officer', { timeout: 4000 });
+  check(true, '왼쪽 스와이프 → 교제록 다음 서브탭(임원 교제록)');
+  await swipe(120);
+  await page.waitForFunction(() => TG.ui.fellowshipType === 'dept', { timeout: 4000 });
+  check(true, '오른쪽 스와이프 → 교제록 이전 서브탭(부서 교제록)');
+  const segStay = await page.evaluate(() => {
+    const seg = document.querySelector('.f-seg .seg-btn');
+    const ts = new Event('touchstart', { bubbles: true }); Object.defineProperty(ts, 'touches', { value: [{ clientX: 300, clientY: 300 }] });
+    seg.dispatchEvent(ts);
+    const te = new Event('touchend', { bubbles: true }); Object.defineProperty(te, 'changedTouches', { value: [{ clientX: 170, clientY: 302 }] });
+    seg.dispatchEvent(te);
+    return TG.ui.fellowshipType;
+  });
+  check(segStay === 'dept', '.seg 영역에서 시작한 스와이프는 무시');
+  await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); });
+  await swipe(-120);
+  await page.waitForFunction(() => TG.ui.mView === 'all', { timeout: 4000 });
+  check(true, '미션 스와이프 → 전체 현황 · 벌금');
+  await page.evaluate(() => { TG.app.go('meeting'); TG.attendance.setView('check'); });
+  await swipe(-120);
+  await page.waitForFunction(() => TG.ui.aView === 'stats', { timeout: 4000 });
+  check(true, '출석부 스와이프 → 출석 통계 · 개근상');
+  await page.evaluate(() => { TG.app.go('admin'); TG.admin.setView('me'); });
+  await swipe(-120);
+  await page.waitForFunction(() => TG.ui.adView === 'users', { timeout: 4000 });
+  check(true, '관리 스와이프 → 회원 관리');
+
+  // 홈 5카드 클릭 이동
+  await page.evaluate(() => TG.app.go('home'));
+  await page.waitForSelector('#homeAttCard');
+  await page.click('#homeAttCard .card-title');
+  await page.waitForFunction(() => TG.ui.tab === 'meeting' && TG.ui.aView === 'stats', { timeout: 4000 });
+  check(true, '홈 출석통계 카드 클릭 → 출석부 통계');
+  await page.evaluate(() => TG.app.go('home'));
+  await page.waitForSelector('#homeFineCard');
+  await page.click('#homeFineCard .card-title');
+  await page.waitForFunction(() => TG.ui.tab === 'mission' && TG.ui.mView === 'all', { timeout: 4000 });
+  check(true, '홈 연간 벌금 카드 클릭 → 미션 전체 현황 · 벌금');
+  await page.evaluate(() => TG.app.go('home'));
+  await click('#homeFellow_visit');
+  await page.waitForFunction(() => TG.ui.tab === 'fellowship' && TG.ui.fellowshipType === 'visit', { timeout: 4000 });
+  check(true, '홈 심방 교제록 바로가기 클릭 → 심방 교제록');
+  await page.evaluate(() => TG.app.go('home'));
+  await page.waitForSelector('#homeAccCard');
+  await page.click('#homeAccCard .card-title');
+  await page.waitForFunction(() => TG.ui.tab === 'accounting', { timeout: 4000 });
+  check(true, '홈 회계 현재 잔액 카드 클릭 → 회계 탭');
+
+  // 햅틱
+  const hres = await page.evaluate(() => { window.__vib = []; TG.haptic('tap'); TG.haptic('check'); TG.haptic('success'); TG.haptic('warn'); return window.__vib.slice(); });
+  check(JSON.stringify(hres) === JSON.stringify([10, 14, [18, 30, 22], [30, 40, 30]]), 'TG.haptic 패턴: tap/check/success/warn');
+  await page.evaluate(() => { window.__vib = []; });
+  await click('.bnav-btn[data-tab="home"]');
+  check(await page.evaluate(() => window.__vib.indexOf(10) >= 0), '버튼 터치 전역 tap 햅틱(10ms)');
+  // 링크 제목 조회 실패 폴백
+  const failTitle = await page.evaluate(async () => { window.__extMock = {}; TG.missions._titleCache = {}; return await TG.missions.fetchLinkTitle('https://no-title.example/x'); });
+  check(failTitle === '', '링크 제목 조회 실패 → 빈 값 폴백(오류 없음)');
 
   /* ---------- 7. 360×640 작은 화면 넘침 확인 ---------- */
   console.log('\n[7] 크기별 넘침 확인');

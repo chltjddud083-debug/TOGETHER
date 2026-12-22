@@ -47,6 +47,7 @@
       if (raw.participants && typeof raw.participants === 'object') out.participants = C.clone(raw.participants);
       out.savedAt = Date.now(); out.savedBy = (C.auth.me() || {}).name || '';
       await C.db.set('together_mission_config', out);
+      C.haptic('success');
       C.toast('미션 설정이 저장되었습니다.', 'success');
       M.render(C.$('app'));
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
@@ -549,6 +550,7 @@
       M.showBrowserNotification(day);
       try {
         await C.db.post('together_mission_prayer/' + me.key + '/' + day, { sec: 600, completedAt: Date.now() });
+        C.haptic('success');
         C.toast('🙏 기도 10분 완료! ' + C.fmtShort(day) + ' 기도 미션 성공 ✓', 'success');
       } catch (e) { /* 배너는 db에서 표시 */ }
     }
@@ -584,17 +586,20 @@
   M.savePiece = async function () {
     try {
       var me = C.auth.me(); if (!me) return;
-      var text = C.val('pieceText'), link = C.val('pieceLink');
+      var text = C.val('pieceText'), link = C.val('pieceLink'), linkTitle = C.val('pieceLinkTitle');
       if (!text) throw new Error('묵상글을 입력하세요.');
+      if (link && !linkTitle) { try { linkTitle = await M.fetchLinkTitle(link); } catch (e) { linkTitle = ''; } }
+      linkTitle = String(linkTitle || '').trim().slice(0, 120);
       if (M.editingPiece) {
         var oldP = (C.data.together_mission_piece || {})[M.editingPiece];
         if (!M.canEditEntry(oldP)) throw new Error('본인 글 또는 오너만 수정할 수 있습니다.');
-        await C.db.patch('together_mission_piece/' + M.editingPiece, { text: text, link: link, updatedAt: Date.now() });
+        await C.db.patch('together_mission_piece/' + M.editingPiece, { text: text, link: link, linkTitle: linkTitle, updatedAt: Date.now() });
         M.editingPiece = null; C.toast('묵상이 수정되었습니다.', 'success');
       } else {
-        await C.db.post('together_mission_piece', { userKey: me.key, date: C.today(), link: link, text: text, createdAt: Date.now() });
+        await C.db.post('together_mission_piece', { userKey: me.key, date: C.today(), link: link, linkTitle: linkTitle, text: text, createdAt: Date.now() });
         C.toast('묵상이 등록되었습니다 — 오늘의 조각말씀 성공 ✓', 'success');
       }
+      C.haptic('success');
       afterWrite();
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
   };
@@ -651,12 +656,114 @@
     try { window.open(url, '_blank', 'noopener'); } catch (e) {}
   };
 
+  /* ---------------- 조각말씀 링크 제목 자동 가져오기 (CORS 우회 순차 시도 · 실패해도 저장을 막지 않음) ---------------- */
+  M._titleCache = {};
+  M.normUrl = function (u) {
+    u = String(u || '').trim(); if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    return u;
+  };
+  M.hostOf = function (u) {
+    try { return new URL(M.normUrl(u)).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+  };
+  M.linkLabel = function (u, title) {
+    var t = String(title || '').trim(); if (t) return t;
+    return M.hostOf(u) || String(u || '');
+  };
+  function fetchJsonTimed(url, ms) {
+    return new Promise(function (resolve) {
+      var done = false, ctrl = null, timer = null;
+      function fin(v) { if (done) return; done = true; if (timer) clearTimeout(timer); if (ctrl) { try { ctrl.abort(); } catch (e) {} } resolve(v); }
+      try {
+        var opt = {};
+        if (window.AbortController) { ctrl = new AbortController(); opt.signal = ctrl.signal; }
+        timer = setTimeout(function () { fin(null); }, ms || 3500);
+        window.fetch(url, opt).then(function (r) {
+          if (!r || !r.ok) { fin(null); return; }
+          try { r.json().then(function (j) { fin(j); }, function () { fin(null); }); } catch (e) { fin(null); }
+        }, function () { fin(null); });
+      } catch (e) { fin(null); }
+    });
+  }
+  M.fetchLinkTitle = function (url) {
+    var u = M.normUrl(url);
+    if (!u || !/^https?:\/\//i.test(u)) return Promise.resolve('');
+    if (M._titleCache[u]) return Promise.resolve(M._titleCache[u]);
+    return new Promise(function (resolve) {
+      var settled = false, hardTimer = null;
+      function finish(t) {
+        if (settled) return; settled = true;
+        if (hardTimer) clearTimeout(hardTimer);
+        t = String(t == null ? '' : t).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (t) M._titleCache[u] = t;
+        resolve(t);
+      }
+      hardTimer = setTimeout(function () { finish(''); }, 9000);
+      var tryHtml = function () {
+        fetchJsonTimed('https://api.allorigins.win/get?url=' + encodeURIComponent(u), 4000).then(function (j) {
+          var html = j && (j.contents || j.contents_string); if (!html) return finish('');
+          var h = String(html), t = '';
+          var m = /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(h) || /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i.exec(h);
+          if (m) t = m[1];
+          if (!t) { var mt = /<title[^>]*>([^<]*)<\/title>/i.exec(h); if (mt) t = mt[1]; }
+          try { t = t.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>'); } catch (e) {}
+          finish(t);
+        });
+      };
+      var tryNoembed = function () {
+        fetchJsonTimed('https://noembed.com/embed?url=' + encodeURIComponent(u), 3500).then(function (j) {
+          if (j && j.title && !j.error) return finish(j.title);
+          tryHtml();
+        });
+      };
+      var isYT = /(?:youtube\.com\/(?:watch\?|shorts\/|embed\/|live\/)|youtu\.be\/)/i.test(u);
+      if (isYT) {
+        fetchJsonTimed('https://www.youtube.com/oembed?url=' + encodeURIComponent(u) + '&format=json', 3000).then(function (j) {
+          if (j && j.title) return finish(j.title);
+          tryNoembed();
+        });
+      } else tryNoembed();
+    });
+  };
+  M._titleTimer = 0; M._titleReq = 0; M._titleAuto = ''; M._titleManual = false;
+  M.onPieceLinkInput = function () {
+    try {
+      var inp = C.$('pieceLink'); if (!inp) return;
+      var u = M.normUrl(inp.value);
+      var prev = C.$('pieceLinkPreview');
+      if (!u || !/^https?:\/\//i.test(u)) { if (prev) prev.textContent = ''; return; }
+      if (M._titleTimer) clearTimeout(M._titleTimer);
+      M._titleTimer = setTimeout(function () { M.runPieceTitleFetch(u); }, 450);
+    } catch (e) {}
+  };
+  M.runPieceTitleFetch = function (url) {
+    var u = url ? M.normUrl(url) : '';
+    if (!u) { var inp0 = C.$('pieceLink'); u = M.normUrl(inp0 && inp0.value); }
+    if (!u) return Promise.resolve('');
+    var prev = C.$('pieceLinkPreview'), ti = C.$('pieceLinkTitle');
+    if (M._titleCache[u]) {
+      if (prev) prev.textContent = '🔗 ' + M._titleCache[u];
+      if (ti && !ti.value.trim()) { ti.value = M._titleCache[u]; M._titleAuto = M._titleCache[u]; }
+      return Promise.resolve(M._titleCache[u]);
+    }
+    if (prev) prev.textContent = '⏳ 제목 불러오는 중…';
+    var req = ++M._titleReq;
+    return M.fetchLinkTitle(u).then(function (title) {
+      if (req !== M._titleReq) return title;
+      if (title) {
+        if (ti && (!ti.value.trim() || ti.value.trim() === M._titleAuto)) { ti.value = title; M._titleAuto = title; }
+        if (prev) prev.textContent = '🔗 ' + title;
+      } else if (prev) prev.textContent = '🔗 ' + (M.hostOf(u) || '링크');
+      return title;
+    });
+  };
+
   /* ---------------- 진행률 · 전체 참가자 현황 · 전체 모아보기 ---------------- */
   M.ALL_STEP = 5;
   M.allPieceShown = 5;
   M.allThanksShown = 5;
-  M.morePiece = function () { M.allPieceShown = (M.allPieceShown || M.ALL_STEP) + M.ALL_STEP; M.renderSheetBody(); };
-  M.moreThanks = function () { M.allThanksShown = (M.allThanksShown || M.ALL_STEP) + M.ALL_STEP; M.renderSheetBody(); };
+  M.morePiece = function () { M.allPieceShown = (M.allPieceShown || M.ALL_STEP) + M.ALL_STEP; M.refreshAllList('piece'); };
+  M.moreThanks = function () { M.allThanksShown = (M.allThanksShown || M.ALL_STEP) + M.ALL_STEP; M.refreshAllList('thanks'); };
 
   function mstatHtml(k, st) {
     var d = M.defOf(k) || { name: k, icon: '' };
@@ -699,30 +806,6 @@
       '</div>';
   };
 
-  M.renderOverview = function (withLink) {
-    var me = C.auth.me();
-    var parts = M.participants();
-    var rep = M.report(M.periodRange('lastweek'));
-    var fineBy = {}; rep.users.forEach(function (u) { fineBy[u.key] = u.totalFine; });
-    var rows = parts.map(function (u) {
-      var cy = M.cycleStatus(u.key);
-      var stats = M.DEFS.map(function (d) { return mstatHtml(d.k, cy.status[d.k]); }).join('');
-      var mine = me && me.key === u.key;
-      return '<div class="prow' + (mine ? ' me' : '') + '" data-user="' + C.esc(u.key) + '">' +
-        '<div class="prow-head"><span class="prow-name"><b>' + C.esc(u.name || u.id) + '</b>' + (mine ? ' <span class="pill doing">나</span>' : '') + ' ' + C.roleBadge(u.role) + '</span>' +
-        '<span class="prow-rate" title="현재 주기 4대 미션 달성">' + cy.done + '/4</span>' +
-        '<span class="prow-fine' + ((fineBy[u.key] || 0) > 0 ? ' has' : '') + '" title="지난주 정산 벌금">' + C.won(fineBy[u.key] || 0) + '</span></div>' +
-        '<div class="prow-missions">' + stats + '</div></div>';
-    }).join('');
-    return '<div class="card overview-card" id="participantOverview">' +
-      '<div class="card-head"><div><div class="card-title">👥 전체 참가자 현황</div>' +
-      '<div class="card-sub">오늘 / 이번 주 기준 4대 미션 · 참여자 <b>' + parts.length + '명</b> · 옆 금액은 지난주 정산</div></div>' +
-      (withLink ? '<button type="button" class="btn ghost small" onclick="TG.missions.setView(\'all\')">벌금 자세히 →</button>' : '') + '</div>' +
-      '<div class="ov-list">' + (rows || '<div class="empty">참여자가 없습니다.</div>') + '</div>' +
-      '<div class="ov-legend"><span class="mstat done"><b>O</b></span> 완료 · <span class="mstat doing"><b>진행중</b></span> 주간 미션 진행 중 · <span class="mstat todo"><b>X</b></span> 오늘 미완료</div>' +
-      '</div>';
-  };
-
   M.allEntries = function (kind) {
     var col = kind === 'piece' ? C.data.together_mission_piece : C.data.together_mission_thanks;
     var list = [];
@@ -730,9 +813,37 @@
     list.sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0); });
     return list;
   };
-  M.allListHtml = function (kind) {
+  /* 모아보기 필터 (작성자·단어 검색) — 리스트 영역만 부분 갱신해 한글 입력(IME)이 끊기지 않게 한다 */
+  M.allFilter = { piece: { q: '', who: '' }, thanks: { q: '', who: '' } };
+  M.authorOptions = function (kind) {
+    var list = M.allEntries(kind), seen = {}, out = [], nameCount = {};
+    list.forEach(function (p) {
+      var k = p.userKey || '', nm = M.userName(k);
+      if (seen[k]) return; seen[k] = 1;
+      nameCount[nm] = (nameCount[nm] || 0) + 1;
+      var u = (C.data.together_users || {})[k] || {};
+      out.push({ key: k, name: nm, id: u.id || '' });
+    });
+    out.forEach(function (o) { o.label = (nameCount[o.name] > 1 && o.id) ? o.name + ' (' + o.id + ')' : o.name; });
+    out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
+    return out;
+  };
+  M.filteredAllEntries = function (kind) {
+    var f = M.allFilter[kind] || { q: '', who: '' };
+    var q = String(f.q || '').trim().toLowerCase();
+    return M.allEntries(kind).filter(function (p) {
+      if (f.who && String(p.userKey || '') !== f.who) return false;
+      if (q) {
+        var hay = [p.text || '', p.title || '', p.linkTitle || '', p.link || '', M.userName(p.userKey) || ''].join(' ').toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  };
+  M.allListItemsHtml = function (kind) {
     var isPiece = kind === 'piece';
-    var list = M.allEntries(kind);
+    var list = M.filteredAllEntries(kind);
+    var f = M.allFilter[kind] || { q: '', who: '' };
     var shownKey = isPiece ? 'allPieceShown' : 'allThanksShown';
     var shown = M[shownKey] || M.ALL_STEP;
     var listId = isPiece ? 'allPieceList' : 'allThanksList';
@@ -740,20 +851,62 @@
     var moreFn = isPiece ? 'morePiece' : 'moreThanks';
     var editFn = isPiece ? 'editPiece' : 'editThanks';
     var delFn = isPiece ? 'deletePiece' : 'deleteThanks';
-    var html = '<div class="all-list-head"><div class="sub-title">' + (isPiece ? '📚 전체 참가자 조각말씀 모아보기' : '🙏 전체 참가자 감사일기 모아보기') + ' <span class="muted small">' + list.length + '건</span></div></div>';
-    if (!list.length) return html + '<div class="empty">' + (isPiece ? '아직 등록된 묵상이 없습니다.' : '아직 감사일기가 없습니다.') + '</div>';
-    html += '<div class="entry-list all-entries" id="' + listId + '">' + list.slice(0, shown).map(function (p) {
+    if (!list.length) {
+      var filtering = !!(String(f.q || '').trim() || f.who);
+      return '<div class="entry-list all-entries" id="' + listId + '">' +
+        (filtering ? '<div class="empty">조건에 맞는 글이 없습니다.<br><button type="button" class="btn ghost small all-filter-reset" id="allReset' + (isPiece ? 'Piece' : 'Thanks') + '" onclick="TG.missions.resetAllFilter(\'' + kind + '\')">필터 초기화</button></div>'
+          : '<div class="empty">' + (isPiece ? '아직 등록된 묵상이 없습니다.' : '아직 감사일기가 없습니다.') + '</div>') + '</div>';
+    }
+    var html = '<div class="entry-list all-entries" id="' + listId + '">' + list.slice(0, shown).map(function (p) {
       var can = M.canEditEntry(p);
       var acts = can ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.missions.' + editFn + '(\'' + p.id + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.missions.' + delFn + '(\'' + p.id + '\')">🗑</button></span>' : '';
       return '<div class="entry" data-id="' + C.esc(p.id) + '">' +
         '<div class="entry-head"><span class="entry-who"><b>' + C.esc(M.userName(p.userKey)) + '</b> <span class="entry-date">' + C.fmtShort(p.date) + '</span></span>' + acts + '</div>' +
         (!isPiece && p.title ? '<div class="entry-title">' + C.esc(p.title) + '</div>' : '') +
         '<div class="entry-body">' + C.esc(p.text || '') + '</div>' +
-        (isPiece && p.link ? '<button type="button" class="linklike small" onclick="TG.missions.openLink(\'' + C.esc(p.link).replace(/'/g, '&#39;') + '\')">🔗 ' + C.esc(p.link) + '</button>' : '') +
+        (isPiece && p.link ? '<button type="button" class="linklike small entry-link" data-url="' + C.esc(p.link) + '" onclick="TG.missions.openLink(\'' + C.esc(p.link).replace(/'/g, '&#39;') + '\')">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</button>' : '') +
         '</div>';
     }).join('') + '</div>';
     if (list.length > shown) html += '<div class="btn-row"><button type="button" class="btn ghost small" id="' + btnId + '" onclick="TG.missions.' + moreFn + '()">더 보기 (' + (list.length - shown) + '건 남음)</button></div>';
     return html;
+  };
+  M.allListHtml = function (kind) {
+    var isPiece = kind === 'piece';
+    var cap = isPiece ? 'Piece' : 'Thanks';
+    var f = M.allFilter[kind] || (M.allFilter[kind] = { q: '', who: '' });
+    var all = M.allEntries(kind), filtered = M.filteredAllEntries(kind);
+    var opts = '<option value="">👤 전체 작성자</option>' + M.authorOptions(kind).map(function (o) {
+      return '<option value="' + C.esc(o.key) + '"' + (f.who === o.key ? ' selected' : '') + '>' + C.esc(o.label) + '</option>';
+    }).join('');
+    var head = '<div class="all-list-head"><div class="sub-title">' + (isPiece ? '📚 전체 참가자 조각말씀 모아보기' : '🙏 전체 참가자 감사일기 모아보기') +
+      ' <span class="muted small" id="all' + cap + 'Count">' + (filtered.length === all.length ? all.length : filtered.length + '/' + all.length) + '건</span></div></div>';
+    var bar = '<div class="all-filter" id="all' + cap + 'Filter">' +
+      '<select class="input sm all-who" id="all' + cap + 'Who" aria-label="작성자 필터" onchange="TG.missions.setAllFilter(\'' + kind + '\',\'who\',this.value)">' + opts + '</select>' +
+      '<input class="input sm all-q" id="all' + cap + 'Q" type="search" autocomplete="off" placeholder="🔍 단어 검색 (본문·링크 제목)" value="' + C.esc(f.q || '') + '" oninput="TG.missions.setAllFilter(\'' + kind + '\',\'q\',this.value)">' +
+      '</div>';
+    return head + bar + '<div class="all-wrap" id="all' + cap + 'Wrap">' + M.allListItemsHtml(kind) + '</div>';
+  };
+  M.refreshAllList = function (kind) {
+    var cap = kind === 'piece' ? 'Piece' : 'Thanks';
+    var wrap = C.$('all' + cap + 'Wrap'); if (!wrap) return;
+    wrap.innerHTML = M.allListItemsHtml(kind);
+    var cnt = C.$('all' + cap + 'Count');
+    if (cnt) {
+      var n = M.filteredAllEntries(kind).length, total = M.allEntries(kind).length;
+      cnt.textContent = (n === total ? total : n + '/' + total) + '건';
+    }
+  };
+  M.setAllFilter = function (kind, field, value) {
+    if (!M.allFilter[kind]) M.allFilter[kind] = { q: '', who: '' };
+    field = field === 'who' ? 'who' : 'q';
+    M.allFilter[kind][field] = String(value == null ? '' : value);
+    M.allPieceShown = M.ALL_STEP; M.allThanksShown = M.ALL_STEP;
+    M.refreshAllList(kind);
+  };
+  M.resetAllFilter = function (kind) {
+    M.allFilter[kind] = { q: '', who: '' };
+    M.allPieceShown = M.ALL_STEP; M.allThanksShown = M.ALL_STEP;
+    if (M.sheetKey) M.renderSheetBody();
   };
 
   /* ---------------- 화면 ---------------- */
@@ -765,6 +918,7 @@
       v = 'mine';
     }
     C.ui.mView = v;
+    C.saveRoute();
     if (M.sheetKey) M.closeMission(true);
     M.render(C.$('app'));
   };
@@ -854,7 +1008,7 @@
     if (!M.sheetKey) return false;
     if (M.sheetKey === 'piece') {
       var b = M._pieceBase || { link: '', text: '' };
-      return C.val('pieceText') !== (b.text || '') || C.val('pieceLink') !== (b.link || '');
+      return C.val('pieceText') !== (b.text || '') || C.val('pieceLink') !== (b.link || '') || C.val('pieceLinkTitle') !== (b.linkTitle || '');
     }
     if (M.sheetKey === 'thanks') {
       var t = M._thanksBase || { title: '', text: '' };
@@ -933,8 +1087,12 @@
     var prog = M.mcProgress(me.key);
     var mcBtns = refs ? refs.map(function (r, i) {
       return '<button type="button" class="mc-read' + (st[i] ? ' done' : '') + '" data-idx="' + i + '" onclick="TG.missions.mcToggle(' + i + ')" title="' + C.esc(r) + '">' +
-        '<span class="mc-chk">' + (st[i] ? '✓' : (i + 1)) + '</span><span class="mc-abbr">' + C.esc(C.abbrRef(r)) + '</span><span class="mc-full">' + C.esc(r) + '</span></button>';
+        '<span class="mc-chk">' + (st[i] ? '✓' : (i + 1)) + '</span><span class="mc-full">' + C.esc(r) + '</span></button>';
     }).join('') : '<div class="empty">이 날짜는 맥체인 읽기표(1월 1일~12월 31일)에 없는 날입니다.</div>';
+    var allRead = !!(refs && st[0] && st[1] && st[2] && st[3]);
+    var allBtn = refs ? '<div class="mc-all-row">' +
+      '<button type="button" class="btn ghost small mc-all-btn' + (allRead ? ' done' : '') + '" id="mcCheckAllBtn" onclick="TG.missions.mcSetAll(' + (allRead ? 'false' : 'true') + ')">' + (allRead ? '↺ 전체 해제' : '✓ 전체 체크') + '</button>' +
+      '<span class="muted small">' + (allRead ? '4본문 모두 읽음' : '4본문 한 번에 읽음 처리') + '</span></div>' : '';
     if (!M.mcMonth) M.mcMonth = sel.slice(0, 7);
     var calHtml = M.mcCalOpen ? M.calHtml(me.key, sel, M.mcMonth) : '';
     return '<div class="date-nav">' +
@@ -944,6 +1102,7 @@
       '<button type="button" class="btn ghost small" id="mcToday" onclick="TG.missions.setMcDate(TG.today())">오늘</button>' +
       '</div>' +
       '<div class="mc-date-label">' + C.fmtDay(sel) + '</div>' +
+      allBtn +
       '<div class="mc-reads">' + mcBtns + '</div>' +
       '<div class="bar" style="margin:10px 0 4px"><div class="bar-fill" style="width:' + (cnt * 25) + '%"></div></div>' +
       '<div class="foot-note">이 날 <b>' + cnt + '/4</b> 본문 · 전체 진도 <b>' + prog.done + '일</b> / 365일 (' + prog.pct + '%) · 읽은 본문 ' + prog.readings + '/1460</div>' +
@@ -957,8 +1116,23 @@
     var prSec = Math.ceil(prMs / 1000);
     var myPrayer = (C.data.together_mission_prayer || {})[me.key] || {};
     var todayPr = myPrayer[today] || {};
-    var todayPrN = 0; for (var pk in todayPr) if (todayPr[pk]) todayPrN++;
-    var wkStart = C.weekStart(today), wkDays = C.rangeDays(wkStart, today).filter(function (d) { return myPrayer[d]; });
+    var todayKeys = Object.keys(todayPr).filter(function (k) { return !!todayPr[k]; });
+    todayKeys.sort(function (a, b) { return (todayPr[a].completedAt || 0) - (todayPr[b].completedAt || 0); });
+    var recRow = function (date, k, r, showDate) {
+      var p2 = C.tsFmt(r && r.completedAt || 0);
+      var when = showDate ? C.fmtShort(date) + ' ' : '';
+      return '<div class="pr-rec" data-pk="' + C.esc(k) + '" data-date="' + date + '">' +
+        '<span class="pill ok">✓ ' + when + (p2 ? p2.slice(11) : '완료') + '</span>' +
+        '<button type="button" class="mini-btn danger pr-cancel" data-pk="' + C.esc(k) + '" data-date="' + date + '" onclick="TG.missions.cancelPrayer(\'' + date + '\',\'' + C.esc(k) + '\')">취소</button></div>';
+    };
+    var todayHtml = todayKeys.length ? todayKeys.map(function (k) { return recRow(today, k, todayPr[k], false); }).join('') : '<span class="muted small">아직 없음</span>';
+    var wkStart = C.weekStart(today), wkRecs = [];
+    C.rangeDays(wkStart, today).forEach(function (d) {
+      var day = myPrayer[d] || {};
+      Object.keys(day).forEach(function (k) { if (day[k]) wkRecs.push({ date: d, key: k, rec: day[k] }); });
+    });
+    wkRecs.sort(function (a, b) { return b.date.localeCompare(a.date) || ((b.rec.completedAt || 0) - (a.rec.completedAt || 0)); });
+    var weekHtml = wkRecs.length ? wkRecs.map(function (x) { return recRow(x.date, x.key, x.rec, true); }).join('') : '<span class="muted small">아직 없음</span>';
     return '<div class="timer-wrap"><div class="timer" id="prTimer">' + fmtRemain(prMs) + '</div>' +
       '<div class="timer-state" id="prTimerState">' + (prState.running ? '진행 중 · 화면을 꺼도 종료 시각 기준으로 이어집니다' : (prSec === 0 ? '완료!' : (prSec < 600 ? '일시정지' : '10분 동안 기도해요'))) + '</div></div>' +
       '<div class="btn-row timer-btns">' +
@@ -966,11 +1140,25 @@
       '<button type="button" class="btn ghost" id="prPauseBtn" onclick="TG.missions.prPause()"' + (!prState.running ? ' disabled' : '') + '>일시정지</button>' +
       '<button type="button" class="btn ghost" id="prResetBtn" onclick="TG.missions.prReset()">초기화</button>' +
       '</div>' +
-      '<div class="foot-note">10분(600초)을 채우면 자동으로 성공 기록이 저장됩니다 · 팝업을 닫아도 타이머는 계속되고 완료 시 진동·알림음으로 알려 드려요</div>' +
-      '<div class="prayer-log"><div class="sub-title">오늘 완료 ' + todayPrN + '회</div>' +
-      (Object.keys(todayPr).length ? Object.keys(todayPr).map(function (k) { var r = todayPr[k] || {}; return '<span class="pill ok">✓ ' + C.tsFmt(r.completedAt || 0).slice(11) + '</span>'; }).join(' ') : '<span class="muted small">아직 없음</span>') +
-      '</div>' +
-      '<div class="prayer-log"><div class="sub-title">이번 주 완료</div>' + (wkDays.length ? wkDays.map(function (d) { return '<span class="pill ok">' + C.fmtShort(d) + '</span>'; }).join(' ') : '<span class="muted small">아직 없음</span>') + '</div>';
+      '<div class="foot-note">10분(600초)을 채우면 자동으로 성공 기록이 저장됩니다 · 팝업을 닫아도 타이머는 계속되고 완료 시 진동·알림음으로 알려 드려요 · 완료 기록은 <b>취소</b>로 되돌릴 수 있어요</div>' +
+      '<div class="prayer-log" id="prayerTodayLog"><div class="sub-title">오늘 완료 ' + todayKeys.length + '회</div>' + todayHtml + '</div>' +
+      '<div class="prayer-log" id="prayerWeekLog"><div class="sub-title">이번 주 완료 ' + wkRecs.length + '회</div>' + weekHtml + '</div>';
+  };
+  /* 기도 완료 기록 취소 (본인 기록 또는 오너) */
+  M.cancelPrayer = function (date, pk, ukey) {
+    var me = C.auth.me(); if (!me) return;
+    var owner = ukey || me.key;
+    if (owner !== me.key && !C.auth.isOwner()) { C.toast('본인 기록 또는 오너만 취소할 수 있습니다.', 'info'); return; }
+    if (!C.isYmd(date) || !pk) return;
+    C.confirmBox('이 기도 완료 기록을 취소할까요?', async function () {
+      try {
+        await C.db.del('together_mission_prayer/' + owner + '/' + date + '/' + pk);
+        C.haptic('check');
+        C.toast('기도 완료 기록을 취소했습니다.', 'info');
+        if (M.sheetKey === 'prayer') M.renderSheetBody();
+        M.refreshViews();
+      } catch (e) {}
+    });
   };
 
   M.sheetPieceHtml = function () {
@@ -978,10 +1166,15 @@
     var edP = M.editingPiece ? (C.data.together_mission_piece || {})[M.editingPiece] : null;
     var link = edP ? (edP.link || '') : (cfg.pieceDefaultLink || '');
     var text = edP ? (edP.text || '') : '';
-    M._pieceBase = { link: link, text: text };
+    var linkTitle = edP ? (edP.linkTitle || '') : '';
+    M._pieceBase = { link: link, text: text, linkTitle: linkTitle };
+    M._titleAuto = '';
+    var previewTxt = linkTitle ? ('🔗 ' + linkTitle) : (link ? ('🔗 ' + M.linkLabel(link, '')) : '');
     return '<label class="flabel" for="pieceLink">조각말씀 링크 (공통/개인 URL)</label>' +
-      '<div class="field-with-btn"><input class="input" id="pieceLink" type="url" inputmode="url" placeholder="https://..." value="' + C.esc(link) + '">' +
+      '<div class="field-with-btn"><input class="input" id="pieceLink" type="url" inputmode="url" placeholder="https://..." value="' + C.esc(link) + '" oninput="TG.missions.onPieceLinkInput()" onblur="TG.missions.onPieceLinkInput()" onpaste="setTimeout(function(){TG.missions.onPieceLinkInput();},0)">' +
       '<button type="button" class="btn ghost" id="pieceOpenBtn" onclick="TG.missions.openLink(TG.val(\'pieceLink\'))">열기 ↗</button></div>' +
+      '<input class="input piece-title-input" id="pieceLinkTitle" type="text" maxlength="120" placeholder="🔗 링크 제목 (링크를 넣으면 자동으로 불러와요)" value="' + C.esc(linkTitle) + '" oninput="TG.missions._titleManual=true">' +
+      '<div class="piece-title-chip" id="pieceLinkPreview">' + (previewTxt ? C.esc(previewTxt) : '') + '</div>' +
       (cfg.pieceDefaultLink && !edP ? '<div class="foot-note">기본 링크: <button type="button" class="linklike" onclick="TG.missions.openLink(\'' + C.esc(cfg.pieceDefaultLink).replace(/'/g, '&#39;') + '\')">' + C.esc(cfg.pieceDefaultLink) + '</button></div>' : '') +
       '<label class="flabel" for="pieceText">' + (edP ? '묵상글 수정 (' + C.fmtShort(edP.date) + ')' : '오늘의 묵상글') + '</label>' +
       '<textarea class="input textarea" id="pieceText" rows="3" placeholder="오늘 조각말씀에서 받은 은혜를 적어 보세요">' + C.esc(text) + '</textarea>' +
@@ -1086,7 +1279,22 @@
     if (M.sheetKey === 'mcheyne') M.renderSheetBody(); else M.render(C.$('app'));
   };
   M.mcToggle = async function (i) {
-    try { await M.toggleMcheyne(M.mcDate || C.today(), i); M.refreshViews(); } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+    try { await M.toggleMcheyne(M.mcDate || C.today(), i); C.haptic('check'); M.refreshViews(); } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+  };
+  /* 성경읽기 4본문 전체 체크 / 해제 */
+  M.mcSetAll = async function (on) {
+    try {
+      var me = C.auth.me(); if (!me) return false;
+      var ymd = M.mcDate || C.today();
+      if (!M.refsOf(ymd)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
+      var sub = 'together_mission_mcheyne/' + me.key + '/' + ymd;
+      if (on) await C.db.set(sub, { 0: true, 1: true, 2: true, 3: true });
+      else await C.db.del(sub);
+      C.haptic(on ? 'success' : 'check');
+      C.toast(on ? '4본문 모두 읽음으로 체크했습니다.' : '전체 체크를 해제했습니다.', on ? 'success' : 'info');
+      M.refreshViews();
+      return true;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
   };
   M.toggleCal = function () { M.mcCalOpen = !M.mcCalOpen; M.renderSheetBody(); };
   M.calMove = function (n) {
@@ -1116,6 +1324,7 @@
 
   /* ---------------- 전체 현황 · 벌금 (모든 미션 주 단위 월~일 정산) ---------------- */
   M.setPeriod = function (kind) {
+    kind = kind === 'all' ? 'all' : 'weekpick'; // 1223-07: 주차 정산 · 전체 누적 2가지만
     M.periodKind = kind;
     if (kind === 'weekpick' && !C.isYmd(M.periodWeek)) M.periodWeek = C.weekStart(C.today());
     M.render(C.$('app'));
@@ -1142,9 +1351,8 @@
 
   M.renderAll = function () {
     var me = C.auth.me();
-    var kind = M.periodKind || 'thisweek';
-    if (kind === 'month' || kind === 'pick') kind = 'thisweek'; // 1223-04: 정산 기준을 주 단위(월~일)로 통일
-    if (kind !== 'thisweek' && kind !== 'lastweek' && kind !== 'weekpick' && kind !== 'all') kind = 'thisweek';
+    var kind = M.periodKind || 'weekpick';
+    if (kind !== 'all') kind = 'weekpick'; // 1223-07: 주차 정산(기본) · 전체 누적만 유지
     var weeks = M.weeksList();
     var curWs = C.weekStart(C.today());
     if (!C.isYmd(M.periodWeek)) M.periodWeek = curWs;
@@ -1158,7 +1366,7 @@
     var isAll = kind === 'all';
     var isThis = !isAll && period.weekStart === curWs;
 
-    var periodBtns = [['thisweek', '이번 주'], ['lastweek', '지난주'], ['weekpick', '주차 선택'], ['all', '전체 누적']].map(function (p) {
+    var periodBtns = [['weekpick', '주차 정산'], ['all', '전체 누적']].map(function (p) {
       return '<button type="button" class="seg-btn' + (kind === p[0] ? ' active' : '') + '" data-period="' + p[0] + '" onclick="TG.missions.setPeriod(\'' + p[0] + '\')">' + p[1] + '</button>';
     }).join('');
 
@@ -1210,7 +1418,7 @@
       '</div>';
 
     var totalHtml = '<div class="card total-fine-card" id="totalFineCard">' +
-      '<div class="total-fine-label">' + C.esc(period.label) + ' · ' + (isAll ? '총 정산금' : '주간 총 정산금') + (isThis ? ' <span class="tf-progress">진행 중</span>' : '') + '</div>' +
+      '<div class="total-fine-label">' + C.esc(period.label) + ' · ' + (isAll ? '누적 총 정산금' : '주간 총 정산금') + (isThis ? ' <span class="tf-progress">진행 중</span>' : '') + '</div>' +
       '<div class="total-fine" id="totalFine">' + C.won(rep.totalFine) + '</div>' +
       '<div class="total-fine-sub">참여자 ' + rep.users.length + '명 · 성공 ' + rep.totalOk + '회 · 실패 ' + rep.totalFail + '회 · 기준일 ' + rep.startDate + '</div>' +
       '</div>';
@@ -1261,7 +1469,7 @@
     var items = [];
     for (var id in C.data.together_mission_piece) {
       var p = C.data.together_mission_piece[id]; if (!p || !inPeriod(p.date)) continue;
-      items.push({ kind: 'piece', date: p.date, ts: p.createdAt || 0, user: M.userName(p.userKey), html: '<div class="feed-title">📖 ' + C.esc(trunc(p.text, 60)) + '</div>' + (p.link ? '<a class="feed-link" href="' + C.esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link) + '" target="_blank" rel="noopener">🔗 ' + C.esc(p.link) + '</a>' : '') });
+      items.push({ kind: 'piece', date: p.date, ts: p.createdAt || 0, user: M.userName(p.userKey), html: '<div class="feed-title">📖 ' + C.esc(trunc(p.text, 60)) + '</div>' + (p.link ? '<a class="feed-link" href="' + C.esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link) + '" target="_blank" rel="noopener" title="' + C.esc(p.link) + '">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</a>' : '') });
     }
     for (var tid in C.data.together_mission_thanks) {
       var t = C.data.together_mission_thanks[tid]; if (!t || !inPeriod(t.date)) continue;
@@ -1296,7 +1504,7 @@
     }).join('') : '<div class="empty">이 기간의 미션 수행 내역이 없습니다.</div>';
 
     return '<div class="seg m-period-seg">' + periodBtns + '</div>' + weekPick +
-      M.renderOverview(false) + totalHtml + settleCard + cards + histHtml +
+      totalHtml + settleCard + cards + histHtml +
       '<div class="criteria card"><div class="sub-title">주간 정산 기준 (월~일)</div><ul class="crit-list">' +
       '<li><b>정산 단위</b>: 매주 월요일~일요일 한 주. 일별 미션과 주별(주 1회) 미션을 모두 합산해 그 주에 정산합니다.</li>' +
       '<li><b>일별 미션</b>: 기준일~어제까지 지나간 날마다 성공/실패 판정, 오늘은 <b>진행 중</b>(벌금 미부과).</li>' +

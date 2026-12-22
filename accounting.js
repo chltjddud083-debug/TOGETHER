@@ -132,7 +132,7 @@
     }).join('') : '<tr><td colspan="3" class="ap-none">내역 없음</td></tr>';
     return '<div class="ap-col ap-col-' + t.cls + '">' +
       '<div class="ap-col-title">' + t.label + '</div>' +
-      '<table class="ap-tbl" id="accPrint' + cap + 'Tbl"><thead><tr><th>날짜</th><th>내역</th><th class="ap-amt">금액</th></tr></thead>' +
+      '<table class="ap-tbl" id="accPrint' + cap + 'Tbl"><colgroup><col class="ap-c-date"><col class="ap-c-title"><col class="ap-c-amt"></colgroup><thead><tr><th>날짜</th><th>내역</th><th class="ap-amt">금액</th></tr></thead>' +
       '<tbody>' + rows + '</tbody>' +
       '<tfoot><tr><th colspan="2">당월 ' + t.label + ' 합계</th><td class="ap-amt">' + A.num(total) + '</td></tr></tfoot></table></div>';
   }
@@ -311,6 +311,7 @@
         C.toast(type === 'expense' ? '지출이 저장되었습니다.' : '수입이 저장되었습니다.', 'success');
       }
       A.state.month = date.slice(0, 7);
+      C.haptic('success');
       A.form = null;
       C.closeModal();
       A.render(C.$('app'));
@@ -327,6 +328,7 @@
       try {
         await C.db.del('together_accounting/' + id);
         if (A.form && A.form.id === id) { A.form = null; C.closeModal(); }
+        C.haptic('check');
         C.toast('삭제되었습니다.');
         A.render(C.$('app'));
       } catch (err) {}

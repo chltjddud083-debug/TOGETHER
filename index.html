@@ -9,14 +9,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=1223-06">
+<link rel="stylesheet" href="styles.css?v=1223-07">
 </head>
 <body>
 <div id="banner" class="banner" style="display:none"></div>
 <div id="authGate" class="gate" style="display:none"></div>
 <div id="appShell" class="shell" style="display:none">
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">🤝</span><div><div class="brand-name">동행부</div><div class="brand-sub">광양교회 청년회</div></div></div>
+    <div class="brand"><img class="brand-mark" src="icon-192.png" alt="동행부" width="34" height="34"><div><div class="brand-name">동행부</div><div class="brand-sub">광양교회 청년회</div></div></div>
     <div class="topbar-right"><span id="whoami" class="whoami"></span><button class="icon-btn install-top-btn" id="installBtnTop" type="button" title="앱으로 설치" aria-label="앱으로 설치" onclick="TG.install.prompt()">📲</button><button class="icon-btn" title="로그아웃" aria-label="로그아웃" onclick="TG.auth.logout()">🚪</button></div>
   </header>
   <main id="app" class="app-main"></main>
@@ -32,15 +32,15 @@
 <div id="modalRoot"></div>
 <div id="sheetRoot"></div>
 <div id="toastRoot" class="toast-root"></div>
-<script src="mcheyne-data.js?v=1223-06"></script>
-<script src="core.js?v=1223-06"></script>
-<script src="auth.js?v=1223-06"></script>
-<script src="fellowship.js?v=1223-06"></script>
-<script src="missions.js?v=1223-06"></script>
-<script src="attendance.js?v=1223-06"></script>
-<script src="accounting.js?v=1223-06"></script>
-<script src="admin.js?v=1223-06"></script>
-<script src="app.js?v=1223-06"></script>
+<script src="mcheyne-data.js?v=1223-07"></script>
+<script src="core.js?v=1223-07"></script>
+<script src="auth.js?v=1223-07"></script>
+<script src="fellowship.js?v=1223-07"></script>
+<script src="missions.js?v=1223-07"></script>
+<script src="attendance.js?v=1223-07"></script>
+<script src="accounting.js?v=1223-07"></script>
+<script src="admin.js?v=1223-07"></script>
+<script src="app.js?v=1223-07"></script>
 <script>
 window.addEventListener('DOMContentLoaded', function () { TG.app.boot(); });
 </script>
