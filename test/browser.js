@@ -135,8 +135,21 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   const todayStr = await page.evaluate(() => TG.today());
   results.sizes.today = todayStr;
   check((await textOf('.home-hero')).indexOf('주와 함께 가는 길') >= 0, '표어 표시');
-  check(await exists('#homeInstall #installBtnHome'), '홈 화면 📲 앱으로 설치 버튼');
-  check(await exists('#homeInstall'), '홈 설치 카드 표시');
+  // 앱 설치는 상단 헤더 작은 아이콘으로 (홈·관리 큰 버튼 제거)
+  check(await exists('#installBtnTop'), '상단 헤더 작은 설치 아이콘 #installBtnTop');
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('installBtnTop')).display !== 'none'), '브라우저: 헤더 설치 아이콘 표시');
+  check(await page.evaluate(() => { const b = document.getElementById('installBtnTop'); return b.getAttribute('title') === '앱으로 설치' && b.getAttribute('aria-label') === '앱으로 설치' && b.closest('.topbar') !== null; }), '헤더 설치 아이콘 title·aria-label·위치');
+  check(!(await exists('#homeInstall')) && !(await exists('#installBtnHome')), '홈 큰 설치 버튼·카드 제거');
+  // 하단 탭 순서: 홈 · 미션 · 교제록 · 출석부 · 관리
+  const navInfo = await page.evaluate(() => Array.from(document.querySelectorAll('#bnav .bnav-btn')).map((b) => ({ tab: b.getAttribute('data-tab'), label: b.querySelector('span:last-child').textContent.trim() })));
+  results.nav = navInfo;
+  check(JSON.stringify(navInfo.map((x) => x.tab)) === JSON.stringify(['home', 'mission', 'fellowship', 'meeting', 'admin']), '하단 탭 순서: 홈→미션→교제록→출석부→관리 (' + navInfo.map((x) => x.tab).join(',') + ')');
+  check(JSON.stringify(navInfo.map((x) => x.label)) === JSON.stringify(['홈', '미션', '교제록', '출석부', '관리']), '하단 탭 이름: ' + navInfo.map((x) => x.label).join('·'));
+  // 홈 미션 진행률: 오늘 미션 / 이번 주 미션 분리
+  check((await textOf('#homeTodayGroup')).indexOf('오늘 미션') >= 0, '홈 진행률 오늘 미션 그룹');
+  check((await textOf('#homeWeekGroup')).indexOf('이번 주 미션') >= 0, '홈 진행률 이번 주 미션 그룹');
+  check((await textOf('#homeTodayGroup')).indexOf('homeMission_') < 0 && await exists('#homeTodayGroup #homeMission_piece'), '홈 오늘 그룹에 매일 미션(조각말씀·맥체인·기도)');
+  check(!(await exists('#homeTodayGroup #homeMission_thanks')) && await exists('#homeWeekGroup #homeMission_thanks'), '홈 이번 주 그룹에 주 1회 미션(감사일기)');
   // 홈: 미션 항목 클릭 → 미션 탭 해당 카드로 바로 이동
   for (const [mk, cardSel] of [['mcheyne', '#mcheyneCard'], ['prayer', '#prayerCard'], ['piece', '#pieceCard'], ['thanks', '#thanksCard']]) {
     await click('#homeMission_' + mk);
@@ -158,13 +171,13 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
 
   /* ---------- 2. 로그아웃 → 로그인 → 일반 회원 가입/승인/역할 ---------- */
   console.log('\n[2] 로그아웃·회원가입·승인·역할 변경');
-  await click('.topbar .icon-btn');
+  await click('.topbar .icon-btn[onclick="TG.auth.logout()"]');
   await page.waitForSelector('.gate-card', { visible: true });
   await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234');
   await click('#btnLogin');
   await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
   check(true, '로그아웃 → 재로그인 성공');
-  await click('.topbar .icon-btn'); await page.waitForSelector('.gate-card', { visible: true });
+  await click('.topbar .icon-btn[onclick="TG.auth.logout()"]'); await page.waitForSelector('.gate-card', { visible: true });
   await click('.gate-tab:nth-child(2)');
   await setVal('#signupId', 'kim'); await setVal('#signupName', '김임원'); await setVal('#signupPw', 'abcd'); await setVal('#signupPw2', 'abcd');
   await click('#btnSignup');
@@ -203,9 +216,13 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234'); await click('#btnLogin');
   await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
 
-  /* ---------- 3. 임원교제록·심방 교제록 ---------- */
+  /* ---------- 3. 교제록 3개 서브탭: 부서·임원·심방 ---------- */
   console.log('\n[3] 교제록');
   await click('.bnav-btn[data-tab="fellowship"]');
+  const fTabs = await page.evaluate(() => Array.from(document.querySelectorAll('.f-seg .seg-btn')).map((b) => b.getAttribute('data-ft')));
+  results.fTabs = fTabs;
+  check(JSON.stringify(fTabs) === JSON.stringify(['dept', 'officer', 'visit']), '교제록 3개 서브탭: 부서→임원→심방 (' + fTabs.join(',') + ')');
+  check((await textOf('.f-seg')).indexOf('부서 교제록') >= 0 && (await textOf('.f-seg')).indexOf('임원 교제록') >= 0 && (await textOf('.f-seg')).indexOf('심방 교제록') >= 0, '교제록 서브탭 라벨: 부서·임원·심방');
   await click('#fNew_officer');
   await page.waitForSelector('#fTitle');
   await setVal('#fDate', '2026-12-20'); await setVal('#fTitle', '12월 임원 교제의 밤'); await setVal('#fPlace', '청년부실');
@@ -335,34 +352,93 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     return tops.every((t, i) => i === 0 || t > tops[i - 1]);
   });
   check(orderOk, '내 미션 화면 순서: 진행률→참가자현황→성경→기도→조각말씀→감사일기');
-  check((await textOf('#missionProgress')).indexOf('오늘') >= 0 && (await textOf('#missionProgress')).indexOf('이번 주') >= 0, '진행률 카드 오늘/이번 주 바·요약');
+  // 진행률 분리: 오늘 미션(매일) / 이번 주 미션(주 1회, 월~일)
+  const progInfo = await page.evaluate(() => {
+    const t = document.getElementById('todayProgressGroup'), w = document.getElementById('weekProgressGroup');
+    return {
+      tText: t ? t.textContent.replace(/\s+/g, ' ').trim() : '',
+      wText: w ? w.textContent.replace(/\s+/g, ' ').trim() : '',
+      tChips: t ? Array.from(t.querySelectorAll('.prog-chip')).map((c) => c.getAttribute('data-k')) : [],
+      wChips: w ? Array.from(w.querySelectorAll('.prog-chip')).map((c) => c.getAttribute('data-k')) : []
+    };
+  });
+  results.prog = progInfo;
+  check(progInfo.tText.indexOf('오늘 미션') >= 0 && progInfo.wText.indexOf('이번 주 미션') >= 0, '진행률 카드 오늘 미션 / 이번 주 미션 분리');
+  check(JSON.stringify(progInfo.tChips.slice().sort()) === JSON.stringify(['mcheyne', 'piece', 'prayer']) && JSON.stringify(progInfo.wChips) === JSON.stringify(['thanks']), '오늘 미션 3개(매일) / 이번 주 미션 1개(감사일기) 칩');
+  check(/\d+\/3/.test(progInfo.tText) && /\d+\/1/.test(progInfo.wText), '그룹별 완료 수 / 전체 수 진행률 표시');
   check(await page.evaluate(() => document.querySelectorAll('#participantOverview .prow').length === 2), '전체 참가자 현황(오너·임원 2명)');
   check((await textOf('#participantOverview')).indexOf('김임원') >= 0 && /\d\/4/.test(await textOf('#participantOverview')), '현황표 이름·달성률 x/4');
   check(await page.evaluate(() => !!document.querySelector('#participantOverview .mstat.done') && !!document.querySelector('#participantOverview .mstat.todo')), '현황표 O/X 배지');
   check((await textOf('#allPieceList')).indexOf('김임원의 조각말씀 묵상입니다.') >= 0 && (await textOf('#allPieceList')).indexOf('김임원') >= 0, '조각말씀 전체 모아보기(작성자·본문)');
   check((await textOf('#allPieceList')).indexOf('https://example.com/kim') >= 0 || await page.evaluate(() => document.querySelector('#allPieceList').innerHTML.indexOf('https://example.com/kim') >= 0), '조각말씀 모아보기에 링크');
   check((await textOf('#allThanksList')).indexOf('김임원의 감사') >= 0 && (await textOf('#allThanksList')).indexOf('김임원') >= 0, '감사일기 전체 모아보기(작성자·제목)');
+  // 진행률 칩 클릭 → 해당 미션 카드로 이동
+  await click('#weekProgressGroup .prog-chip[data-k="thanks"]');
+  await wait(() => TG.ui.mView === 'mine' && !!document.getElementById('thanksCard'));
+  check(true, '진행률 칩 클릭 → 해당 미션(감사일기) 카드로 이동');
+  await sleep(700);
   await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(200);
   await shot('06-mission-mine');
-  // 전체 현황 · 벌금
+  // 전체 현황 · 벌금 (주 단위 월~일 정산)
   await click('[data-view="all"]');
   await wait(() => !!document.getElementById('totalFine'));
   const totalTxt = await textOf('#totalFine');
-  check(/원$/.test(totalTxt), '전체 합산 벌금 표시 (' + totalTxt + ')');
+  check(/원$/.test(totalTxt), '주간 총 정산금 표시 (' + totalTxt + ')');
+  check((await textOf('#totalFineCard')).indexOf('주간 총 정산금') >= 0, '주간 총 정산금 라벨');
+  check(await exists('#weekSettleCard #weekSettleTbl'), '주간 정산표 테이블');
+  const settleTxt = await textOf('#weekSettleCard');
+  check(settleTxt.indexOf('일별 미션') >= 0 && settleTxt.indexOf('주별 미션') >= 0 && settleTxt.indexOf('주간 합계') >= 0, '정산표 열: 일별 미션·주별 미션·주간 합계');
+  check(await exists('#weekTotalFine') && await exists('#weekDailyTotal') && await exists('#weekWeeklyTotal'), '정산표 하단 전체 합계(일별·주별·총계)');
+  const settleNow = await page.evaluate(() => ({ total: document.getElementById('totalFine').textContent.trim(), foot: document.getElementById('weekTotalFine').textContent.trim(), daily: document.getElementById('weekDailyTotal').textContent.trim(), weekly: document.getElementById('weekWeeklyTotal').textContent.trim() }));
+  results.settleThisWeek = settleNow;
+  check(settleNow.total === settleNow.foot && settleNow.total.indexOf('원') >= 0, '주간 총 정산금 = 정산표 하단 전체 합계 (' + settleNow.total + ')');
+  check(await exists('#weekHistoryCard #weekHistTbl'), '누적 주차별 정산 내역(접기/목록)');
+  check((await page.evaluate(() => document.querySelectorAll('#weekHistTbl tbody tr').length)) >= 2, '주차별 정산 내역 행(지난주 포함)');
   check(await page.evaluate(() => document.querySelectorAll('#participantOverview .prow').length === 2), '전체 현황 탭에도 참가자 현황표');
   check((await page.evaluate(() => document.querySelectorAll('.fine-card').length)) >= 2, '임원 계정별 벌금 카드(오너·임원)');
   check(await exists('#feedList .feed-item'), '미션 수행 내역 피드');
+  // 지난주 선택
+  await click('[data-period="lastweek"]');
+  await wait(() => document.getElementById('weekSettleCard').textContent.indexOf('지난주') >= 0);
+  check(true, '지난주 주간 정산표');
+  // 주차 선택 + 이전주 ◀ / 드롭다운 / 다음주 ▶
+  await click('[data-period="weekpick"]');
+  await page.waitForSelector('#weekSelect');
+  check(await exists('#weekPrev') && await exists('#weekNext'), '주차 선택: 이전주/다음주 버튼·드롭다운');
+  const ws0 = await page.evaluate(() => TG.missions.periodWeek);
+  await click('#weekPrev');
+  await wait((w) => TG.missions.periodWeek < w, ws0);
+  const ws1 = await page.evaluate(() => TG.missions.periodWeek);
+  check(ws1 < ws0, '이전 주 이동 (' + ws0 + ' → ' + ws1 + ')');
+  await page.select('#weekSelect', ws0);
+  await wait((w) => TG.missions.periodWeek === w, ws0);
+  check(true, '주차 드롭다운 선택 → ' + ws0);
+  await click('#weekNext');
+  await wait((w) => TG.missions.periodWeek === w, ws0);
+  check(true, '다음 주 이동 → ' + ws0);
+  // 전체 누적
+  await click('[data-period="all"]');
+  await wait(() => document.getElementById('weekSettleCard').textContent.indexOf('전체 누적') >= 0);
+  check(true, '전체 누적 정산표');
+  await click('[data-period="thisweek"]');
+  await wait(() => !!document.getElementById('totalFine'));
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(2700);
   await shot('08-mission-all');
   await overflow('미션(390)');
-  // 홈으로 돌아가 벌금 요약 확인
+  // 홈으로 돌아가 주간 벌금 요약 확인
   await click('.bnav-btn[data-tab="home"]');
-  check((await textOf('#homeAllFine')).indexOf('원') >= 0, '홈 이번 달 벌금 요약 반영');
+  check((await textOf('#homeAllFine')).indexOf('원') >= 0, '홈 지난주 전체 벌금 요약 반영');
+  check((await textOf('#app')).indexOf('지난주 내 벌금') >= 0 && (await textOf('#app')).indexOf('이번 주(진행 중)') >= 0, '홈 벌금 요약: 지난주 정산 / 이번 주(진행 중)');
 
-  /* ---------- 5. 부서모임: 부서원·출석·통계·개근상·부서 교제록 ---------- */
-  console.log('\n[5] 부서모임');
+  /* ---------- 5. 출석부: 출석체크·통계·개근상 (부서 교제록은 교제록 탭) ---------- */
+  console.log('\n[5] 출석부');
   await click('.bnav-btn[data-tab="meeting"]');
+  const aTabs = await page.evaluate(() => Array.from(document.querySelectorAll('.a-seg .seg-btn')).map((b) => b.getAttribute('data-av')));
+  results.aTabs = aTabs;
+  check(JSON.stringify(aTabs) === JSON.stringify(['check', 'stats']), '출석부 서브탭 2개만: 출석체크·통계 (' + aTabs.join(',') + ')');
+  check(!(await exists('[data-av="dept"]')) && (await textOf('.a-seg')).indexOf('부서 교제록') < 0, '출석부에 부서 교제록 서브탭 없음(중복 제거)');
   await click('#openMembersBtn');
   for (const [nm, role] of [['김출석', '임원'], ['이지각', '3기'], ['박결석', '2기']]) {
     await click('#addMemberBtn');
@@ -439,8 +515,9 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(() => document.getElementById('awardCard').scrollIntoView({ block: 'start' }));
   await shot('11b-stats-award');
   await overflow('통계(390)');
-  // 부서 교제록
-  await click('[data-av="dept"]');
+  // 부서 교제록 (교제록 탭 dept 서브탭)
+  await click('.bnav-btn[data-tab="fellowship"]');
+  await click('[data-ft="dept"]');
   await click('#fNew_dept');
   await page.waitForSelector('#fTitle');
   await setVal('#fDate', '2026-12-19'); await setVal('#fTitle', '부서 송년회'); await setVal('#fPlace', '식당'); await setVal('#fBody', '함께 식사하며 나눔');
@@ -466,12 +543,11 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await overflow('관리(390)');
   await click('[data-ad="me"]');
   check((await textOf('#app')).indexOf('비밀번호 변경') >= 0, '내 정보 화면');
-  check(await exists('#installCard #installBtnAdmin'), '관리(내 정보) 화면 📲 앱으로 설치 버튼');
+  check(!(await exists('#installCard')) && !(await exists('#installBtnAdmin')), '관리(내 정보) 큰 설치 버튼·카드 제거');
   await sleep(2700);
-  await page.evaluate(() => document.getElementById('installCard').scrollIntoView({ block: 'center' }));
   await shot('15-admin-me');
   await overflow('내 정보(390)');
-  // beforeinstallprompt 캡처 → 탭 한 번으로 prompt() 실행, appinstalled → 설치됨
+  // beforeinstallprompt 캡처 → 헤더 작은 아이콘 탭 → prompt() 실행, appinstalled → 모든 설치 버튼 숨김
   await page.evaluate(() => {
     window.__prompted = 0;
     const ev = new Event('beforeinstallprompt');
@@ -479,17 +555,23 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     ev.userChoice = Promise.resolve({ outcome: 'accepted' });
     window.dispatchEvent(ev);
   });
-  await click('#installBtnAdmin');
+  await click('#installBtnTop');
   await wait(() => window.__prompted === 1);
-  check(true, '설치 버튼 탭 → 저장된 프롬프트 prompt() 실행');
+  check(true, '헤더 설치 아이콘 탭 → 저장된 프롬프트 prompt() 실행');
   await page.evaluate(() => { window.dispatchEvent(new Event('appinstalled')); });
-  await wait(() => document.getElementById('installBtnAdmin').textContent.indexOf('설치됨') >= 0);
-  check(true, 'appinstalled 후 설치됨 표시');
+  await wait(() => document.getElementById('installBtnTop').style.display === 'none');
+  check(await page.evaluate(() => { const b = document.getElementById('installBtnTop'); return getComputedStyle(b).display === 'none' && document.documentElement.classList.contains('installed-app'); }), 'appinstalled 후 헤더 설치 아이콘 display:none');
+  check(await page.evaluate(() => {
+    const btns = Array.from(document.querySelectorAll('.install-btn, .gate-install-link'));
+    return btns.every((b) => getComputedStyle(b).display === 'none' || b.offsetParent === null) && document.getElementById('installBtnTop').style.display === 'none';
+  }), 'appinstalled 후 모든 설치 버튼 숨김');
 
   /* ---------- 7. 360×640 작은 화면 넘침 확인 ---------- */
   console.log('\n[7] 크기별 넘침 확인');
+  // 360 레이아웃은 브라우저(인터넷) 상태로 검사 — 헤더 설치 아이콘 포함
+  await page.evaluate(() => { TG.install.installed = false; TG.install.applyVisibility(); });
   await page.setViewport({ width: 360, height: 640, deviceScaleFactor: 2 });
-  for (const [tab, prep] of [['home', null], ['mission', () => TG.app.go('mission')], ['mission-mine', () => { TG.app.go('mission'); TG.missions.setView('mine'); }], ['meeting', () => { TG.app.go('meeting'); TG.attendance.setView('stats'); }], ['fellowship', () => TG.app.go('fellowship')]]) {
+  for (const [tab, prep] of [['home', null], ['mission', () => TG.app.go('mission')], ['mission-mine', () => { TG.app.go('mission'); TG.missions.setView('mine'); }], ['mission-all', () => { TG.app.go('mission'); TG.missions.setPeriod('thisweek'); TG.missions.setView('all'); }], ['meeting', () => { TG.app.go('meeting'); TG.attendance.setView('stats'); }], ['fellowship', () => TG.app.go('fellowship')]]) {
     await page.evaluate((prepSrc) => { if (prepSrc) eval(prepSrc); else TG.app.go('home'); }, prep ? prep.toString() : null);
     await sleep(250);
     await overflow('360 ' + tab);

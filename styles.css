@@ -42,8 +42,8 @@ code { background: #eef2ff; padding: 0 4px; border-radius: 4px; font-size: 0.92e
 }
 .brand-name { font-weight: 800; font-size: 17px; color: var(--navy); line-height: 1.15; letter-spacing: -0.3px; }
 .brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; line-height: 1.2; }
-.topbar-right { display: flex; align-items: center; gap: 2px; }
-.whoami { font-size: 12.5px; display: flex; align-items: center; gap: 4px; white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.topbar-right { display: flex; align-items: center; gap: 0; }
+.whoami { font-size: 12.5px; display: flex; align-items: center; gap: 4px; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .whoami b { font-weight: 700; }
 .icon-btn { background: transparent; border: none; font-size: 18px; padding: 6px 8px; border-radius: 8px; cursor: pointer; line-height: 1; }
 .icon-btn:active { background: #f1f5f9; }
@@ -130,6 +130,8 @@ code { background: #eef2ff; padding: 0 4px; border-radius: 4px; font-size: 0.92e
 }
 .seg-btn.active { background: #fff; color: var(--blue-d); box-shadow: 0 1px 3px rgba(15,23,42,.13); }
 .m-seg .seg-btn { padding: 9px 2px; font-size: 12.5px; }
+.m-period-seg .seg-btn { padding: 9px 2px; font-size: 12px; }
+.f-seg .seg-btn { padding: 9px 2px; font-size: 12px; }
 .ad-seg .seg-btn { padding: 8px 2px; font-size: 11.5px; }
 .ptype-seg { margin-bottom: 8px; }
 .ptype-seg .seg-btn { font-size: 12.5px; padding: 8px 2px; }
@@ -414,7 +416,8 @@ body.modal-open { overflow: hidden; }
 .toast.out { opacity: 0; transform: translateY(6px); }
 
 /* ---------- 앱 설치 · 미션 진행률 · 참여자 현황 ---------- */
-.gate-install { margin-top: 10px; }
+.gate-install { margin-top: 10px; text-align: center; }
+.gate-install-link { background: transparent; border: 1px solid #93c5fd; color: var(--blue-d); border-radius: 99px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; min-height: 32px; }
 .install-btn { background: #fff; border: 1.5px solid #93c5fd; color: var(--blue-d); }
 .install-btn.primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border-color: transparent; }
 .install-card .card-head { align-items: center; margin-bottom: 0; }
@@ -422,6 +425,14 @@ body.modal-open { overflow: hidden; }
 .install-guide-item { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
 .install-guide-t { font-weight: 800; font-size: 13.5px; color: var(--navy); }
 .install-guide-b { font-size: 13px; color: #334155; margin-top: 3px; line-height: 1.55; }
+/* 설치된 앱(standalone·appinstalled)에서는 헤더·로그인·모든 설치 버튼 숨김 */
+html.installed-app .install-top-btn,
+html.installed-app .gate-install,
+html.installed-app .install-btn,
+html.installed-app .install-done { display: none !important; }
+@media (display-mode: standalone), (display-mode: minimal-ui) {
+  .install-top-btn, .gate-install, .install-btn, .install-done { display: none !important; }
+}
 
 .mprog-row {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 0;
@@ -432,18 +443,28 @@ body.modal-open { overflow: hidden; }
 .mprog-row .chev { font-size: 16px; }
 
 .progress-card { padding: 12px 13px; }
+.prog-group { margin-top: 10px; }
+.prog-group + .prog-group { border-top: 1px dashed var(--line); padding-top: 10px; }
+.prog-group-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px; font-size: 13px; color: #334155; }
+.prog-group-head b { font-size: 13.5px; color: var(--navy); }
+.prog-group-head .prog-count { margin-left: auto; font-weight: 800; font-size: 12.5px; color: var(--navy); }
+.prog-group.empty .prog-group-head { margin-bottom: 0; }
+.prog-group.empty .foot-note { margin-top: 2px; }
 .prog-bars { margin: 8px 0 4px; display: grid; gap: 5px; }
 .prog-bar-row { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: #475569; }
 .prog-bar-l { width: 40px; flex: none; font-weight: 700; }
 .prog-bar-row .bar { flex: 1; height: 7px; }
 .prog-bar-row b { width: 30px; text-align: right; flex: none; font-size: 11.5px; color: var(--navy); }
 .prog-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+button.prog-chip { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
 .prog-chip { display: flex; align-items: center; gap: 5px; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font-size: 12px; min-width: 0; }
 .prog-chip .prog-name { font-weight: 700; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prog-chip .prog-st { font-size: 10.5px; font-weight: 700; color: #64748b; white-space: nowrap; }
 .prog-chip.done { background: #ecfdf5; border-color: #86efac; }
 .prog-chip.done .prog-st { color: #15803d; }
+.prog-chip.doing { background: #fffbeb; border-color: #fde68a; }
 .prog-chip.doing .prog-st { color: #b45309; }
+.mission-card.flash { box-shadow: 0 0 0 2px #93c5fd, 0 4px 14px rgba(37,99,235,.18); transition: box-shadow .2s; }
 
 .mstat { display: inline-flex; align-items: center; gap: 2px; padding: 2px 6px; border-radius: 7px; font-size: 11px; font-weight: 600; white-space: nowrap; background: #f1f5f9; color: #64748b; }
 .mstat b { font-weight: 800; }
@@ -481,5 +502,25 @@ body.modal-open { overflow: hidden; }
   .timer { font-size: 50px; }
   .cal-cell { height: 40px; }
   .att-btn { min-width: 36px; padding: 6px 5px; }
+  .whoami { max-width: 110px; }
   .whoami b { max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* ---------- 1223-04: 홈 진행률 그룹 · 주간 정산 · 주차 선택 ---------- */
+.fine-now { margin-top: 8px; font-size: 12.5px; color: #475569; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.fine-now b { color: var(--navy); }
+.week-nav { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+.week-nav .btn { min-height: 38px; padding: 6px 10px; }
+.week-select { flex: 1; min-width: 0; }
+.week-card { padding: 12px 13px; }
+.week-tbl th, .week-tbl td { padding: 7px 6px; }
+.week-tbl td { white-space: normal; vertical-align: top; }
+.week-user-total { font-weight: 800; color: var(--navy); white-space: nowrap !important; }
+.week-tbl tfoot td { border-top: 2px solid var(--line); background: #f8fafc; }
+.week-tbl .muted.small { font-size: 10.5px; }
+.tf-progress { display: inline-block; background: rgba(255,255,255,.22); border-radius: 99px; padding: 1px 7px; font-size: 10.5px; font-weight: 700; margin-left: 3px; }
+.week-hist-card summary { cursor: pointer; font-weight: 800; font-size: 14px; color: var(--navy); }
+.week-hist-card[open] summary { margin-bottom: 8px; }
+.week-hist-tbl th, .week-hist-tbl td { padding: 7px 6px; }
+.week-hist-tbl tbody tr:first-child { background: #fff7ed; }
+.week-hist-tbl td { white-space: nowrap; }

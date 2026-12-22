@@ -1,4 +1,4 @@
-/* 동행부 앱 — fellowship: 임원교제록 · 심방 교제록 · 부서 교제록 (together_fellowship) */
+/* 동행부 앱 — 교제록: 부서 교제록 · 임원 교제록 · 심방 교제록 (together_fellowship) */
 (function () {
   'use strict';
   var C = TG;
@@ -6,10 +6,11 @@
   C.fellowship = F;
 
   F.TYPES = {
-    officer: { label: '임원교제록', icon: '👥', tag: '임원교제', sub: '임원 모임에서 나눈 교제와 기도제목' },
-    visit: { label: '심방 교제록', icon: '💌', tag: '심방', sub: '부서원을 찾아가 나눈 심방 기록' },
-    dept: { label: '부서 교제록', icon: '⛪', tag: '부서교제', sub: '부서 모임·행사에서 나눈 교제 기록' }
+    dept: { label: '부서 교제록', icon: '⛪', tag: '부서교제', sub: '부서 모임·행사에서 나눈 교제 기록' },
+    officer: { label: '임원 교제록', icon: '👥', tag: '임원교제', sub: '임원 모임에서 나눈 교제와 기도제목' },
+    visit: { label: '심방 교제록', icon: '💌', tag: '심방', sub: '부서원을 찾아가 나눈 심방 기록' }
   };
+  F.ORDER = ['dept', 'officer', 'visit'];
   F.state = {
     officer: { q: '', from: '', to: '' },
     visit: { q: '', from: '', to: '' },
@@ -17,8 +18,11 @@
   };
   F.form = null;
 
-  F.setType = function (t) { C.ui.fellowshipType = t; F.render(C.$('app')); };
-  F.setView = function (t) { C.ui.fellowshipType = t; F.render(C.$('app')); };
+  F.setType = function (t) {
+    C.ui.fellowshipType = (t === 'dept' || t === 'visit' || t === 'officer') ? t : 'officer';
+    F.render(C.$('app'));
+  };
+  F.setView = F.setType;
 
   F.entries = function (type) {
     var out = [];
@@ -45,11 +49,12 @@
 
   F.render = function (root) {
     if (!root) return;
-    var type = C.ui.fellowshipType === 'visit' ? 'visit' : 'officer';
-    var seg = '<div class="seg">' +
-      '<button class="seg-btn' + (type === 'officer' ? ' active' : '') + '" data-ft="officer" onclick="TG.fellowship.setType(\'officer\')">👥 임원교제록</button>' +
-      '<button class="seg-btn' + (type === 'visit' ? ' active' : '') + '" data-ft="visit" onclick="TG.fellowship.setType(\'visit\')">💌 심방 교제록</button>' +
-      '</div>';
+    var cur = C.ui.fellowshipType;
+    var type = (cur === 'dept' || cur === 'visit' || cur === 'officer') ? cur : 'officer';
+    var seg = '<div class="seg f-seg">' + F.ORDER.map(function (t) {
+      var info = F.TYPES[t];
+      return '<button class="seg-btn' + (type === t ? ' active' : '') + '" data-ft="' + t + '" onclick="TG.fellowship.setType(\'' + t + '\')">' + info.icon + ' ' + info.label + '</button>';
+    }).join('') + '</div>';
     root.innerHTML = '<div class="page">' + seg + F.sectionHtml(type) + '</div>';
   };
 

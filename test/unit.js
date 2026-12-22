@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..');
 const HTML = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"></head><body>' +
   '<div id="banner" style="display:none"></div><div id="boot" style="display:none"></div>' +
   '<div id="authGate" style="display:none"></div>' +
-  '<div id="appShell" style="display:none"><span id="whoami"></span><main id="app"></main><nav id="bnav"></nav></div>' +
+  '<div id="appShell" style="display:none"><span id="whoami"></span><button id="installBtnTop" class="icon-btn install-top-btn" title="앱으로 설치" aria-label="앱으로 설치">📲</button><main id="app"></main><nav id="bnav"></nav></div>' +
   '<div id="modalRoot"></div><div id="toastRoot"></div></body></html>';
 
 let pass = 0, fail = 0; const fails = [];
@@ -551,18 +551,34 @@ function makeFirebase() {
   A.openMembers();
   has(doc.getElementById('modalRoot').innerHTML, '이지각', '부서원 관리 모달');
   C.closeModal();
-  // 부서 교제록 화면 (모임 탭 dept)
-  C.ui.aView = 'dept';
-  A.render(doc.getElementById('app'));
+  // 부서 교제록 화면 (교제록 탭 dept — 3개 서브탭: 부서·임원·심방)
+  C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'dept';
+  F.render(doc.getElementById('app'));
   has(doc.getElementById('app').innerHTML, '부서 교제록', '부서 교제록 섹션');
   has(doc.getElementById('app').innerHTML, '부서 송년회', '부서 교제록 목록');
+  const fh = doc.getElementById('app').innerHTML;
+  ok(fh.indexOf('data-ft="dept"') >= 0 && fh.indexOf('data-ft="officer"') >= 0 && fh.indexOf('data-ft="visit"') >= 0, '교제록 3개 서브탭(부서·임원·심방)');
+  ok(fh.indexOf('data-ft="dept"') < fh.indexOf('data-ft="officer"') && fh.indexOf('data-ft="officer"') < fh.indexOf('data-ft="visit"'), '교제록 서브탭 순서: 부서→임원→심방');
+  has(fh, '임원 교제록', '임원 교제록 라벨');
+  has(fh, '심방 교제록', '심방 교제록 라벨');
+  // 출석부 탭은 출석체크·통계 2개 서브탭만 (부서 교제록 중복 제거)
+  C.ui.tab = 'meeting'; C.ui.aView = 'dept';
+  A.render(doc.getElementById('app'));
+  eq(doc.querySelectorAll('#app .a-seg .seg-btn').length, 2, '출석부 서브탭 2개');
+  ok(doc.getElementById('app').innerHTML.indexOf('data-av="dept"') < 0, '출석부에 부서 교제록 서브탭 없음');
+  has(doc.getElementById('app').innerHTML, '✅ 출석체크', '출석부 출석체크 서브탭');
+  has(doc.getElementById('app').innerHTML, '출석 통계 · 개근상', '출석부 통계 서브탭');
+  C.ui.aView = 'check';
   C.ui.tab = 'meeting';
 
   /* ============ 8. 홈·미션 화면 렌더 & 관리/백업 ============ */
   console.log('8) 화면 렌더·백업·보안 규칙');
   C.ui.tab = 'home'; C.app.render();
   has(doc.getElementById('app').innerHTML, '오늘의 맥체인', '홈 맥체인 카드');
-  has(doc.getElementById('app').innerHTML, '이번 달 내 벌금', '홈 벌금 요약');
+  has(doc.getElementById('app').innerHTML, '지난주 내 벌금', '홈 벌금 요약(지난주)');
+  has(doc.getElementById('app').innerHTML, '이번 주(진행 중)', '홈 벌금 요약(이번 주 진행 중)');
+  has(doc.getElementById('app').innerHTML, 'homeTodayGroup', '홈 진행률 오늘 미션 그룹');
+  has(doc.getElementById('app').innerHTML, 'homeWeekGroup', '홈 진행률 이번 주 미션 그룹');
   has(doc.getElementById('app').innerHTML, '동행부', '홈 표어');
   C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.mcDate = '2026-12-22'; M.mcMonth = '2026-12';
   M.render(doc.getElementById('app'));
@@ -572,11 +588,12 @@ function makeFirebase() {
   has(mh, '감사일기', '미션 내 미션 감사일기');
   has(mh, '기도 10분 타이머', '미션 내 기도 타이머');
   has(mh, '대하 26', '12/22 맥체인 약어 표시');
-  C.ui.mView = 'all'; M.periodKind = 'month'; M.feedKind = 'all';
+  C.ui.mView = 'all'; M.periodKind = 'thisweek'; M.feedKind = 'all';
   M.render(doc.getElementById('app'));
   mh = doc.getElementById('app').innerHTML;
-  has(mh, '이번 달 전체 합산 벌금'.replace('이번 달 ', ''), '전체 현황 합산 벌금');
-  has(mh, '126,000원', '전체 합산 벌금 금액');
+  has(mh, '주간 총 정산금', '전체 현황 주간 총 정산금');
+  has(mh, '4,000원', '이번 주 총 정산금');
+  has(mh, '주간 정산표', '전체 현황 주간 정산표');
   has(mh, '미션 수행 내역', '수행 내역 피드');
   has(mh, '진행 중', '진행 중 표시');
   C.ui.mView = 'config';
@@ -618,11 +635,11 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-03', 'index.html 캐시 버전 1223-03');
-  ok(idxHtml.indexOf('1222-02') < 0, 'index.html 1222-02 잔존 0');
-  has(swJs, 'together-v1223-03', 'sw.js CACHE 1223-03');
-  eq(C.VERSION, '1223-03', 'core VERSION 1223-03');
-  eq(swJs.indexOf('1222-02') < 0, true, 'sw.js 1222-02 잔존 0');
+  has(idxHtml, '1223-04', 'index.html 캐시 버전 1223-04');
+  ok(idxHtml.indexOf('1223-03') < 0, 'index.html 1223-03 잔존 0');
+  has(swJs, 'together-v1223-04', 'sw.js CACHE 1223-04');
+  eq(C.VERSION, '1223-04', 'core VERSION 1223-04');
+  eq(swJs.indexOf('1223-03') < 0, true, 'sw.js 1223-03 잔존 0');
 
   // (1) 오너 전용 미션 설정
   C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app'));
@@ -660,7 +677,7 @@ function makeFirebase() {
   ok(ovHtml.indexOf('data-user="' + parkKey + '"') < 0, '기본 모드에서 부서원은 현황표 제외');
   has(ovHtml, '4/4', '현황표 달성률 4/4');
   has(ovHtml, '1/4', '현황표 달성률 1/4(kim)');
-  has(ovHtml, '60,000원', '현황표에 이번 달 벌금 요약');
+  has(ovHtml, '21,000원', '현황표에 지난주 정산 벌금 요약');
   has(ovHtml, 'mstat done', '현황표 O 배지');
   has(ovHtml, 'mstat todo', '현황표 X 배지');
   has(ovHtml, '진행중', '현황표 진행중 범례');
@@ -698,14 +715,23 @@ function makeFirebase() {
   // 수정/삭제 권한: 본인 글 또는 오너
   ok(M.canEditEntry({ userKey: ownerKey }) && M.canEditEntry({ userKey: kimKey }), '오너는 모든 글 수정 가능');
 
-  // (2) 앱 설치 버튼·프롬프트·안내
+  // (2) 앱 설치: 헤더 작은 아이콘 · 브라우저 전용(설치된 앱에서는 숨김)
   has(C.install.btnHtml('', 'tbtn'), '앱으로 설치', '설치 버튼 HTML');
+  has(C.install.iconHtml('tIcon'), '앱으로 설치', '작은 설치 아이콘 HTML');
+  has(C.install.iconHtml('tIcon'), 'aria-label="앱으로 설치"', '작은 설치 아이콘 aria-label');
+  has(idxHtml, 'id="installBtnTop"', '헤더 상단 설치 아이콘 #installBtnTop');
+  has(idxHtml, 'class="icon-btn install-top-btn" id="installBtnTop"', '헤더 설치 아이콘 버튼');
+  has(idxHtml, 'title="앱으로 설치"', '헤더 설치 아이콘 title');
+  const cssTxt = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  has(cssTxt, 'display-mode: standalone', 'standalone 미디어쿼리로 설치 버튼 숨김');
+  has(cssTxt, 'html.installed-app .install-top-btn', 'installed-app 클래스로 설치 버튼 숨김');
   Auth.renderGate('login');
   has(doc.getElementById('authGate').innerHTML, 'installBtnGate', '로그인 화면 설치 버튼');
   has(doc.getElementById('authGate').innerHTML, '앱으로 설치', '로그인 화면 설치 버튼 문구');
   C.app.start();
   C.ui.tab = 'home'; C.app.render();
-  has(doc.getElementById('app').innerHTML, 'installBtnHome', '홈 화면 설치 버튼');
+  ok(doc.getElementById('app').innerHTML.indexOf('installBtnHome') < 0, '홈 큰 설치 버튼 제거');
+  ok(doc.getElementById('app').innerHTML.indexOf('homeInstall') < 0, '홈 설치 카드 제거');
   has(doc.getElementById('app').innerHTML, '오늘의 맥체인', '홈 맥체인 카드 유지');
   has(doc.getElementById('app').innerHTML, 'homeMission_mcheyne', '홈 미션 항목 링크(성경)');
   has(doc.getElementById('app').innerHTML, 'homeMission_prayer', '홈 미션 항목 링크(기도)');
@@ -723,7 +749,8 @@ function makeFirebase() {
   C.ui.tab = 'home'; C.home.goMission('mcheyne');
   ok(!!doc.getElementById('mcheyneCard') && doc.getElementById('mcDateInput').value === '2026-12-22', '홈 성경읽기 클릭 → 오늘 맥체인 카드');
   C.ui.tab = 'admin'; C.ui.adView = 'me'; D.render(doc.getElementById('app'));
-  has(doc.getElementById('app').innerHTML, 'installBtnAdmin', '관리(내 정보) 화면 설치 버튼');
+  ok(doc.getElementById('app').innerHTML.indexOf('installBtnAdmin') < 0, '관리(내 정보) 화면 큰 설치 버튼 제거');
+  ok(doc.getElementById('app').innerHTML.indexOf('installCard') < 0, '관리 화면 설치 카드 제거');
   // beforeinstallprompt 캡처 → 탭 한 번으로 prompt()
   let prompted = 0;
   const bip = new win.Event('beforeinstallprompt');
@@ -744,12 +771,28 @@ function makeFirebase() {
   has(C.install.guideHtml('ios'), '공유', 'iOS 안내 공유');
   has(C.install.guideHtml('inapp'), '크롬으로 열기', '인앱 안내 크롬으로 열기');
   has(C.install.guideHtml('chrome'), '앱 설치', '크롬 안내 앱 설치');
-  // appinstalled → 설치됨 표시
+  // appinstalled → 설치된 앱: 헤더·로그인·모든 설치 버튼 숨김
   win.dispatchEvent(new win.Event('appinstalled'));
   ok(C.install.isInstalled(), 'appinstalled → 설치됨 상태');
-  has(C.install.btnHtml(), '설치됨', '설치 후 설치됨 표시');
-  ok(C.install.btnHtml().indexOf('<button') < 0, '설치 후 버튼 숨김');
-  C.install.installed = false;
+  eq(C.install.btnHtml(), '', '설치 후 큰 설치 버튼 숨김');
+  eq(C.install.iconHtml('x'), '', '설치 후 헤더 설치 아이콘 숨김');
+  eq(C.install.gateHtml('x'), '', '설치 후 로그인 설치 링크 숨김');
+  eq(doc.getElementById('installBtnTop').style.display, 'none', 'appinstalled 후 헤더 아이콘 display:none');
+  ok(doc.documentElement.classList.contains('installed-app'), 'appinstalled 후 html.installed-app 클래스');
+  // 브라우저로 돌아오면 다시 표시
+  C.install.installed = false; C.install.applyVisibility();
+  eq(doc.getElementById('installBtnTop').style.display, '', '브라우저: 헤더 설치 아이콘 표시');
+  ok(!doc.documentElement.classList.contains('installed-app'), '브라우저: installed-app 클래스 없음');
+  // standalone (홈 화면 앱으로 실행) → 설치 버튼 완전히 숨김
+  Object.defineProperty(win.navigator, 'standalone', { value: true, configurable: true });
+  ok(C.install.isStandalone(), 'navigator.standalone === true → standalone');
+  eq(C.install.btnHtml(), '', 'standalone 앱에서는 큰 설치 버튼 없음');
+  eq(C.install.iconHtml('x'), '', 'standalone 앱에서는 헤더 설치 아이콘 없음');
+  C.install.applyVisibility();
+  eq(doc.getElementById('installBtnTop').style.display, 'none', 'standalone: 헤더 아이콘 display:none');
+  Object.defineProperty(win.navigator, 'standalone', { value: false, configurable: true });
+  C.install.applyVisibility();
+  eq(doc.getElementById('installBtnTop').style.display, '', 'standalone 해제 후 헤더 아이콘 표시');
 
   // (1-b) 비오너(officer)는 설정·참여자 수정 불가
   Auth.logout(); await Auth.login('kim', 'abcd', true);
@@ -844,6 +887,130 @@ function makeFirebase() {
   ok(!M.report(M.periodRange('month')).users.some(u => u.key === parkKey), '비참여자는 벌금 집계 제외');
   C.ui.mView = 'all'; M.render(doc.getElementById('app'));
   ok(!doc.getElementById('app').innerHTML.includes('data-user="' + parkKey + '"'), '비참여자는 전체 현황 탭에도 없음');
+
+  /* ============ 10. 1223-04 개선: 진행률 분리·헤더 설치 아이콘·교제록 3탭·출석부·주간 정산 ============ */
+  console.log('10) 1223-04 개선 사항');
+  Auth.logout(); await Auth.login('choe', '5678', true);
+
+  // (4) 하단 탭 순서: 홈 · 미션 · 교제록 · 출석부 · 관리
+  const navM = idxHtml.match(/<nav class="bnav"[\s\S]*?<\/nav>/);
+  const navHtml = navM ? navM[0] : '';
+  const tabOrder = ['home', 'mission', 'fellowship', 'meeting', 'admin'].map(t => navHtml.indexOf('data-tab="' + t + '"'));
+  ok(tabOrder.every((p, i) => p >= 0 && (i === 0 || p > tabOrder[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→관리 (' + tabOrder.join(',') + ')');
+  has(navHtml, '<span>교제록</span>', '3번째 탭 이름 교제록');
+  has(navHtml, '<span>출석부</span>', '4번째 탭 이름 출석부');
+  ok(navHtml.indexOf('<span>모임</span>') < 0 && navHtml.indexOf('<span>교제</span>') < 0, '기존 탭 이름(교제·모임) 잔존 없음');
+  C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'officer'; C.app.render();
+  has(doc.getElementById('app').innerHTML, '교제록', '교제록 탭 렌더');
+  C.ui.tab = 'meeting'; C.ui.aView = 'check'; C.app.render();
+  has(doc.getElementById('app').innerHTML, '출석체크', '출석부 탭 렌더');
+  // 홈 최근 교제록(부서) 클릭 → 교제록 탭 dept 서브탭으로 이동
+  C.ui.tab = 'home'; C.app.render();
+  const homeRecentHtml = doc.getElementById('app').innerHTML;
+  has(homeRecentHtml, "TG.app.go('fellowship');TG.fellowship.setType('dept')", '홈 최근 부서 교제록 → 교제록 탭 dept');
+
+  // (1) 미션 진행률 분리: 오늘 미션 / 이번 주 미션
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  mh = doc.getElementById('app').innerHTML;
+  has(mh, 'id="todayProgressGroup"', '진행률 오늘 미션 그룹');
+  has(mh, 'id="weekProgressGroup"', '진행률 이번 주 미션 그룹');
+  has(mh, '오늘 미션', '오늘 미션 라벨');
+  has(mh, '이번 주 미션', '이번 주 미션 라벨');
+  const todayGroup = mh.slice(mh.indexOf('id="todayProgressGroup"'), mh.indexOf('id="weekProgressGroup"'));
+  const weekGroup = mh.slice(mh.indexOf('id="weekProgressGroup"'), mh.indexOf('id="participantOverview"'));
+  has(todayGroup, 'data-k="mcheyne"', '오늘 그룹: 맥체인(매일)');
+  has(todayGroup, 'data-k="prayer"', '오늘 그룹: 기도(매일)');
+  has(todayGroup, 'data-k="piece"', '오늘 그룹: 조각말씀(매일)');
+  ok(todayGroup.indexOf('data-k="thanks"') < 0, '오늘 그룹에 주1회 감사일기 없음');
+  has(weekGroup, 'data-k="thanks"', '이번 주 그룹: 감사일기(주1회)');
+  ok(weekGroup.indexOf('data-k="mcheyne"') < 0, '이번 주 그룹에 매일 미션 없음');
+  has(todayGroup, '3/3', '오늘 미션 완료 수 3/3');
+  has(weekGroup, '1/1', '이번 주 미션 완료 수 1/1');
+  has(todayGroup, '완료 ✓', '오늘 미션 완료 칩');
+  ok(mh.indexOf("onclick=\"TG.missions.goCard('piece')\"") >= 0, '진행률 칩 클릭 → 해당 미션 카드로 이동');
+  C.ui.mView = 'mine'; C.ui.tab = 'mission'; M.goCard('prayer');
+  ok(!!doc.getElementById('prayerCard'), 'goCard → 기도 카드 렌더');
+  // 빈 그룹 처리: 모두 매일 미션으로 바꾸면 이번 주 그룹은 '없음'
+  setInputs({ cfgStart: '2026-12-01', cfgLink: 'https://example.com/piece', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: 'daily', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
+  await M.saveConfig();
+  mh = doc.getElementById('app').innerHTML;
+  const weekEmpty = mh.slice(mh.indexOf('id="weekProgressGroup"'), mh.indexOf('id="participantOverview"'));
+  has(weekEmpty, '없음', '주 1회 미션이 없으면 이번 주 그룹 없음 안내');
+  // 원복 (감사일기 주 1회)
+  setInputs({ cfgStart: '2026-12-01', cfgLink: 'https://example.com/piece', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
+  await M.saveConfig();
+  eq(M.cfg().thanks.freq, 'weekly', '감사일기 주 1회 원복');
+
+  // (5) 주 단위(월~일) 통일 정산
+  eq(M.periodRange('thisweek').from, '2026-12-21', '이번 주(진행 중) from 월요일');
+  eq(M.periodRange('thisweek').to, '2026-12-27', '이번 주 to 일요일');
+  eq(M.periodRange('lastweek').from, '2026-12-14', '지난주 from');
+  eq(M.periodRange('lastweek').to, '2026-12-20', '지난주 to');
+  eq(M.periodRange('weekpick', '2026-12-10').from, '2026-12-07', '주차 선택 → 그 주 월요일');
+  eq(M.periodRange('weekpick', '2026-12-10').to, '2026-12-13', '주차 선택 → 그 주 일요일');
+  eq(M.weeksList(), ['2026-12-21', '2026-12-14', '2026-12-07', '2026-11-30'], '주차 목록(기준일 12-01부터 최신순)');
+  const repThisW = M.report(M.periodRange('thisweek'));
+  eq(repThisW.totalFine, 6000, '이번 주 총 정산 6,000원(cho·admin1·kim)');
+  const repLastW = M.report(M.periodRange('lastweek'));
+  eq(repLastW.totalFine, 65000, '지난주 총 정산 65,000원');
+  eq(repLastW.users.find(u => u.key === ownerKey).totalFine, 21000, '지난주 choe 21,000원');
+  C.ui.tab = 'mission'; C.ui.mView = 'all'; M.periodKind = 'thisweek'; M.feedKind = 'all';
+  M.render(doc.getElementById('app'));
+  mh = doc.getElementById('app').innerHTML;
+  has(mh, 'id="weekSettleCard"', '주간 정산표 카드');
+  has(mh, 'id="weekSettleTbl"', '주간 정산표 테이블');
+  has(mh, '일별 미션', '정산표 일별 미션 열');
+  has(mh, '주별 미션', '정산표 주별 미션 열');
+  has(mh, '주간 합계', '정산표 주간 합계 열');
+  has(mh, 'id="weekTotalFine"', '정산표 하단 전체 합계');
+  has(mh, '주간 총 정산금', '주간 총 정산금 라벨');
+  has(mh, '6,000원', '이번 주 전체 합계 6,000원');
+  has(mh, 'id="weekDailyTotal"', '일별 미션 합계 셀');
+  has(mh, 'id="weekWeeklyTotal"', '주별 미션 합계 셀');
+  has(mh, 'id="weekHistoryCard"', '누적 주차별 정산 내역');
+  has(mh, 'id="weekHistTbl"', '주차별 정산 내역 테이블');
+  has(mh, 'data-week="2026-12-14"', '주차별 내역: 지난주 행');
+  has(mh, '65,000원', '주차별 내역: 지난주 합계 65,000원');
+  has(mh, 'data-week="2026-11-30"', '주차별 내역: 첫 주(기준일 주) 행');
+  // 지난주 선택
+  M.setPeriod('lastweek');
+  mh = doc.getElementById('app').innerHTML;
+  has(mh, '65,000원', '지난주 총 정산금 65,000원');
+  has(mh, '21,000원', '지난주 choe 정산 21,000원');
+  has(mh, '지난주', '지난주 라벨');
+  // 주차 선택 + ◀ ▶ / 드롭다운
+  M.setPeriod('weekpick');
+  mh = doc.getElementById('app').innerHTML;
+  has(mh, 'id="weekSelect"', '주차 선택 드롭다운');
+  has(mh, 'id="weekPrev"', '이전 주 버튼');
+  has(mh, 'id="weekNext"', '다음 주 버튼');
+  eq(M.periodWeek, '2026-12-21', '주차 선택 초기값 = 이번 주');
+  M.stepWeek(-1);
+  eq(M.periodWeek, '2026-12-14', '이전 주 → 12/14 주');
+  M.stepWeek(1);
+  eq(M.periodWeek, '2026-12-21', '다음 주 → 12/21 주');
+  M.setWeek('2026-12-02');
+  eq(M.periodWeek, '2026-11-30', '드롭다운 주 선택 → 그 주 월요일');
+  M.stepWeek(-1);
+  eq(M.periodWeek, '2026-11-30', '첫 주 이전으로는 못 감');
+  M.stepWeek(1); M.stepWeek(1); M.stepWeek(1);
+  eq(M.periodWeek, '2026-12-21', '마지막(이번) 주 이후로는 못 감');
+  // 전체 누적
+  M.setPeriod('all');
+  mh = doc.getElementById('app').innerHTML;
+  has(mh, '전체 누적 정산표', '전체 누적 정산표');
+  has(mh, '187,000원', '전체 누적 총 정산금 187,000원');
+  // 홈 벌금 요약: 지난주 정산 / 이번 주(진행 중)
+  C.ui.tab = 'home'; C.app.render();
+  has(doc.getElementById('app').innerHTML, '지난주 내 벌금', '홈 지난주 내 벌금 라벨');
+  has(doc.getElementById('homeMyFine').textContent, '21,000원', '홈 지난주 내 벌금 21,000원');
+  has(doc.getElementById('homeAllFine').textContent, '65,000원', '홈 지난주 전체 벌금 65,000원');
+  has(doc.getElementById('homeThisWeek').textContent, '이번 주(진행 중)', '홈 이번 주(진행 중) 라벨');
+  has(doc.getElementById('homeWeekMine').textContent, '1,000원', '홈 이번 주 내 벌금(진행 중) 1,000원');
+  has(doc.getElementById('homeWeekAll').textContent, '6,000원', '홈 이번 주 전체 벌금(진행 중) 6,000원');
+  // 1223-03 잔존 0
+  const coreTxt = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+  ok(idxHtml.indexOf('1223-03') < 0 && swJs.indexOf('1223-03') < 0 && coreTxt.indexOf('1223-03') < 0, '1223-03 잔존 0 (index/sw/core)');
 
   /* ============ 결과 ============ */
   C.today = realToday;

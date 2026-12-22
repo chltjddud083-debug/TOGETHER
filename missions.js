@@ -210,12 +210,37 @@
   M.userName = function (key) { var u = (C.data.together_users || {})[key]; return u ? (u.name || u.id || '(이름 없음)') : '(알 수 없음)'; };
 
   /* ---------------- 기간 & 벌금 계산 ---------------- */
-  M.periodRange = function (kind, monthVal) {
+  /* 정산 기준은 모든 미션(일별+주별) 합산 주 단위(월~일) */
+  M.weekTag = function (ws) {
+    var cur = C.weekStart(C.today());
+    var diff = Math.round(C.diffDays(ws, cur) / 7);
+    if (diff === 0) return '이번 주(진행 중)';
+    if (diff === 1) return '지난주';
+    if (diff > 1) return diff + '주 전';
+    return '예정';
+  };
+  M.weekRange = function (ymd, tag) {
+    var ws = C.weekStart(C.isYmd(ymd) ? ymd : C.today()), we = C.addDays(ws, 6);
+    var t = tag || (function () { var d = Math.round(C.diffDays(ws, C.weekStart(C.today())) / 7); return d === 0 ? '이번 주(진행 중)' : (d === 1 ? '지난주' : null); })();
+    return { from: ws, to: we, weekStart: ws, weekEnd: we, kind: 'week', label: (t ? t + ' · ' : '') + C.fmtShort(ws) + ' ~ ' + C.fmtShort(we) };
+  };
+  M.weeksList = function () {
+    var cfg = M.cfg();
+    var startOf = C.isYmd(cfg.startDate) ? cfg.startDate : C.today();
+    var cur = C.weekStart(C.today());
+    var w = C.weekStart(startOf < cur ? startOf : cur);
+    var out = [], guard = 0;
+    while (w <= cur && guard++ < 200) { out.push(w); w = C.addDays(w, 7); }
+    return out.reverse(); // 최신 주가 먼저
+  };
+  M.periodRange = function (kind, val) {
     var t = C.today();
-    if (kind === 'week') return { from: C.weekStart(t), to: C.weekEnd(t), label: '이번 주 (' + C.fmtShort(C.weekStart(t)) + ' ~ ' + C.fmtShort(C.weekEnd(t)) + ')', kind: 'week' };
-    if (kind === 'pick' && /^\d{4}-\d{2}$/.test(monthVal || '')) {
-      var f = monthVal + '-01';
-      return { from: f, to: C.monthEnd(f), label: monthVal.slice(0, 4) + '년 ' + (+monthVal.slice(5, 7)) + '월', kind: 'pick' };
+    if (kind === 'thisweek' || kind === 'week') return M.weekRange(C.weekStart(t), '이번 주(진행 중)');
+    if (kind === 'lastweek') return M.weekRange(C.addDays(C.weekStart(t), -7), '지난주');
+    if (kind === 'weekpick' && C.isYmd(val)) return M.weekRange(val);
+    if (kind === 'pick' && /^\d{4}-\d{2}$/.test(val || '')) {
+      var f = val + '-01';
+      return { from: f, to: C.monthEnd(f), label: val.slice(0, 4) + '년 ' + (+val.slice(5, 7)) + '월', kind: 'pick' };
     }
     if (kind === 'all') return { from: '2000-01-01', to: C.addDays(t, 366), label: '전체 누적', kind: 'all' };
     var ms = C.monthStart(t);
@@ -456,36 +481,58 @@
     return '<span class="mstat ' + st + '" data-k="' + k + '" title="' + C.esc(d.name) + '">' + d.icon + ' ' + C.esc(M.TINY[k] || d.name) + ' <b>' + label + '</b></span>';
   }
 
+  /* 진행률 칩 클릭 → 내 미션의 해당 미션 카드로 이동·스크롤 */
+  M.goCard = function (k) {
+    var ids = { mcheyne: 'mcheyneCard', prayer: 'prayerCard', piece: 'pieceCard', thanks: 'thanksCard' };
+    if (k === 'mcheyne') M.mcDate = C.today();
+    if (C.ui) C.ui.mView = 'mine';
+    M.render(C.$('app'));
+    var el = C.$(ids[k] || 'missionProgress');
+    if (el) setTimeout(function () {
+      try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+      el.classList.add('flash');
+      setTimeout(function () { try { el.classList.remove('flash'); } catch (e) {} }, 1200);
+    }, 60);
+  };
+
   M.renderProgress = function (me) {
     var cfg = M.cfg(), today = C.today();
     var cy = M.cycleStatus(me.key);
-    var chips = M.DEFS.map(function (d) {
+    var dailyDefs = M.DEFS.filter(function (d) { return cfg[d.k].freq !== 'weekly'; });
+    var weeklyDefs = M.DEFS.filter(function (d) { return cfg[d.k].freq === 'weekly'; });
+    var chip = function (d) {
       var st = cy.status[d.k];
-      var lbl = st === 'done' ? '완료 ✓' : (st === 'doing' ? '이번 주 진행 중' : '오늘 미완료');
-      return '<div class="prog-chip ' + st + '" data-k="' + d.k + '">' +
+      var lbl = st === 'done' ? '완료 ✓' : (st === 'doing' ? '진행 중' : '미완료');
+      return '<button type="button" class="prog-chip ' + st + '" data-k="' + d.k + '" onclick="TG.missions.goCard(\'' + d.k + '\')">' +
         '<span class="prog-ico">' + d.icon + '</span><span class="prog-name">' + C.esc(M.SHORT[d.k] || d.name) + '</span>' +
-        '<span class="prog-st">' + lbl + '</span></div>';
-    }).join('');
-    var dp = cy.dailyTotal ? Math.round(cy.dailyDone / cy.dailyTotal * 100) : 0;
-    var wp = cy.weeklyTotal ? Math.round(cy.weeklyDone / cy.weeklyTotal * 100) : 0;
-    var bars = '<div class="prog-bars">' +
-      '<div class="prog-bar-row"><span class="prog-bar-l">오늘</span><div class="bar"><div class="bar-fill" style="width:' + dp + '%"></div></div><b>' + cy.dailyDone + '/' + cy.dailyTotal + '</b></div>' +
-      (cy.weeklyTotal ? '<div class="prog-bar-row"><span class="prog-bar-l">이번 주</span><div class="bar"><div class="bar-fill" style="width:' + wp + '%"></div></div><b>' + cy.weeklyDone + '/' + cy.weeklyTotal + '</b></div>' : '') +
-      '</div>';
+        '<span class="prog-st">' + lbl + '</span></button>';
+    };
+    var group = function (id, title, defs, doneN, totalN, note) {
+      if (!defs.length) {
+        return '<div class="prog-group empty" id="' + id + '">' +
+          '<div class="prog-group-head"><b>' + title + '</b><span class="muted small">없음</span></div>' +
+          '<div class="foot-note">설정된 ' + title + '이 없습니다.</div></div>';
+      }
+      var pct = totalN ? Math.round(doneN / totalN * 100) : 0;
+      return '<div class="prog-group" id="' + id + '">' +
+        '<div class="prog-group-head"><b>' + title + '</b>' + (note ? '<span class="muted small">' + note + '</span>' : '') +
+        '<span class="prog-count">' + doneN + '/' + totalN + '</span></div>' +
+        '<div class="bar"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="prog-chips">' + defs.map(chip).join('') + '</div></div>';
+    };
     return '<div class="card progress-card" id="missionProgress">' +
       '<div class="mine-sum-head"><span>🎯 미션 진행률 <b id="myProgressCount">' + cy.done + '/' + cy.total + '</b></span>' +
       '<span class="muted small">' + C.fmtDay(today, true) + ' · 기준일 ' + cfg.startDate + '</span></div>' +
-      '<div class="bar"><div class="bar-fill" style="width:' + Math.round(cy.done / cy.total * 100) + '%"></div></div>' +
-      bars +
-      '<div class="prog-chips">' + chips + '</div>' +
-      '<div class="foot-note">매일 미션은 오늘 기준, 주 1회 미션은 이번 주 월요일~일요일(' + C.fmtShort(C.weekStart(today)) + ' ~ ' + C.fmtShort(C.weekEnd(today)) + ') 기준입니다.</div>' +
+      group('todayProgressGroup', '오늘 미션', dailyDefs, cy.dailyDone, cy.dailyTotal, '매일') +
+      group('weekProgressGroup', '이번 주 미션', weeklyDefs, cy.weeklyDone, cy.weeklyTotal, '월~일 ' + C.fmtShort(C.weekStart(today)) + ' ~ ' + C.fmtShort(C.weekEnd(today))) +
+      '<div class="foot-note">매일 미션은 오늘 기준, 주 1회 미션은 이번 주 월요일~일요일 기준입니다. 항목을 누르면 해당 미션으로 이동합니다.</div>' +
       '</div>';
   };
 
   M.renderOverview = function (withLink) {
     var me = C.auth.me();
     var parts = M.participants();
-    var rep = M.report(M.periodRange('month'));
+    var rep = M.report(M.periodRange('lastweek'));
     var fineBy = {}; rep.users.forEach(function (u) { fineBy[u.key] = u.totalFine; });
     var rows = parts.map(function (u) {
       var cy = M.cycleStatus(u.key);
@@ -494,12 +541,12 @@
       return '<div class="prow' + (mine ? ' me' : '') + '" data-user="' + C.esc(u.key) + '">' +
         '<div class="prow-head"><span class="prow-name"><b>' + C.esc(u.name || u.id) + '</b>' + (mine ? ' <span class="pill doing">나</span>' : '') + ' ' + C.roleBadge(u.role) + '</span>' +
         '<span class="prow-rate" title="현재 주기 4대 미션 달성">' + cy.done + '/4</span>' +
-        '<span class="prow-fine' + ((fineBy[u.key] || 0) > 0 ? ' has' : '') + '" title="이번 달 벌금">' + C.won(fineBy[u.key] || 0) + '</span></div>' +
+        '<span class="prow-fine' + ((fineBy[u.key] || 0) > 0 ? ' has' : '') + '" title="지난주 정산 벌금">' + C.won(fineBy[u.key] || 0) + '</span></div>' +
         '<div class="prow-missions">' + stats + '</div></div>';
     }).join('');
     return '<div class="card overview-card" id="participantOverview">' +
       '<div class="card-head"><div><div class="card-title">👥 전체 참가자 현황</div>' +
-      '<div class="card-sub">오늘 / 이번 주 기준 4대 미션 · 참여자 <b>' + parts.length + '명</b> · 옆 금액은 이번 달 벌금</div></div>' +
+      '<div class="card-sub">오늘 / 이번 주 기준 4대 미션 · 참여자 <b>' + parts.length + '명</b> · 옆 금액은 지난주 정산</div></div>' +
       (withLink ? '<button type="button" class="btn ghost small" onclick="TG.missions.setView(\'all\')">벌금 자세히 →</button>' : '') + '</div>' +
       '<div class="ov-list">' + (rows || '<div class="empty">참여자가 없습니다.</div>') + '</div>' +
       '<div class="ov-legend"><span class="mstat done"><b>O</b></span> 완료 · <span class="mstat doing"><b>진행중</b></span> 주간 미션 진행 중 · <span class="mstat todo"><b>X</b></span> 오늘 미완료</div>' +
@@ -699,26 +746,103 @@
       '</div>';
   };
 
-  /* ---------------- 전체 현황 · 벌금 ---------------- */
-  M.setPeriod = function (kind) { M.periodKind = kind; M.render(C.$('app')); };
+  /* ---------------- 전체 현황 · 벌금 (모든 미션 주 단위 월~일 정산) ---------------- */
+  M.setPeriod = function (kind) {
+    M.periodKind = kind;
+    if (kind === 'weekpick' && !C.isYmd(M.periodWeek)) M.periodWeek = C.weekStart(C.today());
+    M.render(C.$('app'));
+  };
+  M.setWeek = function (val) {
+    if (!C.isYmd(val)) return;
+    M.periodWeek = C.weekStart(val);
+    M.periodKind = 'weekpick';
+    M.render(C.$('app'));
+  };
+  M.stepWeek = function (n) {
+    var weeks = M.weeksList();
+    var cur = C.weekStart(C.today());
+    var lo = weeks.length ? weeks[weeks.length - 1] : cur;
+    var hi = weeks.length ? weeks[0] : cur;
+    var next = C.addDays(C.weekStart(M.periodWeek || cur), n * 7);
+    if (next < lo) next = lo;
+    if (next > hi) next = hi;
+    M.periodWeek = next; M.periodKind = 'weekpick';
+    M.render(C.$('app'));
+  };
   M.setPeriodMonth = function (v) { M.periodMonth = v; M.render(C.$('app')); };
   M.setFeed = function (kind) { M.feedKind = kind || 'all'; C.ui.mView = 'all'; M.render(C.$('app')); };
 
   M.renderAll = function () {
     var me = C.auth.me();
-    var kind = M.periodKind || 'month';
-    var monthVal = M.periodMonth || C.today().slice(0, 7);
-    var period = kind === 'pick' ? M.periodRange('pick', monthVal) : M.periodRange(kind);
+    var kind = M.periodKind || 'thisweek';
+    if (kind === 'month' || kind === 'pick') kind = 'thisweek'; // 1223-04: 정산 기준을 주 단위(월~일)로 통일
+    if (kind !== 'thisweek' && kind !== 'lastweek' && kind !== 'weekpick' && kind !== 'all') kind = 'thisweek';
+    var weeks = M.weeksList();
+    var curWs = C.weekStart(C.today());
+    if (!C.isYmd(M.periodWeek)) M.periodWeek = curWs;
+    if (kind === 'weekpick') {
+      if (M.periodWeek > curWs) M.periodWeek = curWs;
+      if (weeks.length && M.periodWeek < weeks[weeks.length - 1]) M.periodWeek = weeks[weeks.length - 1];
+    }
+    var period = kind === 'weekpick' ? M.periodRange('weekpick', M.periodWeek) : M.periodRange(kind);
     var rep = M.report(period);
     var cfg = rep.cfg;
+    var isAll = kind === 'all';
+    var isThis = !isAll && period.weekStart === curWs;
 
-    var periodBtns = [['week', '이번 주'], ['month', '이번 달'], ['pick', '월별 선택'], ['all', '전체 누적']].map(function (p) {
-      return '<button type="button" class="seg-btn' + (kind === p[0] ? ' active' : '') + '" onclick="TG.missions.setPeriod(\'' + p[0] + '\')">' + p[1] + '</button>';
+    var periodBtns = [['thisweek', '이번 주'], ['lastweek', '지난주'], ['weekpick', '주차 선택'], ['all', '전체 누적']].map(function (p) {
+      return '<button type="button" class="seg-btn' + (kind === p[0] ? ' active' : '') + '" data-period="' + p[0] + '" onclick="TG.missions.setPeriod(\'' + p[0] + '\')">' + p[1] + '</button>';
     }).join('');
-    var pick = kind === 'pick' ? '<div class="period-pick"><input type="month" class="input" id="mPeriodMonth" value="' + monthVal + '" onchange="TG.missions.setPeriodMonth(this.value)"></div>' : '';
 
-    var totalHtml = '<div class="card total-fine-card">' +
-      '<div class="total-fine-label">' + C.esc(period.label) + ' · 전체 합산 벌금</div>' +
+    /* 주차 선택: 주차별 드롭다운 + 이전 주 ◀ / 다음 주 ▶ */
+    var weekPick = '';
+    if (kind === 'weekpick') {
+      var selWs = M.periodWeek;
+      var optsHtml = weeks.map(function (ws) {
+        return '<option value="' + ws + '"' + (ws === selWs ? ' selected' : '') + '>' + C.fmtShort(ws) + ' ~ ' + C.fmtShort(C.addDays(ws, 6)) + ' · ' + M.weekTag(ws) + '</option>';
+      }).join('');
+      weekPick = '<div class="week-nav" id="weekNav">' +
+        '<button type="button" class="btn ghost small" id="weekPrev" title="이전 주" aria-label="이전 주" onclick="TG.missions.stepWeek(-1)"' + (weeks.length && selWs <= weeks[weeks.length - 1] ? ' disabled' : '') + '>◀</button>' +
+        '<select class="input sm week-select" id="weekSelect" aria-label="주 선택 (월~일)" onchange="TG.missions.setWeek(this.value)">' + optsHtml + '</select>' +
+        '<button type="button" class="btn ghost small" id="weekNext" title="다음 주" aria-label="다음 주" onclick="TG.missions.stepWeek(1)"' + (selWs >= curWs ? ' disabled' : '') + '>▶</button>' +
+        '</div>';
+    }
+
+    /* 주간 정산표: 참여자별 일별 미션 실패 합계 · 주별 미션 실패 합계 · 그 주 총 정산 벌금 */
+    var split = function (u) {
+      var daily = 0, weekly = 0, dailyFail = 0, weeklyFail = 0, inProg = false, inProgOk = false;
+      M.DEFS.forEach(function (d) {
+        var m = u.missions[d.k];
+        if (m.freq === 'weekly') { weekly += m.fine; weeklyFail += m.fail; }
+        else { daily += m.fine; dailyFail += m.fail; }
+        if (m.inProgress) { inProg = true; if (m.inProgressOk) inProgOk = true; }
+      });
+      return { daily: daily, weekly: weekly, total: daily + weekly, dailyFail: dailyFail, weeklyFail: weeklyFail, inProg: inProg, inProgOk: inProgOk };
+    };
+    var totDaily = 0, totWeekly = 0;
+    var settleRows = rep.users.length ? rep.users.map(function (u) {
+      var s = split(u);
+      totDaily += s.daily; totWeekly += s.weekly;
+      var isn = me && me.key === u.key;
+      return '<tr data-user="' + C.esc(u.key) + '">' +
+        '<td><b>' + C.esc(u.name || u.id) + '</b>' + (isn ? ' <span class="pill doing">나</span>' : '') + '</td>' +
+        '<td>' + C.won(s.daily) + '<div class="muted small">' + s.dailyFail + '회 실패</div></td>' +
+        '<td>' + C.won(s.weekly) + '<div class="muted small">' + s.weeklyFail + '주 실패</div></td>' +
+        '<td class="week-user-total">' + C.won(s.total) + (s.inProg ? '<div class="muted small">진행 중</div>' : '') + '</td></tr>';
+    }).join('') : '<tr><td colspan="4"><div class="empty">아직 미션 참여자가 없습니다. 미션 설정 → 미션 참여자 지정에서 참여자를 골라 주세요.</div></td></tr>';
+    var settleHead = isAll ? ['누적 일별', '누적 주별', '누적 합계'] : ['일별 미션', '주별 미션', '주간 합계'];
+    var settleCard = '<div class="card week-card" id="weekSettleCard">' +
+      '<div class="card-head"><div><div class="card-title">🧾 ' + (isAll ? '전체 누적 정산표' : '주간 정산표') + '</div>' +
+      '<div class="card-sub">' + C.esc(period.label) + (isThis ? ' · 오늘과 이번 주 주간 미션은 진행 중(미부과)' : (isAll ? ' · 기준일 ' + rep.startDate + ' 이후 모든 주 합산' : ' · 월~일 주 단위 정산')) + '</div></div></div>' +
+      '<div class="table-wrap"><table class="tbl week-tbl" id="weekSettleTbl"><thead><tr><th>참여자</th><th>' + settleHead[0] + '</th><th>' + settleHead[1] + '</th><th>' + settleHead[2] + '</th></tr></thead>' +
+      '<tbody>' + settleRows + '</tbody>' +
+      (rep.users.length ? '<tfoot><tr><td><b>전체 합계</b></td><td id="weekDailyTotal"><b>' + C.won(totDaily) + '</b></td><td id="weekWeeklyTotal"><b>' + C.won(totWeekly) + '</b></td><td id="weekTotalFine" class="week-user-total"><b>' + C.won(totDaily + totWeekly) + '</b></td></tr></tfoot>' : '') +
+      '</table></div>' +
+      '<div class="foot-note">일별 미션 = 지난 날 실패 일수 × 벌금(오늘은 진행 중, 미부과) · 주별 미션 = 그 주(월~일) 미완료 시 × 벌금(이번 주는 진행 중, 미부과) · 시작 기준일(' + C.esc(rep.startDate) + ') 이전은 미부과</div>' +
+      '</div>';
+
+    var totalHtml = '<div class="card total-fine-card" id="totalFineCard">' +
+      '<div class="total-fine-label">' + C.esc(period.label) + ' · ' + (isAll ? '총 정산금' : '주간 총 정산금') + (isThis ? ' <span class="tf-progress">진행 중</span>' : '') + '</div>' +
       '<div class="total-fine" id="totalFine">' + C.won(rep.totalFine) + '</div>' +
       '<div class="total-fine-sub">참여자 ' + rep.users.length + '명 · 성공 ' + rep.totalOk + '회 · 실패 ' + rep.totalFail + '회 · 기준일 ' + rep.startDate + '</div>' +
       '</div>';
@@ -739,6 +863,25 @@
         '<div class="foot-note">총 성공 ' + u.totalOk + ' · 총 실패 ' + u.totalFail + '</div>' +
         '</div>';
     }).join('') : '<div class="card"><div class="empty">아직 미션 참여자가 없습니다. 미션 설정 → 미션 참여자 지정에서 참여자를 골라 주세요.</div></div>';
+
+    /* 누적 주차별 정산 내역 (접기/펼치기) */
+    var histUsers = M.participants();
+    var histWeeks = weeks.slice(); // 최신 주가 먼저
+    var histRows = histWeeks.map(function (ws) {
+      var r = M.report(M.weekRange(ws));
+      var byKey = {}; r.users.forEach(function (u) { byKey[u.key] = u.totalFine; });
+      return '<tr data-week="' + ws + '"><td>' + C.fmtShort(ws) + ' ~ ' + C.fmtShort(C.addDays(ws, 6)) + '<div class="muted small">' + M.weekTag(ws) + '</div></td>' +
+        histUsers.map(function (u) { return '<td>' + C.won(byKey[u.key] || 0) + '</td>'; }).join('') +
+        '<td><b>' + C.won(r.totalFine) + '</b></td></tr>';
+    }).join('');
+    var histHtml = '<details class="card week-hist-card" id="weekHistoryCard">' +
+      '<summary id="weekHistorySummary">📚 누적 주차별 정산 내역 <span class="muted small">' + histWeeks.length + '주 · 월~일</span></summary>' +
+      (histUsers.length && histWeeks.length
+        ? '<div class="table-wrap"><table class="tbl week-hist-tbl" id="weekHistTbl"><thead><tr><th>주차 (월~일)</th>' +
+          histUsers.map(function (u) { return '<th>' + C.esc(u.name || u.id) + '</th>'; }).join('') + '<th>합계</th></tr></thead><tbody>' + histRows + '</tbody></table></div>'
+        : '<div class="empty">정산 내역이 없습니다. 시작 기준일과 미션 참여자를 확인해 주세요.</div>') +
+      '<div class="foot-note">이번 주(진행 중) 줄은 지나간 날 기준 잠정 금액입니다 · 주는 월요일~일요일 · 시작 기준일(' + C.esc(cfg.startDate) + ')부터</div>' +
+      '</details>';
 
     /* 수행 내역 피드 */
     var kinds = [['all', '전체'], ['piece', '조각말씀'], ['mcheyne', '맥체인'], ['thanks', '감사일기'], ['prayer', '기도']];
@@ -783,13 +926,14 @@
         '<div class="feed-meta"><b>' + C.esc(x.user) + '</b> · ' + C.fmtShort(x.date) + '</div>' + x.html + '</div>';
     }).join('') : '<div class="empty">이 기간의 미션 수행 내역이 없습니다.</div>';
 
-    return '<div class="seg m-period-seg">' + periodBtns + '</div>' + pick + M.renderOverview(false) + totalHtml + cards +
-      '<div class="criteria card"><div class="sub-title">벌금 계산 기준</div><ul class="crit-list">' +
-      '<li><b>매일 미션</b>: 기준일~어제까지 지나간 날마다 성공/실패를 판정, 오늘은 <b>진행 중</b>(벌금 미부과).</li>' +
-      '<li><b>주 1회 미션</b>: 월요일~일요일 한 주 동안 1회 이상 완료하면 성공. 이번 주는 <b>진행 중</b>.</li>' +
-      '<li>맥체인은 그날 <b>4본문을 모두</b> 읽어야 성공(주 1회 모드에서는 한 주에 하루라도 4본문 완료 시 성공).</li>' +
-      '<li>기도는 10분 타이머 완료 기록이 있으면 성공 · 시작 기준일(' + rep.startDate + ') 이전은 계산하지 않습니다.</li>' +
-      '<li>벌금 = 실패 횟수 × 미션별 벌금(기본 1,000원)</li></ul></div>' +
+    return '<div class="seg m-period-seg">' + periodBtns + '</div>' + weekPick +
+      M.renderOverview(false) + totalHtml + settleCard + cards + histHtml +
+      '<div class="criteria card"><div class="sub-title">주간 정산 기준 (월~일)</div><ul class="crit-list">' +
+      '<li><b>정산 단위</b>: 매주 월요일~일요일 한 주. 일별 미션과 주별(주 1회) 미션을 모두 합산해 그 주에 정산합니다.</li>' +
+      '<li><b>일별 미션</b>: 기준일~어제까지 지나간 날마다 성공/실패 판정, 오늘은 <b>진행 중</b>(벌금 미부과).</li>' +
+      '<li><b>주별 미션</b>: 그 주(월~일) 동안 1회 이상 완료하면 성공. 이번 주는 <b>진행 중</b>(미부과).</li>' +
+      '<li>맥체인은 그날 <b>4본문을 모두</b> 읽어야 성공(주 1회 모드에서는 한 주에 하루라도 4본문 완료 시 성공) · 기도는 10분 타이머 완료 기록이 있으면 성공.</li>' +
+      '<li>벌금 = 실패 횟수 × 미션별 벌금(기본 1,000원) · 시작 기준일(' + rep.startDate + ') 이전은 계산하지 않습니다.</li></ul></div>' +
       '<div class="card feed-card"><div class="card-head"><div class="card-title">📋 미션 수행 내역</div><span class="muted small">' + items.length + '건</span></div>' + feedBtns + '<div class="feed-list" id="feedList">' + feed + '</div></div>';
   };
 

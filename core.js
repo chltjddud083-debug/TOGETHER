@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-03';
+  C.VERSION = '1223-04';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
@@ -191,12 +191,23 @@ window.TG = window.TG || {};
       return false;
     };
     I.isInstalled = function () { return I.installed || I.isStandalone(); };
+    /* 설치된 앱(standalone·appinstalled)에서는 헤더·로그인·모든 설치 버튼을 완전히 숨깁니다 */
+    I.applyVisibility = function () {
+      var hide = I.isInstalled();
+      try {
+        if (document.documentElement) document.documentElement.classList.toggle('installed-app', hide);
+        var els = document.querySelectorAll('#installBtnTop, .install-top-btn, .gate-install, .install-btn, .install-done');
+        for (var i = 0; i < els.length; i++) els[i].style.display = hide ? 'none' : '';
+      } catch (e) {}
+      return hide;
+    };
     I._onPrompt = function (ev) {
       try { ev.preventDefault(); } catch (e) {}
       I.deferred = ev;
     };
     I._onInstalled = function () {
       I.installed = true; I.deferred = null;
+      I.applyVisibility();
       C.toast('📲 앱이 설치되었습니다! 홈 화면에서 열 수 있어요.', 'success');
       try {
         var shell = document.getElementById('appShell');
@@ -206,6 +217,8 @@ window.TG = window.TG || {};
       } catch (e) {}
     };
     try { if (window.addEventListener) { window.addEventListener('beforeinstallprompt', I._onPrompt); window.addEventListener('appinstalled', I._onInstalled); } } catch (e) {}
+    try { if (window.matchMedia) { var mq = window.matchMedia('(display-mode: standalone)'); if (mq && mq.addEventListener) mq.addEventListener('change', function () { I.applyVisibility(); }); } } catch (e) {}
+    try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { I.applyVisibility(); }); else I.applyVisibility(); } catch (e) {}
     I.detect = function (ua) {
       ua = String(ua == null ? ((window.navigator && window.navigator.userAgent) || '') : ua);
       if (/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps/i.test(ua)) return 'inapp';
@@ -250,9 +263,18 @@ window.TG = window.TG || {};
     I.showGuide = function () {
       C.modal('📲 앱으로 설치하기', I.guideHtml(I.detect()));
     };
+    /* 큰 버튼(홈·관리) 제거 — 헤더·로그인에는 작은 아이콘만. 설치된 앱에서는 빈 문자열로 숨깁니다. */
     I.btnHtml = function (cls, id) {
-      if (I.isInstalled()) return '<span class="pill ok install-done"' + (id ? ' id="' + id + '"' : '') + '>📲 설치됨</span>';
+      if (I.isInstalled()) return '';
       return '<button type="button" class="btn install-btn' + (cls ? ' ' + cls : '') + '"' + (id ? ' id="' + id + '"' : '') + ' onclick="TG.install.prompt()">📲 앱으로 설치</button>';
+    };
+    I.iconHtml = function (id) {
+      if (I.isInstalled()) return '';
+      return '<button type="button" class="icon-btn install-top-btn"' + (id ? ' id="' + id + '"' : '') + ' title="앱으로 설치" aria-label="앱으로 설치" onclick="TG.install.prompt()">📲</button>';
+    };
+    I.gateHtml = function (id) {
+      if (I.isInstalled()) return '';
+      return '<button type="button" class="gate-install-link install-top-btn"' + (id ? ' id="' + id + '"' : '') + ' title="앱으로 설치" aria-label="앱으로 설치" onclick="TG.install.prompt()">📲 앱으로 설치</button>';
     };
     I.prompt = async function () {
       if (I.isInstalled()) { C.toast('이미 앱으로 설치되어 있습니다.', 'info'); return; }

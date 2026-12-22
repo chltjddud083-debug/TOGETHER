@@ -54,9 +54,6 @@
       '<label class="flabel" for="meNewPw2">새 비밀번호 확인</label><input class="input" id="meNewPw2" type="password" autocomplete="new-password">' +
       '<div class="btn-row"><button type="button" class="btn primary" id="mePwBtn" onclick="TG.admin.savePw()">비밀번호 변경</button></div>' +
       '</div>' +
-      '<div class="card" id="installCard">' +
-      '<div class="card-head"><div><div class="card-title">📲 앱으로 설치</div><div class="card-sub">홈 화면에 추가하면 앱처럼 바로 열려요</div></div>' +
-      (C.install ? C.install.btnHtml('small primary', 'installBtnAdmin') : '') + '</div></div>' +
       '<div class="btn-row"><button type="button" class="btn ghost" id="logoutBtn2" onclick="TG.auth.logout()">🚪 로그아웃</button></div>';
   };
   D.saveName = async function () {

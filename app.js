@@ -13,9 +13,11 @@
       }
     } catch (e) {}
     C.auth.boot();
+    if (C.install && C.install.applyVisibility) C.install.applyVisibility();
   };
 
   G.start = function () {
+    if (C.install && C.install.applyVisibility) C.install.applyVisibility();
     var gate = document.getElementById('authGate'); if (gate) gate.style.display = 'none';
     var shell = document.getElementById('appShell'); if (shell) shell.style.display = 'block';
     if (!C.ui.tab) C.ui.tab = 'home';
@@ -64,9 +66,13 @@
     var doneCount = cy.done;
     var cfg = M.cfg();
 
-    var rep = M.report(M.periodRange('month'));
-    var mine = null;
+    var rep = M.report(M.periodRange('lastweek'));
+    var thisRep = M.report(M.periodRange('thisweek'));
+    var mine = null, mineThis = null;
     rep.users.forEach(function (u) { if (u.key === me.key) mine = u; });
+    thisRep.users.forEach(function (u) { if (u.key === me.key) mineThis = u; });
+    var myFineLast = mine ? mine.totalFine : 0;
+    var myFineThis = mineThis ? mineThis.totalFine : 0;
 
     // 오늘의 맥체인 카드
     var mcHtml = '';
@@ -87,31 +93,46 @@
       mcHtml = '<div class="card home-mc"><div class="card-title">📚 오늘의 맥체인 성경</div><div class="empty">오늘(' + C.fmtDay(today) + ')은 맥체인 365일 읽기표에 없는 날입니다. 3월 1일 본문을 읽거나 전날 본문을 복습해 보세요.</div></div>';
     }
 
-    // 내 미션 진행률 (각 항목 클릭 → 미션 탭 해당 카드로 이동)
+    // 내 미션 진행률: 오늘 미션(매일) / 이번 주 미션(주 1회, 월~일) 분리 (각 항목 클릭 → 미션 탭 해당 카드로 이동)
     var mdefs = M.DEFS;
-    var rows = mdefs.map(function (d) {
+    var dailyDefs = mdefs.filter(function (d) { return cfg[d.k].freq !== 'weekly'; });
+    var weeklyDefs = mdefs.filter(function (d) { return cfg[d.k].freq === 'weekly'; });
+    var mRow = function (d) {
       var ok = cy.status[d.k] === 'done';
-      var mcfg = cfg[d.k] || {};
-      var weekly = mcfg.freq === 'weekly';
+      var weekly = cfg[d.k].freq === 'weekly';
       var pillTxt = weekly ? (ok ? '이번 주 완료 ✓' : '이번 주 진행 중') : (ok ? '오늘 완료 ✓' : '오늘 미완료');
       return '<button type="button" class="mprog-row' + (ok ? ' ok' : '') + '" id="homeMission_' + d.k + '" onclick="TG.home.goMission(\'' + d.k + '\')">' +
         '<span class="mprog-ico">' + d.icon + '</span>' +
         '<span class="mprog-name">' + d.name + ' <span class="muted small">' + (weekly ? '주 1회(월~일)' : '매일') + '</span></span>' +
         '<span class="pill ' + (ok ? 'ok' : 'todo') + '">' + pillTxt + '</span>' +
         '<span class="chev">›</span></button>';
-    }).join('');
+    };
+    var homeGroup = function (id, title, defs, doneN, totalN, note) {
+      if (!defs.length) {
+        return '<div class="prog-group empty" id="' + id + '"><div class="prog-group-head"><b>' + title + '</b><span class="muted small">없음</span></div>' +
+          '<div class="foot-note">설정된 ' + title + '이 없습니다.</div></div>';
+      }
+      var pct = totalN ? Math.round(doneN / totalN * 100) : 0;
+      return '<div class="prog-group" id="' + id + '">' +
+        '<div class="prog-group-head"><b>' + title + '</b>' + (note ? '<span class="muted small">' + note + '</span>' : '') +
+        '<span class="prog-count">' + doneN + '/' + totalN + '</span></div>' +
+        '<div class="bar" style="margin-bottom:2px"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+        defs.map(mRow).join('') + '</div>';
+    };
 
     var fineHtml = '';
-    if (mine) {
+    if (mine || mineThis || M.isParticipant(me.key)) {
       fineHtml = '<div class="fine-mini">' +
-        '<div class="fine-mini-item"><div class="fine-mini-l">이번 달 내 벌금</div><div class="fine-mini-v" id="homeMyFine">' + C.won(mine.totalFine) + '</div></div>' +
-        '<div class="fine-mini-item"><div class="fine-mini-l">이번 달 전체 벌금</div><div class="fine-mini-v accent" id="homeAllFine">' + C.won(rep.totalFine) + '</div></div>' +
-        '</div>';
+        '<div class="fine-mini-item"><div class="fine-mini-l">지난주 내 벌금</div><div class="fine-mini-v" id="homeMyFine">' + C.won(myFineLast) + '</div></div>' +
+        '<div class="fine-mini-item"><div class="fine-mini-l">지난주 전체 벌금</div><div class="fine-mini-v accent" id="homeAllFine">' + C.won(rep.totalFine) + '</div></div>' +
+        '</div>' +
+        '<div class="fine-now" id="homeThisWeek"><span class="pill doing">이번 주(진행 중)</span> 내 <b id="homeWeekMine">' + C.won(myFineThis) + '</b> · 전체 <b id="homeWeekAll">' + C.won(thisRep.totalFine) + '</b></div>';
     } else {
       fineHtml = '<div class="fine-mini">' +
-        '<div class="fine-mini-item"><div class="fine-mini-l">이번 달 임원 전체 벌금</div><div class="fine-mini-v accent" id="homeAllFine">' + C.won(rep.totalFine) + '</div></div>' +
-        '<div class="fine-mini-item"><div class="fine-mini-l">내 계정</div><div class="fine-mini-v">' + C.esc(C.roleName(me.role)) + ' · 미션 미참여</div></div>' +
-        '</div>';
+        '<div class="fine-mini-item"><div class="fine-mini-l">지난주 전체 벌금</div><div class="fine-mini-v accent" id="homeAllFine">' + C.won(rep.totalFine) + '</div></div>' +
+        '<div class="fine-mini-item"><div class="fine-mini-l">이번 주(진행 중) 전체</div><div class="fine-mini-v" id="homeWeekAll">' + C.won(thisRep.totalFine) + '</div></div>' +
+        '</div>' +
+        '<div class="fine-now"><span class="pill doing">내 계정</span> ' + C.esc(C.roleName(me.role)) + ' · 미션 미참여</div>';
     }
 
     // 최근 교제록 3건
@@ -124,9 +145,7 @@
     var recent = allF.slice(0, 3);
     var typeLabel = { officer: '임원교제', visit: '심방', dept: '부서교제' };
     var recentHtml = recent.length ? recent.map(function (e) {
-      var go = e.type === 'dept'
-        ? 'TG.app.go(\'meeting\');TG.attendance.setView(\'dept\')'
-        : 'TG.app.go(\'fellowship\');TG.fellowship.setType(\'' + C.esc(e.type || 'officer') + '\')';
+      var go = 'TG.app.go(\'fellowship\');TG.fellowship.setType(\'' + C.esc(e.type || 'officer') + '\')';
       return '<button type="button" class="recent-row" onclick="' + go + '">' +
         '<span class="tag t-' + C.esc(e.type || 'officer') + '">' + (typeLabel[e.type] || '교제') + '</span>' +
         '<span class="recent-main"><b>' + C.esc(e.title || '(제목 없음)') + '</b>' +
@@ -141,23 +160,20 @@
       '<div class="hero-greet">' + C.esc(me.name || me.id) + ' 님, 오늘도 함께 걸어요 🤝</div>' +
       '<div class="hero-date">' + C.fmtDay(today) + '</div>' +
       '</section>' +
-      '<div class="card install-card" id="homeInstall">' +
-      '<div class="card-head"><div><div class="card-title">📲 앱으로 설치</div><div class="card-sub">홈 화면에 추가하면 앱처럼 바로 열려요</div></div>' +
-      C.install.btnHtml('small primary', 'installBtnHome') + '</div></div>' +
       mcHtml +
       '<div class="card">' +
-      '<div class="card-head"><div class="card-title">🎯 내 미션 진행률</div><span class="pill ' + (doneCount === 4 ? 'ok' : '') + '">오늘 ' + doneCount + '/4</span></div>' +
-      '<div class="bar" style="margin-bottom:10px"><div class="bar-fill" style="width:' + (doneCount * 25) + '%"></div></div>' +
-      rows +
+      '<div class="card-head"><div class="card-title">🎯 내 미션 진행률</div><span class="pill ' + (doneCount === cy.total ? 'ok' : '') + '">달성 ' + doneCount + '/' + cy.total + '</span></div>' +
+      homeGroup('homeTodayGroup', '오늘 미션', dailyDefs, cy.dailyDone, cy.dailyTotal, '매일') +
+      homeGroup('homeWeekGroup', '이번 주 미션', weeklyDefs, cy.weeklyDone, cy.weeklyTotal, C.fmtShort(C.weekStart(today)) + ' ~ ' + C.fmtShort(C.weekEnd(today))) +
       '<div class="btn-row" style="margin-top:10px">' +
       '<button class="btn primary small" onclick="TG.app.go(\'mission\');TG.missions.openPrayer()">⏱ 기도 10분 타이머</button>' +
       '<button class="btn ghost small" onclick="TG.app.go(\'mission\');TG.missions.setView(\'mine\')">미션 하러 가기 →</button>' +
       '</div>' +
       '</div>' +
       '<div class="card">' +
-      '<div class="card-head"><div class="card-title">💰 이번 달 벌금 요약</div><button class="btn ghost small" onclick="TG.app.go(\'mission\');TG.missions.setView(\'all\')">전체 현황 →</button></div>' +
+      '<div class="card-head"><div class="card-title">💰 주간 벌금 요약 (월~일)</div><button class="btn ghost small" onclick="TG.app.go(\'mission\');TG.missions.setView(\'all\')">전체 현황 →</button></div>' +
       fineHtml +
-      '<div class="foot-note">기준: 지나간 날만 벌금 계산 · 오늘/이번 주는 진행 중 · 시작 기준일 이전은 미부과</div>' +
+      '<div class="foot-note">주간 정산(월~일) 기준 · 지나간 날만 벌금 계산 · 오늘/이번 주 주간 미션은 진행 중 · 시작 기준일 이전은 미부과</div>' +
       '</div>' +
       '<div class="card">' +
       '<div class="card-head"><div class="card-title">📝 최근 교제록</div><span class="muted small">최근 3건</span></div>' +

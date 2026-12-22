@@ -1,4 +1,4 @@
-/* 동행부 앱 — attendance: 부서원 관리 · 토/주/수 출석체크 · 통계 · 분기별 개근상 · 부서 교제록 */
+/* 동행부 앱 — attendance: 부서원 관리 · 토/주/수 출석체크 · 통계 · 분기별 개근상 (출석부) */
 (function () {
   'use strict';
   var C = TG;
@@ -65,19 +65,17 @@
     return false;
   };
 
-  /* ---------------- 화면 ---------------- */
-  A.setView = function (v) { C.ui.aView = v; if (v === 'dept' && C.ui) C.ui.aView = 'dept'; A.render(C.$('app')); };
+  /* ---------------- 화면 (출석부: 출석체크 / 출석 통계 · 개근상) ---------------- */
+  A.setView = function (v) { C.ui.aView = v === 'stats' ? 'stats' : 'check'; A.render(C.$('app')); };
   A.render = function (root) {
     if (!root) return;
     A.initState();
-    var v = C.ui.aView || 'check';
-    if (v !== 'stats' && v !== 'dept') v = 'check';
+    var v = C.ui.aView === 'stats' ? 'stats' : 'check';
     var seg = '<div class="seg a-seg">' +
       '<button class="seg-btn' + (v === 'check' ? ' active' : '') + '" data-av="check" onclick="TG.attendance.setView(\'check\')">✅ 출석체크</button>' +
-      '<button class="seg-btn' + (v === 'stats' ? ' active' : '') + '" data-av="stats" onclick="TG.attendance.setView(\'stats\')">📊 통계 · 개근상</button>' +
-      '<button class="seg-btn' + (v === 'dept' ? ' active' : '') + '" data-av="dept" onclick="TG.attendance.setView(\'dept\')">⛪ 부서 교제록</button>' +
+      '<button class="seg-btn' + (v === 'stats' ? ' active' : '') + '" data-av="stats" onclick="TG.attendance.setView(\'stats\')">📊 출석 통계 · 개근상</button>' +
       '</div>';
-    var body = v === 'stats' ? A.renderStats() : (v === 'dept' ? C.fellowship.sectionHtml('dept') : A.renderCheck());
+    var body = v === 'stats' ? A.renderStats() : A.renderCheck();
     root.innerHTML = '<div class="page">' + seg + body + '</div>';
   };
 
