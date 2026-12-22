@@ -40,8 +40,14 @@ function stubPage(seed) {
   function mergeInto(obj, patch) { for (const k of Object.keys(patch)) { const v = patch[k]; if (v === null) delete obj[k]; else if (v && typeof v === 'object' && !Array.isArray(v)) { if (!obj[k] || typeof obj[k] !== 'object') obj[k] = {}; mergeInto(obj[k], v); } else obj[k] = JSON.parse(JSON.stringify(v)); } }
   let seq = 0;
   window.__extMock = {};
+  const realFetch = window.fetch ? window.fetch.bind(window) : null;
   window.fetch = function (url, opt) {
     const u = String(url);
+    /* data/krv/*.json 등 같은 출처 정적 파일은 로컬 테스트 서버에서 실제로 가져온다 */
+    try {
+      const abs = new URL(u, location.href);
+      if (abs.origin === location.origin && realFetch) return realFetch(url, opt);
+    } catch (e) {}
     if (u.indexOf('firebaseio.com/') < 0) {
       const hit = Object.keys(window.__extMock || {}).find((k) => u.indexOf(k) >= 0);
       if (!hit) return Promise.resolve({ ok: false, status: 0, json: () => Promise.resolve(null) });
@@ -422,17 +428,76 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   // 1223-07: 풀 구절 한 줄만(중복 약어 제거) + 전체 체크/해제
   check(await page.evaluate(() => document.querySelectorAll('.mc-read').length === 4 && document.querySelectorAll('.mc-read .mc-abbr').length === 0 && document.querySelectorAll('.mc-read .mc-full').length === 4), '맥체인 4본문 = 풀 구절 한 줄만(중복 약어 줄 없음)');
   check((await textOf('.mc-read[data-idx="0"]')).trim().length > 1 && (await textOf('#mcCheckAllBtn')).indexOf('전체 체크') >= 0, '성경읽기 전체 체크 버튼 표시');
+  // 1223-08: 성경 1독 달성 원형 그래프(도넛) + 남은 장수
+  check(await page.evaluate(() => !!document.getElementById('mcDonutCard') && !!document.getElementById('mcDonutFill') && !!document.getElementById('mcDonutPct') && !!document.getElementById('mcDonutRead') && !!document.getElementById('mcDonutRemain') && !!document.getElementById('mcDonutDays')), '맥체인 팝업 상단 성경 1독 도넛 그래프·남은 장수 카드');
+  const donutBefore = await page.evaluate(() => {
+    const f = document.getElementById('mcDonutFill');
+    return { pct: document.getElementById('mcDonutPct').textContent, read: document.getElementById('mcDonutRead').textContent, remain: document.getElementById('mcDonutRemain').textContent, days: document.getElementById('mcDonutDays').textContent, dash: f.getAttribute('stroke-dasharray'), off: f.getAttribute('stroke-dashoffset') };
+  });
+  results.donutBefore = donutBefore;
+  check(/^\d+(\.\d)?%$/.test(donutBefore.pct) && donutBefore.read.indexOf(' / 1,189장') >= 0 && /^[\d,]+장$/.test(donutBefore.remain) && /^\d+ \/ 365일$/.test(donutBefore.days) && parseFloat(donutBefore.dash) > 0 && parseFloat(donutBefore.off) >= 0, '도넛: 달성률·읽은 장수 / 1,189장·남은 장수·완료 일수 / 365일 (' + JSON.stringify(donutBefore) + ')');
+  check(await page.evaluate(() => !!document.getElementById('mcChk0') && !!document.getElementById('mcOpen0') && document.querySelectorAll('.mc-read-row').length === 4), '본문 줄: 왼쪽 ✓ 체크 버튼 + 본문 영역 📖 열기 버튼');
   await shot('06b-mission-popup-bible');
   await click('#mcCheckAllBtn');
   await wait(() => document.querySelectorAll('.mc-read.done').length === 4);
   check((await textOf('#mcCheckAllBtn')).indexOf('전체 해제') >= 0, '전체 체크 → 4본문 완료·버튼 전체 해제 전환');
-  check(await page.evaluate(() => Object.keys(TG.data.together_mission_mcheyne[TG.auth.me().key][TG.today()] || {}).length === 4), '전체 체크 → DB 4본문 반영');
+  check(await page.evaluate(() => { const d = TG.data.together_mission_mcheyne[TG.auth.me().key][TG.today()] || {}; return [0, 1, 2, 3].every((i) => d[i] === true) && !!d._meta && Object.keys(d._meta).length === 4; }), '전체 체크 → DB 4본문 반영(+완료시각 메타)');
+  check((await textOf('#mcDonutRead')) !== donutBefore.read && (await textOf('#mcDonutPct')) !== donutBefore.pct, '전체 체크 → 도넛 읽은 장수·달성률 증가 (' + donutBefore.read + ' → ' + (await textOf('#mcDonutRead')) + ')');
   await click('#mcCheckAllBtn');
   await wait(() => document.querySelectorAll('.mc-read.done').length === 0);
   check(await page.evaluate(() => !TG.data.together_mission_mcheyne[TG.auth.me().key][TG.today()]), '전체 해제 → DB 날짜 노드 삭제');
-  for (const i of [0, 1, 2, 3]) { await click('.mc-read[data-idx="' + i + '"]'); await wait((idx) => document.querySelector('.mc-read[data-idx="' + idx + '"]').classList.contains('done'), i); }
+  check((await textOf('#mcDonutRead')) === donutBefore.read, '전체 해제 → 도넛 읽은 장수 복귀');
+  for (const i of [0, 1, 2, 3]) { await click('.mc-chk-btn[data-idx="' + i + '"]'); await wait((idx) => document.querySelector('.mc-read[data-idx="' + idx + '"]').classList.contains('done'), i); }
   check(await page.evaluate(() => document.querySelectorAll('.mc-read.done').length === 4), '맥체인 4본문 모두 체크 → 4/4');
   check((await textOf('#mcheyneCard')).indexOf('완료 ✓') >= 0, '맥체인 오늘 성공 표시(요약 카드)');
+
+  // 1223-08: 구절 영역 탭 → 개역한글 본문 팝업(시트) · 글자 크기 · 하단 읽음 체크 · 뒤로가기
+  await click('#mcOpen0');
+  await page.waitForSelector('#bibleViewer #bibleBody .bible-v', { timeout: 8000 });
+  check(await exists('#bibleViewer') && await page.evaluate(() => TG.bible.isOpen() && history.state && history.state.tgModal === 'bible'), '구절 탭 → 개역한글 본문 팝업 열림 + history.pushState(bible)');
+  check(await page.evaluate(() => {
+    const ref = TG.missions.refsOf(TG.today())[0];
+    const p = TG.bible.parseRef(ref);
+    const bk = TG.bible._bookCache[p.bookIndex];
+    const firstEl = document.querySelector('#bibleBody .bible-v');
+    if (!bk || !firstEl || !p) return false;
+    const sg = p.segments[0]; const vn = sg.from || 1;
+    const text = bk.chapters[sg.ch - 1][vn - 1];
+    const vt = firstEl.querySelector('.bible-vtext').textContent;
+    return document.getElementById('bibleTitle').textContent.indexOf(p.title) >= 0 && firstEl.getAttribute('data-v') === String(vn) && vt === text && document.querySelectorAll('#bibleBody .bible-v').length >= 10;
+  }), '본문 팝업: 제목·실제 개역한글 구절 표시 (책·장·절)');
+  const bTitle = await textOf('#bibleTitle');
+  const bvCount = await page.evaluate(() => document.querySelectorAll('#bibleBody .bible-v').length);
+  results.bibleViewer = { title: bTitle, verses: bvCount };
+  const fsBefore = await page.$eval('#bibleBody', (e) => parseFloat(getComputedStyle(e).fontSize));
+  await click('#bibleFontUp'); await sleep(80);
+  const fsUp = await page.$eval('#bibleBody', (e) => parseFloat(getComputedStyle(e).fontSize));
+  await click('#bibleFontDown'); await sleep(80);
+  const fsDown = await page.$eval('#bibleBody', (e) => parseFloat(getComputedStyle(e).fontSize));
+  check(fsUp === fsBefore + 1 && fsDown === fsBefore, 'A+/A- 글자 크기 조절 (' + fsBefore + '→' + fsUp + '→' + fsDown + ')');
+  const chkState0 = await page.evaluate(() => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0]);
+  check((await textOf('#bibleCheckBtn')).indexOf(chkState0 ? '읽음 완료 ✓' : '이 구절 읽음 체크') >= 0, '하단 읽음 체크 버튼 상태 표시');
+  await click('#bibleCheckBtn');
+  await wait((st) => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === !st, chkState0);
+  check(await page.evaluate((st) => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === !st && document.getElementById('bibleCheckBtn').textContent.indexOf(!st ? '읽음 완료 ✓' : '이 구절 읽음 체크') >= 0, chkState0), '하단 읽음 체크 버튼 → 해당 구절 체크 토글·라벨 전환');
+  await click('#bibleCheckBtn');
+  await wait((st) => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0] === st, chkState0);
+  await shot('06e-bible-viewer');
+  await overflow('성경 본문 팝업(390)');
+  await page.evaluate(() => history.back());
+  await wait(() => !document.getElementById('bibleViewer'));
+  check(await page.evaluate(() => !TG.bible.isOpen() && TG.missions.sheetKey === 'mcheyne' && !!document.getElementById('missionSheet')), '본문 팝업에서 뒤로가기 → 본문 팝업만 닫히고 맥체인 팝업 유지');
+  check(await page.evaluate(() => history.state && history.state.tgModal === 'mission:mcheyne'), '뒤로가기 후 히스토리 상태 = 맥체인 팝업');
+  // 1223-08: 지난 날짜 체크 → 진도 반영 · 지각 배지 · 토스트 (벌금 유지)
+  await click('#mcPrev'); await wait((t) => document.getElementById('mcDateInput').value < t, todayStr);
+  check(await exists('#mcLateNote'), '지난 날짜 선택 → 자정 마감 안내 표시');
+  await click('.mc-chk-btn[data-idx="0"]');
+  await wait(() => !!document.querySelector('.mc-read-row[data-idx="0"] .late-badge'));
+  check((await textOf('#toastRoot')).indexOf('자정 이후 지각 체크') >= 0, '지난 날짜 체크 → 지각 체크 토스트');
+  check(await page.evaluate(() => { const d = document.getElementById('mcDateInput').value; return TG.missions.mcheyneSlotInfo(TG.auth.me().key, d, 0).late === true && TG.missions.isLateFor('mcheyne', d) === true; }), '지난 날짜 체크 → late:true 저장·주황 지각 배지');
+  await click('.mc-chk-btn[data-idx="0"]');
+  await wait(() => !document.querySelector('.mc-read-row[data-idx="0"] .late-badge'));
+  await click('#mcToday'); await wait((t) => document.getElementById('mcDateInput').value === t, todayStr);
   check(await page.evaluate(() => !document.querySelector('.calendar')), '맥체인 달력 지연 렌더(팝업 열 때 미생성)');
   await click('#mcCalBtn');
   await page.waitForSelector('.calendar .cal-cell');
@@ -475,6 +540,8 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   // 기도 10분 타이머: 요약 카드 → 팝업에서 시작
   await click('#prayerCard');
   await page.waitForSelector('#missionSheet #prStartBtn', { timeout: 6000 });
+  check(await exists('#prayerYearCard') && (await textOf('#prayerYearCard')).indexOf(await page.evaluate(() => TG.today().slice(0, 4)) + '년 기도 누적') >= 0, '기도 타이머 팝업: YYYY년 기도 누적 카드');
+  check((await textOf('#prayerYearCount')) === '0회' && (await textOf('#prayerYearTime')) === '0분', '기도 연간 누적 초기 0회 · 0분');
   await shot('06c-mission-popup-prayer');
   await click('#prStartBtn');
   await sleep(300);
@@ -534,6 +601,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#prayerCard');
   await page.waitForSelector('#prTimer', { timeout: 6000 });
   check((await textOf('#sheetBody')).indexOf('오늘 완료 1회') >= 0, '기도 팝업 오늘 완료 1회 반영');
+  check((await textOf('#prayerYearCount')) === '1회' && (await textOf('#prayerYearTime')) === '10분', '기도 완료 → 연간 누적 1회 · 10분 즉시 반영');
   // 1223-07: 기도 완료 기록 취소
   check(await exists('#prayerTodayLog .pr-cancel'), '기도 완료 목록 각 항목에 취소 버튼');
   await click('#prayerTodayLog .pr-cancel');
@@ -542,6 +610,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#confirmOk');
   await wait(() => document.getElementById('sheetBody').textContent.indexOf('오늘 완료 0회') >= 0);
   check(await page.evaluate(() => Object.keys(((TG.data.together_mission_prayer || {})[TG.auth.me().key] || {})[TG.today()] || {}).length === 0), '기도 완료 취소 → DB 기록 삭제·즉시 반영');
+  check((await textOf('#prayerYearCount')) === '0회' && (await textOf('#prayerYearTime')) === '0분', '기도 완료 취소 → 연간 누적 0회 · 0분 즉시 반영');
   await click('#sheetCloseBtn');
   await wait(() => !document.getElementById('missionSheet'));
   await sleep(200);
@@ -976,6 +1045,34 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await sleep(200);
   await page.evaluate(() => { window.print = window.__printOrig; });
 
+  // 1223-08: 회계 엑셀(CSV) 다운로드 — UTF-8 BOM · 2단 좌우 · 요약행
+  check(await exists('#acctExcelBtn') && (await textOf('#acctExcelBtn')).indexOf('엑셀') >= 0, '회계 툴바에 📊 엑셀 버튼 표시');
+  await page.evaluate(() => {
+    window.__dl = null; window.__dlBlob = null;
+    window.__urlCreateOrig = URL.createObjectURL;
+    URL.createObjectURL = function (b) { window.__dlBlob = b; return 'blob:acct-csv'; };
+    window.__anchorClickOrig = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { window.__dl = { download: this.download, href: this.href }; };
+  });
+  await click('#acctExcelBtn');
+  await wait(() => !!window.__dl && !!window.__dlBlob);
+  const xlsInfo = await page.evaluate(async () => {
+    const buf = await window.__dlBlob.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    const text = new TextDecoder('utf-8').decode(u8);
+    return { download: window.__dl.download, mime: window.__dlBlob.type, b0: u8[0], b1: u8[1], b2: u8[2], text: text, len: text.length };
+  });
+  await page.evaluate(() => { URL.createObjectURL = window.__urlCreateOrig; HTMLAnchorElement.prototype.click = window.__anchorClickOrig; });
+  results.excelExport = { download: xlsInfo.download, mime: xlsInfo.mime, bom: [xlsInfo.b0, xlsInfo.b1, xlsInfo.b2], len: xlsInfo.len };
+  check(xlsInfo.download === '동행부_회계장부_' + ymInfo.ym + '.csv', '엑셀 클릭 → 동행부_회계장부_YYYY-MM.csv 다운로드 (' + xlsInfo.download + ')');
+  check(xlsInfo.b0 === 0xEF && xlsInfo.b1 === 0xBB && xlsInfo.b2 === 0xBF, 'CSV 파일이 UTF-8 BOM(EF BB BF)으로 시작');
+  check(xlsInfo.text.indexOf('광양교회 청년회 동행부 회계장부') >= 0 && xlsInfo.text.indexOf('기준 월,' + ymInfo.ym.slice(0, 4) + '년 ' + Number(ymInfo.ym.slice(5)) + '월') >= 0, 'CSV 헤더: 제목·기준 월');
+  check(xlsInfo.text.indexOf('수입,,,,지출') >= 0 && xlsInfo.text.indexOf('날짜,내역,메모,금액,날짜,내역,메모,금액') >= 0, 'CSV 2단 좌우: 왼쪽 수입 | 오른쪽 지출');
+  check(xlsInfo.text.indexOf('주일 헌금(수정)') >= 0 && xlsInfo.text.indexOf('회비') >= 0 && xlsInfo.text.indexOf('활동비') >= 0, 'CSV 좌우 행에 수입·지출 내역 포함');
+  check(xlsInfo.text.indexOf('당월 수입 합계,,,270000,당월 지출 합계,,,80000') >= 0, 'CSV 당월 수입·지출 합계 행');
+  check(xlsInfo.text.indexOf('당월 수지,190000') >= 0 && xlsInfo.text.indexOf('전월 이월 잔액,70000') >= 0 && xlsInfo.text.indexOf('누적 수입,370000') >= 0 && xlsInfo.text.indexOf('누적 지출,110000') >= 0 && xlsInfo.text.indexOf('현재 잔액 (이월 포함),260000') >= 0, 'CSV 요약: 당월 수지·전월 이월·누적·현재 잔액');
+  check((await textOf('#toastRoot')).indexOf('회계장부 엑셀(CSV)을 저장했어요.') >= 0, '엑셀 저장 완료 토스트');
+
   // 부서원(park): 열람 전용 — +수입/+지출 없음 · 내역 탭은 메모 보기 모달
   await page.evaluate(() => TG.auth.logout());
   await page.waitForSelector('.gate-card', { visible: true });
@@ -1114,6 +1211,51 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   const failTitle = await page.evaluate(async () => { window.__extMock = {}; TG.missions._titleCache = {}; return await TG.missions.fetchLinkTitle('https://no-title.example/x'); });
   check(failTitle === '', '링크 제목 조회 실패 → 빈 값 폴백(오류 없음)');
 
+  /* ---------- 6e. 1223-08: 홈 이번 주 출첵 바로가기 · 뒤로가기 홈 이동/홈 1번 토스트 ---------- */
+  console.log('\n[6e] 1223-08 홈 출첵 바로가기·뒤로가기');
+  await page.evaluate(() => TG.app.go('home'));
+  await page.waitForSelector('#homeAttQuick');
+  const attQuickInfo = await page.evaluate(() => {
+    const ws = TG.weekStart(TG.today());
+    const exp = { wed: TG.addDays(ws, 2), sat: TG.addDays(ws, 5), sun: TG.addDays(ws, 6) };
+    const out = { exp: exp, today: TG.today(), btns: {} };
+    ['wed', 'sat', 'sun'].forEach((k) => {
+      const b = document.getElementById('homeAttGo_' + k);
+      out.btns[k] = b ? { text: b.textContent.replace(/\s+/g, ' ').trim(), date: b.getAttribute('data-date'), today: b.classList.contains('today') } : null;
+    });
+    return out;
+  });
+  results.attQuick = attQuickInfo;
+  check(!!attQuickInfo.btns.wed && !!attQuickInfo.btns.sat && !!attQuickInfo.btns.sun, '홈 출석통계 카드 하단 이번 주 출첵 3버튼');
+  check(attQuickInfo.btns.wed.date === attQuickInfo.exp.wed && attQuickInfo.btns.sat.date === attQuickInfo.exp.sat && attQuickInfo.btns.sun.date === attQuickInfo.exp.sun, '이번 주(월~일) 수·토·일 날짜 계산 (' + attQuickInfo.exp.wed + ' / ' + attQuickInfo.exp.sat + ' / ' + attQuickInfo.exp.sun + ')');
+  check(attQuickInfo.btns.wed.text.indexOf('수요말씀 체크') >= 0 && attQuickInfo.btns.sat.text.indexOf('청년회교제 체크') >= 0 && attQuickInfo.btns.sun.text.indexOf('주일말씀 체크') >= 0, '버튼 라벨: 수요말씀·청년회교제·주일말씀 체크');
+  check(attQuickInfo.btns.wed.text.indexOf('(' + (+attQuickInfo.exp.wed.slice(5, 7)) + '/' + (+attQuickInfo.exp.wed.slice(8, 10)) + ')') >= 0, '버튼 날짜(M/D) 표시');
+  check(attQuickInfo.btns.wed.today === (attQuickInfo.today === attQuickInfo.exp.wed) && attQuickInfo.btns.sat.today === (attQuickInfo.today === attQuickInfo.exp.sat) && attQuickInfo.btns.sun.today === (attQuickInfo.today === attQuickInfo.exp.sun), '오늘 요일에 해당하는 버튼만 강조');
+  const clickAttQuick = async (k, sess) => {
+    await page.evaluate(() => TG.app.go('home'));
+    await page.waitForSelector('#homeAttQuick');
+    await click('#homeAttGo_' + k);
+    await page.waitForFunction((s) => TG.ui.tab === 'meeting' && TG.ui.aView === 'check' && TG.attendance.state.checkSession === s, { timeout: 4000 }, sess);
+    return await page.evaluate(() => ({ tab: TG.ui.tab, view: TG.ui.aView, date: TG.attendance.state.checkDate, sess: TG.attendance.state.checkSession, attDate: (document.getElementById('attDate') || {}).value || '', active: document.querySelector('.sess-btn.active') ? document.querySelector('.sess-btn.active').getAttribute('data-sess') : '' }));
+  };
+  const qWed = await clickAttQuick('wed', 'wed');
+  check(qWed.date === attQuickInfo.exp.wed && qWed.attDate === attQuickInfo.exp.wed && qWed.sess === 'wed' && qWed.active === 'wed', '수요말씀 버튼 → 출석부 출석체크 수요일(' + attQuickInfo.exp.wed + ')');
+  const qSat = await clickAttQuick('sat', 'sat');
+  check(qSat.date === attQuickInfo.exp.sat && qSat.attDate === attQuickInfo.exp.sat && qSat.sess === 'sat' && qSat.active === 'sat', '청년회교제 버튼 → 출석부 출석체크 토요일(' + attQuickInfo.exp.sat + ')');
+  const qSun = await clickAttQuick('sun', 'sun');
+  check(qSun.date === attQuickInfo.exp.sun && qSun.attDate === attQuickInfo.exp.sun && qSun.sess === 'sun' && qSun.active === 'sun', '주일말씀 버튼 → 출석부 출석체크 일요일(' + attQuickInfo.exp.sun + ')');
+  // 1223-08: 뒤로가기 우선순위 — 다른 탭 → 홈, 홈 1번 → 토스트·유지
+  await page.evaluate(() => TG.app.go('accounting'));
+  await page.waitForSelector('#accLedger');
+  check(await page.evaluate(() => !document.querySelector('.modal-bg') && !document.querySelector('.sheet-bg') && !!(history.state && history.state.tgGuard)), '뒤로가기 테스트 전: 팝업 없음·가드 엔트리 존재');
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => TG.ui.tab === 'home', { timeout: 4000 });
+  check(await page.evaluate(() => TG.ui.tab === 'home' && document.getElementById('app').classList.contains('view-enter') && !!(history.state && history.state.tgGuard)), '팝업 없음 + 다른 탭에서 뒤로가기 → 메인 홈 이동(.view-enter·가드 유지)');
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => document.getElementById('toastRoot').textContent.indexOf('뒤로가기를 한 번 더 누르면 종료됩니다.') >= 0, { timeout: 4000 });
+  check(await page.evaluate(() => TG.ui.tab === 'home' && !!document.getElementById('homeAttCard') && !!(history.state && history.state.tgGuard)), '홈 첫 번째 뒤로가기 → 종료 안내 토스트·앱 유지(가드 재-push)');
+  await page.evaluate(() => TG.resetGuard());
+
   /* ---------- 7. 360×640 작은 화면 넘침 확인 ---------- */
   console.log('\n[7] 크기별 넘침 확인');
   // 360 레이아웃은 브라우저(인터넷) 상태로 검사 — 헤더 설치 아이콘 포함
@@ -1141,6 +1283,16 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await overflow('360 mission-popup-bible-cal');
   await page.evaluate(() => TG.missions.closeMission(true));
   await sleep(150);
+  // 360: 맥체인 도넛 + 개역한글 본문 팝업도 가로 넘침 0
+  await page.evaluate(() => { TG.missions.toggleCal(); TG.missions.openMission('mcheyne'); });
+  await sleep(300);
+  await overflow('360 mission-popup-bible-donut');
+  await page.evaluate(() => TG.bible.openFromMcheyne(TG.today(), 0));
+  await page.waitForSelector('#bibleViewer #bibleBody .bible-v', { timeout: 8000 });
+  await sleep(200);
+  await overflow('360 bible-viewer');
+  await page.evaluate(() => { TG.bible.close(true); TG.missions.closeMission(true); });
+  await sleep(200);
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
   await page.evaluate(() => TG.app.go('home'));
 

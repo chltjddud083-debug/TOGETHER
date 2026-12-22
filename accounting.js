@@ -184,6 +184,7 @@
           '</div>' +
           '<div class="acc-toolbar">' +
             '<button type="button" class="btn ghost small acc-print-btn" id="accPrintBtn" onclick="TG.accounting.print()">📄 PDF 뽑기</button>' +
+            '<button type="button" class="btn ghost small acc-excel-btn" id="acctExcelBtn" onclick="TG.accounting.exportExcel()">📊 엑셀</button>' +
             (can ?
               '<button type="button" class="btn primary small acc-add-btn acc-add-in" id="accAddIncome" onclick="TG.accounting.openForm(\'income\')">＋ 수입</button>' +
               '<button type="button" class="btn primary small acc-add-btn acc-add-ex" id="accAddExpense" onclick="TG.accounting.openForm(\'expense\')">＋ 지출</button>'
@@ -333,6 +334,77 @@
         A.render(C.$('app'));
       } catch (err) {}
     });
+  };
+
+  /* ---------------- 엑셀(CSV) 추출 — UTF-8 BOM으로 한글 깨짐 없음 ---------------- */
+  function csvCell(v) {
+    var s = String(v == null ? '' : v);
+    if (/[",\r\n]/.test(s) || /^\s|\s$/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function csvRow(arr) { return arr.map(csvCell).join(','); }
+  A.csvName = function (ym) {
+    if (!validYm(ym)) ym = A.ensureMonth();
+    return '동행부_회계장부_' + ym + '.csv';
+  };
+  /* 2단 좌우(수입|지출) 행 + 하단 요약행. BOM(\uFEFF) 포함 CSV 문자열 */
+  A.csv = function (ym) {
+    if (!validYm(ym)) ym = A.ensureMonth();
+    var list = A.listMonth(ym), s = A.summary(ym), label = A.monthLabel(ym);
+    var me = C.auth.me();
+    var lines = [];
+    lines.push(csvRow(['광양교회 청년회 동행부 회계장부']));
+    lines.push(csvRow(['기준 월', label]));
+    lines.push(csvRow(['출력일', C.today().replace(/-/g, '.')]));
+    lines.push(csvRow(['작성자', me ? (me.name || me.id || '') : '']));
+    lines.push(csvRow(['단위', '원']));
+    lines.push('');
+    lines.push(csvRow(['수입', '', '', '', '지출', '', '', '']));
+    lines.push(csvRow(['날짜', '내역', '메모', '금액', '날짜', '내역', '메모', '금액']));
+    var n = Math.max(list.income.length, list.expense.length);
+    for (var i = 0; i < n; i++) {
+      var inc = list.income[i], exp = list.expense[i];
+      lines.push(csvRow([
+        inc ? inc.date : '', inc ? inc.title : '', inc ? inc.memo : '', inc ? inc.amount : '',
+        exp ? exp.date : '', exp ? exp.title : '', exp ? exp.memo : '', exp ? exp.amount : ''
+      ]));
+    }
+    lines.push(csvRow(['당월 수입 합계', '', '', s.monthIncome, '당월 지출 합계', '', '', s.monthExpense]));
+    lines.push('');
+    lines.push(csvRow(['구분', '금액']));
+    [
+      ['당월 수입 합계', s.monthIncome],
+      ['당월 지출 합계', s.monthExpense],
+      ['당월 수지', s.monthNet],
+      ['전월 이월 잔액', s.prevCarry],
+      ['누적 수입', s.cumIncome],
+      ['누적 지출', s.cumExpense],
+      ['현재 잔액 (이월 포함)', s.balance]
+    ].forEach(function (r) { lines.push(csvRow([r[0], r[1]])); });
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+  };
+  A.exportExcel = function () {
+    var ym = A.ensureMonth();
+    var csv = A.csv(ym);
+    var name = A.csvName(ym);
+    try {
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var U = window.URL || window.webkitURL;
+      var url = U.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name; a.style.display = 'none';
+      (document.body || document.documentElement).appendChild(a);
+      a.click();
+      if (a.parentNode) a.parentNode.removeChild(a);
+      setTimeout(function () { try { U.revokeObjectURL(url); } catch (e) {} }, 2000);
+      A.lastExport = { name: name, csv: csv, ym: ym };
+      C.haptic('success');
+      C.toast(A.monthLabel(ym) + ' 회계장부 엑셀(CSV)을 저장했어요.', 'success');
+      return true;
+    } catch (e) {
+      C.toast('엑셀 저장을 준비하지 못했습니다.', 'error');
+      return false;
+    }
   };
 
   A.print = function () {

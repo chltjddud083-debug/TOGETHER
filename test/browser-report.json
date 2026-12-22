@@ -434,15 +434,35 @@
     },
     {
       "ok": true,
+      "msg": "맥체인 팝업 상단 성경 1독 도넛 그래프·남은 장수 카드"
+    },
+    {
+      "ok": true,
+      "msg": "도넛: 달성률·읽은 장수 / 1,189장·남은 장수·완료 일수 / 365일 ({\"pct\":\"0.0%\",\"read\":\"0 / 1,189장\",\"remain\":\"1,189장\",\"days\":\"0 / 365일\",\"dash\":\"213.63\",\"off\":\"213.63\"})"
+    },
+    {
+      "ok": true,
+      "msg": "본문 줄: 왼쪽 ✓ 체크 버튼 + 본문 영역 📖 열기 버튼"
+    },
+    {
+      "ok": true,
       "msg": "전체 체크 → 4본문 완료·버튼 전체 해제 전환"
     },
     {
       "ok": true,
-      "msg": "전체 체크 → DB 4본문 반영"
+      "msg": "전체 체크 → DB 4본문 반영(+완료시각 메타)"
+    },
+    {
+      "ok": true,
+      "msg": "전체 체크 → 도넛 읽은 장수·달성률 증가 (0 / 1,189장 → 5 / 1,189장)"
     },
     {
       "ok": true,
       "msg": "전체 해제 → DB 날짜 노드 삭제"
+    },
+    {
+      "ok": true,
+      "msg": "전체 해제 → 도넛 읽은 장수 복귀"
     },
     {
       "ok": true,
@@ -451,6 +471,50 @@
     {
       "ok": true,
       "msg": "맥체인 오늘 성공 표시(요약 카드)"
+    },
+    {
+      "ok": true,
+      "msg": "구절 탭 → 개역한글 본문 팝업 열림 + history.pushState(bible)"
+    },
+    {
+      "ok": true,
+      "msg": "본문 팝업: 제목·실제 개역한글 구절 표시 (책·장·절)"
+    },
+    {
+      "ok": true,
+      "msg": "A+/A- 글자 크기 조절 (16→17→16)"
+    },
+    {
+      "ok": true,
+      "msg": "하단 읽음 체크 버튼 상태 표시"
+    },
+    {
+      "ok": true,
+      "msg": "하단 읽음 체크 버튼 → 해당 구절 체크 토글·라벨 전환"
+    },
+    {
+      "ok": true,
+      "msg": "성경 본문 팝업(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "본문 팝업에서 뒤로가기 → 본문 팝업만 닫히고 맥체인 팝업 유지"
+    },
+    {
+      "ok": true,
+      "msg": "뒤로가기 후 히스토리 상태 = 맥체인 팝업"
+    },
+    {
+      "ok": true,
+      "msg": "지난 날짜 선택 → 자정 마감 안내 표시"
+    },
+    {
+      "ok": true,
+      "msg": "지난 날짜 체크 → 지각 체크 토스트"
+    },
+    {
+      "ok": true,
+      "msg": "지난 날짜 체크 → late:true 저장·주황 지각 배지"
     },
     {
       "ok": true,
@@ -471,6 +535,14 @@
     {
       "ok": true,
       "msg": "감사일기 등록 → 오늘 완료 · 팝업 모아보기 반영"
+    },
+    {
+      "ok": true,
+      "msg": "기도 타이머 팝업: YYYY년 기도 누적 카드"
+    },
+    {
+      "ok": true,
+      "msg": "기도 연간 누적 초기 0회 · 0분"
     },
     {
       "ok": true,
@@ -558,6 +630,10 @@
     },
     {
       "ok": true,
+      "msg": "기도 완료 → 연간 누적 1회 · 10분 즉시 반영"
+    },
+    {
+      "ok": true,
       "msg": "기도 완료 목록 각 항목에 취소 버튼"
     },
     {
@@ -567,6 +643,10 @@
     {
       "ok": true,
       "msg": "기도 완료 취소 → DB 기록 삭제·즉시 반영"
+    },
+    {
+      "ok": true,
+      "msg": "기도 완료 취소 → 연간 누적 0회 · 0분 즉시 반영"
     },
     {
       "ok": true,
@@ -990,6 +1070,42 @@
     },
     {
       "ok": true,
+      "msg": "회계 툴바에 📊 엑셀 버튼 표시"
+    },
+    {
+      "ok": true,
+      "msg": "엑셀 클릭 → 동행부_회계장부_YYYY-MM.csv 다운로드 (동행부_회계장부_2026-12.csv)"
+    },
+    {
+      "ok": true,
+      "msg": "CSV 파일이 UTF-8 BOM(EF BB BF)으로 시작"
+    },
+    {
+      "ok": true,
+      "msg": "CSV 헤더: 제목·기준 월"
+    },
+    {
+      "ok": true,
+      "msg": "CSV 2단 좌우: 왼쪽 수입 | 오른쪽 지출"
+    },
+    {
+      "ok": true,
+      "msg": "CSV 좌우 행에 수입·지출 내역 포함"
+    },
+    {
+      "ok": true,
+      "msg": "CSV 당월 수입·지출 합계 행"
+    },
+    {
+      "ok": true,
+      "msg": "CSV 요약: 당월 수지·전월 이월·누적·현재 잔액"
+    },
+    {
+      "ok": true,
+      "msg": "엑셀 저장 완료 토스트"
+    },
+    {
+      "ok": true,
       "msg": "부서원: 회계 열람 전용(+수입/+지출 없음 · PDF 뽑기 가능)"
     },
     {
@@ -1078,6 +1194,50 @@
     },
     {
       "ok": true,
+      "msg": "홈 출석통계 카드 하단 이번 주 출첵 3버튼"
+    },
+    {
+      "ok": true,
+      "msg": "이번 주(월~일) 수·토·일 날짜 계산 (2026-12-23 / 2026-12-26 / 2026-12-27)"
+    },
+    {
+      "ok": true,
+      "msg": "버튼 라벨: 수요말씀·청년회교제·주일말씀 체크"
+    },
+    {
+      "ok": true,
+      "msg": "버튼 날짜(M/D) 표시"
+    },
+    {
+      "ok": true,
+      "msg": "오늘 요일에 해당하는 버튼만 강조"
+    },
+    {
+      "ok": true,
+      "msg": "수요말씀 버튼 → 출석부 출석체크 수요일(2026-12-23)"
+    },
+    {
+      "ok": true,
+      "msg": "청년회교제 버튼 → 출석부 출석체크 토요일(2026-12-26)"
+    },
+    {
+      "ok": true,
+      "msg": "주일말씀 버튼 → 출석부 출석체크 일요일(2026-12-27)"
+    },
+    {
+      "ok": true,
+      "msg": "뒤로가기 테스트 전: 팝업 없음·가드 엔트리 존재"
+    },
+    {
+      "ok": true,
+      "msg": "팝업 없음 + 다른 탭에서 뒤로가기 → 메인 홈 이동(.view-enter·가드 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "홈 첫 번째 뒤로가기 → 종료 안내 토스트·앱 유지(가드 재-push)"
+    },
+    {
+      "ok": true,
       "msg": "360 하단 6탭 겹침·잘림·넘침 0 (60/60/60/60/60/60px, vw 360)"
     },
     {
@@ -1126,7 +1286,15 @@
     },
     {
       "ok": true,
-      "msg": "모든 Firebase 요청이 together_* 경로 (198건, church_ 0건)"
+      "msg": "360 mission-popup-bible-donut 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 bible-viewer 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "모든 Firebase 요청이 together_* 경로 (210건, church_ 0건)"
     },
     {
       "ok": true,
@@ -1144,6 +1312,7 @@
     "test/shots/09-config.png",
     "test/shots/06d-mission-popup-piece.png",
     "test/shots/06b-mission-popup-bible.png",
+    "test/shots/06e-bible-viewer.png",
     "test/shots/06c-mission-popup-prayer.png",
     "test/shots/07-prayer-alarm.png",
     "test/shots/06-mission-mine.png",
@@ -1243,6 +1412,18 @@
     "officer",
     "visit"
   ],
+  "donutBefore": {
+    "pct": "0.0%",
+    "read": "0 / 1,189장",
+    "remain": "1,189장",
+    "days": "0 / 365일",
+    "dash": "213.63",
+    "off": "213.63"
+  },
+  "bibleViewer": {
+    "title": "역대하 27–28장개역한글 · 2026년 12월 23일 (수)",
+    "verses": 36
+  },
   "alarm": {
     "vib": 10,
     "osc": 5,
@@ -1298,8 +1479,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxz9cy8qb7cq\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxz9cy8qb7cq')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxz9cyeceu8g\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxz9cyeceu8g')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
-    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxz9cyju1ja3\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxz9cyju1ja3')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxza9pd087gr\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxza9pd087gr')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxza9pil51z8\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxza9pil51z8')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
+    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxza9po5o9d5\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxza9po5o9d5')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
   },
   "printInfo": {
     "printVisible": true,
@@ -1320,6 +1501,16 @@
     "pageRule": "@page { size: a4 landscape; margin: 10mm 12mm; }",
     "printBodyDisplay": "rgb(255, 255, 255)"
   },
+  "excelExport": {
+    "download": "동행부_회계장부_2026-12.csv",
+    "mime": "text/csv;charset=utf-8;",
+    "bom": [
+      239,
+      187,
+      191
+    ],
+    "len": 345
+  },
   "boot": {
     "immediate": {
       "shellVisible": true,
@@ -1332,6 +1523,31 @@
       "shellVisible": true,
       "me": "choe",
       "balance": "260,000원"
+    }
+  },
+  "attQuick": {
+    "exp": {
+      "wed": "2026-12-23",
+      "sat": "2026-12-26",
+      "sun": "2026-12-27"
+    },
+    "today": "2026-12-23",
+    "btns": {
+      "wed": {
+        "text": "수요말씀 체크(12/23) 오늘",
+        "date": "2026-12-23",
+        "today": true
+      },
+      "sat": {
+        "text": "청년회교제 체크(12/26)",
+        "date": "2026-12-26",
+        "today": false
+      },
+      "sun": {
+        "text": "주일말씀 체크(12/27)",
+        "date": "2026-12-27",
+        "today": false
+      }
     }
   },
   "navFit_360": {
@@ -1382,8 +1598,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 283,
+    "passed": 325,
     "failed": 0,
-    "total": 283
+    "total": 325
   }
 }

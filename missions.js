@@ -129,19 +129,62 @@
   M.dayIndex = function (ymd) { if (!C.isYmd(ymd)) return undefined; var d = C.parseYmd(ymd); if (C.ymd(d) !== ymd) return undefined; return M.buildMap()[(d.getMonth() + 1) + '-' + d.getDate()]; };
   M.refsOf = function (ymd) { var i = M.dayIndex(ymd); return (i === undefined || i === null) ? null : window.MCHEYNE.days[i]; };
   M.todayRefs = M.refsOf;
+  /* 슬롯 값은 기존 boolean true(하위 호환) 또는 {done, completedAt, late} 객체. 메타는 <날짜>/_meta/<i>에도 저장 가능 */
+  function slotDone(v) {
+    if (v && typeof v === 'object') return v.done === undefined ? true : !!v.done;
+    return !!v && v !== false;
+  }
   M.mcheyneState = function (ukey, ymd) {
     var m = ((C.data.together_mission_mcheyne || {})[ukey] || {})[ymd] || {};
     var out = [false, false, false, false];
-    for (var i = 0; i < 4; i++) out[i] = !!m[i] && m[i] !== false;
+    for (var i = 0; i < 4; i++) out[i] = slotDone(m[i]);
     return out;
   };
+  /* 완료 시각·지각 메타. 기존 boolean true는 메타 없음 = 정상 완료(소급 피해 없음) */
+  M.mcheyneSlotInfo = function (ukey, ymd, i) {
+    var day = ((C.data.together_mission_mcheyne || {})[ukey] || {})[ymd] || {};
+    var v = day[i];
+    var done = slotDone(v);
+    var meta = null;
+    if (v && typeof v === 'object') meta = v;
+    if (!meta && day._meta && typeof day._meta === 'object' && day._meta[i]) meta = day._meta[i];
+    var late = false, completedAt = 0;
+    if (meta) {
+      completedAt = meta.completedAt || 0;
+      if (meta.late === true) late = true;
+      else if (meta.late === false) late = false;
+      else if (completedAt) {
+        var ld = M.localYmdOf(completedAt);
+        if (ld && C.isYmd(ymd)) {
+          var freq = (M.cfg().mcheyne || {}).freq || 'daily';
+          late = ld > (freq === 'weekly' ? C.weekEnd(ymd) : ymd);
+        }
+      }
+    }
+    return { done: done, late: done && late, completedAt: completedAt };
+  };
   M.mcheyneDayDone = function (ukey, ymd) { var s = M.mcheyneState(ukey, ymd); return s[0] && s[1] && s[2] && s[3]; };
+  /* 그날 4본문 모두 + 전부 제시간(지각 없음) = 벌금 면제 성공 */
+  M.mcheyneDayOnTime = function (ukey, ymd) {
+    if (!M.mcheyneDayDone(ukey, ymd)) return false;
+    for (var i = 0; i < 4; i++) if (M.mcheyneSlotInfo(ukey, ymd, i).late) return false;
+    return true;
+  };
   M.toggleMcheyne = async function (ymd, i) {
     var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
     if (!M.refsOf(ymd)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
     var cur = M.mcheyneState(me.key, ymd)[i];
-    var sub = 'together_mission_mcheyne/' + me.key + '/' + ymd + '/' + i;
-    if (cur) await C.db.del(sub); else await C.db.set(sub, true);
+    var base = 'together_mission_mcheyne/' + me.key + '/' + ymd;
+    if (cur) {
+      await C.db.del(base + '/' + i);
+      if (((C.data.together_mission_mcheyne || {})[me.key] || {})[ymd] && ((C.data.together_mission_mcheyne || {})[me.key] || {})[ymd]._meta) {
+        try { await C.db.del(base + '/_meta/' + i); } catch (e) {}
+      }
+    } else {
+      var late = M.isLateFor('mcheyne', ymd);
+      await C.db.set(base + '/_meta/' + i, { completedAt: Date.now(), late: late });
+      await C.db.set(base + '/' + i, true);
+    }
     return !cur;
   };
   M.mcProgress = function (ukey) {
@@ -156,7 +199,59 @@
     return { done: done, total: 365, pct: Math.round(done / 365 * 100), readings: read };
   };
 
+  /* ---------------- 자정(23:59) 마감 · 지각 판정 ---------------- */
+  /* 로컬 날짜 기준: 완료 시각(ms/ISO/문자열) → YYYY-MM-DD */
+  M.localYmdOf = function (ts) {
+    if (ts == null || ts === '') return '';
+    try {
+      var d = new Date(ts);
+      if (isNaN(d.getTime())) return '';
+      return C.ymd(d);
+    } catch (e) { return ''; }
+  };
+  /* 지금(오늘) 이 미션 날짜를 체크/완료하면 지각인가?
+     매일 미션 = 그날 밤 12시(23:59:59) 마감 · 주 1회 미션 = 그 주 일요일 밤 12시 마감 */
+  M.isLateFor = function (kind, ymd) {
+    if (!C.isYmd(ymd)) return false;
+    var cfg = M.cfg();
+    var freq = (cfg[kind] && cfg[kind].freq) || 'daily';
+    var t = C.today();
+    if (freq === 'weekly') return t > C.weekEnd(ymd);
+    return t > ymd;
+  };
+  /* 조각말씀·감사일기 글: date보다 createdAt(현지 날짜)이 늦으면 지각 (late 필드가 있으면 우선) */
+  M.entryLate = function (kind, e) {
+    if (!e) return false;
+    if (e.late === true) return true;
+    if (e.late === false) return false;
+    if (e.createdAt) {
+      var ld = M.localYmdOf(e.createdAt);
+      if (ld && C.isYmd(e.date)) {
+        var cfg = M.cfg();
+        var freq = (cfg[kind] && cfg[kind].freq) || 'daily';
+        return ld > (freq === 'weekly' ? C.weekEnd(e.date) : e.date);
+      }
+    }
+    return false;
+  };
+  /* 기도 완료 기록 1건의 지각 여부 */
+  M.prayerRecLate = function (date, rec) {
+    if (!rec) return false;
+    if (rec.late === true) return true;
+    if (rec.late === false) return false;
+    if (rec.completedAt) {
+      var ld = M.localYmdOf(rec.completedAt);
+      if (ld && C.isYmd(date)) {
+        var cfg = M.cfg();
+        var freq = (cfg.prayer && cfg.prayer.freq) || 'daily';
+        return ld > (freq === 'weekly' ? C.weekEnd(date) : date);
+      }
+    }
+    return false;
+  };
+
   /* ---------------- 성공 날짜 집합 ---------------- */
+  /* 진도·기록 표시용 (지각 기록도 포함) */
   M.datesWith = function (kind, ukey) {
     var set = {};
     if (kind === 'piece' || kind === 'thanks') {
@@ -168,6 +263,30 @@
     } else if (kind === 'prayer') {
       var p = (C.data.together_mission_prayer || {})[ukey] || {};
       for (var d2 in p) { var day = p[d2] || {}; for (var k in day) { if (day[k]) { set[d2] = true; break; } } }
+    }
+    return set;
+  };
+  /* 벌금 계산용: 제시간(자정 마감 전)에 완료되어 벌금 면제되는 날짜만 */
+  M.onTimeDatesWith = function (kind, ukey) {
+    var set = {};
+    if (kind === 'piece' || kind === 'thanks') {
+      var col = kind === 'piece' ? C.data.together_mission_piece : C.data.together_mission_thanks;
+      for (var id in col) {
+        var e = col[id];
+        if (e && e.userKey === ukey && e.date && !M.entryLate(kind, e)) set[e.date] = true;
+      }
+    } else if (kind === 'mcheyne') {
+      var m = (C.data.together_mission_mcheyne || {})[ukey] || {};
+      for (var d in m) { if (M.mcheyneDayOnTime(ukey, d)) set[d] = true; }
+    } else if (kind === 'prayer') {
+      var p = (C.data.together_mission_prayer || {})[ukey] || {};
+      for (var d2 in p) {
+        var day = p[d2] || {};
+        for (var k in day) {
+          var rec = day[k];
+          if (rec && !M.prayerRecLate(d2, rec)) { set[d2] = true; break; }
+        }
+      }
     }
     return set;
   };
@@ -284,7 +403,7 @@
 
     users.forEach(function (u) {
       var sets = {};
-      M.DEFS.forEach(function (d) { sets[d.k] = M.datesWith(d.k, u.key); });
+      M.DEFS.forEach(function (d) { sets[d.k] = M.onTimeDatesWith(d.k, u.key); });
       var row = { key: u.key, name: u.name || u.id, id: u.id, role: u.role, missions: {}, totalFine: 0, totalOk: 0, totalFail: 0 };
       M.DEFS.forEach(function (d) {
         var mc = cfg[d.k], b = out.buckets[d.k], set = sets[d.k];
@@ -549,9 +668,11 @@
       M.showAlarmModal(day);
       M.showBrowserNotification(day);
       try {
-        await C.db.post('together_mission_prayer/' + me.key + '/' + day, { sec: 600, completedAt: Date.now() });
+        var prLate = M.isLateFor('prayer', day);
+        await C.db.post('together_mission_prayer/' + me.key + '/' + day, { sec: 600, completedAt: Date.now(), late: prLate });
         C.haptic('success');
-        C.toast('🙏 기도 10분 완료! ' + C.fmtShort(day) + ' 기도 미션 성공 ✓', 'success');
+        if (prLate) C.toast('읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)', 'info');
+        else C.toast('🙏 기도 10분 완료! ' + C.fmtShort(day) + ' 기도 미션 성공 ✓', 'success');
       } catch (e) { /* 배너는 db에서 표시 */ }
     }
     M._completing = false;
@@ -861,7 +982,7 @@
       var can = M.canEditEntry(p);
       var acts = can ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.missions.' + editFn + '(\'' + p.id + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.missions.' + delFn + '(\'' + p.id + '\')">🗑</button></span>' : '';
       return '<div class="entry" data-id="' + C.esc(p.id) + '">' +
-        '<div class="entry-head"><span class="entry-who"><b>' + C.esc(M.userName(p.userKey)) + '</b> <span class="entry-date">' + C.fmtShort(p.date) + '</span></span>' + acts + '</div>' +
+        '<div class="entry-head"><span class="entry-who"><b>' + C.esc(M.userName(p.userKey)) + '</b> <span class="entry-date">' + C.fmtShort(p.date) + '</span>' + (M.entryLate(kind, p) ? ' <span class="late-badge">지각</span>' : '') + '</span>' + acts + '</div>' +
         (!isPiece && p.title ? '<div class="entry-title">' + C.esc(p.title) + '</div>' : '') +
         '<div class="entry-body">' + C.esc(p.text || '') + '</div>' +
         (isPiece && p.link ? '<button type="button" class="linklike small entry-link" data-url="' + C.esc(p.link) + '" onclick="TG.missions.openLink(\'' + C.esc(p.link).replace(/'/g, '&#39;') + '\')">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</button>' : '') +
@@ -1034,6 +1155,7 @@
   };
   M.closeMission = function (immediate) {
     if (!M.sheetKey) return;
+    if (C.bible && C.bible.isOpen && C.bible.isOpen()) { try { C.bible.close(true); } catch (e) {} }
     var layer = C.dropLayer ? C.dropLayer('mission:' + M.sheetKey) : null;
     if (layer && C._releaseHistory) C._releaseHistory(layer);
     var bg = C.$('missionSheet');
@@ -1077,6 +1199,51 @@
     return '';
   };
 
+  /* ---------------- 성경 1독 달성률 (도넛 그래프 · 고유 장수 기준) ---------------- */
+  M.bibleStats = function (ukey) {
+    var total = (C.bible && C.bible.TOTAL_CHAPTERS) || 1189;
+    var set = {};
+    var m = (C.data.together_mission_mcheyne || {})[ukey] || {};
+    for (var ymd in m) {
+      var refs = M.refsOf(ymd); if (!refs) continue;
+      var s = M.mcheyneState(ukey, ymd);
+      for (var i = 0; i < 4; i++) {
+        if (!s[i]) continue;
+        var keys = C.bible ? C.bible.chapterKeysOfRef(refs[i]) : [];
+        for (var j = 0; j < keys.length; j++) set[keys[j]] = true;
+      }
+    }
+    var read = Object.keys(set).length;
+    if (read > total) read = total;
+    var prog = M.mcProgress(ukey);
+    var pct = total ? (read / total * 100) : 0;
+    return {
+      total: total, read: read, remaining: total - read, pct: pct,
+      pctText: pct >= 100 ? '100%' : pct.toFixed(1) + '%',
+      daysDone: prog.done, daysTotal: 365
+    };
+  };
+  M.donutHtml = function (ukey) {
+    var b = M.bibleStats(ukey);
+    var r = 34, c = 2 * Math.PI * r;
+    var off = c * (1 - Math.min(100, b.pct) / 100);
+    return '<div class="card mc-donut-card" id="mcDonutCard">' +
+      '<div class="mc-donut-svg-wrap">' +
+        '<svg class="mc-donut" viewBox="0 0 88 88" role="img" aria-label="성경 1독 달성률 ' + C.esc(b.pctText) + '">' +
+          '<circle class="mc-donut-track" cx="44" cy="44" r="' + r + '"></circle>' +
+          '<circle class="mc-donut-fill" id="mcDonutFill" cx="44" cy="44" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '" transform="rotate(-90 44 44)"></circle>' +
+        '</svg>' +
+        '<div class="mc-donut-center"><b id="mcDonutPct">' + C.esc(b.pctText) + '</b><span>달성</span></div>' +
+      '</div>' +
+      '<div class="mc-donut-info">' +
+        '<div class="mc-donut-title">📖 성경 1독 달성률</div>' +
+        '<div class="mc-donut-row"><span>읽은 장수</span><b id="mcDonutRead">' + b.read.toLocaleString('ko-KR') + ' / 1,189장</b></div>' +
+        '<div class="mc-donut-row"><span>남은 장수</span><b id="mcDonutRemain">' + b.remaining.toLocaleString('ko-KR') + '장</b></div>' +
+        '<div class="mc-donut-row"><span>완료 일수</span><b id="mcDonutDays">' + b.daysDone + ' / 365일</b></div>' +
+      '</div>' +
+    '</div>';
+  };
+
   M.sheetMcheyneHtml = function (me) {
     var today = C.today();
     if (!M.mcDate || !C.isYmd(M.mcDate)) M.mcDate = today;
@@ -1086,8 +1253,13 @@
     var cnt = st.filter(Boolean).length;
     var prog = M.mcProgress(me.key);
     var mcBtns = refs ? refs.map(function (r, i) {
-      return '<button type="button" class="mc-read' + (st[i] ? ' done' : '') + '" data-idx="' + i + '" onclick="TG.missions.mcToggle(' + i + ')" title="' + C.esc(r) + '">' +
-        '<span class="mc-chk">' + (st[i] ? '✓' : (i + 1)) + '</span><span class="mc-full">' + C.esc(r) + '</span></button>';
+      var info = M.mcheyneSlotInfo(me.key, sel, i);
+      return '<div class="mc-read mc-read-row' + (st[i] ? ' done' : '') + (info.late ? ' late' : '') + '" data-idx="' + i + '">' +
+        '<button type="button" class="mc-chk-btn" id="mcChk' + i + '" data-idx="' + i + '" onclick="TG.missions.mcToggle(' + i + ')" aria-label="' + (st[i] ? '읽음 해제' : '읽음 체크') + '">' +
+          '<span class="mc-chk">' + (st[i] ? '✓' : (i + 1)) + '</span></button>' +
+        '<button type="button" class="mc-open" id="mcOpen' + i + '" data-idx="' + i + '" onclick="TG.bible.openFromMcheyne(\'' + sel + '\',' + i + ')" title="' + C.esc(r) + ' 개역한글 본문 보기">' +
+          '<span class="mc-full">' + C.esc(r) + '</span>' + (info.late ? '<span class="late-badge">지각</span>' : '') +
+          '<span class="mc-open-ico" aria-hidden="true">📖</span></button></div>';
     }).join('') : '<div class="empty">이 날짜는 맥체인 읽기표(1월 1일~12월 31일)에 없는 날입니다.</div>';
     var allRead = !!(refs && st[0] && st[1] && st[2] && st[3]);
     var allBtn = refs ? '<div class="mc-all-row">' +
@@ -1095,6 +1267,7 @@
       '<span class="muted small">' + (allRead ? '4본문 모두 읽음' : '4본문 한 번에 읽음 처리') + '</span></div>' : '';
     if (!M.mcMonth) M.mcMonth = sel.slice(0, 7);
     var calHtml = M.mcCalOpen ? M.calHtml(me.key, sel, M.mcMonth) : '';
+    var lateNote = sel < today ? '<div class="mc-late-note" id="mcLateNote">📌 지난 날짜입니다 · 체크하면 진도에는 반영되지만 벌금은 부과됩니다 (자정 마감)</div>' : '';
     return '<div class="date-nav">' +
       '<button type="button" class="btn ghost small" id="mcPrev" aria-label="이전 날" onclick="TG.missions.mcStep(-1)">◀</button>' +
       '<input class="input date-input" id="mcDateInput" type="date" value="' + sel + '" onchange="TG.missions.setMcDate(this.value)">' +
@@ -1102,12 +1275,33 @@
       '<button type="button" class="btn ghost small" id="mcToday" onclick="TG.missions.setMcDate(TG.today())">오늘</button>' +
       '</div>' +
       '<div class="mc-date-label">' + C.fmtDay(sel) + '</div>' +
+      M.donutHtml(me.key) +
+      lateNote +
       allBtn +
       '<div class="mc-reads">' + mcBtns + '</div>' +
       '<div class="bar" style="margin:10px 0 4px"><div class="bar-fill" style="width:' + (cnt * 25) + '%"></div></div>' +
       '<div class="foot-note">이 날 <b>' + cnt + '/4</b> 본문 · 전체 진도 <b>' + prog.done + '일</b> / 365일 (' + prog.pct + '%) · 읽은 본문 ' + prog.readings + '/1460</div>' +
       '<div class="btn-row"><button type="button" class="btn ghost small" id="mcCalBtn" onclick="TG.missions.toggleCal()">📅 월별 달력 ' + (M.mcCalOpen ? '접기' : '보기') + '</button></div>' +
       calHtml;
+  };
+
+  /* 기도 10분 — 올해 누적 (완료 횟수 × 10분) */
+  M.prayerYearStats = function (ukey, year) {
+    var p = (C.data.together_mission_prayer || {})[ukey] || {};
+    var count = 0;
+    for (var d in p) {
+      if (!d || String(d).slice(0, 4) !== String(year)) continue;
+      var day = p[d] || {};
+      for (var k in day) if (day[k]) count++;
+    }
+    return { year: String(year), count: count, minutes: count * 10 };
+  };
+  M.fmtPrayerTotal = function (count) {
+    var mins = (Number(count) || 0) * 10;
+    if (mins <= 0) return '0분';
+    var h = Math.floor(mins / 60), m = mins % 60;
+    if (h > 0) return h + '시간' + (m ? ' ' + m + '분' : '');
+    return m + '분';
   };
 
   M.sheetPrayerHtml = function (me, today) {
@@ -1121,8 +1315,9 @@
     var recRow = function (date, k, r, showDate) {
       var p2 = C.tsFmt(r && r.completedAt || 0);
       var when = showDate ? C.fmtShort(date) + ' ' : '';
+      var late = M.prayerRecLate(date, r);
       return '<div class="pr-rec" data-pk="' + C.esc(k) + '" data-date="' + date + '">' +
-        '<span class="pill ok">✓ ' + when + (p2 ? p2.slice(11) : '완료') + '</span>' +
+        '<span class="pill ' + (late ? 'late' : 'ok') + '">✓ ' + when + (p2 ? p2.slice(11) : '완료') + (late ? ' <em class="late-inline">지각</em>' : '') + '</span>' +
         '<button type="button" class="mini-btn danger pr-cancel" data-pk="' + C.esc(k) + '" data-date="' + date + '" onclick="TG.missions.cancelPrayer(\'' + date + '\',\'' + C.esc(k) + '\')">취소</button></div>';
     };
     var todayHtml = todayKeys.length ? todayKeys.map(function (k) { return recRow(today, k, todayPr[k], false); }).join('') : '<span class="muted small">아직 없음</span>';
@@ -1133,6 +1328,12 @@
     });
     wkRecs.sort(function (a, b) { return b.date.localeCompare(a.date) || ((b.rec.completedAt || 0) - (a.rec.completedAt || 0)); });
     var weekHtml = wkRecs.length ? wkRecs.map(function (x) { return recRow(x.date, x.key, x.rec, true); }).join('') : '<span class="muted small">아직 없음</span>';
+    var yr = today.slice(0, 4);
+    var ys = M.prayerYearStats(me.key, yr);
+    var yearCard = '<div class="card prayer-year-card" id="prayerYearCard">' +
+      '<div class="prayer-year-top"><span class="prayer-year-title">📅 ' + C.esc(yr) + '년 기도 누적</span><span class="prayer-year-sub">1회 = 10분</span></div>' +
+      '<div class="prayer-year-val"><b id="prayerYearCount">' + ys.count + '회</b><span class="prayer-year-dot">·</span><b id="prayerYearTime">' + C.esc(M.fmtPrayerTotal(ys.count)) + '</b></div>' +
+      '</div>';
     return '<div class="timer-wrap"><div class="timer" id="prTimer">' + fmtRemain(prMs) + '</div>' +
       '<div class="timer-state" id="prTimerState">' + (prState.running ? '진행 중 · 화면을 꺼도 종료 시각 기준으로 이어집니다' : (prSec === 0 ? '완료!' : (prSec < 600 ? '일시정지' : '10분 동안 기도해요'))) + '</div></div>' +
       '<div class="btn-row timer-btns">' +
@@ -1140,6 +1341,7 @@
       '<button type="button" class="btn ghost" id="prPauseBtn" onclick="TG.missions.prPause()"' + (!prState.running ? ' disabled' : '') + '>일시정지</button>' +
       '<button type="button" class="btn ghost" id="prResetBtn" onclick="TG.missions.prReset()">초기화</button>' +
       '</div>' +
+      yearCard +
       '<div class="foot-note">10분(600초)을 채우면 자동으로 성공 기록이 저장됩니다 · 팝업을 닫아도 타이머는 계속되고 완료 시 진동·알림음으로 알려 드려요 · 완료 기록은 <b>취소</b>로 되돌릴 수 있어요</div>' +
       '<div class="prayer-log" id="prayerTodayLog"><div class="sub-title">오늘 완료 ' + todayKeys.length + '회</div>' + todayHtml + '</div>' +
       '<div class="prayer-log" id="prayerWeekLog"><div class="sub-title">이번 주 완료 ' + wkRecs.length + '회</div>' + weekHtml + '</div>';
@@ -1278,8 +1480,27 @@
     M.mcDate = d; M.mcMonth = d.slice(0, 7);
     if (M.sheetKey === 'mcheyne') M.renderSheetBody(); else M.render(C.$('app'));
   };
+  var LATE_TOAST = '읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)';
+  M.LATE_TOAST = LATE_TOAST;
   M.mcToggle = async function (i) {
-    try { await M.toggleMcheyne(M.mcDate || C.today(), i); C.haptic('check'); M.refreshViews(); } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+    try {
+      var me = C.auth.me(); if (!me) return;
+      var ymd = M.mcDate || C.today();
+      var was = !!M.mcheyneState(me.key, ymd)[i];
+      await M.toggleMcheyne(ymd, i);
+      C.haptic('check');
+      if (!was && M.isLateFor('mcheyne', ymd)) C.toast(LATE_TOAST, 'info');
+      M.refreshViews();
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+  };
+  /* 본문 뷰어 등 외부에서 특정 날짜·구절 체크 토글 (토스트는 호출자가 처리) */
+  M.mcToggleAt = async function (ymd, i) {
+    try {
+      await M.toggleMcheyne(ymd, i);
+      C.haptic('check');
+      if (M.refreshViews) M.refreshViews();
+      return true;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
   };
   /* 성경읽기 4본문 전체 체크 / 해제 */
   M.mcSetAll = async function (on) {
@@ -1288,10 +1509,15 @@
       var ymd = M.mcDate || C.today();
       if (!M.refsOf(ymd)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
       var sub = 'together_mission_mcheyne/' + me.key + '/' + ymd;
-      if (on) await C.db.set(sub, { 0: true, 1: true, 2: true, 3: true });
-      else await C.db.del(sub);
+      var late = on ? M.isLateFor('mcheyne', ymd) : false;
+      if (on) {
+        var ts = Date.now();
+        var meta = { 0: { completedAt: ts, late: late }, 1: { completedAt: ts, late: late }, 2: { completedAt: ts, late: late }, 3: { completedAt: ts, late: late } };
+        await C.db.set(sub, { 0: true, 1: true, 2: true, 3: true, _meta: meta });
+      } else await C.db.del(sub);
       C.haptic(on ? 'success' : 'check');
-      C.toast(on ? '4본문 모두 읽음으로 체크했습니다.' : '전체 체크를 해제했습니다.', on ? 'success' : 'info');
+      if (on && late) C.toast(LATE_TOAST, 'info');
+      else C.toast(on ? '4본문 모두 읽음으로 체크했습니다.' : '전체 체크를 해제했습니다.', on ? 'success' : 'info');
       M.refreshViews();
       return true;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
@@ -1310,7 +1536,8 @@
     C.rangeDays(first, last).forEach(function (dt) {
       var refs = M.refsOf(dt); var st = refs ? M.mcheyneState(ukey, dt) : [false, false, false, false];
       var c = st.filter(Boolean).length;
-      var cls = 'cal-cell' + (dt === sel ? ' sel' : '') + (dt === today ? ' today' : '') + (c === 4 ? ' done' : '') + (!refs ? ' noref' : '') + (dt > today ? ' future' : '');
+      var lateAll = c === 4 && !M.mcheyneDayOnTime(ukey, dt);
+      var cls = 'cal-cell' + (dt === sel ? ' sel' : '') + (dt === today ? ' today' : '') + (c === 4 ? ' done' : '') + (lateAll ? ' late' : '') + (!refs ? ' noref' : '') + (dt > today ? ' future' : '');
       var dots = refs ? '<span class="cal-dots">' + st.map(function (b) { return '<i class="' + (b ? 'on' : '') + '"></i>'; }).join('') + '</span>' : '<span class="cal-dots noref">–</span>';
       cells.push('<button type="button" class="' + cls + '"' + (dt > today ? ' disabled' : '') + ' onclick="TG.missions.setMcDate(\'' + dt + '\')"><span class="cal-d">' + C.parseYmd(dt).getDate() + '</span>' + dots + '</button>');
     });
@@ -1414,7 +1641,7 @@
       '<tbody>' + settleRows + '</tbody>' +
       (rep.users.length ? '<tfoot><tr><td><b>전체 합계</b></td><td id="weekDailyTotal"><b>' + C.won(totDaily) + '</b></td><td id="weekWeeklyTotal"><b>' + C.won(totWeekly) + '</b></td><td id="weekTotalFine" class="week-user-total"><b>' + C.won(totDaily + totWeekly) + '</b></td></tr></tfoot>' : '') +
       '</table></div>' +
-      '<div class="foot-note">일별 미션 = 지난 날 실패 일수 × 벌금(오늘은 진행 중, 미부과) · 주별 미션 = 그 주(월~일) 미완료 시 × 벌금(이번 주는 진행 중, 미부과) · 시작 기준일(' + C.esc(rep.startDate) + ') 이전은 미부과</div>' +
+      '<div class="foot-note">일별 미션 = 지난 날 실패 일수 × 벌금(오늘은 진행 중, 미부과) · 주별 미션 = 그 주(월~일) 미완료 시 × 벌금(이번 주는 진행 중, 미부과) · 시작 기준일(' + C.esc(rep.startDate) + ') 이전은 미부과<br><b class="late-note-strong">⏰ 자정(23:59) 마감 · 지난 날 뒤늦은 체크는 진도만 반영, 벌금은 부과</b></div>' +
       '</div>';
 
     var totalHtml = '<div class="card total-fine-card" id="totalFineCard">' +
@@ -1509,6 +1736,7 @@
       '<li><b>정산 단위</b>: 매주 월요일~일요일 한 주. 일별 미션과 주별(주 1회) 미션을 모두 합산해 그 주에 정산합니다.</li>' +
       '<li><b>일별 미션</b>: 기준일~어제까지 지나간 날마다 성공/실패 판정, 오늘은 <b>진행 중</b>(벌금 미부과).</li>' +
       '<li><b>주별 미션</b>: 그 주(월~일) 동안 1회 이상 완료하면 성공. 이번 주는 <b>진행 중</b>(미부과).</li>' +
+      '<li><b>마감</b>: 매일 미션은 그날 <b>밤 12시(23:59)</b>, 주 1회 미션은 <b>일요일 밤 12시(23:59)</b> 마감. 지난 날 뒤늦게 체크·등록해도 진도·기록은 남지만 <b>지각</b> 표시와 함께 벌금이 부과됩니다.</li>' +
       '<li>맥체인은 그날 <b>4본문을 모두</b> 읽어야 성공(주 1회 모드에서는 한 주에 하루라도 4본문 완료 시 성공) · 기도는 10분 타이머 완료 기록이 있으면 성공.</li>' +
       '<li>벌금 = 실패 횟수 × 미션별 벌금(기본 1,000원) · 시작 기준일(' + rep.startDate + ') 이전은 계산하지 않습니다.</li></ul></div>' +
       '<div class="card feed-card"><div class="card-head"><div class="card-title">📋 최근 수행 요약</div><span class="muted small">' + items.length + '건' + (items.length > FEED_MAX ? ' 중 최근 ' + FEED_MAX + '건' : '') + '</span></div>' + feedBtns + '<div class="feed-list" id="feedList">' + feed + '</div>' +

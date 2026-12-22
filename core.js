@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-07';
+  C.VERSION = '1223-08';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
@@ -215,21 +215,62 @@ window.TG = window.TG || {};
       if (window.history && window.history.state && window.history.state.seq === layer.seq) { C._ignorePop++; window.history.back(); }
     } catch (e) {}
   };
+  /* ---------------- 탭 뒤로가기 가드 (모달 없음 → 다른 탭은 홈으로 · 홈은 2번 뒤로가면 종료) ---------------- */
+  C._guard = { armed: false, at: 0, timer: 0 };
+  C.resetGuard = function () {
+    if (C._guard.timer) { try { clearTimeout(C._guard.timer); } catch (e) {} }
+    C._guard.armed = false; C._guard.timer = 0; C._guard.at = 0;
+  };
+  /* 현재 히스토리 맨 위에 가드 엔트리가 없으면 푸시 (모달/시트 열린 상태에선 레이어가 가드 역할) */
+  C.pushGuard = function () {
+    try {
+      if (!window.history || !window.history.pushState) return false;
+      if (C._layers.length) return false;
+      if (window.history.state && window.history.state.tgGuard) return false;
+      C._histSeq++;
+      window.history.pushState({ tgGuard: true, seq: C._histSeq }, '');
+      return true;
+    } catch (e) { return false; }
+  };
+  C.ensureGuard = function () { return C.pushGuard(); };
   C._onPopState = function () {
     if (C._ignorePop > 0) { C._ignorePop--; return; } // 프로그램이 닫으며 되돌린 히스토리 — 무시
     var layer = C.topLayer();
-    if (!layer) return;
-    layer.histOk = false;
-    if (layer.dirty && layer.dirty()) {
-      /* 저장 안 된 입력이 있음 → 닫지 않고 확인창. 히스토리는 다시 쌓아 팝업을 유지한다 */
-      try {
-        if (window.history && window.history.pushState) { layer.seq = ++C._histSeq; window.history.pushState({ tgModal: layer.id, seq: layer.seq }, ''); layer.histOk = true; }
-      } catch (e) {}
-      if (layer.askClose) { try { layer.askClose(); } catch (e) {} }
+    if (layer) {
+      layer.histOk = false;
+      if (layer.dirty && layer.dirty()) {
+        /* 저장 안 된 입력이 있음 → 닫지 않고 확인창. 히스토리는 다시 쌓아 팝업을 유지한다 */
+        try {
+          if (window.history && window.history.pushState) { layer.seq = ++C._histSeq; window.history.pushState({ tgModal: layer.id, seq: layer.seq }, ''); layer.histOk = true; }
+        } catch (e) {}
+        if (layer.askClose) { try { layer.askClose(); } catch (e) {} }
+        return;
+      }
+      C.dropLayer(layer.id);
+      if (layer.close) { try { layer.close(true); } catch (e) {} }
       return;
     }
-    C.dropLayer(layer.id);
-    if (layer.close) { try { layer.close(true); } catch (e) {} }
+    /* 팝업 없음 — 1) 다른 탭이면 홈으로  2) 홈이면 1번째 토스트 · 2.5초 내 2번째면 종료 통과 */
+    var tab = (C.ui && C.ui.tab) || 'home';
+    if (tab !== 'home') {
+      C.resetGuard();
+      try { C.haptic('tap'); } catch (e) {}
+      try { if (C.app && C.app.go) C.app.go('home'); } catch (e) {}
+      C.pushGuard();
+      return;
+    }
+    var now = Date.now();
+    if (C._guard.armed && (now - C._guard.at) <= 2500) {
+      C.resetGuard();
+      /* 두 번째 뒤로가기 → 가드 재-push 없이 그대로 뒤로(앱 종료) */
+      try { if (window.history && window.history.back) window.history.back(); } catch (e) {}
+      return;
+    }
+    C._guard.armed = true; C._guard.at = now;
+    if (C._guard.timer) { try { clearTimeout(C._guard.timer); } catch (e) {} }
+    C._guard.timer = setTimeout(function () { C._guard.armed = false; C._guard.timer = 0; }, 2500);
+    C.toast('뒤로가기를 한 번 더 누르면 종료됩니다.', 'info');
+    C.pushGuard();
   };
   try { if (window.addEventListener) window.addEventListener('popstate', C._onPopState); } catch (e) {}
 

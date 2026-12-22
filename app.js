@@ -24,6 +24,8 @@
     if (!C.ui.tab) C.ui.tab = 'home';
     G.render();
     G.animateView();
+    if (C.resetGuard) C.resetGuard();
+    if (C.pushGuard) C.pushGuard(); // 뒤로가기 가드 엔트리 (탭→홈, 홈 2번→종료)
     if (C.missions && C.missions.resumeTimer) { try { C.missions.resumeTimer(); } catch (e) {} }
   };
 
@@ -43,6 +45,7 @@
     if (C.missions && C.missions.closeMission) { try { C.missions.closeMission(true); } catch (e) {} }
     G.render();
     if (changed) G.animateView();
+    if (!C._layers || !C._layers.length) { if (C.ensureGuard) C.ensureGuard(); }
     try { window.scrollTo(0, 0); } catch (e) {}
   };
 
@@ -120,10 +123,22 @@
     }).join('');
     var attRateTxt = st.att.rate == null ? '—' : st.att.rate + '%';
     var attSub = '기록 모임 ' + st.att.meetings + '회 · 평균 ' + (st.att.avg == null ? '—' : st.att.avg + '명') + ' · 출석 ' + st.att.present + ' · 지각 ' + st.att.late + ' · 결석 ' + st.att.absent;
+    // 이번 주(월~일) 수·토·일 출석체크 바로가기 버튼
+    var wkS = C.weekStart(today);
+    var attQuick = '<div class="home-att-quick" id="homeAttQuick">' +
+      [['wed', '수요말씀', 2], ['sat', '청년회교제', 5], ['sun', '주일말씀', 6]].map(function (q) {
+        var d = C.addDays(wkS, q[2]);
+        var md = (+d.slice(5, 7)) + '/' + (+d.slice(8, 10));
+        var isToday = d === today;
+        return '<button type="button" class="home-att-go' + (isToday ? ' today' : '') + '" id="homeAttGo_' + q[0] + '" data-sess="' + q[0] + '" data-date="' + d + '" aria-label="' + q[1] + ' 출석체크로 이동" onclick="event.stopPropagation();TG.home.goAttend(\'' + q[0] + '\')">' +
+          '<span class="haq-name">' + q[1] + ' 체크</span>' +
+          '<span class="haq-date">(' + md + ')' + (isToday ? ' <span class="haq-today">오늘</span>' : '') + '</span></button>';
+      }).join('') + '</div>';
     var attCard = '<div class="card home-card home-att" id="homeAttCard" role="button" tabindex="0" onclick="TG.home.goAttendanceStats()">' +
       '<div class="card-head"><div><div class="card-title">📊 부서원 연간 출석통계</div><div class="card-sub">' + st.year + '년 · ' + C.esc(st.attLabel) + '</div></div><span class="chev">›</span></div>' +
       '<div class="home-att-filters">' + attBtns + '</div>' +
       '<div class="home-stat-row"><div class="home-stat-big" id="homeAttRate">' + attRateTxt + '</div><div class="home-stat-desc" id="homeAttSub">' + C.esc(attSub) + '</div></div>' +
+      attQuick +
       '</div>';
 
     // 2) 내 미션 진행률 (오늘/이번 주 + 4개 미션 항목 → 팝업)
@@ -200,6 +215,14 @@
     C.ui.aView = 'stats';
     C.saveRoute();
     G.go('meeting');
+  };
+  /* 이번 주(월~일) 수·토·일 출석체크 날짜로 바로 이동 */
+  C.home.goAttend = function (session) {
+    var off = { wed: 2, sat: 5, sun: 6 };
+    if (off[session] === undefined) return;
+    var date = C.addDays(C.weekStart(C.today()), off[session]);
+    C.haptic('tap');
+    if (C.attendance && C.attendance.openDate) C.attendance.openDate(date, session);
   };
   C.home.goFine = function () {
     if (C.missions && C.missions.setView) { C.ui.mView = 'all'; }

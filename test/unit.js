@@ -50,7 +50,7 @@ function makeFirebase() {
   const doc = win.document;
   const fb = makeFirebase();
   win.fetch = fb.fetchMock;
-  for (const f of ['mcheyne-data.js', 'core.js', 'auth.js', 'fellowship.js', 'missions.js', 'attendance.js', 'accounting.js', 'admin.js', 'app.js']) {
+  for (const f of ['mcheyne-data.js', 'core.js', 'bible-viewer.js', 'auth.js', 'fellowship.js', 'missions.js', 'attendance.js', 'accounting.js', 'admin.js', 'app.js']) {
     win.eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
   }
   const C = win.TG, M = C.missions, F = C.fellowship, A = C.attendance, D = C.admin, Auth = C.auth;
@@ -246,7 +246,13 @@ function makeFirebase() {
   // 시드: 조각말씀(owner 12-01, 12-03), 맥체인(owner 12-20, 12-21, 오늘 12-22), 감사(owner 12-07 · kim 12-21=오늘), 기도(owner 12-21)
   await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-01', text: '묵상1', link: '', createdAt: 1000 });
   await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-03', text: '묵상3', link: '', createdAt: 2000 });
-  for (const d of ['2026-12-20', '2026-12-21', '2026-12-22']) { for (let i = 0; i < 4; i++) await M.toggleMcheyne(d, i); }
+  /* 12-20·12-21은 '그날 제시간 완료'로 시드(completedAt=그날 10시, late:false) — 1223-08 자정 마감 규칙 반영 */
+  for (const d of ['2026-12-20', '2026-12-21']) {
+    const ts = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 10, 0, 0).getTime();
+    const mm = {}; for (let i = 0; i < 4; i++) mm[i] = { completedAt: ts, late: false };
+    await C.db.set('together_mission_mcheyne/' + ownerKey + '/' + d, { 0: true, 1: true, 2: true, 3: true, _meta: mm });
+  }
+  for (let i = 0; i < 4; i++) await M.toggleMcheyne('2026-12-22', i);
   ok(M.mcheyneDayDone(ownerKey, '2026-12-20'), '맥체인 4본문 체크 → 그날 성공');
   eq(M.mcheyneState(ownerKey, '2026-12-22'), [true, true, true, true], '맥체인 4개 상태');
   eq(M.mcProgress(ownerKey).done, 3, '맥체인 완료 일수 3일');
@@ -655,11 +661,11 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-07', 'index.html 캐시 버전 1223-07');
-  ok(idxHtml.indexOf('1223-06') < 0, 'index.html 1223-06 잔존 0');
-  has(swJs, 'together-v1223-07', 'sw.js CACHE 1223-07');
-  eq(C.VERSION, '1223-07', 'core VERSION 1223-07');
-  ok(swJs.indexOf('1223-06') < 0, 'sw.js 1223-06 잔존 0');
+  has(idxHtml, '1223-08', 'index.html 캐시 버전 1223-08');
+  ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
+  has(swJs, 'together-v1223-08', 'sw.js CACHE 1223-08');
+  eq(C.VERSION, '1223-08', 'core VERSION 1223-08');
+  ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
   C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app'));
@@ -1162,7 +1168,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-07', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-08', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1592,8 +1598,8 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-07', 'index.html 1223-07');
-  ok(idxHtml.indexOf('1223-06') < 0 && swJs.indexOf('1223-06') < 0 && coreTxt.indexOf('1223-06') < 0, '1223-06 잔존 0');
+  has(idxHtml, '1223-08', 'index.html 1223-08');
+  ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
   // (1) 새로고침 시 탭·서브탭 유지
   C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'visit'; C.ui.mView = 'all'; C.ui.aView = 'stats'; C.ui.adView = 'users';
@@ -1923,6 +1929,273 @@ function makeFirebase() {
   has(doc.getElementById('allThanksList').innerHTML, '조건에 맞는 글이 없습니다.', '감사일기 검색 0건 안내');
   M.resetAllFilter('thanks');
   M.closeMission(true); await flush(8);
+
+  /* ============ 14. 1223-08: 개역한글 뷰어·자정 마감/지각·1독 도넛·기도 연간 누적·홈 출첵·회계 엑셀·뒤로가기 ============ */
+  console.log('14) 1223-08 개선 사항');
+  await flush(20);
+  if (C._ignorePop) C._ignorePop = 0;
+  if (C.missions.sheetKey) C.missions.closeMission(true);
+  if (C.modal) { try { C.closeModal(); } catch (e) {} }
+  await sleep(220); await flush(14);
+  if (C._ignorePop) C._ignorePop = 0;
+
+  const B = C.bible;
+  const krvDir = path.join(ROOT, 'data/krv');
+  fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
+    'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
+  });
+  has(idxHtml, 'bible-viewer.js?v=1223-08', 'index.html bible-viewer.js 로드(1223-08)');
+  has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
+  ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
+
+  // (1) 개역한글 데이터·파싱·책번호·복수 장 범위
+  const krv01 = JSON.parse(fs.readFileSync(path.join(krvDir, '01.json'), 'utf8'));
+  const krv43 = JSON.parse(fs.readFileSync(path.join(krvDir, '43.json'), 'utf8'));
+  eq(krv01.chapters.length, 50, '개역한글 창세기 50장');
+  eq(krv01.chapters[0][0], '태초에 하나님이 천지를 창조하시니라', '개역한글 창세기 1:1 검증');
+  eq(krv43.chapters[0][0], '태초에 말씀이 계시니라 이 말씀이 하나님과 함께 계셨으니 이 말씀은 곧 하나님이시니라', '개역한글 요한복음 1:1 검증');
+  let krvChTotal = 0;
+  for (let i = 1; i <= 66; i++) { const j = JSON.parse(fs.readFileSync(path.join(krvDir, ('0' + i).slice(-2) + '.json'), 'utf8')); krvChTotal += j.chapters.length; }
+  eq(krvChTotal, 1189, '개역한글 66권 총 1,189장');
+  const pr1 = B.parseRef('창세기 1');
+  eq([pr1.bookIndex, pr1.chapters, pr1.title], [1, [1], '창세기 1장'], 'parseRef 창세기 1 → 책번호 1·1장');
+  const pr2 = B.parseRef('역대하 27-28');
+  eq([pr2.bookIndex, pr2.chapters, pr2.title], [14, [27, 28], '역대하 27–28장'], 'parseRef 역대하 27-28 → 복수 장 범위');
+  const pr3 = B.parseRef('이사야 9:8-21, 10:1-4');
+  eq([pr3.bookIndex, pr3.chapters, pr3.segments.length, pr3.title], [23, [9, 10], 2, '이사야 9:8–21, 10:1–4'], 'parseRef 절 범위(이사야 9:8-21, 10:1-4)');
+  const pr4 = B.parseRef('예레미야 36, 45');
+  eq([pr4.chapters, pr4.title], [[36, 45], '예레미야 36, 45장'], 'parseRef 쉼표 장(예레미야 36, 45)');
+  eq(B.parseRef('요한이서 1').bookIndex, 63, '책번호 매핑: 요한이서 = 63');
+  eq(B.parseRef('요한계시록 22').bookIndex, 66, '책번호 매핑: 요한계시록 = 66');
+  eq(B.chapterKeysOfRef('역대하 27-28'), ['14:27', '14:28'], 'chapterKeysOfRef 복수 장');
+  const allKeys = new Set();
+  MC.days.forEach(d => d.forEach(r => B.chapterKeysOfRef(r).forEach(k => allKeys.add(k))));
+  eq(allKeys.size, 1189, '맥체인 365일 구절 → 1,189장 전체 커버리지');
+  eq(B.parseRef('없는책 1'), null, '알 수 없는 책 → null');
+  B._bookCache = {}; B._pending = {};
+  const bk1 = await B.loadBook(1);
+  eq(bk1.chapters[0][0], krv01.chapters[0][0], 'loadBook(1) → data/krv/01.json lazy 로드');
+  ok((await B.loadBook(1)) === bk1, 'loadBook 메모리 캐시 재사용');
+  B._bookCache[23] = JSON.parse(fs.readFileSync(path.join(krvDir, '23.json'), 'utf8'));
+  const ph23 = B.versesHtml(B.parseRef('이사야 9:8-21, 10:1-4'), B._bookCache[23]);
+  ok(ph23.indexOf('data-ch="9"') >= 0 && ph23.indexOf('data-ch="10"') >= 0 && ph23.indexOf('data-v="8"') >= 0 && ph23.indexOf('data-v="7"') < 0 && ph23.indexOf('data-v="4"') >= 0, '부분 절 범위 파싱 → 해당 절만 표시(9:8–21, 10:1–4)');
+
+  // (2) 1독 달성 원형 그래프 · 남은 장수
+  C.data.together_mission_mcheyne['u_krvtest'] = {
+    '2026-01-01': { 0: true, 1: true, 2: true, 3: true },
+    '2026-01-09': { 0: true, 1: true, 2: true, 3: true }
+  };
+  const bsT = M.bibleStats('u_krvtest');
+  eq([bsT.read, bsT.remaining, bsT.daysDone, bsT.total], [9, 1180, 2, 1189], '1독 도넛: 1/1(4장)+1/9(5장) = 9장·남은 1,180장·완료 2일');
+  eq(bsT.pctText, '0.8%', '1독 달성률 9/1189 = 0.8%');
+  delete C.data.together_mission_mcheyne['u_krvtest'];
+  const bsE = M.bibleStats('u_nobody');
+  eq([bsE.read, bsE.remaining, bsE.pctText, bsE.daysDone], [0, 1189, '0.0%', 0], '1독 도넛: 기록 없음 → 0장·남은 1,189장·0.0%');
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.mcDate = '2026-12-22'; M.mcMonth = '2026-12';
+  M.render(doc.getElementById('app'));
+  M.openMission('mcheyne');
+  ok(!!doc.getElementById('mcDonutCard') && !!doc.getElementById('mcDonutFill') && !!doc.getElementById('mcDonutPct'), '맥체인 팝업 상단 성경 1독 도넛 카드·SVG');
+  has(doc.getElementById('mcDonutRead').textContent, M.bibleStats(ownerKey).read.toLocaleString('ko-KR') + ' / 1,189장', '도넛 읽은 장수 / 1,189장');
+  has(doc.getElementById('mcDonutRemain').textContent, M.bibleStats(ownerKey).remaining.toLocaleString('ko-KR') + '장', '도넛 남은 장수');
+  has(doc.getElementById('mcDonutDays').textContent, M.bibleStats(ownerKey).daysDone + ' / 365일', '도넛 완료 일수 / 365일');
+  const dFill = doc.getElementById('mcDonutFill');
+  ok(parseFloat(dFill.getAttribute('stroke-dasharray')) > 0 && parseFloat(dFill.getAttribute('stroke-dashoffset')) >= 0, '도넛 stroke-dasharray/dashoffset 설정');
+  ok(!!doc.getElementById('mcChk0') && !!doc.getElementById('mcOpen0') && doc.querySelectorAll('.mc-read-row').length === 4, '본문 줄 = 왼쪽 ✓ 체크 버튼 + 본문 영역 열기 버튼');
+
+  // (3) 개역한글 본문 팝업(시트) · 글자 크기 · 하단 읽음 체크 · 뒤로가기 레이어
+  B.openFromMcheyne('2026-12-22', 0);
+  await flush(12);
+  ok(!!doc.getElementById('bibleViewer') && B.isOpen(), '구절 열기 → 개역한글 본문 팝업 열림');
+  has(doc.getElementById('bibleTitle').textContent, '역대하 26장', '본문 팝업 제목(책+장)');
+  const krv14 = JSON.parse(fs.readFileSync(path.join(krvDir, '14.json'), 'utf8'));
+  has(doc.getElementById('bibleBody').textContent, krv14.chapters[25][0], '개역한글 역대하 26:1 실제 본문 표시');
+  ok(win.history.state && win.history.state.tgModal === 'bible', '본문 팝업 열림 → history.pushState(bible)');
+  const fs0 = parseFloat(doc.getElementById('bibleBody').style.fontSize);
+  B.font(1); ok(parseFloat(doc.getElementById('bibleBody').style.fontSize) === fs0 + 1, 'A+ 글자 크기 +1');
+  B.font(-1); ok(parseFloat(doc.getElementById('bibleBody').style.fontSize) === fs0, 'A- 글자 크기 -1');
+  const slotBefore = M.mcheyneState(ownerKey, '2026-12-22')[0];
+  eq(doc.getElementById('bibleCheckBtn').textContent, slotBefore ? '읽음 완료 ✓' : '✓ 이 구절 읽음 체크', '하단 읽음 체크 버튼 초기 라벨');
+  await B.toggleRead(); await flush(10);
+  ok(M.mcheyneState(ownerKey, '2026-12-22')[0] === !slotBefore, '하단 읽음 체크 버튼 → 해당 구절 DB 토글');
+  eq(doc.getElementById('bibleCheckBtn').textContent, !slotBefore ? '읽음 완료 ✓' : '✓ 이 구절 읽음 체크', '읽음 체크 버튼 라벨 전환');
+  await B.toggleRead(); await flush(10);
+  win.history.back(); await flush(16);
+  ok(!doc.getElementById('bibleViewer') && !B.isOpen(), '뒤로가기 → 본문 팝업만 닫힘');
+  ok(M.sheetKey === 'mcheyne' && !!doc.getElementById('missionSheet'), '뒤로가기 후 맥체인 팝업 유지');
+  ok(win.history.state && win.history.state.tgModal === 'mission:mcheyne', '히스토리 상태 = 맥체인 팝업');
+  M.closeMission(true); await sleep(220); await flush(14); if (C._ignorePop) C._ignorePop = 0;
+
+  // (4) 자정(23:59) 마감 · 지각 체크(진도 반영 vs 벌금 유지) · 주간 마감 · 과거 데이터 호환
+  eq([M.isLateFor('mcheyne', '2026-12-21'), M.isLateFor('mcheyne', '2026-12-22')], [true, false], '매일 미션: 어제 날짜 체크는 지각·오늘은 정상');
+  C.data.together_mission_config.mcheyne.freq = 'weekly';
+  eq([M.isLateFor('mcheyne', '2026-12-16'), M.isLateFor('mcheyne', '2026-12-21')], [true, false], '주 1회 미션: 지난 주(일요일 자정 지남)는 지각·이번 주는 정상');
+  C.data.together_mission_config.mcheyne.freq = 'daily';
+  C.data.together_mission_mcheyne['u_late'] = {
+    '2026-12-18': { 0: true, 1: true, 2: true, 3: { done: true, completedAt: 2, late: true } },
+    '2026-12-19': { 0: true, 1: true, 2: true, 3: true },
+    '2026-12-17': { 0: { done: true, completedAt: 1, late: false }, 1: { done: true, completedAt: 2, late: false }, 2: { done: true, completedAt: 3, late: false }, 3: { done: true, completedAt: 4, late: false } }
+  };
+  ok(M.mcheyneDayDone('u_late', '2026-12-18') && !M.mcheyneDayOnTime('u_late', '2026-12-18'), '일부 지각(4/4) → 진도는 완료지만 벌금은 실패');
+  ok(M.mcheyneDayOnTime('u_late', '2026-12-19'), '과거 boolean true 자료 → 정상 완료(소급 피해 없음)');
+  ok(M.mcheyneDayOnTime('u_late', '2026-12-17'), '슬롯 객체 late:false → 정상 완료');
+  const otd = M.onTimeDatesWith('mcheyne', 'u_late');
+  ok(!otd['2026-12-18'] && !!otd['2026-12-19'] && !!otd['2026-12-17'], '벌금용 onTimeDates: 지각일 제외·과거 호환일 포함');
+  ok(!!M.datesWith('mcheyne', 'u_late')['2026-12-18'], '진도용 datesWith: 지각일도 포함');
+  delete C.data.together_mission_mcheyne['u_late'];
+  // 보고서 벌금: 지각 4/4는 실패 유지, 제시간 4/4는 성공
+  const repW0 = M.report(M.periodRange('weekpick', '2026-12-07'));
+  const rowW0 = repW0.users.find(u => u.key === ownerKey);
+  const ok0 = rowW0.missions.mcheyne.ok, fine0 = rowW0.missions.mcheyne.fine;
+  await C.db.set('together_mission_mcheyne/' + ownerKey + '/2026-12-09', { 0: true, 1: true, 2: true, 3: true, _meta: { 0: { completedAt: Date.now(), late: true }, 1: { completedAt: Date.now(), late: true }, 2: { completedAt: Date.now(), late: true }, 3: { completedAt: Date.now(), late: true } } });
+  const rowWL = M.report(M.periodRange('weekpick', '2026-12-07')).users.find(u => u.key === ownerKey);
+  eq([rowWL.missions.mcheyne.ok, rowWL.missions.mcheyne.fine], [ok0, fine0], '지각 4/4 체크 → 기록은 남지만 벌금 실패 유지');
+  ok(M.mcheyneDayDone(ownerKey, '2026-12-09') && M.isDone(ownerKey, '2026-12-09').mcheyne === true, '지각 체크 → 진도·읽음 상태에는 반영');
+  const ts1209 = new Date(2026, 11, 9, 10, 0, 0).getTime();
+  await C.db.set('together_mission_mcheyne/' + ownerKey + '/2026-12-09/_meta', { 0: { completedAt: ts1209, late: false }, 1: { completedAt: ts1209, late: false }, 2: { completedAt: ts1209, late: false }, 3: { completedAt: ts1209, late: false } });
+  const rowWO = M.report(M.periodRange('weekpick', '2026-12-07')).users.find(u => u.key === ownerKey);
+  eq(rowWO.missions.mcheyne.ok, ok0 + 1, '제시간 4/4로 바꾸면 성공(벌금 면제)으로 판정');
+  await C.db.del('together_mission_mcheyne/' + ownerKey + '/2026-12-09');
+  ok(M.prayerRecLate('2026-12-17', { sec: 600, completedAt: Date.now() }) && !M.prayerRecLate('2026-12-17', { sec: 600, completedAt: Date.now(), late: false }) && !M.prayerRecLate('2026-12-17', { sec: 600, completedAt: 5000 }), '기도: completedAt 날짜가 지나면 지각·late:false/과거 자료 호환');
+  ok(M.entryLate('piece', { date: '2026-12-18', createdAt: new Date(2026, 11, 19, 9, 0, 0).getTime() }) && !M.entryLate('piece', { date: '2026-12-18', createdAt: 1000 }), '조각말씀·감사일기: createdAt이 date보다 늦으면 지각·과거 자료 호환');
+  // UI: 지난 날짜 체크 토스트·지각 배지·안내 문구
+  M.mcDate = '2026-12-10'; M.mcMonth = '2026-12';
+  M.openMission('mcheyne');
+  ok(!!doc.getElementById('mcLateNote'), '지난 날짜 선택 시 자정 마감 안내 표시');
+  await M.mcToggle(0); await flush(6);
+  has(doc.getElementById('toastRoot').textContent, '자정 이후 지각 체크', '지난 날짜 체크 → 지각 토스트');
+  ok(M.mcheyneSlotInfo(ownerKey, '2026-12-10', 0).late === true, '지난 날짜 체크 슬롯에 late:true 기록');
+  ok(!!doc.querySelector('.mc-read-row[data-idx="0"] .late-badge'), '지각된 구절 줄에 주황 지각 배지');
+  await M.mcSetAll(true); await flush(6);
+  has(doc.getElementById('toastRoot').textContent, '자정 이후 지각 체크', '지난 날짜 전체 체크 → 지각 토스트');
+  ok(M.mcheyneDayDone(ownerKey, '2026-12-10') && !M.onTimeDatesWith('mcheyne', ownerKey)['2026-12-10'], '지난 날 전체 체크 → 진도 4/4·벌금은 실패');
+  await M.mcSetAll(false); await flush(6);
+  M.closeMission(true); await sleep(220); await flush(14); if (C._ignorePop) C._ignorePop = 0;
+  C.ui.tab = 'mission'; C.ui.mView = 'all'; M.periodKind = 'weekpick'; M.periodWeek = '2026-12-21'; M.render(doc.getElementById('app'));
+  has(doc.getElementById('weekSettleCard').textContent, '자정(23:59) 마감', '주간 정산표에 자정 마감 안내 1줄');
+  has(doc.getElementById('app').textContent, '지난 날 뒤늦은 체크는 진도만 반영, 벌금은 부과', '정산 기준에 지각 체크 안내');
+
+  // (5) 기도 10분 — 연간 누적(완료 횟수·총 누적 시간) 즉시 갱신
+  eq([M.fmtPrayerTotal(0), M.fmtPrayerTotal(3), M.fmtPrayerTotal(6), M.fmtPrayerTotal(14)], ['0분', '30분', '1시간', '2시간 20분'], '기도 누적 시간 포맷');
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  M.openMission('prayer'); await flush(6);
+  ok(!!doc.getElementById('prayerYearCard'), '기도 타이머 팝업에 연간 누적 카드');
+  has(doc.getElementById('prayerYearCard').textContent, '2026년 기도 누적', 'YYYY년 기도 누적 라벨');
+  const ys0 = M.prayerYearStats(ownerKey, '2026');
+  eq(doc.getElementById('prayerYearCount').textContent, ys0.count + '회', '기도 연간 완료 횟수 표시');
+  eq(doc.getElementById('prayerYearTime').textContent, M.fmtPrayerTotal(ys0.count), '기도 연간 누적 시간 표시');
+  await C.db.post('together_mission_prayer/' + ownerKey + '/2025-12-31', { sec: 600, completedAt: 5000 });
+  eq(M.prayerYearStats(ownerKey, '2026').count, ys0.count, '다른 해(2025) 기도 기록은 2026 누적에서 제외');
+  M.stopAlarm(true); await flush(6); if (C._ignorePop) C._ignorePop = 0;
+  await M.prComplete(Date.now() - 100); await flush(14);
+  ok(M.prayerYearStats(ownerKey, '2026').count === ys0.count + 1, '기도 완료 → 연간 누적 +1');
+  eq(doc.getElementById('prayerYearCount').textContent, (ys0.count + 1) + '회', '기도 완료 후 팝업 연간 횟수 즉시 갱신');
+  eq(doc.getElementById('prayerYearTime').textContent, M.fmtPrayerTotal(ys0.count + 1), '기도 완료 후 팝업 누적 시간 즉시 갱신');
+  M.stopAlarm(true); await flush(10); if (C._ignorePop) C._ignorePop = 0;
+  const todayPrayKeys = Object.keys(((C.data.together_mission_prayer || {})[ownerKey] || {})['2026-12-22'] || {});
+  const lastPK = todayPrayKeys[todayPrayKeys.length - 1];
+  M.cancelPrayer('2026-12-22', lastPK);
+  ok(!!doc.getElementById('confirmOk'), '기도 완료 취소 확인 모달');
+  doc.getElementById('confirmOk').click(); await flush(20);
+  ok(M.prayerYearStats(ownerKey, '2026').count === ys0.count, '기도 완료 취소 → 연간 누적 -1');
+  eq(doc.getElementById('prayerYearCount').textContent, ys0.count + '회', '기도 취소 후 팝업 연간 횟수 즉시 갱신');
+  await C.db.del('together_mission_prayer/' + ownerKey + '/2025-12-31');
+  M.closeMission(true); await sleep(220); await flush(14); if (C._ignorePop) C._ignorePop = 0;
+
+  // (6) 홈 이번 주 수·토·일 출석체크 바로가기
+  C.today = () => '2026-12-22'; // 화요일
+  C.ui.tab = 'home'; C.app.render();
+  ok(!!doc.getElementById('homeAttQuick'), '홈 출석통계 카드에 이번 주 출첵 바로가기 3버튼');
+  eq(['wed', 'sat', 'sun'].map(k => doc.getElementById('homeAttGo_' + k).getAttribute('data-date')), ['2026-12-23', '2026-12-26', '2026-12-27'], '이번 주 수(12/23)·토(12/26)·일(12/27) 날짜 계산');
+  has(doc.getElementById('homeAttGo_wed').textContent, '수요말씀 체크', '수요말씀 체크 버튼');
+  has(doc.getElementById('homeAttGo_wed').textContent, '12/23', '수요말씀 버튼 날짜(M/D)');
+  has(doc.getElementById('homeAttGo_sat').textContent, '청년회교제 체크', '청년회교제 체크 버튼');
+  has(doc.getElementById('homeAttGo_sun').textContent, '주일말씀 체크', '주일말씀 체크 버튼');
+  ok(doc.getElementById('homeAttGo_wed').getAttribute('onclick').indexOf('event.stopPropagation()') >= 0, '카드 클릭 이벤트 전파 방지');
+  C.today = () => '2026-12-23'; C.app.render();
+  ok(doc.getElementById('homeAttGo_wed').classList.contains('today') && !doc.getElementById('homeAttGo_sat').classList.contains('today'), '오늘 요일 버튼만 강조');
+  C.today = () => '2026-12-22'; C.app.render();
+  C.home.goAttend('wed'); await flush(8);
+  eq([C.ui.tab, C.ui.aView, A.state.checkDate, A.state.checkSession], ['meeting', 'check', '2026-12-23', 'wed'], '수요말씀 버튼 → 출석부 출석체크 이번 주 수요일');
+  eq(doc.getElementById('attDate').value, '2026-12-23', '출석체크 날짜 입력 = 이번 주 수요일');
+  ok(doc.querySelector('.sess-btn[data-sess="wed"]').classList.contains('active'), '수요말씀 모임 탭 선택');
+  C.home.goAttend('sat'); await flush(8);
+  eq([A.state.checkDate, A.state.checkSession], ['2026-12-26', 'sat'], '청년회교제 버튼 → 출석부 출석체크 이번 주 토요일');
+  eq(doc.getElementById('attDate').value, '2026-12-26', '출석체크 날짜 = 이번 주 토요일');
+  C.home.goAttend('sun'); await flush(8);
+  eq([A.state.checkDate, A.state.checkSession], ['2026-12-27', 'sun'], '주일말씀 버튼 → 출석부 출석체크 이번 주 일요일');
+  eq(doc.getElementById('attDate').value, '2026-12-27', '출석체크 날짜 = 이번 주 일요일');
+  ok(doc.querySelector('.sess-btn[data-sess="sun"]').classList.contains('active'), '주일말씀 모임 탭 선택');
+  if (C._ignorePop) C._ignorePop = 0;
+
+  // (7) 회계 엑셀(CSV) 추출
+  C.ui.tab = 'accounting'; C.accounting.state.month = '2026-12'; C.accounting.render(doc.getElementById('app'));
+  ok(!!doc.getElementById('acctExcelBtn') && doc.getElementById('acctExcelBtn').textContent.indexOf('엑셀') >= 0, '회계 툴바에 📊 엑셀 버튼');
+  const sCsv = C.accounting.summary('2026-12');
+  const csv = C.accounting.csv('2026-12');
+  eq(csv.charCodeAt(0), 0xFEFF, 'CSV 맨 앞 UTF-8 BOM(\uFEFF)');
+  eq(C.accounting.csvName('2026-12'), '동행부_회계장부_2026-12.csv', 'CSV 파일명');
+  has(csv, '기준 월,2026년 12월', 'CSV 기준 월');
+  has(csv, '수입,,,,지출', 'CSV 2단 좌우 수입|지출 헤더');
+  has(csv, '날짜,내역,메모,금액,날짜,내역,메모,금액', 'CSV 좌우 4컬럼');
+  has(csv, '당월 수입 합계,,,' + sCsv.monthIncome + ',당월 지출 합계,,,' + sCsv.monthExpense, 'CSV 당월 수입·지출 합계 행');
+  has(csv, '당월 수지,' + sCsv.monthNet, 'CSV 당월 수지');
+  has(csv, '전월 이월 잔액,' + sCsv.prevCarry, 'CSV 전월 이월 잔액');
+  has(csv, '누적 수입,' + sCsv.cumIncome, 'CSV 누적 수입');
+  has(csv, '누적 지출,' + sCsv.cumExpense, 'CSV 누적 지출');
+  has(csv, '현재 잔액 (이월 포함),' + sCsv.balance, 'CSV 현재 잔액');
+  await C.db.set('together_accounting/zzcsv', { type: 'expense', date: '2026-12-05', title: '간식, "특별" 테스트', amount: 1234, memo: '줄1\n줄2', createdAt: 1 });
+  const csv2 = C.accounting.csv('2026-12');
+  has(csv2, '"간식, ""특별"" 테스트"', 'CSV 쉼표·따옴표 이스케이프');
+  has(csv2, '"줄1\n줄2"', 'CSV 줄바꿈 이스케이프');
+  await C.db.del('together_accounting/zzcsv');
+  let dl = null;
+  const origCreate = win.URL.createObjectURL, origRevoke = win.URL.revokeObjectURL, origClick = win.HTMLAnchorElement.prototype.click;
+  win.URL.createObjectURL = () => 'blob:test';
+  win.URL.revokeObjectURL = () => {};
+  win.HTMLAnchorElement.prototype.click = function () { dl = { download: this.download, href: this.href }; };
+  const exOk = C.accounting.exportExcel();
+  win.URL.createObjectURL = origCreate; win.URL.revokeObjectURL = origRevoke; win.HTMLAnchorElement.prototype.click = origClick;
+  ok(exOk && !!dl && dl.download === '동행부_회계장부_2026-12.csv', '엑셀 내보내기 → CSV 다운로드 링크(a.download)');
+  has(doc.getElementById('toastRoot').textContent, '2026년 12월 회계장부 엑셀(CSV)을 저장했어요.', '엑셀 저장 완료 토스트');
+  ok(C.accounting.lastExport && C.accounting.lastExport.csv.charCodeAt(0) === 0xFEFF, 'lastExport에 BOM 포함 CSV 보관');
+
+  // (8) 뒤로가기: 모달만 닫힘 → 다른 탭은 홈 → 홈 1번 토스트·2번 종료
+  C.lsDel(C.ROUTE_KEY);
+  C.ui.tab = 'home'; C.app.start(); await flush(6);
+  ok(!!(win.history.state && win.history.state.tgGuard), '앱 시작 → 뒤로가기 가드 히스토리 엔트리');
+  C.app.go('mission'); await flush(4);
+  C.modal('뒤로 테스트', '<p>내용</p>');
+  ok(win.history.state && win.history.state.tgModal === 'modal', '모달 열림 → 히스토리 상태 modal');
+  win.history.back(); await flush(16);
+  ok(!doc.getElementById('modalRoot').innerHTML && C.ui.tab === 'mission' && doc.getElementById('bibleViewer') === null, '뒤로가기 1순위: 열린 모달만 닫힘(탭 유지)');
+  ok(win.history.state && win.history.state.tgGuard, '모달 닫힘 후 가드 상태 복귀');
+  doc.getElementById('app').classList.remove('view-enter');
+  win.history.back(); await flush(16);
+  eq(C.ui.tab, 'home', '팝업 없음 + 다른 탭에서 뒤로가기 → 메인 홈 이동');
+  ok(doc.getElementById('app').classList.contains('view-enter'), '홈 이동 → .view-enter 애니메이션');
+  ok(win.history.state && win.history.state.tgGuard, '홈 이동 후 가드 엔트리 유지');
+  win.history.back(); await flush(16);
+  has(doc.getElementById('toastRoot').textContent, '뒤로가기를 한 번 더 누르면 종료됩니다.', '홈 첫 번째 뒤로가기 → 종료 안내 토스트');
+  eq(C.ui.tab, 'home', '홈 첫 번째 뒤로가기 → 앱 유지');
+  ok(C._guard.armed === true && !!(win.history.state && win.history.state.tgGuard), '홈 첫 번째 뒤로가기 → 가드 재-push·2.5초 무장');
+  let passBacks = 0;
+  const realHistBack = win.history.back;
+  win.history.back = function () {
+    passBacks++;
+    /* 1번째는 테스트가 누른 뒤로가기(실제 popstate 유발) · 2번째는 핸들러의 종료 통과(실브라우저에선 페이지 이탈 → jsdom 재-popstate 방지) */
+    if (passBacks === 1) return realHistBack.apply(win.history, arguments);
+    return undefined;
+  };
+  win.history.back(); await flush(16);
+  win.history.back = realHistBack;
+  eq(passBacks, 2, '홈 두 번째 뒤로가기(2.5초 내) → 핸들러가 history.back()으로 종료 통과');
+  ok(C._guard.armed === false, '두 번째 뒤로가기 → 무장 해제');
+  C.pushGuard();
+  C._guard.armed = true; C._guard.at = Date.now() - 3000; C._guard.timer = 0;
+  C._onPopState();
+  ok(C._guard.armed === true, '2.5초 지나면 초기화 → 다시 첫 번째 뒤로가기로 처리');
+  C.resetGuard();
+  C.ui.tab = 'home'; C.app.start(); await flush(6);
 
   /* ============ 결과 ============ */
   C.today = realToday;

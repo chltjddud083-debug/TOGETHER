@@ -145,6 +145,17 @@
     A.render(C.$('app'));
   };
   A.setCheckSession = function (k) { A.state.checkSession = k; A.render(C.$('app')); };
+  /* 홈 등 외부에서 특정 날짜·모임(수/토/일) 출석체크로 바로 이동 */
+  A.openDate = function (dateStr, session) {
+    A.initState();
+    if (C.isYmd(dateStr)) A.state.checkDate = dateStr;
+    var k = (session === 'wed' || session === 'sat' || session === 'sun') ? session : A.defaultSessionFor(A.state.checkDate);
+    if (k) A.state.checkSession = k;
+    C.ui.aView = 'check';
+    if (C.saveRoute) C.saveRoute();
+    if (C.app && C.app.go) C.app.go('meeting');
+    else A.render(C.$('app'));
+  };
 
   A.mark = async function (memberId, status) {
     if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
