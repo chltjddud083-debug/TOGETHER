@@ -54,6 +54,8 @@
     if (!me) { C.auth.renderGate('login'); return; }
     var who = C.$('whoami');
     if (who) who.innerHTML = '<b>' + C.esc(me.name || me.id) + '</b> ' + C.roleBadge(me.role || 'member');
+    var fab = C.$('fabHome');
+    if (fab) fab.style.display = (C.ui.tab === 'home') ? 'none' : 'flex';
     var navBtns = document.querySelectorAll('.bnav-btn');
     for (var i = 0; i < navBtns.length; i++) {
       navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-tab') === C.ui.tab);
@@ -122,7 +124,8 @@
       return '<button type="button" class="home-att-btn' + (st.attFilter === p[0] ? ' active' : '') + '" data-sf="' + p[0] + '" onclick="event.stopPropagation();TG.home.setAttFilter(\'' + p[0] + '\')">' + C.esc(p[1]) + '</button>';
     }).join('');
     var attRateTxt = st.att.rate == null ? '—' : st.att.rate + '%';
-    var attSub = '기록 모임 ' + st.att.meetings + '회 · 평균 ' + (st.att.avg == null ? '—' : st.att.avg + '명') + ' · 출석 ' + st.att.present + ' · 지각 ' + st.att.late + ' · 결석 ' + st.att.absent;
+    var laCnt = (A.longAbsentMembers ? A.longAbsentMembers().length : 0);
+    var attSub = '기록 모임 ' + st.att.meetings + '회 · 평균 ' + (st.att.avg == null ? '—' : st.att.avg + '명') + ' · 출석 ' + st.att.present + ' · 지각 ' + st.att.late + ' · 결석 ' + st.att.absent + (laCnt ? ' · 장기결석 ' + laCnt + '명 제외' : '');
     // 이번 주(월~일) 수·토·일 출석체크 바로가기 버튼
     var wkS = C.weekStart(today);
     var attQuick = '<div class="home-att-quick" id="homeAttQuick">' +
@@ -166,7 +169,7 @@
     };
     var missionCard = '<div class="card" id="homeMissionCard">' +
       '<div class="card-head"><div><div class="card-title">🎯 내 미션 진행률</div><div class="card-sub">' + C.fmtDay(today, true) + ' · 달성 ' + st.cy.done + '/' + st.cy.total + '</div></div>' +
-      '<button type="button" class="btn ghost small" onclick="TG.home.goMission(\'\')">미션 →</button></div>' +
+      '<button type="button" class="btn ghost small" id="homeWeeklyStatusBtn" onclick="TG.missions.openWeeklyStatusSheet()">주간 현황</button></div>' +
       homeGroup('homeTodayGroup', '오늘 미션', st.dailyDefs, st.cy.dailyDone, st.cy.dailyTotal, '매일') +
       homeGroup('homeWeekGroup', '이번 주 미션', st.weeklyDefs, st.cy.weeklyDone, st.cy.weeklyTotal, C.fmtShort(C.weekStart(today)) + ' ~ ' + C.fmtShort(C.weekEnd(today))) +
       '</div>';
@@ -244,5 +247,11 @@
       if (k === 'mcheyne' && C.missions) C.missions.mcDate = C.today();
       C.missions.openMission(k);
     }
+  };
+  /* 우하단 플로팅 홈 버튼 — 어느 탭에서든 가벼운 햅틱과 함께 홈으로 이동 */
+  G.fabHome = function () {
+    C.haptic('tap');
+    if (C.ui.tab === 'home') return;
+    G.go('home');
   };
 })();

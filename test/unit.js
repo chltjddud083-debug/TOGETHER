@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..');
 const HTML = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"></head><body>' +
   '<div id="banner" style="display:none"></div><div id="boot" style="display:none"></div>' +
   '<div id="authGate" style="display:none"></div>' +
-  '<div id="appShell" style="display:none"><span id="whoami"></span><button id="installBtnTop" class="icon-btn install-top-btn" title="앱으로 설치" aria-label="앱으로 설치">📲</button><main id="app"></main><nav id="bnav"></nav></div>' +
+  '<div id="appShell" style="display:none"><span id="whoami"></span><button id="installBtnTop" class="icon-btn install-top-btn" title="앱으로 설치" aria-label="앱으로 설치">📲</button><main id="app"></main><nav id="bnav"></nav><button type="button" id="fabHome" class="fab-home" style="display:none" aria-label="홈으로 이동" onclick="TG.app.fabHome()">🏠</button></div>' +
   '<div id="modalRoot"></div><div id="toastRoot"></div></body></html>';
 
 let pass = 0, fail = 0; const fails = [];
@@ -661,10 +661,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-08', 'index.html 캐시 버전 1223-08');
+  has(idxHtml, '1223-09', 'index.html 캐시 버전 1223-09');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-08', 'sw.js CACHE 1223-08');
-  eq(C.VERSION, '1223-08', 'core VERSION 1223-08');
+  has(swJs, 'together-v1223-09', 'sw.js CACHE 1223-09');
+  eq(C.VERSION, '1223-09', 'core VERSION 1223-09');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1168,7 +1168,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-08', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-09', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1598,7 +1598,8 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-08', 'index.html 1223-08');
+  has(idxHtml, '1223-09', 'index.html 1223-09');
+  ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
   // (1) 새로고침 시 탭·서브탭 유지
@@ -1840,11 +1841,14 @@ function makeFirebase() {
   // (16) 조각말씀 링크 제목 자동
   M._titleCache = {};
   fb.fetchMock.ext = {
-    'youtube.com/oembed': { title: '유튜브 찬양 영상' },
-    'noembed.com': { title: '네이버 블로그 글' },
+    'noembed.com': (u) => {
+      if (u.indexOf('youtube.com%2Fwatch%3Fv%3Dabc123') >= 0) return { title: '유튜브 찬양 영상' };
+      if (u.indexOf('blog.naver.com') >= 0) return { title: '네이버 블로그 글' };
+      return { error: 'no matching providers found' };
+    },
     'api.allorigins.win': { contents: '<html><head><meta property="og:title" content="오그 제목 &amp; 부제"></head></html>' }
   };
-  eq(await M.fetchLinkTitle('https://youtu.be/abc123'), '유튜브 찬양 영상', 'YouTube → oEmbed 제목');
+  eq(await M.fetchLinkTitle('https://youtu.be/abc123'), '유튜브 찬양 영상', 'YouTube youtu.be → 표준 watch URL 정규화 후 noembed 제목');
   eq(await M.fetchLinkTitle('https://blog.naver.com/x/1'), '네이버 블로그 글', '일반 링크 → noembed 제목');
   fb.fetchMock.ext['noembed.com'] = { error: 'no support' };
   M._titleCache = {};
@@ -1944,7 +1948,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-08', 'index.html bible-viewer.js 로드(1223-08)');
+  has(idxHtml, 'bible-viewer.js?v=1223-09', 'index.html bible-viewer.js 로드(1223-09)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2196,6 +2200,303 @@ function makeFirebase() {
   ok(C._guard.armed === true, '2.5초 지나면 초기화 → 다시 첫 번째 뒤로가기로 처리');
   C.resetGuard();
   C.ui.tab = 'home'; C.app.start(); await flush(6);
+
+  /* ============ 15. 1223-09: 형제(b)/자매(s) · 장기결석 · 순서 드래그 · 출석 초기화 · 주간 현황 · 플로팅 홈 · YouTube 제목 ============ */
+  console.log('15) 1223-09 개선 사항');
+  await flush(20);
+  if (C._ignorePop) C._ignorePop = 0;
+  if (C.modal) { try { C.closeModal(); } catch (e) {} }
+  if (M.sheetKey) M.closeMission(true);
+  await sleep(220); await flush(14);
+  if (C._ignorePop) C._ignorePop = 0;
+
+  // (1) displayName(b/s) · 공통 order 정렬
+  eq([A.displayName({ name: '최성영', gender: 'b' }), A.displayName({ name: '선가영', gender: 's' }), A.displayName({ name: '김출석' }), A.displayName(null)], ['최성영b', '선가영s', '김출석', ''], 'displayName: 형제 b · 자매 s · 미지정 그대로');
+  eq(A.sortByOrder([{ name: '김다', order: 3 }, { name: '김가', order: 1 }, { name: '김나' }, { name: '김라', order: 2 }]).map(x => x.name), ['김가', '김라', '김다', '김나'], 'sortByOrder: order 오름차순 · 없는 항목은 뒤로');
+  eq(A.sortByOrder([{ name: '박', order: 2 }, { name: '김', order: 2 }, { name: '나' }, { name: '가' }]).map(x => x.name), ['김', '박', '가', '나'], 'sortByOrder: 동률·미지정은 이름순');
+
+  // 테스트용 부서원 정리: 성별·순서 부여 + 장기결석자 추가
+  await C.db.patch('together_members/' + mKim.id, { gender: 'b', order: 2 });
+  await C.db.patch('together_members/' + mPark.id, { gender: 's', order: 1 });
+  await C.db.patch('together_members/' + mLee.id, { gender: 'b', order: 3 });
+  const mLA = await C.db.post('together_members', { name: '위건오', gender: 'b', role: '', phone: '', birth: '', note: '', userKey: '', active: true, longAbsent: true, longAbsentReason: '군복무', order: 4, createdAt: Date.now() });
+  const mLook = id => A.members(true).find(m => m.id === id);
+  eq(A.members(true).map(m => m.name), ['박부서원', '김임원', '이지각', '위건오'], 'members(true): order 1..4 순');
+  ok(A.displayName(mLook(mLA)) === '위건오b' && A.isLongAbsent(mLook(mLA)), '장기결석·형제 b 표시');
+  eq(A.rosterMembers().map(m => m.name), ['박부서원', '김임원', '이지각'], 'rosterMembers: 장기결석 제외');
+  eq(A.longAbsentMembers().map(m => m.id), [mLA], 'longAbsentMembers: 장기결석 목록');
+
+  // (2) 부서원 폼: 형제(b)/자매(s) · 장기결석 · 사유 · order 자동 부여
+  C.ui.tab = 'meeting'; C.ui.aView = 'check';
+  A.openMemberForm();
+  const formHtml = doc.getElementById('modalRoot').innerHTML;
+  has(formHtml, 'mfGenderB', '부서원 폼: 형제(b) 선택 라디오');
+  has(formHtml, 'mfGenderS', '부서원 폼: 자매(s) 선택 라디오');
+  has(formHtml, 'mfLongAbsent', '부서원 폼: 장기결석 체크박스');
+  has(formHtml, 'mfLongAbsentReason', '부서원 폼: 장기결석 사유 입력칸');
+  ok(doc.getElementById('mfLongAbsentRow').style.display === 'none', '장기결석 미체크 → 사유칸 숨김');
+  doc.getElementById('mfName').value = '서주완';
+  doc.getElementById('mfGenderB').checked = true;
+  doc.getElementById('mfLongAbsent').checked = true;
+  A.toggleLongAbsentField(true);
+  ok(doc.getElementById('mfLongAbsentRow').style.display !== 'none', '장기결석 체크 → 사유칸 표시');
+  doc.getElementById('mfLongAbsentReason').value = '학업';
+  doc.getElementById('mfActive').checked = true;
+  await A.saveMember(''); await flush(10);
+  const mSJW = A.members(true).find(m => m.name === '서주완');
+  ok(!!mSJW && mSJW.gender === 'b' && mSJW.longAbsent === true && mSJW.longAbsentReason === '학업' && mSJW.order === 5 && mSJW.active === true, '부서원 추가: 형제 b·장기결석·사유·order 5 저장');
+  A.openMemberForm(mSJW.id);
+  ok(doc.getElementById('mfGenderB').checked && doc.getElementById('mfLongAbsent').checked && doc.getElementById('mfLongAbsentReason').value === '학업', '수정 폼: 형제 b·장기결석·사유 미리 채워짐');
+  C.closeModal(); await flush(8); if (C._ignorePop) C._ignorePop = 0;
+
+  // (3) 장기결석 출석률·통계·개근상·홈에서 제외 · 해제하면 즉시 복귀
+  const ATT2 = {
+    '2026-12-05': { sat: { [mPark.id]: true, [mKim.id]: true, [mLee.id]: true, [mSJW.id]: true } },
+    '2026-12-12': { sat: { [mPark.id]: true, [mKim.id]: 'late', [mLee.id]: true, [mSJW.id]: 'absent' } },
+    '2026-12-19': { sat: { [mPark.id]: true, [mKim.id]: true, [mLee.id]: true, [mSJW.id]: true } }
+  };
+  await C.db.set('together_attendance', ATT2);
+  const q4r = A.periodOf({ periodType: 'quarter', year: 2026, quarter: 4 });
+  const c1 = A.compute(q4r, 'all', A.members(false));
+  eq(c1.meetings.length, 3, '장기결석 제외 통계: 기록된 모임 3회');
+  eq([c1.overall.present, c1.overall.late, c1.overall.absent, c1.overall.rate], [8, 1, 0, 100], '장기결석자 기록(출석·결석)은 합계에서 제외 → 8/1/0 100%');
+  eq(c1.members.length, 3, '개인별 통계에서 장기결석자 2명 제외(3명)');
+  ok(!c1.members.some(m => m.name === '서주완' || m.name === '위건오'), '장기결석자 개인 행 없음');
+  eq(c1.members.find(m => m.id === mKim.id).displayName, '김임원b', '통계 행 표시 이름 김임원b');
+  const aw2 = A.awards(2026, 4);
+  eq(aw2.memberCount, 3, '개근상 대상: 출석 대상 3명');
+  ok(aw2.winners.sat.map(x => x.id).sort().join(',') === [mPark.id, mLee.id].sort().join(','), '토 개근: 박부서원·이지각 (김임원 지각 1회 · 장기결석 제외)');
+  ok(!aw2.winners.sat.some(x => x.name === '서주완' || x.name === '위건오'), '개근상에 장기결석자 미포함');
+
+  C.ui.tab = 'meeting'; C.ui.aView = 'stats';
+  A.state.stats = { periodType: 'quarter', year: 2026, quarter: 4, month: 12, half: 2, session: 'all', search: '' };
+  A.state.award = { year: 2026, quarter: 4 };
+  A.render(doc.getElementById('app'));
+  has(doc.getElementById('statLongNote').textContent, '장기결석 제외: ', '통계 하단 장기결석 제외 안내');
+  has(doc.getElementById('statLongNote').textContent, '위건오b', '제외 안내에 위건오b');
+  has(doc.getElementById('statLongNote').textContent, '사유: 군복무', '제외 안내에 사유');
+  has(doc.getElementById('statLongNote').textContent, '서주완b', '제외 안내에 서주완b');
+  eq(doc.getElementById('statRate').textContent, '100%', '통계 화면 전체 출석률 100%');
+  const statNames = Array.from(doc.querySelectorAll('#statMembersTbl tbody .member-link')).map(e => e.textContent);
+  eq(statNames, ['박부서원s', '김임원b', '이지각b'], '개인별 표: order 순 · b/s 표시 · 장기결석 제외');
+  has(doc.getElementById('awardCard').textContent, '출석 대상 3명 기준', '개근상 기준: 출석 대상 3명');
+  has(doc.getElementById('awardCard').textContent, '장기결석 2명 제외', '개근상 기준: 장기결석 2명 제외');
+  has(doc.getElementById('awardCard').textContent, '🏆 박부서원s', '개근상 배지 b/s 표시');
+
+  C.ui.tab = 'home'; C.app.render();
+  eq(doc.getElementById('homeAttRate').textContent, '100%', '홈 연간 출석통계: 장기결석 제외 100%');
+  has(doc.getElementById('homeAttSub').textContent, '장기결석 2명 제외', '홈 출석통계 부제: 장기결석 2명 제외');
+
+  C.ui.tab = 'meeting'; C.ui.aView = 'check';
+  A.state.checkDate = '2026-12-19'; A.state.checkSession = 'sat';
+  A.render(doc.getElementById('app'));
+  eq(Array.from(doc.querySelectorAll('#attMainList .att-row .att-name b')).map(e => e.textContent), ['박부서원s', '김임원b', '이지각b'], '출석체크 일반 목록: order 순 b/s 표시');
+  ok(!!doc.getElementById('attLongAbsent'), '출석체크: 장기결석 별도 구역');
+  has(doc.getElementById('attLongAbsent').textContent, '장기결석 (2명)', '장기결석 (2명) 제목');
+  eq(Array.from(doc.querySelectorAll('#attLongAbsent .att-row .att-name b')).map(e => e.textContent), ['위건오b', '서주완b'], '장기결석 구역에 위건오b·서주완b');
+  has(doc.getElementById('attLongAbsent').textContent, '사유: 군복무', '장기결석 구역 사유 표시');
+  ok(Array.from(doc.querySelectorAll('#attLongAbsent .att-row')).every(r => r.classList.contains('long-absent')), '장기결석 행 연한 회색 클래스');
+  ok(!!doc.getElementById('resetAttBtn') && !!doc.getElementById('allPresentBtn'), '출석체크: 전체 출석 옆 초기화 버튼');
+  has(doc.querySelector('.att-summary').textContent, '미체크 0', '출석 요약은 일반 부서원 기준(장기결석 미체크 미포함)');
+
+  // 전체 출석은 장기결석자를 제외한다
+  A.state.checkDate = '2026-12-20'; A.state.checkSession = 'sun';
+  await A.allPresent(); await flush(8);
+  ok(A.attVal('2026-12-20', 'sun', mKim.id) === 'present' && A.attVal('2026-12-20', 'sun', mSJW.id) === null, '전체 출석 → 일반 부서원만, 장기결석자는 미체크 유지');
+  await C.db.del('together_attendance/2026-12-20/sun'); await flush(6);
+  A.state.checkDate = '2026-12-19'; A.state.checkSession = 'sat';
+  A.render(doc.getElementById('app'));
+
+  // 장기결석 해제 → 즉시 통계 복귀 (통계 화면을 보고 있는 상태에서)
+  C.ui.aView = 'stats'; A.render(doc.getElementById('app'));
+  await A.toggleLongAbsent(mSJW.id); await flush(10);
+  const sjwNow = (C.data.together_members || {})[mSJW.id];
+  ok(sjwNow.longAbsent === false && sjwNow.longAbsentReason === '' && sjwNow.active === true, '장기결석 해제 → longAbsent:false·사유 비움·활성');
+  const c2 = A.compute(q4r, 'all', A.members(false));
+  eq([c2.members.length, c2.overall.present, c2.overall.late, c2.overall.absent, c2.overall.rate], [4, 10, 1, 1, 92], '장기결석 해제 → 즉시 통계에 복귀(4명·10/1/1 92%)');
+  ok(c2.members.some(m => m.name === '서주완'), '복귀한 서주완 개인 행 포함');
+  eq(doc.getElementById('statRate').textContent, '92%', '해제 즉시 통계 화면 92% 갱신');
+  ok(doc.getElementById('statLongNote').textContent.indexOf('서주완') < 0, '해제 즉시 제외 안내에서 서주완 빠짐');
+  // 다시 등록 → 다시 제외
+  await A.toggleLongAbsent(mSJW.id); await flush(10);
+  const c3 = A.compute(q4r, 'all', A.members(false));
+  eq([c3.members.length, c3.overall.present, c3.overall.absent, c3.overall.rate], [3, 8, 0, 100], '장기결석 재등록 → 다시 제외(3명·100%)');
+  eq(doc.getElementById('statRate').textContent, '100%', '재등록 즉시 통계 화면 100% 원복');
+  C.closeModal(); await flush(8); if (C._ignorePop) C._ignorePop = 0;
+  // 라이브 데이터(active:false + longAbsent:true) 호환
+  await C.db.patch('together_members/' + mLA, { active: false });
+  ok(A.longAbsentMembers().some(m => m.id === mLA), 'active:false + longAbsent:true 도 장기결석 목록에 표시(라이브 데이터 호환)');
+  ok(!A.rosterMembers().some(m => m.id === mLA), 'active:false 장기결석은 출석 대상 아님');
+  await C.db.patch('together_members/' + mLA, { active: true });
+
+  // (4) 출석 초기화 — 확인 모달 → 상태·사유 삭제
+  C.ui.tab = 'meeting'; C.ui.aView = 'check';
+  A.state.checkDate = '2026-12-19'; A.state.checkSession = 'sat';
+  await A.mark(mKim.id, 'late'); await A.saveReason(mKim.id, '야근'); A.render(doc.getElementById('app'));
+  eq(A.attVal('2026-12-19', 'sat', mKim.id), 'late', '초기화 전 지각 상태');
+  eq(A.attReason('2026-12-19', 'sat', mKim.id), '야근', '초기화 전 사유');
+  A.resetSession();
+  has(doc.getElementById('modalRoot').textContent, '이 날짜·모임의 출석 기록과 사유를 모두 초기화할까요?', '초기화 확인 모달 문구');
+  doc.getElementById('confirmOk').click(); await flush(16);
+  eq(A.attVal('2026-12-19', 'sat', mKim.id), null, '초기화 → 출석 상태 삭제');
+  eq(A.attReason('2026-12-19', 'sat', mKim.id), '', '초기화 → 사유 삭제');
+  ok(!(fb.db.together_attendance['2026-12-19'] || {}).sat, '초기화 → DB 세션 노드 삭제');
+  has(doc.getElementById('toastRoot').textContent, '초기화', '초기화 완료 토스트');
+  // 비임원은 초기화·전체 출석 버튼 숨김
+  Auth.logout(); await Auth.login('park', 'zzzz', true);
+  A.render(doc.getElementById('app'));
+  ok(!doc.getElementById('resetAttBtn') && !doc.getElementById('allPresentBtn'), '부서원(member)에게는 초기화·전체 출석 버튼 숨김');
+  A.resetSession();
+  has(doc.getElementById('toastRoot').textContent, '임원 이상', '비임원 초기화 차단');
+  Auth.logout(); await Auth.login('choe', '5678', true);
+  C.ui.tab = 'meeting'; C.ui.aView = 'check'; A.state.checkDate = '2026-12-19'; A.state.checkSession = 'sat';
+  A.render(doc.getElementById('app'));
+
+  // (5) 순서 드래그: order 저장 · 목록 재정렬
+  A.openMembers();
+  const hRows = Array.from(doc.querySelectorAll('#memberList .member-row'));
+  ok(hRows.length === 5 && hRows.every(r => !!r.querySelector('.drag-handle')), '부서원 관리: 각 줄 ≡ 드래그 핸들(5명)');
+  eq(hRows.map(r => r.querySelector('.member-main b').textContent), ['박부서원s', '김임원b', '이지각b', '위건오b', '서주완b'], '부서원 관리: order 순 · b/s 표시');
+  C.closeModal(); await flush(8); if (C._ignorePop) C._ignorePop = 0;
+  const orderIds = [mSJW.id, mPark.id, mKim.id, mLee.id, mLA];
+  const nChanged = await A.applyOrder(orderIds); await flush(8);
+  eq(nChanged, 5, 'applyOrder: 5명 order 재부여');
+  eq(orderIds.map(id => A.members(true).find(m => m.id === id).order), [1, 2, 3, 4, 5], 'applyOrder → order 1..5 저장');
+  eq(A.members(true).map(m => m.name), ['서주완', '박부서원', '김임원', '이지각', '위건오'], 'order 변경 → 부서원 목록 재정렬');
+  eq(A.rosterMembers().map(m => m.name), ['박부서원', '김임원', '이지각'], '출석 대상은 장기결석 제외 후 order 순');
+  A.render(doc.getElementById('app'));
+  eq(Array.from(doc.querySelectorAll('#attMainList .att-row .att-name b')).map(e => e.textContent), ['박부서원s', '김임원b', '이지각b'], '출석체크 줄도 order 순');
+
+  // (6) 교제록 참석자 칩·목록 b/s · 기존 자유 텍스트 호환
+  eq(F.peoplePool(), ['박부서원s', '김임원b', '이지각b'], '교제록 부서원 칩 풀: order 순 · b/s · 장기결석 제외');
+  C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'dept'; F.render(doc.getElementById('app'));
+  F.openForm('dept');
+  const fp = doc.getElementById('fPeopleBox').innerHTML;
+  has(fp, 'data-p="박부서원s"', '부서 교제록 칩: 박부서원s');
+  has(fp, 'data-p="김임원b"', '부서 교제록 칩: 김임원b');
+  ok(fp.indexOf('data-p="서주완') < 0 && fp.indexOf('data-p="위건오') < 0, '장기결석자는 교제록 참석자 칩에서 제외');
+  C.closeModal(); await flush(6); if (C._ignorePop) C._ignorePop = 0;
+  const oldFk = await C.db.post('together_fellowship', { type: 'dept', date: '2026-12-19', title: '기존 교제', people: ['김임원', '외부인'], body: '', createdAt: 1 });
+  F.openForm('dept', oldFk);
+  ok(F.form.people.indexOf('김임원b') >= 0 && F.form.people.indexOf('외부인') >= 0, '기존 이름 참석자 → 표시 이름(김임원b)으로 복원 · 자유 텍스트 유지');
+  C.closeModal(); await flush(6); if (C._ignorePop) C._ignorePop = 0;
+  F.state.dept.q = ''; F.state.dept.from = ''; F.state.dept.to = '';
+  F.render(doc.getElementById('app'));
+  const chipTxt = Array.from(doc.querySelectorAll('#app .person-chip')).map(e => e.textContent);
+  ok(chipTxt.indexOf('김임원b') >= 0 && chipTxt.indexOf('외부인') >= 0, '목록 칩: 김임원b 표시 · 기존 자유 텍스트(외부인) 그대로');
+  await C.db.del('together_fellowship/' + oldFk); await flush(4);
+
+  // (7) 홈 미션 카드: 미션 → 제거 · 주간 현황 버튼 → 팝업 시트
+  C.ui.tab = 'home'; C.app.render();
+  const homeHtml9 = doc.getElementById('app').innerHTML;
+  ok(!!doc.getElementById('homeWeeklyStatusBtn') && doc.getElementById('homeWeeklyStatusBtn').textContent === '주간 현황', '홈 미션 카드: 주간 현황 버튼 #homeWeeklyStatusBtn');
+  ok(homeHtml9.indexOf('미션 →') < 0 && homeHtml9.indexOf("goMission('')") < 0, '홈 미션 카드: 미션 → 바로가기 버튼 제거');
+  ok(!!doc.getElementById('homeMission_mcheyne') && !!doc.getElementById('homeMission_prayer') && !!doc.getElementById('homeMission_piece') && !!doc.getElementById('homeMission_thanks'), '홈 미션 4개 개별 항목은 그대로 유지');
+  // 이번 주(12/21~27) 기존 미션 기록을 비우고 시나리오 재구성
+  const wkKeys = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'];
+  for (const uk of Object.keys(C.data.together_mission_mcheyne || {})) {
+    for (const d of wkKeys) { if (C.data.together_mission_mcheyne[uk] && C.data.together_mission_mcheyne[uk][d]) await C.db.del('together_mission_mcheyne/' + uk + '/' + d); }
+  }
+  for (const uk of Object.keys(C.data.together_mission_prayer || {})) {
+    for (const d of wkKeys) { if (C.data.together_mission_prayer[uk] && C.data.together_mission_prayer[uk][d]) await C.db.del('together_mission_prayer/' + uk + '/' + d); }
+  }
+  for (const id of Object.keys(C.data.together_mission_piece || {})) { const e = C.data.together_mission_piece[id]; if (e && wkKeys.indexOf(e.date) >= 0) await C.db.del('together_mission_piece/' + id); }
+  for (const id of Object.keys(C.data.together_mission_thanks || {})) { const e = C.data.together_mission_thanks[id]; if (e && wkKeys.indexOf(e.date) >= 0) await C.db.del('together_mission_thanks/' + id); }
+  await C.db.set('together_mission_config/participants', { [ownerKey]: true, [kimKey]: true });
+  await C.db.set('together_mission_config/mcheyne', { freq: 'daily', fine: 1000 });
+  await C.db.set('together_mission_config/prayer', { freq: 'daily', fine: 1000 });
+  await C.db.set('together_mission_config/piece', { freq: 'daily', fine: 1000 });
+  await C.db.set('together_mission_config/thanks', { freq: 'weekly', fine: 1000 });
+  await C.db.set('together_mission_config/startDate', '2026-12-01');
+  C.today = () => '2026-12-22';
+  await C.db.set('together_mission_mcheyne/' + ownerKey + '/2026-12-21', { 0: true, 1: true, 2: true, 3: true });
+  await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-22', text: '오늘 묵상', link: '', linkTitle: '', createdAt: 1000 });
+  await C.db.post('together_mission_thanks', { userKey: ownerKey, date: '2026-12-21', title: '감사', text: '감사합니다', createdAt: 1000 });
+  const wsData = M.weeklyStatus();
+  eq([wsData.weekStart, wsData.weekEnd, wsData.today], ['2026-12-21', '2026-12-27', '2026-12-22'], 'weeklyStatus 기간: 이번 주 월~일');
+  eq(wsData.days, ['2026-12-21', '2026-12-22'], 'weeklyStatus 일수: 이번 주 월~화 2일');
+  eq(wsData.users.map(u => u.name), ['최성영', '김임원'], 'weeklyStatus 참가자 목록');
+  const wsOwner = wsData.users.find(u => u.key === ownerKey), wsKim = wsData.users.find(u => u.key === kimKey);
+  eq([wsOwner.cells.mcheyne.text, wsOwner.cells.piece.text, wsOwner.cells.prayer.text, wsOwner.cells.thanks.text], ['1/2', '1/2', '0/2', 'O'], '주간 현황 셀: 성경 1/2 · 말씀 1/2 · 기도 0/2 · 감사 O');
+  eq([wsKim.cells.mcheyne.text, wsKim.cells.thanks.text], ['0/2', '진행 중'], '주간 현황 셀: 미완료 0/2 · 주 1회 진행 중');
+  C.ui.tab = 'home'; C.app.render();
+  if (C._ignorePop) C._ignorePop = 0;
+  M.openWeeklyStatusSheet();
+  ok(M.sheetKey === 'weekly' && !!doc.getElementById('missionSheet'), '주간 현황 버튼 → 팝업 시트 열림(#missionSheet)');
+  ok(win.history.state && win.history.state.tgModal === 'mission:weekly', '주간 현황 시트 → history.pushState(mission:weekly)');
+  ok(!!doc.getElementById('weeklyStatusTbl') && !!doc.getElementById('weeklyGoAllBtn'), '주간 현황 표·전체 정산 보기 버튼');
+  eq(Array.from(doc.querySelectorAll('#weeklyStatusTbl thead th')).map(t => t.textContent), ['이름', '성경', '기도', '말씀', '감사'], '주간 현황 표 헤더: 이름·성경·기도·말씀·감사');
+  eq(doc.querySelectorAll('#weeklyStatusTbl tbody tr').length, 2, '주간 현황 표: 참가자 2명 행');
+  has(doc.getElementById('weeklyStatusTbl').textContent, '최성영', '주간 현황 표에 참가자 이름');
+  has(doc.getElementById('weeklyStatusTbl').textContent, '1/2', '주간 현황 표에 완료 일수(1/2)');
+  has(doc.getElementById('weeklyStatusTbl').textContent, '진행 중', '주간 현황 표에 진행 중');
+  win.history.back(); await flush(20);
+  ok(!doc.getElementById('missionSheet') && M.sheetKey === null && C.ui.tab === 'home', '뒤로가기 → 주간 현황 시트만 닫힘(홈 유지)');
+  if (C._ignorePop) C._ignorePop = 0;
+  M.openWeeklyStatusSheet();
+  has(doc.getElementById('weeklyGoAllBtn').getAttribute('onclick'), 'viewAllFromWeekly', '전체 정산 보기 버튼 → viewAllFromWeekly');
+  M.viewAllFromWeekly(); await flush(12);
+  eq([C.ui.tab, C.ui.mView, M.sheetKey], ['mission', 'all', null], '전체 정산 보기 → 미션 탭 전체 현황·벌금 이동');
+  if (C._ignorePop) C._ignorePop = 0;
+
+  // (8) 우하단 플로팅 홈 버튼 (#fabHome)
+  has(idxHtml, 'id="fabHome"', 'index.html 플로팅 홈 버튼');
+  has(idxHtml, 'aria-label="홈으로 이동"', '플로팅 홈 버튼 aria-label="홈으로 이동"');
+  has(idxHtml, 'TG.app.fabHome()', '플로팅 홈 버튼 클릭 → TG.app.fabHome()');
+  has(cssTxt, '#fabHome', 'styles.css 플로팅 홈 스타일');
+  has(cssTxt, 'body.modal-open #fabHome, body.sheet-open #fabHome', '모달·시트 열리면 플로팅 홈 숨김');
+  C.ui.tab = 'home'; C.app.render();
+  eq(doc.getElementById('fabHome').style.display, 'none', '홈 탭 → 플로팅 홈 숨김');
+  C.app.go('mission'); await flush(6);
+  eq(doc.getElementById('fabHome').style.display, 'flex', '미션 탭 → 플로팅 홈 표시');
+  C.app.go('accounting'); await flush(6);
+  eq(doc.getElementById('fabHome').style.display, 'flex', '회계 탭 → 플로팅 홈 표시');
+  C.app.fabHome(); await flush(8);
+  eq(C.ui.tab, 'home', '플로팅 홈 클릭 → 홈으로 이동');
+  eq(doc.getElementById('fabHome').style.display, 'none', '홈 이동 후 플로팅 홈 숨김');
+  if (C._ignorePop) C._ignorePop = 0;
+
+  // (9) YouTube 링크 제목: URL 정규화 · noembed 1순위 · allorigins 폴백 · 실패 placeholder
+  eq(M.youtubeWatchUrl('https://www.youtube.com/live/_S-AF-ZWDEk?si=7umnXyZAJxyg-XJA'), 'https://www.youtube.com/watch?v=_S-AF-ZWDEk', 'YouTube /live/<id>?si= → watch 정규화');
+  eq(M.youtubeWatchUrl('https://www.youtube.com/shorts/abc123XYZ_-?feature=share'), 'https://www.youtube.com/watch?v=abc123XYZ_-', 'YouTube /shorts/<id> → watch 정규화');
+  eq(M.youtubeWatchUrl('https://www.youtube.com/embed/abc123XYZ_-'), 'https://www.youtube.com/watch?v=abc123XYZ_-', 'YouTube /embed/<id> → watch 정규화');
+  eq(M.youtubeWatchUrl('https://youtu.be/abc123XYZ_-?si=xyz'), 'https://www.youtube.com/watch?v=abc123XYZ_-', 'youtu.be/<id>?si= → watch 정규화');
+  eq(M.youtubeWatchUrl('https://www.youtube.com/watch?v=abc123XYZ_-&si=xyz&t=10'), 'https://www.youtube.com/watch?v=abc123XYZ_-', 'watch?v=<id>&si= → 표준 watch 정규화');
+  eq(M.youtubeWatchUrl('https://blog.naver.com/x/1'), '', 'YouTube 아닌 URL → 빈 값');
+  M._titleCache = {};
+  const fetchLog = [];
+  const origFetchMock = win.fetch;
+  win.fetch = (u, opt) => { fetchLog.push(String(u)); return origFetchMock(u, opt); };
+  const normLive = encodeURIComponent('https://www.youtube.com/watch?v=_S-AF-ZWDEk');
+  fb.fetchMock.ext = {
+    ['noembed.com/embed?url=' + normLive]: { title: '수요 기도회 라이브' },
+    'api.allorigins.win': { contents: '<html><head><meta property="og:title" content="오리진 폴백 제목"></head></html>' }
+  };
+  eq(await M.fetchLinkTitle('https://www.youtube.com/live/_S-AF-ZWDEk?si=7umnXyZAJxyg-XJA'), '수요 기도회 라이브', 'YouTube /live URL → 정규화 watch URL로 noembed 제목 조회');
+  ok(fetchLog.some(u => u.indexOf('noembed.com/embed?url=' + normLive) >= 0), 'noembed 호출 URL = 정규화된 watch URL(?si= 제거)');
+  ok(!fetchLog.some(u => u.indexOf('youtube.com/oembed') >= 0), 'CORS 없는 youtube.com/oembed 호출 없음');
+  M._titleCache = {};
+  fb.fetchMock.ext = {
+    'noembed.com': { error: 'no matching providers found' },
+    'api.allorigins.win': { contents: '<html><head><meta property="og:title" content="오리진 폴백 제목"></head></html>' }
+  };
+  eq(await M.fetchLinkTitle('https://www.youtube.com/shorts/abc123XYZ_-'), '오리진 폴백 제목', 'YouTube shorts → noembed 실패(error) 시 allorigins 폴백');
+  M._titleCache = {};
+  fb.fetchMock.ext = { 'noembed.com': { error: 'no matching providers found' } };
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+  M.openMission('piece');
+  doc.getElementById('pieceLink').value = 'https://www.youtube.com/live/_S-AF-ZWDEk?si=7umnXyZAJxyg-XJA';
+  eq(doc.getElementById('pieceLinkTitle').placeholder, M.TITLE_PH, '제목 입력칸 기본 placeholder');
+  await M.runPieceTitleFetch(); await flush(6);
+  eq(doc.getElementById('pieceLinkTitle').value, '', '제목 조회 실패 → 빈 값 유지(저장 막지 않음)');
+  has(doc.getElementById('pieceLinkTitle').placeholder, '자동 조회 안 됨', '실패 시 placeholder "자동 조회 안 됨 · 직접 입력 가능" 안내');
+  fb.fetchMock.ext = { 'noembed.com': { title: '라이브 제목 복구' } };
+  M._titleCache = {};
+  await M.runPieceTitleFetch(); await flush(6);
+  eq(doc.getElementById('pieceLinkTitle').value, '라이브 제목 복구', '조회 성공 → 제목 입력칸 자동 채움');
+  eq(doc.getElementById('pieceLinkTitle').placeholder, M.TITLE_PH, '성공 시 placeholder 원복');
+  M.closeMission(true); await flush(12); if (C._ignorePop) C._ignorePop = 0;
+  win.fetch = origFetchMock; fb.fetchMock.ext = {};
 
   /* ============ 결과 ============ */
   C.today = realToday;

@@ -162,6 +162,42 @@
     },
     {
       "ok": true,
+      "msg": "홈 미션 카드 우측 상단 주간 현황 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "홈 미션 카드 미션 → 바로가기 버튼 제거"
+    },
+    {
+      "ok": true,
+      "msg": "홈 미션 4개 개별 항목 유지"
+    },
+    {
+      "ok": true,
+      "msg": "주간 현황 버튼 → 팝업 시트 열림 + history.pushState(mission:weekly)"
+    },
+    {
+      "ok": true,
+      "msg": "주간 현황 표 헤더: 이름·성경·기도·말씀·감사"
+    },
+    {
+      "ok": true,
+      "msg": "주간 현황 표: 참가자(최성영) 행 표시 — 최성영0/10/10/1진행 중"
+    },
+    {
+      "ok": true,
+      "msg": "390 주간현황 시트 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "주간 현황 시트 뒤로가기 → 시트만 닫힘(홈 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "주간 현황 전체 정산 보기 → 미션 탭 전체 현황·벌금 이동"
+    },
+    {
+      "ok": true,
       "msg": "홈 맥체인 카드 삭제"
     },
     {
@@ -822,6 +858,58 @@
     },
     {
       "ok": true,
+      "msg": "부서원 폼: 자매(s) 선택 토글"
+    },
+    {
+      "ok": true,
+      "msg": "장기결석 체크 → 사유 입력칸 표시"
+    },
+    {
+      "ok": true,
+      "msg": "부서원 추가: 선가영 자매 s · order 4"
+    },
+    {
+      "ok": true,
+      "msg": "부서원 추가: 위건오b · 장기결석 · 사유 군복무 · order 5"
+    },
+    {
+      "ok": true,
+      "msg": "부서원 추가: 서주완b · 장기결석 · order 6"
+    },
+    {
+      "ok": true,
+      "msg": "부서원 관리: 각 줄 왼쪽 ≡ 드래그 핸들"
+    },
+    {
+      "ok": true,
+      "msg": "부서원 관리: 자매 이름 뒤 s 표시(선가영s)"
+    },
+    {
+      "ok": true,
+      "msg": "부서원 관리: 위건오b 연한 회색 행·장기결석 배지·사유 표시"
+    },
+    {
+      "ok": true,
+      "msg": "장기결석 해제 → 연한 회색 해제(일반 부서원 복귀)"
+    },
+    {
+      "ok": true,
+      "msg": "장기결석 다시 등록"
+    },
+    {
+      "ok": true,
+      "msg": "드래그 앤 드롭 → 맨 아래 부서원을 맨 위로 이동·order 1 저장"
+    },
+    {
+      "ok": true,
+      "msg": "드래그 후 order 1..6 재부여 (1,2,3,4,5,6)"
+    },
+    {
+      "ok": true,
+      "msg": "드래그한 위건오b가 목록 첫 줄"
+    },
+    {
+      "ok": true,
       "msg": "날짜(토요일) 선택 → 청년회교제 자동 선택"
     },
     {
@@ -858,7 +946,39 @@
     },
     {
       "ok": true,
+      "msg": "출석체크: 장기결석 (2명) 별도 구역"
+    },
+    {
+      "ok": true,
+      "msg": "장기결석 구역: 위건오b·서주완b(연한 회색)·사유 표시"
+    },
+    {
+      "ok": true,
+      "msg": "출석체크 일반 목록: 선가영s 포함 · 장기결석자 분리"
+    },
+    {
+      "ok": true,
+      "msg": "출석 요약: 장기결석자 미체크 제외(일반 부서원 기준)"
+    },
+    {
+      "ok": true,
       "msg": "출석체크(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "출석체크 툴바: 전체 출석 옆 초기화 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "초기화 확인 모달 문구"
+    },
+    {
+      "ok": true,
+      "msg": "초기화 → 출석 상태·지각 사유 모두 삭제(DB 노드 제거)"
+    },
+    {
+      "ok": true,
+      "msg": "초기화 후 사유 입력칸 사라짐"
     },
     {
       "ok": true,
@@ -871,6 +991,18 @@
     {
       "ok": true,
       "msg": "기록된 모임 8회"
+    },
+    {
+      "ok": true,
+      "msg": "출석 통계 하단: 장기결석 제외 안내(위건오b·서주완b·사유)"
+    },
+    {
+      "ok": true,
+      "msg": "개인별 통계: 장기결석자 제외 · b/s 표시 · 출석 대상 4명"
+    },
+    {
+      "ok": true,
+      "msg": "개근상: 출석 대상 4명 기준 · 장기결석 2명 제외"
     },
     {
       "ok": true,
@@ -914,6 +1046,22 @@
     },
     {
       "ok": true,
+      "msg": "장기결석 해제 → 출석률 85%·평균 2.8명으로 즉시 복귀"
+    },
+    {
+      "ok": true,
+      "msg": "해제 → 개인별 표에 위건오b 복귀 · 제외 안내에서 빠짐"
+    },
+    {
+      "ok": true,
+      "msg": "장기결석 재등록 → 출석률 88%로 다시 제외"
+    },
+    {
+      "ok": true,
+      "msg": "홈 연간 출석통계: 장기결석 2명 제외 반영(88%)"
+    },
+    {
+      "ok": true,
       "msg": "통계(390) 가로 넘침 없음 (390 ≤ 390)"
     },
     {
@@ -922,15 +1070,23 @@
     },
     {
       "ok": true,
-      "msg": "부서 교제록 전체 선택 → 활성 부서원 3명 다중 선택"
+      "msg": "교제록 칩: 장기결석자는 제외"
     },
     {
       "ok": true,
-      "msg": "부서 교제록 작성(칩 선택 2명)"
+      "msg": "부서 교제록 전체 선택 → 출석 대상 4명 다중 선택(장기결석 제외)"
     },
     {
       "ok": true,
-      "msg": "칩으로 고른 참석자가 교제록에 저장"
+      "msg": "부서 교제록 작성(칩 선택 3명)"
+    },
+    {
+      "ok": true,
+      "msg": "칩으로 고른 참석자가 교제록에 저장(선가영s 포함)"
+    },
+    {
+      "ok": true,
+      "msg": "교제록 목록 참석자 칩에 선가영s 표시"
     },
     {
       "ok": true,
@@ -1238,6 +1394,50 @@
     },
     {
       "ok": true,
+      "msg": "YouTube /live/...?si= → 표준 watch URL로 정규화해 noembed 조회"
+    },
+    {
+      "ok": true,
+      "msg": "CORS 없는 youtube.com/oembed 호출 없음"
+    },
+    {
+      "ok": true,
+      "msg": "YouTube 라이브 제목 자동 입력·미리보기 표시"
+    },
+    {
+      "ok": true,
+      "msg": "제목 조회 실패 → 빈 값 유지 + placeholder \"자동 조회 안 됨 · 직접 입력 가능\""
+    },
+    {
+      "ok": true,
+      "msg": "홈 탭: 플로팅 홈 버튼 숨김 · aria-label=\"홈으로 이동\""
+    },
+    {
+      "ok": true,
+      "msg": "출석부 탭: 원형 플로팅 홈 버튼 표시(뷰포트 안)"
+    },
+    {
+      "ok": true,
+      "msg": "플로팅 홈 버튼: 하단 탭바 위·우측 여백 (13px / 14px)"
+    },
+    {
+      "ok": true,
+      "msg": "모달 열림 → 플로팅 홈 버튼 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "플로팅 홈 클릭 → 홈 이동 · 홈에서는 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "시트 열림 → 플로팅 홈 버튼 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "시트 닫힘 → 플로팅 홈 버튼 다시 표시"
+    },
+    {
+      "ok": true,
       "msg": "360 하단 6탭 겹침·잘림·넘침 0 (60/60/60/60/60/60px, vw 360)"
     },
     {
@@ -1278,6 +1478,10 @@
     },
     {
       "ok": true,
+      "msg": "360 회계 탭: 플로팅 홈 버튼 뷰포트 안·탭바 위 (간격 13px, 42px)"
+    },
+    {
+      "ok": true,
       "msg": "360 mission-popup-piece 가로 넘침 없음 (360 ≤ 360)"
     },
     {
@@ -1294,7 +1498,7 @@
     },
     {
       "ok": true,
-      "msg": "모든 Firebase 요청이 together_* 경로 (210건, church_ 0건)"
+      "msg": "모든 Firebase 요청이 together_* 경로 (223건, church_ 0건)"
     },
     {
       "ok": true,
@@ -1305,6 +1509,7 @@
   "shots": [
     "test/shots/14-install-guide.png",
     "test/shots/01-login.png",
+    "test/shots/02b-weekly-status.png",
     "test/shots/02-home.png",
     "test/shots/03-signup-pending.png",
     "test/shots/04-admin-users.png",
@@ -1317,6 +1522,7 @@
     "test/shots/07-prayer-alarm.png",
     "test/shots/06-mission-mine.png",
     "test/shots/08-mission-all.png",
+    "test/shots/10b-members-manage.png",
     "test/shots/10-attendance.png",
     "test/shots/11-stats.png",
     "test/shots/11b-stats-award.png",
@@ -1350,7 +1556,9 @@
     "POST together_mission_prayer",
     "DELETE together_mission_prayer",
     "POST together_members",
+    "PATCH together_members",
     "PUT together_attendance",
+    "DELETE together_attendance",
     "PUT together_accounting",
     "PATCH together_accounting",
     "DELETE together_accounting"
@@ -1407,6 +1615,9 @@
     ],
     "vw": 390
   },
+  "weeklyRows": [
+    "최성영0/10/10/1진행 중"
+  ],
   "fTabs": [
     "dept",
     "officer",
@@ -1451,6 +1662,83 @@
     "check",
     "stats"
   ],
+  "extraMembers": {
+    "김출석": {
+      "id": "p008",
+      "gender": "",
+      "order": 1,
+      "active": true,
+      "longAbsent": false,
+      "longAbsentReason": ""
+    },
+    "이지각": {
+      "id": "p009",
+      "gender": "",
+      "order": 2,
+      "active": true,
+      "longAbsent": false,
+      "longAbsentReason": ""
+    },
+    "박결석": {
+      "id": "p010",
+      "gender": "",
+      "order": 3,
+      "active": true,
+      "longAbsent": false,
+      "longAbsentReason": ""
+    },
+    "선가영": {
+      "id": "p011",
+      "gender": "s",
+      "order": 4,
+      "active": true,
+      "longAbsent": false,
+      "longAbsentReason": ""
+    },
+    "위건오": {
+      "id": "p012",
+      "gender": "b",
+      "order": 5,
+      "active": true,
+      "longAbsent": true,
+      "longAbsentReason": "군복무"
+    },
+    "서주완": {
+      "id": "p013",
+      "gender": "b",
+      "order": 6,
+      "active": true,
+      "longAbsent": true,
+      "longAbsentReason": ""
+    }
+  },
+  "attLong": {
+    "exists": true,
+    "title": "장기결석 (2명) 출석률·통계에서 제외 · 해제하면 다시 포함위건오b 장기결석사유: 군복무출석지각결석서주완b",
+    "names": [
+      "위건오b",
+      "서주완b"
+    ],
+    "mainNames": [
+      "김출석",
+      "이지각",
+      "박결석",
+      "선가영s"
+    ],
+    "pale": true,
+    "hasReason": true
+  },
+  "statLong": {
+    "note": "장기결석 제외: 위건오b (사유: 군복무), 서주완b",
+    "names": [
+      "김출석",
+      "이지각",
+      "박결석",
+      "선가영s"
+    ],
+    "rows": 4,
+    "awardTxt": "🏆 분기별 개근상선택한 분기에 기록된 모든 출첵 날짜에 모두 출석(지각·결석 제외)한 부서원2026년1분기2분기3분기4분기2026년 4분기 (2026-10-01 ~ 2026-12-31) · 출석 대상 4명 기준 · 장기결석 2명 제외수요말씀 개근 (2일)🏆 김출석청년회교제 개근 (3일)🏆 김출석🏆 박결석주일말씀 개근 (3일)🏆 김출석🏆 이지각전체(수+토+일) 개근 (8모임)🏆 김출석"
+  },
   "awardBadges": [
     "🏆 김출석",
     "🏆 김출석",
@@ -1479,8 +1767,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxza9pd087gr\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxza9pd087gr')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxza9pil51z8\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxza9pil51z8')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
-    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxza9po5o9d5\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxza9po5o9d5')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzaxe2e294c\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzaxe2e294c')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzaxe7ipujf\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzaxe7ipujf')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
+    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzaxecmpfib\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzaxecmpfib')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
   },
   "printInfo": {
     "printVisible": true,
@@ -1550,6 +1838,18 @@
       }
     }
   },
+  "ytFetch": [
+    "https://noembed.com/embed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D_S-AF-ZWDEk"
+  ],
+  "fab": {
+    "disp": "flex",
+    "w": 46,
+    "h": 46,
+    "inView": true,
+    "gap": 13,
+    "rightGap": 14,
+    "radius": "50%"
+  },
   "navFit_360": {
     "count": 6,
     "overlap": false,
@@ -1598,8 +1898,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 325,
+    "passed": 376,
     "failed": 0,
-    "total": 325
+    "total": 376
   }
 }

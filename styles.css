@@ -10,6 +10,7 @@
   --ok: #15803d;
   --red: #dc2626;
   --amber: #b45309;
+  --bnav-h: 62px;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -609,7 +610,7 @@ button.prog-chip { font: inherit; color: inherit; text-align: left; cursor: poin
   html, body { background: #fff !important; }
   body { font-size: 10.5pt; color: #111; }
   #banner, #boot, #authGate, .topbar, .bnav, #toastRoot, #modalRoot,
-  .banner, .modal-bg, .toast-root, .acc-screen { display: none !important; }
+  #fabHome, .banner, .modal-bg, .toast-root, .acc-screen { display: none !important; }
   .shell { padding-bottom: 0 !important; }
   .app-main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
   .acc-print-area { display: block !important; }
@@ -836,4 +837,65 @@ body.sheet-open { overflow: hidden; }
   .mc-donut-card { gap: 9px; padding: 9px 10px; }
   .mc-donut-svg-wrap, .mc-donut { width: 78px; height: 78px; }
   .mc-donut-center b { font-size: 13.5px; }
+}
+
+/* ---------- 1223-09: 형제(b)/자매(s) · 장기결석 · 순서 드래그 · 출석 초기화 · 주간 현황 · 플로팅 홈 ---------- */
+/* 형제(b) / 자매(s) 선택 */
+.gender-pick { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.gender-opt { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid #cbd5e1; background: #fff; border-radius: 99px; padding: 5px 11px; font-size: 12.5px; font-weight: 700; color: #475569; cursor: pointer; min-height: 36px; }
+.gender-opt input { margin: 0; accent-color: #2563eb; }
+.gender-opt.on { background: #dbeafe; border-color: #60a5fa; color: #1d4ed8; }
+.gender-opt b { font-weight: 800; }
+.gender-clear { margin-left: 2px; }
+.la-field { margin-top: 6px; }
+
+/* 장기결석 행·배지 */
+.la-badge { background: #e2e8f0; color: #475569; }
+.member-row { flex-wrap: wrap; }
+.member-row .member-main { flex: 1 1 140px; }
+.member-row .entry-acts { flex-wrap: wrap; justify-content: flex-end; }
+.member-row.long-absent { background: #f1f5f9; border-radius: 10px; padding-left: 6px; padding-right: 6px; }
+.member-row.long-absent .member-main b { color: #64748b; }
+.member-row.long-absent .member-main { opacity: .9; }
+.la-reason { font-size: 11.5px; color: #64748b; margin-top: 1px; }
+
+/* 순서 드래그 핸들 */
+.member-row .drag-handle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; min-height: 42px; border-radius: 8px; color: #94a3b8; font-size: 20px; font-weight: 800; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.member-row .drag-handle:active { cursor: grabbing; background: #e2e8f0; color: #475569; }
+.member-list.drag-active { user-select: none; -webkit-user-select: none; }
+.member-row.dragging { position: relative; z-index: 2; background: #dbeafe; border-radius: 10px; box-shadow: 0 4px 14px rgba(37,99,235,.2); opacity: .96; }
+
+/* 출석체크: 장기결석 별도 구역 · 초기화 버튼 */
+.att-summary-acts { margin-left: auto; display: flex; gap: 5px; align-items: center; flex: none; }
+.att-summary-acts .btn { margin-left: 0; }
+.att-long-title { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; padding: 6px 0 2px; font-size: 13px; font-weight: 800; color: #64748b; }
+.att-long-title .muted { font-weight: 600; }
+.att-row.long-absent { background: #f8fafc; border-radius: 9px; padding-left: 6px; padding-right: 6px; opacity: .85; }
+.att-row.long-absent .att-name b { color: #64748b; }
+.att-long-note { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 9px; padding: 6px 9px; margin-bottom: 10px; line-height: 1.45; }
+
+/* 주간 미션 현황 (홈 → 주간 현황 팝업 시트) */
+.ws-meta { font-size: 11.5px; color: #64748b; font-weight: 600; line-height: 1.45; margin-bottom: 6px; }
+.ws-meta b { color: #334155; font-weight: 800; }
+.ws-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+.ws-tbl th { background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 800; padding: 6px 2px; text-align: center; white-space: nowrap; }
+.ws-tbl th:first-child, .ws-tbl td:first-child { text-align: left; padding-left: 7px; width: 24%; }
+.ws-tbl td { padding: 7px 2px; border-bottom: 1px solid #f1f5f9; text-align: center; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ws-tbl td.ws-name { font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.ws-out { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; padding: 2px 5px; border-radius: 7px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.ws-out.done { background: #dcfce7; color: #15803d; }
+.ws-out.part { background: #dbeafe; color: #1d4ed8; }
+.ws-out.zero { background: #f1f5f9; color: #94a3b8; }
+.ws-out.doing { background: #fef3c7; color: #b45309; }
+.ws-empty { text-align: center !important; color: #64748b; padding: 18px 0 !important; }
+.ws-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+.ws-foot .btn { width: 100%; min-height: 42px; }
+
+/* 우하단 원형 플로팅 홈 버튼 */
+#fabHome { position: fixed; right: 14px; bottom: calc(var(--bnav-h) + 14px + env(safe-area-inset-bottom, 0px)); z-index: 35; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border: 1px solid #bfdbfe; border-radius: 50%; background: #fff; color: #1d4ed8; font-size: 21px; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(30,64,175,.2); padding: 0; touch-action: manipulation; }
+#fabHome:active { transform: scale(.95); }
+body.modal-open #fabHome, body.sheet-open #fabHome { display: none !important; }
+@media (max-width: 370px) {
+  #fabHome { width: 42px; height: 42px; right: 12px; font-size: 19px; }
+  .ws-out { font-size: 10.5px; padding: 2px 4px; }
 }

@@ -197,6 +197,30 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     await click('.bnav-btn[data-tab="home"]');
     await page.waitForSelector('.home-hero', { timeout: 6000 });
   }
+  // 1223-09: 홈 미션 카드 — 미션 → 버튼 대신 주간 현황 버튼 → 팝업 시트
+  check(await exists('#homeWeeklyStatusBtn') && (await textOf('#homeWeeklyStatusBtn')) === '주간 현황', '홈 미션 카드 우측 상단 주간 현황 버튼');
+  check(await page.evaluate(() => document.getElementById('homeMissionCard').textContent.indexOf('미션 →') < 0), '홈 미션 카드 미션 → 바로가기 버튼 제거');
+  check(await page.evaluate(() => ['mcheyne', 'prayer', 'piece', 'thanks'].every((k) => !!document.getElementById('homeMission_' + k))), '홈 미션 4개 개별 항목 유지');
+  await click('#homeWeeklyStatusBtn');
+  await page.waitForSelector('#missionSheet #weeklyStatusTbl', { timeout: 6000 });
+  check(await page.evaluate(() => TG.missions.sheetKey === 'weekly' && document.body.classList.contains('sheet-open') && !!(history.state && history.state.tgModal === 'mission:weekly')), '주간 현황 버튼 → 팝업 시트 열림 + history.pushState(mission:weekly)');
+  const wsHead = await page.evaluate(() => Array.from(document.querySelectorAll('#weeklyStatusTbl thead th')).map((t) => t.textContent.trim()));
+  check(JSON.stringify(wsHead) === JSON.stringify(['이름', '성경', '기도', '말씀', '감사']), '주간 현황 표 헤더: 이름·성경·기도·말씀·감사');
+  const wsRows = await page.evaluate(() => Array.from(document.querySelectorAll('#weeklyStatusTbl tbody tr')).map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
+  results.weeklyRows = wsRows;
+  check(wsRows.length === 1 && wsRows[0].indexOf('최성영') >= 0, '주간 현황 표: 참가자(최성영) 행 표시 — ' + wsRows.join(' | '));
+  await overflow('390 주간현황 시트');
+  await shot('02b-weekly-status');
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => !document.getElementById('missionSheet') && TG.missions.sheetKey === null, { timeout: 4000 });
+  check(await page.evaluate(() => TG.ui.tab === 'home'), '주간 현황 시트 뒤로가기 → 시트만 닫힘(홈 유지)');
+  await click('#homeWeeklyStatusBtn');
+  await page.waitForSelector('#weeklyGoAllBtn', { timeout: 4000 });
+  await click('#weeklyGoAllBtn');
+  await page.waitForFunction(() => TG.ui.tab === 'mission' && TG.ui.mView === 'all', { timeout: 4000 });
+  check(true, '주간 현황 전체 정산 보기 → 미션 탭 전체 현황·벌금 이동');
+  await page.evaluate(() => TG.app.go('home'));
+  await page.waitForSelector('.home-hero', { timeout: 4000 });
   // 1223-07: 홈 심플 5카드 + 맥체인 카드 삭제
   check(await page.evaluate(() => !document.querySelector('.home-mc') && !document.getElementById('homeMc0') && document.getElementById('app').textContent.indexOf('오늘의 맥체인') < 0), '홈 맥체인 카드 삭제');
   const homeCardIds = await page.evaluate(() => ['homeAttCard', 'homeMissionCard', 'homeFineCard', 'homeFellowshipCard', 'homeAccCard'].map((id) => !!document.getElementById(id)));
@@ -761,6 +785,79 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('.modal-x');
   check(await page.evaluate(() => Object.keys(TG.data.together_members).length === 3), '부서원 3명 등록');
   await sleep(2700);
+  // 1223-09: 부서원 폼 형제(b)/자매(s) · 장기결석 + 사유 · 드래그 핸들
+  const waitMember = (nm) => page.waitForFunction((n) => Object.values(TG.data.together_members || {}).some((m) => m.name === n), { timeout: 5000 }, nm);
+  await click('#openMembersBtn');
+  await click('#addMemberBtn');
+  await setVal('#mfName', '선가영');
+  await page.evaluate(() => document.getElementById('mfGenderS').click());
+  check(await page.evaluate(() => document.getElementById('mfGenderS').checked && document.getElementById('mfGenderS').closest('.gender-opt').classList.contains('on') && !document.getElementById('mfGenderB').checked), '부서원 폼: 자매(s) 선택 토글');
+  await click('#mfSaveBtn'); await waitMember('선가영');
+  await click('#addMemberBtn');
+  await setVal('#mfName', '위건오');
+  await page.evaluate(() => { document.getElementById('mfGenderB').click(); document.getElementById('mfLongAbsent').click(); });
+  check(await page.evaluate(() => { const r = document.getElementById('mfLongAbsentRow'); return !!r && r.style.display !== 'none'; }), '장기결석 체크 → 사유 입력칸 표시');
+  await setVal('#mfLongAbsentReason', '군복무');
+  await click('#mfSaveBtn'); await waitMember('위건오');
+  await click('#addMemberBtn');
+  await setVal('#mfName', '서주완');
+  await page.evaluate(() => { document.getElementById('mfGenderB').click(); document.getElementById('mfLongAbsent').click(); });
+  await click('#mfSaveBtn'); await waitMember('서주완');
+  const extraInfo = await page.evaluate(() => {
+    const out = {};
+    Object.entries(TG.data.together_members || {}).forEach(([id, m]) => { out[m.name] = { id, gender: m.gender, order: m.order, active: m.active, longAbsent: m.longAbsent, longAbsentReason: m.longAbsentReason }; });
+    return out;
+  });
+  results.extraMembers = extraInfo;
+  check(extraInfo['선가영'].gender === 's' && extraInfo['선가영'].order === 4, '부서원 추가: 선가영 자매 s · order 4');
+  check(extraInfo['위건오'].gender === 'b' && extraInfo['위건오'].longAbsent === true && extraInfo['위건오'].longAbsentReason === '군복무' && extraInfo['위건오'].order === 5, '부서원 추가: 위건오b · 장기결석 · 사유 군복무 · order 5');
+  check(extraInfo['서주완'].gender === 'b' && extraInfo['서주완'].longAbsent === true && extraInfo['서주완'].order === 6, '부서원 추가: 서주완b · 장기결석 · order 6');
+  await page.waitForSelector('#memberList .member-row');
+  const memberRows = await page.evaluate(() => Array.from(document.querySelectorAll('#memberList .member-row')).map((r) => ({ id: r.getAttribute('data-mid'), cls: r.className, text: r.textContent.replace(/\s+/g, ' ').trim(), handle: !!r.querySelector('.drag-handle') })));
+  check(memberRows.length === 6 && memberRows.every((r) => r.handle), '부서원 관리: 각 줄 왼쪽 ≡ 드래그 핸들');
+  check(memberRows.some((r) => r.text.indexOf('선가영s') >= 0), '부서원 관리: 자매 이름 뒤 s 표시(선가영s)');
+  const laRow = memberRows.find((r) => r.text.indexOf('위건오b') >= 0);
+  check(!!laRow && laRow.cls.indexOf('long-absent') >= 0 && laRow.text.indexOf('장기결석') >= 0 && laRow.text.indexOf('사유: 군복무') >= 0, '부서원 관리: 위건오b 연한 회색 행·장기결석 배지·사유 표시');
+  await sleep(2900);
+  await shot('10b-members-manage');
+  // 장기결석 해제 → 일반 행 → 다시 등록
+  const sjwId = extraInfo['서주완'].id, laId = extraInfo['위건오'].id;
+  await click('[data-la-toggle="' + sjwId + '"]');
+  await page.waitForFunction((id) => TG.data.together_members[id].longAbsent === false, { timeout: 4000 }, sjwId);
+  check(await page.evaluate((id) => { const r = document.querySelector('.member-row[data-mid="' + id + '"]'); return !!r && !r.classList.contains('long-absent'); }, sjwId), '장기결석 해제 → 연한 회색 해제(일반 부서원 복귀)');
+  await click('[data-la-toggle="' + sjwId + '"]');
+  await page.waitForFunction((id) => TG.data.together_members[id].longAbsent === true, { timeout: 4000 }, sjwId);
+  check(true, '장기결석 다시 등록');
+  // 드래그 앤 드롭: 목록에 보이는 마지막 줄(위건오) ≡ 핸들을 맨 위로 끌어 순서 변경
+  await page.waitForSelector('#memberList .member-row .drag-handle');
+  const dragInfo = await page.evaluate(() => {
+    const list = document.getElementById('memberList');
+    const lr = list.getBoundingClientRect();
+    const rows = Array.from(list.querySelectorAll('.member-row'));
+    let pick = null;
+    for (const r of rows) {
+      const hb = r.querySelector('.drag-handle').getBoundingClientRect();
+      if (hb.top >= lr.top + 2 && hb.bottom <= lr.bottom - 2) pick = { r, h: hb };
+    }
+    const first = rows[0].getBoundingClientRect();
+    return { id: pick.r.getAttribute('data-mid'), hx: pick.h.left + pick.h.width / 2, hy: pick.h.top + pick.h.height / 2, tx: pick.h.left + pick.h.width / 2, ty: first.top + 2 };
+  });
+  await page.mouse.move(dragInfo.hx, dragInfo.hy);
+  await page.mouse.down();
+  await page.mouse.move(dragInfo.tx, dragInfo.ty, { steps: 12 });
+  await sleep(160);
+  await page.mouse.up();
+  await page.waitForFunction((id) => TG.data.together_members[id] && TG.data.together_members[id].order === 1, { timeout: 5000 }, dragInfo.id);
+  check(true, '드래그 앤 드롭 → 맨 아래 부서원을 맨 위로 이동·order 1 저장');
+  const orderAfterDrag = await page.evaluate(() => {
+    const ms = Object.values(TG.data.together_members || {});
+    const r0 = document.querySelector('#memberList .member-row');
+    return { orders: ms.map((m) => m.order).sort((a, b) => a - b), first: r0 ? r0.getAttribute('data-mid') : '', firstText: r0 ? r0.textContent.replace(/\s+/g, ' ').trim() : '' };
+  });
+  check(JSON.stringify(orderAfterDrag.orders) === JSON.stringify([1, 2, 3, 4, 5, 6]), '드래그 후 order 1..6 재부여 (' + orderAfterDrag.orders.join(',') + ')');
+  check(orderAfterDrag.first === dragInfo.id && orderAfterDrag.firstText.indexOf('위건오b') >= 0, '드래그한 위건오b가 목록 첫 줄');
+  await click('.modal-x');
+  await page.waitForFunction(() => !document.getElementById('modalRoot').innerHTML);
   // 2026-12-19(토) 자동 선택 확인
   await setVal('#attDate', '2026-12-19');
   await wait(() => document.querySelector('.sess-btn[data-sess="sat"]').classList.contains('active'));
@@ -787,14 +884,47 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(true, '결석 사유 blur 자동 저장');
   check(await page.evaluate(() => { const rec = TG.data.together_attendance['2026-12-19'].sat; const vals = Object.values(rec); return vals.filter((v) => v === true).length === 1 && vals.indexOf('late') >= 0 && vals.indexOf('absent') >= 0; }), '출석/지각/결석 터치 저장(true/late/absent)');
   check((await textOf('.att-summary')).indexOf('출석 1') >= 0, '출석 요약 카운트');
+  // 1223-09: 장기결석 별도 구역 · 일반 목록과 분리
+  const attLongInfo = await page.evaluate(() => {
+    const box = document.getElementById('attLongAbsent'), main = document.getElementById('attMainList');
+    return {
+      exists: !!box,
+      title: box ? box.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
+      names: box ? Array.from(box.querySelectorAll('.att-row .att-name b')).map((e) => e.textContent) : [],
+      mainNames: main ? Array.from(main.querySelectorAll('.att-row .att-name b')).map((e) => e.textContent) : [],
+      pale: box ? Array.from(box.querySelectorAll('.att-row')).every((r) => r.classList.contains('long-absent')) : false,
+      hasReason: box ? box.textContent.indexOf('사유: 군복무') >= 0 : false
+    };
+  });
+  results.attLong = attLongInfo;
+  check(attLongInfo.exists && attLongInfo.title.indexOf('장기결석 (2명)') >= 0, '출석체크: 장기결석 (2명) 별도 구역');
+  check(JSON.stringify(attLongInfo.names) === JSON.stringify(['위건오b', '서주완b']) && attLongInfo.pale && attLongInfo.hasReason, '장기결석 구역: 위건오b·서주완b(연한 회색)·사유 표시');
+  check(attLongInfo.mainNames.indexOf('선가영s') >= 0 && attLongInfo.mainNames.indexOf('위건오b') < 0 && attLongInfo.mainNames.indexOf('서주완b') < 0, '출석체크 일반 목록: 선가영s 포함 · 장기결석자 분리');
+  check((await textOf('.att-summary')).indexOf('미체크 1') >= 0, '출석 요약: 장기결석자 미체크 제외(일반 부서원 기준)');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(2800);
   await shot('10-attendance');
   await overflow('출석체크(390)');
+  // 1223-09: 초기화 버튼 (전체 출석 옆) → 확인 후 상태·사유 전체 삭제
+  check(await exists('#allPresentBtn') && await exists('#resetAttBtn') && (await textOf('#resetAttBtn')) === '초기화', '출석체크 툴바: 전체 출석 옆 초기화 버튼');
+  await click('#resetAttBtn');
+  await page.waitForSelector('.modal-box');
+  check((await textOf('.modal-box')).indexOf('이 날짜·모임의 출석 기록과 사유를 모두 초기화할까요?') >= 0, '초기화 확인 모달 문구');
+  await click('#confirmOk');
+  await page.waitForFunction((id) => TG.attendance.attVal('2026-12-19', 'sat', id) === null, { timeout: 4000 }, ids['김출석']);
+  const resetInfo = await page.evaluate((bId) => ({
+    rec: (TG.data.together_attendance['2026-12-19'] || {}).sat || null,
+    reason: TG.attendance.attReason('2026-12-19', 'sat', bId),
+    reasonInput: !!document.getElementById('attReason_' + bId)
+  }), ids['이지각']);
+  check(resetInfo.rec === null && resetInfo.reason === '', '초기화 → 출석 상태·지각 사유 모두 삭제(DB 노드 제거)');
+  check(resetInfo.reasonInput === false, '초기화 후 사유 입력칸 사라짐');
   // 통계용 Q4 데이터 시드 (앱의 저장 경로·형식 그대로)
-  await page.evaluate(async (ids) => {
+  await page.evaluate(async ({ ids, laId }) => {
     const { '김출석': a, '이지각': b, '박결석': c } = ids;
     const seed = {
-      '2026-12-05': { sat: { [a]: true, [b]: true, [c]: true } },
-      '2026-12-12': { sat: { [a]: true, [b]: 'late', [c]: true, _reasons: { [b]: '야근' } } },
+      '2026-12-05': { sat: { [a]: true, [b]: true, [c]: true, [laId]: true } },
+      '2026-12-12': { sat: { [a]: true, [b]: 'late', [c]: true, [laId]: 'absent', _reasons: { [b]: '야근' } } },
       '2026-12-19': { sat: { [a]: true, [b]: true, [c]: true } },
       '2026-12-06': { sun: { [a]: true, [b]: true, [c]: true } },
       '2026-12-13': { sun: { [a]: true, [b]: true, [c]: 'absent' } },
@@ -806,11 +936,22 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     TG.attendance.state.stats = { periodType: 'quarter', year: 2026, quarter: 4, month: 12, half: 2, session: 'all', search: '' };
     TG.attendance.state.award = { year: 2026, quarter: 4 };
     TG.attendance.setView('stats');
-  }, ids);
+  }, { ids, laId });
   await page.waitForSelector('#statRate');
   check((await textOf('#statRate')) === '88%', '분기별 전체 출석률 88%');
   check((await textOf('#statAvg')) === '2.6명', '평균 출석 인원 2.6명');
   check((await textOf('#statMeetings')) === '8회', '기록된 모임 8회');
+  // 1223-09: 장기결석 제외 통계 · 개인별 표 order 순 · b/s 표시
+  const statLong = await page.evaluate(() => ({
+    note: document.getElementById('statLongNote') ? document.getElementById('statLongNote').textContent.replace(/\s+/g, ' ').trim() : '',
+    names: Array.from(document.querySelectorAll('#statMembersTbl tbody .member-link')).map((e) => e.textContent.trim()),
+    rows: document.querySelectorAll('#statMembersTbl tbody tr').length,
+    awardTxt: document.getElementById('awardCard').textContent.replace(/\s+/g, ' ').trim()
+  }));
+  results.statLong = statLong;
+  check(statLong.note.indexOf('장기결석 제외:') >= 0 && statLong.note.indexOf('위건오b') >= 0 && statLong.note.indexOf('사유: 군복무') >= 0 && statLong.note.indexOf('서주완b') >= 0, '출석 통계 하단: 장기결석 제외 안내(위건오b·서주완b·사유)');
+  check(statLong.names.indexOf('위건오b') < 0 && statLong.names.indexOf('서주완b') < 0 && statLong.names.indexOf('선가영s') >= 0 && statLong.rows === 4, '개인별 통계: 장기결석자 제외 · b/s 표시 · 출석 대상 4명');
+  check(statLong.awardTxt.indexOf('출석 대상 4명 기준') >= 0 && statLong.awardTxt.indexOf('장기결석 2명 제외') >= 0, '개근상: 출석 대상 4명 기준 · 장기결석 2명 제외');
   const badges = await page.evaluate(() => Array.from(document.querySelectorAll('#awardCard .award-badge')).map((e) => e.textContent.trim()));
   results.awardBadges = badges;
   check(badges.length === 6 && badges.filter((b) => b.indexOf('김출석') >= 0).length === 4, '개근상 배지 6개(김출석 4관왕) — ' + badges.join(', '));
@@ -846,28 +987,55 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await shot('11-stats');
   await page.evaluate(() => document.getElementById('awardCard').scrollIntoView({ block: 'start' }));
   await shot('11b-stats-award');
+  // 1223-09: 장기결석 해제 → 통계·출석률 즉시 복귀, 재등록 → 다시 제외
+  await page.evaluate(async (id) => { await TG.attendance.toggleLongAbsent(id); TG.closeModal(); }, laId);
+  await page.waitForFunction(() => document.getElementById('statRate').textContent === '85%', { timeout: 4000 });
+  await sleep(160);
+  const afterRelease = await page.evaluate(() => ({
+    rate: document.getElementById('statRate').textContent,
+    avg: document.getElementById('statAvg').textContent,
+    names: Array.from(document.querySelectorAll('#statMembersTbl tbody .member-link')).map((e) => e.textContent.trim()),
+    note: document.getElementById('statLongNote') ? document.getElementById('statLongNote').textContent : ''
+  }));
+  check(afterRelease.rate === '85%' && afterRelease.avg === '2.8명', '장기결석 해제 → 출석률 85%·평균 2.8명으로 즉시 복귀');
+  check(afterRelease.names.indexOf('위건오b') >= 0 && afterRelease.note.indexOf('위건오') < 0, '해제 → 개인별 표에 위건오b 복귀 · 제외 안내에서 빠짐');
+  await page.evaluate(async (id) => { await TG.attendance.toggleLongAbsent(id); TG.closeModal(); }, laId);
+  await page.waitForFunction(() => document.getElementById('statRate').textContent === '88%', { timeout: 4000 });
+  await sleep(160);
+  check(true, '장기결석 재등록 → 출석률 88%로 다시 제외');
+  await page.evaluate(() => TG.app.go('home'));
+  await page.waitForSelector('#homeAttSub');
+  const homeLong = await page.evaluate(() => ({ rate: document.getElementById('homeAttRate').textContent, sub: document.getElementById('homeAttSub').textContent }));
+  check(homeLong.rate === '88%' && homeLong.sub.indexOf('장기결석 2명 제외') >= 0, '홈 연간 출석통계: 장기결석 2명 제외 반영(88%)');
+  await page.evaluate(() => TG.app.go('meeting'));
+  await page.waitForSelector('.a-seg');
+  await page.evaluate(() => TG.attendance.setView('stats'));
+  await sleep(150);
   await overflow('통계(390)');
   // 부서 교제록 (교제록 탭 dept 서브탭)
   await click('.bnav-btn[data-tab="fellowship"]');
   await click('[data-ft="dept"]');
   await click('#fNew_dept');
   await page.waitForSelector('#fTitle');
-  check(await page.evaluate(() => !!document.querySelector('#fPeopleBox [data-p="김출석"]') && !!document.querySelector('#fPeopleBox [data-p="이지각"]') && !!document.querySelector('#fPeopleBox [data-p="박결석"]') && !!document.getElementById('fPeopleAll') && !!document.getElementById('fPeopleNone')), '부서 교제록: 출석부 부서원 현황 터치 칩 연동 + 전체 선택/해제');
+  check(await page.evaluate(() => !!document.querySelector('#fPeopleBox [data-p="김출석"]') && !!document.querySelector('#fPeopleBox [data-p="이지각"]') && !!document.querySelector('#fPeopleBox [data-p="박결석"]') && !!document.querySelector('#fPeopleBox [data-p="선가영s"]') && !!document.getElementById('fPeopleAll') && !!document.getElementById('fPeopleNone')), '부서 교제록: 출석부 부서원 현황 터치 칩 연동 + 전체 선택/해제');
+  check(await page.evaluate(() => !document.querySelector('#fPeopleBox [data-p="위건오b"]') && !document.querySelector('#fPeopleBox [data-p="서주완b"]')), '교제록 칩: 장기결석자는 제외');
   await click('#fPeopleBox [data-p="김출석"]');
   await wait(() => document.querySelector('#fPeopleBox [data-p="김출석"]').classList.contains('on'));
   await click('#fPeopleAll');
-  await wait(() => document.querySelectorAll('#fPeopleBox .person-toggle.on').length === 3);
-  check(await page.evaluate(() => TG.fellowship.form.people.length === 3), '부서 교제록 전체 선택 → 활성 부서원 3명 다중 선택');
+  await wait(() => document.querySelectorAll('#fPeopleBox .person-toggle.on').length === 4);
+  check(await page.evaluate(() => TG.fellowship.form.people.length === 4), '부서 교제록 전체 선택 → 출석 대상 4명 다중 선택(장기결석 제외)');
   await click('#fPeopleNone');
   await wait(() => document.querySelectorAll('#fPeopleBox .person-toggle.on').length === 0);
   await click('#fPeopleBox [data-p="김출석"]');
   await click('#fPeopleBox [data-p="이지각"]');
-  await wait(() => document.querySelectorAll('#fPeopleBox .person-toggle.on').length === 2);
+  await click('#fPeopleBox [data-p="선가영s"]');
+  await wait(() => document.querySelectorAll('#fPeopleBox .person-toggle.on').length === 3);
   await setVal('#fDate', '2026-12-19'); await setVal('#fTitle', '부서 송년회'); await setVal('#fPlace', '식당'); await setVal('#fBody', '함께 식사하며 나눔');
   await click('#fSaveBtn');
   await wait(() => document.querySelector('#app').textContent.indexOf('부서 송년회') >= 0);
-  check(true, '부서 교제록 작성(칩 선택 2명)');
-  check(await page.evaluate(() => { const e = Object.values(TG.data.together_fellowship).find((x) => x.title === '부서 송년회'); return e && e.people.indexOf('김출석') >= 0 && e.people.indexOf('이지각') >= 0; }), '칩으로 고른 참석자가 교제록에 저장');
+  check(true, '부서 교제록 작성(칩 선택 3명)');
+  check(await page.evaluate(() => { const e = Object.values(TG.data.together_fellowship).find((x) => x.title === '부서 송년회'); return e && e.people.indexOf('김출석') >= 0 && e.people.indexOf('이지각') >= 0 && e.people.indexOf('선가영s') >= 0; }), '칩으로 고른 참석자가 교제록에 저장(선가영s 포함)');
+  check((await textOf('#fList_dept')).indexOf('선가영s') >= 0, '교제록 목록 참석자 칩에 선가영s 표시');
   await shot('12-dept-fellowship');
   await overflow('부서교제(390)');
 
@@ -1256,6 +1424,70 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(await page.evaluate(() => TG.ui.tab === 'home' && !!document.getElementById('homeAttCard') && !!(history.state && history.state.tgGuard)), '홈 첫 번째 뒤로가기 → 종료 안내 토스트·앱 유지(가드 재-push)');
   await page.evaluate(() => TG.resetGuard());
 
+  /* ---------- 6f. 1223-09: YouTube 링크 제목 정규화 ---------- */
+  console.log('\n[6f] 1223-09 YouTube 링크 제목');
+  await page.evaluate(() => {
+    window.__ytFetchLog = [];
+    const orig = window.fetch;
+    window.__origFetch = window.__origFetch || orig;
+    window.fetch = function (u, o) { try { window.__ytFetchLog.push(String(u)); } catch (e) {} return orig(u, o); };
+    window.__extMock = { 'noembed.com/embed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D_S-AF-ZWDEk': { title: '수요 기도회 라이브' } };
+    TG.missions._titleCache = {};
+    TG.app.go('mission'); TG.missions.setView('mine');
+  });
+  await page.waitForSelector('#pieceCard');
+  await click('#pieceCard');
+  await page.waitForSelector('#missionSheet #pieceLink', { timeout: 6000 });
+  await setVal('#pieceLink', 'https://www.youtube.com/live/_S-AF-ZWDEk?si=7umnXyZAJxyg-XJA');
+  await page.waitForFunction(() => document.getElementById('pieceLinkTitle').value === '수요 기도회 라이브', { timeout: 6000 });
+  const ytLog = await page.evaluate(() => window.__ytFetchLog.slice());
+  results.ytFetch = ytLog;
+  check(ytLog.some((u) => u.indexOf('noembed.com/embed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D_S-AF-ZWDEk') >= 0), 'YouTube /live/...?si= → 표준 watch URL로 정규화해 noembed 조회');
+  check(!ytLog.some((u) => u.indexOf('youtube.com/oembed') >= 0), 'CORS 없는 youtube.com/oembed 호출 없음');
+  check((await page.$eval('#pieceLinkTitle', (e) => e.value)) === '수요 기도회 라이브' && (await textOf('#pieceLinkPreview')).indexOf('수요 기도회 라이브') >= 0, 'YouTube 라이브 제목 자동 입력·미리보기 표시');
+  await page.evaluate(() => { window.__extMock = { 'noembed.com': { error: 'no matching providers found' } }; TG.missions._titleCache = {}; });
+  await page.$eval('#pieceLinkTitle', (e) => { e.value = ''; });
+  await setVal('#pieceLink', 'https://youtu.be/_S-AF-ZWDEk?si=abc');
+  await page.waitForFunction(() => document.getElementById('pieceLinkTitle').placeholder.indexOf('자동 조회 안 됨') >= 0, { timeout: 6000 });
+  check(await page.evaluate(() => document.getElementById('pieceLinkTitle').value === ''), '제목 조회 실패 → 빈 값 유지 + placeholder "자동 조회 안 됨 · 직접 입력 가능"');
+  await click('#sheetCloseBtn');
+  await page.waitForSelector('#sheetConfirm', { visible: true, timeout: 4000 });
+  await click('#sheetDiscardBtn');
+  await page.waitForFunction(() => !document.getElementById('missionSheet'));
+  await page.evaluate(() => { TG.missions._titleCache = {}; });
+
+  /* ---------- 6g. 1223-09: 우하단 플로팅 홈 버튼 (#fabHome) ---------- */
+  console.log('\n[6g] 1223-09 플로팅 홈 버튼');
+  await page.evaluate(() => TG.app.go('home'));
+  await page.waitForSelector('.home-hero');
+  check(await page.evaluate(() => { const f = document.getElementById('fabHome'); return !!f && f.getAttribute('aria-label') === '홈으로 이동' && getComputedStyle(f).display === 'none'; }), '홈 탭: 플로팅 홈 버튼 숨김 · aria-label="홈으로 이동"');
+  await page.evaluate(() => TG.app.go('meeting'));
+  await page.waitForSelector('#openMembersBtn', { timeout: 5000 });
+  const fabInfo = await page.evaluate(() => {
+    const f = document.getElementById('fabHome'), n = document.getElementById('bnav');
+    const rf = f.getBoundingClientRect(), rn = n.getBoundingClientRect();
+    return { disp: getComputedStyle(f).display, w: rf.width, h: rf.height, inView: rf.left >= 0 && rf.right <= window.innerWidth, gap: rn.top - rf.bottom, rightGap: window.innerWidth - rf.right, radius: getComputedStyle(f).borderRadius };
+  });
+  results.fab = fabInfo;
+  check(fabInfo.disp !== 'none' && fabInfo.inView && Math.round(fabInfo.w) === Math.round(fabInfo.h) && fabInfo.radius.indexOf('50%') >= 0, '출석부 탭: 원형 플로팅 홈 버튼 표시(뷰포트 안)');
+  check(fabInfo.gap > 6 && fabInfo.gap < 30 && fabInfo.rightGap > 0 && fabInfo.rightGap < 30, '플로팅 홈 버튼: 하단 탭바 위·우측 여백 (' + Math.round(fabInfo.gap) + 'px / ' + Math.round(fabInfo.rightGap) + 'px)');
+  await click('#openMembersBtn');
+  await page.waitForSelector('#addMemberBtn');
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('fabHome')).display === 'none'), '모달 열림 → 플로팅 홈 버튼 숨김');
+  await click('.modal-x');
+  await page.waitForFunction(() => !document.getElementById('modalRoot').innerHTML);
+  await click('#fabHome');
+  await page.waitForFunction(() => TG.ui.tab === 'home' && !!document.querySelector('.home-hero'), { timeout: 4000 });
+  check(await page.evaluate(() => TG.ui.tab === 'home' && getComputedStyle(document.getElementById('fabHome')).display === 'none'), '플로팅 홈 클릭 → 홈 이동 · 홈에서는 숨김');
+  await page.evaluate(() => { TG.app.go('accounting'); TG.missions.openWeeklyStatusSheet(); });
+  await page.waitForSelector('#missionSheet #weeklyStatusTbl', { timeout: 5000 });
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('fabHome')).display === 'none'), '시트 열림 → 플로팅 홈 버튼 숨김');
+  await page.evaluate(() => TG.missions.closeMission(true));
+  await sleep(200);
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('fabHome')).display !== 'none'), '시트 닫힘 → 플로팅 홈 버튼 다시 표시');
+  await page.evaluate(() => TG.app.fabHome());
+  await page.waitForFunction(() => TG.ui.tab === 'home', { timeout: 4000 });
+
   /* ---------- 7. 360×640 작은 화면 넘침 확인 ---------- */
   console.log('\n[7] 크기별 넘침 확인');
   // 360 레이아웃은 브라우저(인터넷) 상태로 검사 — 헤더 설치 아이콘 포함
@@ -1272,6 +1504,12 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     }
   }
   await navFit('360-end');
+  const fab360 = await page.evaluate(() => {
+    const f = document.getElementById('fabHome'), n = document.getElementById('bnav');
+    const rf = f.getBoundingClientRect(), rn = n.getBoundingClientRect();
+    return { disp: getComputedStyle(f).display, inView: rf.left >= 0 && rf.right <= window.innerWidth, gap: rn.top - rf.bottom, w: rf.width };
+  });
+  check(fab360.disp !== 'none' && fab360.inView && fab360.gap > 6, '360 회계 탭: 플로팅 홈 버튼 뷰포트 안·탭바 위 (간격 ' + Math.round(fab360.gap) + 'px, ' + Math.round(fab360.w) + 'px)');
   // 360: 미션 팝업 시트도 가로 넘침 0
   await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); TG.missions.openMission('piece'); });
   await sleep(300);

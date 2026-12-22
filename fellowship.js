@@ -95,7 +95,7 @@
         (canEdit ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'' + type + '\',\'' + C.esc(e.id) + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button></span>' : '') +
         '</div>' +
         '<div class="fcard-title">' + C.esc(e.title || '(제목 없음)') + '</div>' +
-        '<div class="fcard-meta">' + (people.length ? '👤 ' + people.map(function (p) { return '<span class="person-chip">' + C.esc(p) + '</span>'; }).join(' ') : '') + (e.place ? ' <span class="muted">📍 ' + C.esc(e.place) + '</span>' : '') + '</div>' +
+        '<div class="fcard-meta">' + (people.length ? '👤 ' + people.map(function (p) { return '<span class="person-chip">' + C.esc(memberDisplay(p)) + '</span>'; }).join(' ') : '') + (e.place ? ' <span class="muted">📍 ' + C.esc(e.place) + '</span>' : '') + '</div>' +
         (e.body ? '<div class="fcard-body">' + C.esc(e.body) + '</div>' : '') +
         '<div class="fcard-foot">' + C.esc(e.author || '') + (e.updatedAt ? ' · 수정 ' + C.tsFmt(e.updatedAt) : (e.createdAt ? ' · ' + C.tsFmt(e.createdAt) : '')) + '</div>' +
         '</div>';
@@ -119,11 +119,26 @@
     else C.app.render();
   };
 
+  /* 부서원 이름 → 표시 이름(형제 b / 자매 s). 등록 부서원이 아니면 입력 그대로(자유 텍스트 호환) */
+  function memberDisplay(name) {
+    var AX = C.attendance, mem = C.data.together_members || {};
+    for (var k in mem) {
+      var m = mem[k]; if (!m) continue;
+      var dn = (AX && AX.displayName) ? AX.displayName(m) : (m.name || '');
+      if (m.name === name || dn === name) return dn;
+    }
+    return name;
+  }
+
   F.peoplePool = function () {
-    var names = [], seen = {};
-    var mem = C.data.together_members || {};
-    for (var k in mem) { var m = mem[k]; if (m && m.active !== false && m.name && !seen[m.name]) { seen[m.name] = 1; names.push(m.name); } }
-    names.sort(function (a, b) { return a.localeCompare(b, 'ko'); });
+    var mem = C.data.together_members || {}, list = [], seen = {};
+    for (var k in mem) { var m = mem[k]; if (!m || m.active === false || m.longAbsent === true || !m.name) continue; list.push(Object.assign({ id: k }, m)); }
+    list = (C.attendance && C.attendance.sortByOrder) ? C.attendance.sortByOrder(list) : list;
+    var names = [];
+    list.forEach(function (m) {
+      var dn = (C.attendance && C.attendance.displayName) ? C.attendance.displayName(m) : m.name;
+      if (!seen[dn]) { seen[dn] = 1; names.push(dn); }
+    });
     return names;
   };
   /* 임원 교제록: 승인된 임원(오너·관리자·임원) 계정 이름 / 부서·심방: 출석부 부서원 현황 연동 */
@@ -149,7 +164,7 @@
     if (!C.auth.isOfficer()) { C.toast('교제록 작성·수정은 임원 이상만 할 수 있습니다.', 'info'); return; }
     var e = id ? (C.data.together_fellowship || {})[id] : null;
     var t = F.TYPES[type] || F.TYPES.officer;
-    F.form = { type: type, id: id || null, people: e && Array.isArray(e.people) ? e.people.slice() : [] };
+    F.form = { type: type, id: id || null, people: e && Array.isArray(e.people) ? e.people.map(memberDisplay) : [] };
     var pool = F.peoplePoolFor(type);
     var extra = F.form.people.filter(function (p) { return pool.indexOf(p) < 0; });
     F._pool = pool.concat(extra);

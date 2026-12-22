@@ -806,22 +806,47 @@
       } catch (e) { fin(null); }
     });
   }
+  /* YouTube 영상 URL을 표준 watch URL로 정규화: /live/<id>·/shorts/<id>·/embed/<id>·youtu.be/<id>·watch?v=<id> → https://www.youtube.com/watch?v=<id> (?si= 등 제거) */
+  M.youtubeWatchUrl = function (u) {
+    var s = String(u || '').trim(); if (!s) return '';
+    if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+    try {
+      var url = new URL(s);
+      var host = String(url.hostname || '').toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+      var m;
+      if (host === 'youtu.be') {
+        m = /^\/([A-Za-z0-9_-]{6,})/.exec(url.pathname);
+        return m ? 'https://www.youtube.com/watch?v=' + m[1] : '';
+      }
+      if (host === 'youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+        if (url.pathname === '/watch' || url.pathname === '/watch/') {
+          var v = url.searchParams ? url.searchParams.get('v') : '';
+          return v ? 'https://www.youtube.com/watch?v=' + v : '';
+        }
+        m = /^\/(?:live|shorts|embed)\/([A-Za-z0-9_-]{6,})/.exec(url.pathname);
+        if (m) return 'https://www.youtube.com/watch?v=' + m[1];
+      }
+    } catch (e) {}
+    return '';
+  };
   M.fetchLinkTitle = function (url) {
     var u = M.normUrl(url);
     if (!u || !/^https?:\/\//i.test(u)) return Promise.resolve('');
-    if (M._titleCache[u]) return Promise.resolve(M._titleCache[u]);
+    var yt = M.youtubeWatchUrl(u);
+    var q = yt || u; // YouTube는 표준 watch URL로 정규화해서 조회
+    if (M._titleCache[q]) return Promise.resolve(M._titleCache[q]);
     return new Promise(function (resolve) {
       var settled = false, hardTimer = null;
       function finish(t) {
         if (settled) return; settled = true;
         if (hardTimer) clearTimeout(hardTimer);
         t = String(t == null ? '' : t).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-        if (t) M._titleCache[u] = t;
+        if (t) { M._titleCache[q] = t; M._titleCache[u] = t; }
         resolve(t);
       }
       hardTimer = setTimeout(function () { finish(''); }, 9000);
       var tryHtml = function () {
-        fetchJsonTimed('https://api.allorigins.win/get?url=' + encodeURIComponent(u), 4000).then(function (j) {
+        fetchJsonTimed('https://api.allorigins.win/get?url=' + encodeURIComponent(q), 4000).then(function (j) {
           var html = j && (j.contents || j.contents_string); if (!html) return finish('');
           var h = String(html), t = '';
           var m = /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(h) || /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i.exec(h);
@@ -831,21 +856,15 @@
           finish(t);
         });
       };
-      var tryNoembed = function () {
-        fetchJsonTimed('https://noembed.com/embed?url=' + encodeURIComponent(u), 3500).then(function (j) {
-          if (j && j.title && !j.error) return finish(j.title);
-          tryHtml();
-        });
-      };
-      var isYT = /(?:youtube\.com\/(?:watch\?|shorts\/|embed\/|live\/)|youtu\.be\/)/i.test(u);
-      if (isYT) {
-        fetchJsonTimed('https://www.youtube.com/oembed?url=' + encodeURIComponent(u) + '&format=json', 3000).then(function (j) {
-          if (j && j.title) return finish(j.title);
-          tryNoembed();
-        });
-      } else tryNoembed();
+      /* 1순위 noembed (CORS * 지원 · 정규화 URL) → 실패 시 allorigins HTML 폴백 (3~4초 타임아웃) */
+      fetchJsonTimed('https://noembed.com/embed?url=' + encodeURIComponent(q), 3500).then(function (j) {
+        if (j && j.title && !j.error) return finish(j.title);
+        tryHtml();
+      });
     });
   };
+  M.TITLE_PH = '🔗 링크 제목 (링크를 넣으면 자동으로 불러와요)';
+  M.TITLE_PH_FAIL = '자동 조회 안 됨 · 직접 입력 가능';
   M._titleTimer = 0; M._titleReq = 0; M._titleAuto = ''; M._titleManual = false;
   M.onPieceLinkInput = function () {
     try {
@@ -862,19 +881,26 @@
     if (!u) { var inp0 = C.$('pieceLink'); u = M.normUrl(inp0 && inp0.value); }
     if (!u) return Promise.resolve('');
     var prev = C.$('pieceLinkPreview'), ti = C.$('pieceLinkTitle');
-    if (M._titleCache[u]) {
-      if (prev) prev.textContent = '🔗 ' + M._titleCache[u];
-      if (ti && !ti.value.trim()) { ti.value = M._titleCache[u]; M._titleAuto = M._titleCache[u]; }
-      return Promise.resolve(M._titleCache[u]);
+    var hit = M._titleCache[u] || (M.youtubeWatchUrl(u) ? M._titleCache[M.youtubeWatchUrl(u)] : '');
+    if (hit) {
+      if (prev) prev.textContent = '🔗 ' + hit;
+      if (ti && !ti.value.trim()) { ti.value = hit; M._titleAuto = hit; }
+      if (ti) ti.placeholder = M.TITLE_PH;
+      return Promise.resolve(hit);
     }
     if (prev) prev.textContent = '⏳ 제목 불러오는 중…';
+    if (ti) ti.placeholder = M.TITLE_PH;
     var req = ++M._titleReq;
     return M.fetchLinkTitle(u).then(function (title) {
       if (req !== M._titleReq) return title;
       if (title) {
         if (ti && (!ti.value.trim() || ti.value.trim() === M._titleAuto)) { ti.value = title; M._titleAuto = title; }
+        if (ti) ti.placeholder = M.TITLE_PH;
         if (prev) prev.textContent = '🔗 ' + title;
-      } else if (prev) prev.textContent = '🔗 ' + (M.hostOf(u) || '링크');
+      } else {
+        if (ti && !ti.value.trim()) ti.placeholder = M.TITLE_PH_FAIL;
+        if (prev) prev.textContent = '🔗 ' + (M.hostOf(u) || '링크');
+      }
       return title;
     });
   };
@@ -1089,6 +1115,75 @@
   };
   M.sheetOpen = function () { return !!M.sheetKey; };
 
+  /* ---------------- 주간 미션 현황 (홈 → 주간 현황 팝업 시트) ---------------- */
+  M.weeklyStatus = function () {
+    var today = C.today(), cfg = M.cfg();
+    var wkS = C.weekStart(today), wkE = C.weekEnd(today);
+    var startOf = C.isYmd(cfg.startDate) ? cfg.startDate : today;
+    var from = wkS > startOf ? wkS : startOf;
+    var days = [];
+    for (var d = from; d <= today; d = C.addDays(d, 1)) days.push(d);
+    var users = M.participants().map(function (u) {
+      var row = { key: u.key, name: u.name || u.id || '(이름 없음)', role: u.role, cells: {} };
+      M.DEFS.forEach(function (def) {
+        var freq = cfg[def.k].freq;
+        var set = M.datesWith(def.k, u.key);
+        if (freq === 'weekly') {
+          var done = false;
+          for (var i = 0; i < days.length; i++) { if (set[days[i]]) { done = true; break; } }
+          row.cells[def.k] = { kind: 'weekly', done: done, count: done ? 1 : 0, total: 1, text: done ? 'O' : '진행 중', cls: done ? 'done' : 'doing' };
+        } else {
+          var n = 0;
+          for (var j = 0; j < days.length; j++) { if (set[days[j]]) n++; }
+          var total = days.length;
+          row.cells[def.k] = { kind: 'daily', count: n, total: total, todayDone: !!set[today], text: n + '/' + total, cls: (total && n === total) ? 'done' : (n > 0 ? 'part' : 'zero') };
+        }
+      });
+      return row;
+    });
+    return { today: today, weekStart: wkS, weekEnd: wkE, from: from, days: days, cfg: cfg, users: users };
+  };
+  M.weeklyStatusHtml = function (ws) {
+    ws = ws || M.weeklyStatus();
+    var head = '<tr><th>이름</th>' + M.DEFS.map(function (d) { return '<th>' + C.esc(M.TINY[d.k]) + '</th>'; }).join('') + '</tr>';
+    var body = ws.users.length ? ws.users.map(function (u) {
+      return '<tr data-key="' + C.esc(u.key) + '"><td class="ws-name">' + C.esc(u.name) + '</td>' +
+        M.DEFS.map(function (d) {
+          var c = u.cells[d.k];
+          var ttl = d.name + ' · ' + (c.kind === 'weekly' ? (c.done ? '이번 주 완료' : '이번 주 미완료') : c.count + '/' + c.total + '일 완료');
+          return '<td><span class="ws-out ' + c.cls + '" title="' + C.esc(ttl) + '">' + C.esc(c.text) + '</span></td>';
+        }).join('') + '</tr>';
+    }).join('') : '<tr><td colspan="5" class="ws-empty">참여자가 없습니다.</td></tr>';
+    return '<div class="ws-meta">' + C.fmtShort(ws.weekStart) + ' ~ ' + C.fmtShort(ws.weekEnd) + ' · 오늘까지 ' + ws.days.length + '일 기준 · <b>매일 미션</b> 완료 일수 · <b>주 1회 미션</b> O/진행 중</div>' +
+      '<div class="table-wrap"><table class="ws-tbl" id="weeklyStatusTbl"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+      '<div class="foot-note">이번 주(월~일) 기준 · 지난 날짜에 기록한 완료도 진행으로 표시 · 벌금 정산은 별도</div>' +
+      '<div class="ws-foot"><button type="button" class="btn primary" id="weeklyGoAllBtn" onclick="TG.missions.viewAllFromWeekly()">전체 정산 보기 →</button></div>';
+  };
+  M.openWeeklyStatusSheet = function () {
+    if (M.sheetKey === 'weekly' && C.$('missionSheet')) { M.renderSheetBody(); return; }
+    if (M.sheetKey) M.closeMission(true);
+    var me = C.auth.me(); if (!me) return;
+    M.sheetKey = 'weekly';
+    var root = M.sheetRoot(true);
+    root.innerHTML = '<div class="sheet-bg modal-enter" id="missionSheet" onclick="if(event.target===this)TG.missions.requestCloseSheet()">' +
+      '<div class="sheet-box modal-enter" role="dialog" aria-modal="true" aria-label="주간 미션 현황">' +
+      '<div class="sheet-head"><div class="sheet-title" id="sheetTitle"></div>' +
+      '<button type="button" class="icon-btn sheet-close" id="sheetCloseBtn" aria-label="닫기" onclick="TG.missions.requestCloseSheet()">✕</button></div>' +
+      '<div class="sheet-body" id="sheetBody"></div>' +
+      '<div class="sheet-confirm" id="sheetConfirm" hidden></div>' +
+      '</div></div>';
+    try { document.body.classList.add('sheet-open'); } catch (e) {}
+    M.renderSheetBody();
+    C.pushLayer({ id: 'mission:weekly', close: function () { M.closeMission(true); } });
+  };
+  M.viewAllFromWeekly = function () {
+    if (M.sheetKey) M.closeMission(true);
+    if (C.ui) C.ui.mView = 'all';
+    M.periodKind = 'weekpick'; M.periodWeek = C.weekStart(C.today());
+    if (C.app && C.app.go) C.app.go('mission');
+    else M.render(C.$('app'));
+  };
+
   M.openMission = function (k) {
     if (!M.defOf(k)) return;
     if (M.sheetKey === k && C.$('missionSheet')) { M.renderSheetBody(); return; }
@@ -1177,6 +1272,13 @@
     var k = M.sheetKey; if (!k) return;
     var body = C.$('sheetBody'); if (!body) return;
     var me = C.auth.me(); if (!me) return;
+    if (k === 'weekly') {
+      var ws = M.weeklyStatus();
+      var tw = C.$('sheetTitle');
+      if (tw) tw.innerHTML = '📊 주간 미션 현황<span class="sheet-sub">' + C.fmtShort(ws.weekStart) + ' ~ ' + C.fmtShort(ws.weekEnd) + ' · 참가자 ' + ws.users.length + '명</span>';
+      body.innerHTML = M.weeklyStatusHtml(ws);
+      return;
+    }
     var cfg = M.cfg(), today = C.today();
     var cy = M.cycleStatus(me.key), st = cy.status[k];
     var weekly = cfg[k].freq === 'weekly';
@@ -1375,7 +1477,7 @@
     return '<label class="flabel" for="pieceLink">조각말씀 링크 (공통/개인 URL)</label>' +
       '<div class="field-with-btn"><input class="input" id="pieceLink" type="url" inputmode="url" placeholder="https://..." value="' + C.esc(link) + '" oninput="TG.missions.onPieceLinkInput()" onblur="TG.missions.onPieceLinkInput()" onpaste="setTimeout(function(){TG.missions.onPieceLinkInput();},0)">' +
       '<button type="button" class="btn ghost" id="pieceOpenBtn" onclick="TG.missions.openLink(TG.val(\'pieceLink\'))">열기 ↗</button></div>' +
-      '<input class="input piece-title-input" id="pieceLinkTitle" type="text" maxlength="120" placeholder="🔗 링크 제목 (링크를 넣으면 자동으로 불러와요)" value="' + C.esc(linkTitle) + '" oninput="TG.missions._titleManual=true">' +
+      '<input class="input piece-title-input" id="pieceLinkTitle" type="text" maxlength="120" placeholder="' + C.esc(M.TITLE_PH) + '" value="' + C.esc(linkTitle) + '" oninput="TG.missions._titleManual=true">' +
       '<div class="piece-title-chip" id="pieceLinkPreview">' + (previewTxt ? C.esc(previewTxt) : '') + '</div>' +
       (cfg.pieceDefaultLink && !edP ? '<div class="foot-note">기본 링크: <button type="button" class="linklike" onclick="TG.missions.openLink(\'' + C.esc(cfg.pieceDefaultLink).replace(/'/g, '&#39;') + '\')">' + C.esc(cfg.pieceDefaultLink) + '</button></div>' : '') +
       '<label class="flabel" for="pieceText">' + (edP ? '묵상글 수정 (' + C.fmtShort(edP.date) + ')' : '오늘의 묵상글') + '</label>' +
