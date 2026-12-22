@@ -2,7 +2,7 @@
 
 > 주와 함께 가는 길, 함께 지어져 가는 동행부 · 엡 2:22
 
-모바일 우선 PWA 웹앱. **https://chltjddud083-debug.github.io/together/** (GitHub Pages, `main` `/`)
+모바일 우선 PWA 웹앱. **https://chltjddud083-debug.github.io/TOGETHER/** (GitHub Pages, `main` `/`)
 
 ## 기능
 
