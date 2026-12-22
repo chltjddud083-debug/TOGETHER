@@ -1,0 +1,316 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "로그인 게이트 표시"
+    },
+    {
+      "ok": true,
+      "msg": "첫 가입자 오너 자동 로그인"
+    },
+    {
+      "ok": true,
+      "msg": "홈 히어로 표시"
+    },
+    {
+      "ok": true,
+      "msg": "표어 표시"
+    },
+    {
+      "ok": true,
+      "msg": "홈(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "홈 맥체인 빠른 체크 2/4"
+    },
+    {
+      "ok": true,
+      "msg": "로그아웃 → 재로그인 성공"
+    },
+    {
+      "ok": true,
+      "msg": "일반 회원 가입 → 승인 대기 안내"
+    },
+    {
+      "ok": true,
+      "msg": "승인 전 로그인 차단 메시지"
+    },
+    {
+      "ok": true,
+      "msg": "회원 승인 + 임원 역할 변경"
+    },
+    {
+      "ok": true,
+      "msg": "임원 계정 로그인"
+    },
+    {
+      "ok": true,
+      "msg": "임원교제록 카드 표시"
+    },
+    {
+      "ok": true,
+      "msg": "임원교제록 수정"
+    },
+    {
+      "ok": true,
+      "msg": "심방 교제록 작성"
+    },
+    {
+      "ok": true,
+      "msg": "교제록 검색 필터"
+    },
+    {
+      "ok": true,
+      "msg": "교제(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "미션 설정 저장(기준일 2026-12-15)"
+    },
+    {
+      "ok": true,
+      "msg": "조각말씀 묵상 등록 → 오늘 완료"
+    },
+    {
+      "ok": true,
+      "msg": "홈에서 체크한 맥체인 2본문 연동"
+    },
+    {
+      "ok": true,
+      "msg": "맥체인 4본문 모두 체크 → 4/4"
+    },
+    {
+      "ok": true,
+      "msg": "맥체인 오늘 성공 표시"
+    },
+    {
+      "ok": true,
+      "msg": "맥체인 월별 달력 · 완료일 표시"
+    },
+    {
+      "ok": true,
+      "msg": "맥체인 날짜 이전/오늘 이동"
+    },
+    {
+      "ok": true,
+      "msg": "감사일기 등록 → 오늘 완료"
+    },
+    {
+      "ok": true,
+      "msg": "기도 타이머 시작 → 카운트다운 (09:59)"
+    },
+    {
+      "ok": true,
+      "msg": "일시정지 → 남은 시간 보존"
+    },
+    {
+      "ok": true,
+      "msg": "계속 → 종료 시각(endAt) 재계산"
+    },
+    {
+      "ok": true,
+      "msg": "타이머 만료 → 자동 성공 기록(오늘 완료 1회)"
+    },
+    {
+      "ok": true,
+      "msg": "기도 완료 기록이 DB 경로에 저장"
+    },
+    {
+      "ok": true,
+      "msg": "완료 축하 토스트 표시"
+    },
+    {
+      "ok": true,
+      "msg": "전체 합산 벌금 표시 (50,000원)"
+    },
+    {
+      "ok": true,
+      "msg": "임원 계정별 벌금 카드(오너·임원)"
+    },
+    {
+      "ok": true,
+      "msg": "미션 수행 내역 피드"
+    },
+    {
+      "ok": true,
+      "msg": "미션(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "홈 이번 달 벌금 요약 반영"
+    },
+    {
+      "ok": true,
+      "msg": "부서원 3명 등록"
+    },
+    {
+      "ok": true,
+      "msg": "날짜(토요일) 선택 → 토요일(부서모임) 자동 선택"
+    },
+    {
+      "ok": true,
+      "msg": "출석/지각/결석 터치 저장(true/late/absent)"
+    },
+    {
+      "ok": true,
+      "msg": "출석 요약 카운트"
+    },
+    {
+      "ok": true,
+      "msg": "출석체크(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "분기별 전체 출석률 88%"
+    },
+    {
+      "ok": true,
+      "msg": "평균 출석 인원 2.6명"
+    },
+    {
+      "ok": true,
+      "msg": "기록된 모임 8회"
+    },
+    {
+      "ok": true,
+      "msg": "개근상 배지 6개(김출석 4관왕) — 🏆 김출석, 🏆 박결석, 🏆 김출석, 🏆 이지각, 🏆 김출석, 🏆 김출석"
+    },
+    {
+      "ok": true,
+      "msg": "모임 구분 필터(토요일) → 3회"
+    },
+    {
+      "ok": true,
+      "msg": "월별 보기 전환"
+    },
+    {
+      "ok": true,
+      "msg": "반기별 보기 전환"
+    },
+    {
+      "ok": true,
+      "msg": "연별 보기 전환"
+    },
+    {
+      "ok": true,
+      "msg": "개인 이름 클릭 → 날짜별 상세 이력"
+    },
+    {
+      "ok": true,
+      "msg": "통계(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "부서 교제록 작성"
+    },
+    {
+      "ok": true,
+      "msg": "부서교제(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "JSON 백업 10개 together_* 경로"
+    },
+    {
+      "ok": true,
+      "msg": "백업 내용(회원 2·출석 8일)"
+    },
+    {
+      "ok": true,
+      "msg": "보안 규칙 안내(복붙용) 표시"
+    },
+    {
+      "ok": true,
+      "msg": "관리(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "내 정보 화면"
+    },
+    {
+      "ok": true,
+      "msg": "내 정보(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "360 home 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 mission 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 meeting 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 fellowship 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "모든 Firebase 요청이 together_* 경로 (96건, church_ 0건)"
+    },
+    {
+      "ok": true,
+      "msg": "콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/01-login.png",
+    "test/shots/02-home.png",
+    "test/shots/03-signup-pending.png",
+    "test/shots/04-admin-users.png",
+    "test/shots/05-fellowship.png",
+    "test/shots/09-config.png",
+    "test/shots/06-mission-mine.png",
+    "test/shots/08-mission-all.png",
+    "test/shots/10-attendance.png",
+    "test/shots/11-stats.png",
+    "test/shots/11b-stats-award.png",
+    "test/shots/12-dept-fellowship.png",
+    "test/shots/13-admin-rules.png"
+  ],
+  "netPaths": [
+    "GET together_users",
+    "PUT together_users",
+    "GET together_members",
+    "GET together_fellowship",
+    "GET together_mission_config",
+    "GET together_mission_piece",
+    "GET together_mission_mcheyne",
+    "GET together_mission_thanks",
+    "GET together_mission_prayer",
+    "GET together_attendance",
+    "GET together_meta",
+    "PATCH together_users",
+    "PUT together_mission_mcheyne",
+    "POST together_fellowship",
+    "PATCH together_fellowship",
+    "PUT together_mission_config",
+    "POST together_mission_piece",
+    "POST together_mission_thanks",
+    "POST together_mission_prayer",
+    "POST together_members",
+    "PUT together_attendance"
+  ],
+  "sizes": {
+    "today": "2026-12-23"
+  },
+  "awardBadges": [
+    "🏆 김출석",
+    "🏆 박결석",
+    "🏆 김출석",
+    "🏆 이지각",
+    "🏆 김출석",
+    "🏆 김출석"
+  ],
+  "consoleErrors": [],
+  "summary": {
+    "passed": 64,
+    "failed": 0,
+    "total": 64
+  }
+}

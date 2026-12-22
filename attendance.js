@@ -1,0 +1,480 @@
+/* 동행부 앱 — attendance: 부서원 관리 · 토/주/수 출석체크 · 통계 · 분기별 개근상 · 부서 교제록 */
+(function () {
+  'use strict';
+  var C = TG;
+  var A = {};
+  C.attendance = A;
+
+  A.SESSIONS = [
+    { k: 'sat', label: '토요일(부서모임)', short: '토', name: '토요일', dow: 6 },
+    { k: 'sun', label: '주일', short: '주', name: '주일', dow: 0 },
+    { k: 'wed', label: '수요일', short: '수', name: '수요일', dow: 3 }
+  ];
+  A.session = function (k) { for (var i = 0; i < A.SESSIONS.length; i++) if (A.SESSIONS[i].k === k) return A.SESSIONS[i]; return A.SESSIONS[0]; };
+  A.STATUS_LABEL = { present: '출석', late: '지각', absent: '결석' };
+
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+
+  A.state = null;
+  A.initState = function () {
+    if (A.state) return;
+    var t = C.today(), d = C.parseYmd(t);
+    A.state = {
+      checkDate: t,
+      checkSession: A.defaultSessionFor(t) || 'sat',
+      stats: { periodType: 'month', year: d.getFullYear(), month: d.getMonth() + 1, quarter: Math.floor(d.getMonth() / 3) + 1, half: d.getMonth() < 6 ? 1 : 2, session: 'all', search: '' },
+      award: { year: d.getFullYear(), quarter: Math.floor(d.getMonth() / 3) + 1 }
+    };
+  };
+
+  A.defaultSessionFor = function (date) {
+    var w = C.dow(date);
+    for (var i = 0; i < A.SESSIONS.length; i++) if (A.SESSIONS[i].dow === w) return A.SESSIONS[i].k;
+    return null;
+  };
+
+  /* ---------------- 부서원 ---------------- */
+  A.members = function (includeInactive) {
+    var src = C.data.together_members || {}, out = [];
+    for (var k in src) {
+      var m = src[k]; if (!m) continue;
+      var active = m.active !== false;
+      if (!active && !includeInactive) continue;
+      out.push(Object.assign({ id: k, active: active }, m));
+    }
+    out.sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ko') || (a.createdAt || 0) - (b.createdAt || 0); });
+    return out;
+  };
+  A.memberName = function (id) { var m = (C.data.together_members || {})[id]; return m ? m.name : ''; };
+
+  /* ---------------- 출석 데이터 ---------------- */
+  A.attVal = function (date, session, memberId) {
+    var v = ((((C.data.together_attendance || {})[date] || {})[session]) || {})[memberId];
+    if (v === true || v === 'present') return 'present';
+    if (v === 'late') return 'late';
+    if (v === 'absent') return 'absent';
+    return null;
+  };
+  A.sessionRecord = function (date, session) {
+    var rec = (((C.data.together_attendance || {})[date] || {})[session]) || {};
+    return rec && typeof rec === 'object' ? rec : {};
+  };
+  A.hasMarks = function (date, session) {
+    var rec = A.sessionRecord(date, session);
+    for (var k in rec) { var v = rec[k]; if (v === true || v === 'late' || v === 'absent' || v === 'present') return true; }
+    return false;
+  };
+
+  /* ---------------- 화면 ---------------- */
+  A.setView = function (v) { C.ui.aView = v; if (v === 'dept' && C.ui) C.ui.aView = 'dept'; A.render(C.$('app')); };
+  A.render = function (root) {
+    if (!root) return;
+    A.initState();
+    var v = C.ui.aView || 'check';
+    if (v !== 'stats' && v !== 'dept') v = 'check';
+    var seg = '<div class="seg a-seg">' +
+      '<button class="seg-btn' + (v === 'check' ? ' active' : '') + '" data-av="check" onclick="TG.attendance.setView(\'check\')">✅ 출석체크</button>' +
+      '<button class="seg-btn' + (v === 'stats' ? ' active' : '') + '" data-av="stats" onclick="TG.attendance.setView(\'stats\')">📊 통계 · 개근상</button>' +
+      '<button class="seg-btn' + (v === 'dept' ? ' active' : '') + '" data-av="dept" onclick="TG.attendance.setView(\'dept\')">⛪ 부서 교제록</button>' +
+      '</div>';
+    var body = v === 'stats' ? A.renderStats() : (v === 'dept' ? C.fellowship.sectionHtml('dept') : A.renderCheck());
+    root.innerHTML = '<div class="page">' + seg + body + '</div>';
+  };
+
+  A.renderCheck = function () {
+    var st = A.state;
+    var can = C.auth.isOfficer();
+    var members = A.members(false);
+    var inactive = A.members(true).length - members.length;
+    var counts = { present: 0, late: 0, absent: 0, none: 0 };
+    members.forEach(function (m) {
+      var v = A.attVal(st.checkDate, st.checkSession, m.id);
+      if (v) counts[v]++; else counts.none++;
+    });
+    var sessBtns = A.SESSIONS.map(function (s) {
+      var n = 0; var rec = A.sessionRecord(st.checkDate, s.k);
+      for (var k in rec) if (rec[k]) n++;
+      return '<button type="button" class="seg-btn sess-btn' + (st.checkSession === s.k ? ' active' : '') + '" data-sess="' + s.k + '" onclick="TG.attendance.setCheckSession(\'' + s.k + '\')">' + s.name + (n ? ' <span class="sess-n">' + n + '</span>' : '') + '</button>';
+    }).join('');
+
+    var rows = members.length ? members.map(function (m) {
+      var v = A.attVal(st.checkDate, st.checkSession, m.id);
+      var btn = function (status, label, cls) {
+        return '<button type="button" class="att-btn ' + cls + (v === status ? ' on' : '') + '" data-m="' + C.esc(m.id) + '" data-s="' + status + '" onclick="TG.attendance.mark(this.getAttribute(\'data-m\'),this.getAttribute(\'data-s\'))">' + label + '</button>';
+      };
+      return '<div class="att-row' + (v ? ' marked' : '') + '" data-mid="' + C.esc(m.id) + '">' +
+        '<div class="att-name"><b>' + C.esc(m.name) + '</b>' + (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') +
+        (m.phone ? '<div class="muted small">' + C.esc(m.phone) + '</div>' : '') + '</div>' +
+        '<div class="att-btns">' + btn('present', '출석', 'present') + btn('late', '지각', 'late') + btn('absent', '결석', 'absent') + '</div>' +
+        '</div>';
+    }).join('') : '<div class="empty">등록된 부서원이 없습니다.<br>아래 <b>부서원 관리</b>에서 부서원을 먼저 추가해 주세요.</div>';
+
+    return '<div class="card att-top">' +
+      '<div class="card-head"><div><div class="card-title">✅ 출석체크</div><div class="card-sub">' + C.fmtDay(st.checkDate) + ' · ' + A.session(st.checkSession).label + '</div></div>' +
+      '<button type="button" class="btn ghost small" id="openMembersBtn" onclick="TG.attendance.openMembers()">👥 부서원 관리' + (inactive ? ' (' + inactive + ' 비활성)' : '') + '</button></div>' +
+      '<div class="att-controls">' +
+      '<input class="input date-input" id="attDate" type="date" value="' + st.checkDate + '" onchange="TG.attendance.setCheckDate(this.value)">' +
+      '<div class="seg sess-seg">' + sessBtns + '</div>' +
+      '</div>' +
+      '<div class="att-summary"><span class="pill ok">출석 ' + counts.present + '</span><span class="pill late">지각 ' + counts.late + '</span><span class="pill absent">결석 ' + counts.absent + '</span><span class="pill todo">미체크 ' + counts.none + '</span>' +
+      (can ? '<button type="button" class="btn ghost small" id="allPresentBtn" onclick="TG.attendance.allPresent()">전체 출석</button>' : '<span class="muted small">🔒 임원 이상 체크 가능</span>') +
+      '</div>' +
+      '</div>' +
+      '<div class="card att-list">' + rows + '</div>' +
+      '<div class="foot-note">이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 같은 버튼을 다시 누르면 해제 · 날짜를 바꾸면 요일에 맞는 모임(토·주일·수요일)이 자동 선택됩니다</div>';
+  };
+
+  A.setCheckDate = function (v) {
+    if (!C.isYmd(v)) return;
+    A.state.checkDate = v;
+    var def = A.defaultSessionFor(v); if (def) A.state.checkSession = def;
+    A.render(C.$('app'));
+  };
+  A.setCheckSession = function (k) { A.state.checkSession = k; A.render(C.$('app')); };
+
+  A.mark = async function (memberId, status) {
+    if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    try {
+      var st = A.state; var cur = A.attVal(st.checkDate, st.checkSession, memberId);
+      var sub = 'together_attendance/' + st.checkDate + '/' + st.checkSession + '/' + memberId;
+      if (cur === status) await C.db.del(sub);
+      else await C.db.set(sub, status === 'present' ? true : status);
+      A.render(C.$('app'));
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+  };
+  A.allPresent = async function () {
+    if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    try {
+      var st = A.state; var map = {};
+      A.members(false).forEach(function (m) { map[m.id] = true; });
+      if (!Object.keys(map).length) { C.toast('부서원이 없습니다.', 'info'); return; }
+      await C.db.set('together_attendance/' + st.checkDate + '/' + st.checkSession, map);
+      C.toast('전체 출석으로 저장했습니다.', 'success');
+      A.render(C.$('app'));
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+  };
+
+  /* ---------------- 부서원 관리 모달 ---------------- */
+  A.openMembers = function () {
+    A.initState();
+    var all = A.members(true);
+    var rows = all.length ? all.map(function (m) {
+      return '<div class="member-row">' +
+        '<div class="member-main"><b>' + C.esc(m.name) + '</b> ' + (m.role ? '<span class="muted small">' + C.esc(m.role) + '</span>' : '') + (m.active ? '' : ' <span class="pill todo">비활성</span>') +
+        '<div class="muted small">' + [m.phone, m.birth ? '🎂 ' + m.birth : '', m.note ? '📝 ' + m.note : ''].filter(Boolean).map(C.esc).join(' · ') + '</div></div>' +
+        '<div class="entry-acts"><button type="button" class="mini-btn" onclick="TG.attendance.openMemberForm(\'' + C.esc(m.id) + '\')">✏️ 수정</button>' +
+        '<button type="button" class="mini-btn ' + (m.active ? '' : 'ok') + '" onclick="TG.attendance.toggleMember(\'' + C.esc(m.id) + '\')">' + (m.active ? '⏸ 비활성' : '▶ 활성') + '</button>' +
+        '<button type="button" class="mini-btn danger" onclick="TG.attendance.deleteMember(\'' + C.esc(m.id) + '\')">🗑</button></div></div>';
+    }).join('') : '<div class="empty">등록된 부서원이 없습니다.</div>';
+    var html = '<div class="member-tools"><button type="button" class="btn primary small" id="addMemberBtn" onclick="TG.attendance.openMemberForm()">➕ 부서원 추가</button>' +
+      '<span class="muted small">총 ' + all.length + '명 · 활성 ' + all.filter(function (m) { return m.active; }).length + '명</span></div>' +
+      '<div class="member-list" id="memberList">' + rows + '</div>' +
+      '<div class="foot-note">비활성 부서원은 출석체크·통계·개근상에서 제외됩니다(기존 출석 기록은 보존).</div>';
+    C.modal('👥 부서원 관리', html, { wide: true });
+  };
+
+  A.openMemberForm = function (id) {
+    if (!C.auth.isOfficer()) { C.toast('부서원 관리는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    var m = id ? (C.data.together_members || {})[id] : null;
+    var users = C.data.together_users || {};
+    var opts = '<option value="">— 연결 안 함 —</option>';
+    for (var k in users) {
+      var u = users[k]; if (!u || u.deletedAt || u.status === 'pending') continue;
+      opts += '<option value="' + C.esc(k) + '"' + (m && m.userKey === k ? ' selected' : '') + '>' + C.esc((u.name || u.id) + ' (' + (u.id || '') + ')') + '</option>';
+    }
+    var html = '<div class="form-grid">' +
+      '<label class="cfg-lab">이름 *<input class="input" id="mfName" type="text" value="' + C.esc(m ? m.name || '' : '') + '" placeholder="이름"></label>' +
+      '<label class="cfg-lab">직분 / 기수<input class="input" id="mfRole" type="text" value="' + C.esc(m ? m.role || '' : '') + '" placeholder="예: 임원 / 2기"></label>' +
+      '<label class="cfg-lab">연락처<input class="input" id="mfPhone" type="tel" value="' + C.esc(m ? m.phone || '' : '') + '" placeholder="010-0000-0000"></label>' +
+      '<label class="cfg-lab">생일<input class="input" id="mfBirth" type="date" value="' + C.esc(m ? m.birth || '' : '') + '"></label>' +
+      '</div>' +
+      '<label class="flabel" for="mfNote">메모</label><textarea class="input textarea" id="mfNote" rows="2" placeholder="메모">' + C.esc(m ? m.note || '' : '') + '</textarea>' +
+      '<label class="flabel" for="mfUser">연결 계정 (선택)</label><select class="input" id="mfUser">' + opts + '</select>' +
+      '<label class="keep-line"><input type="checkbox" id="mfActive"' + (!m || m.active !== false ? ' checked' : '') + '> 활성 (출석체크·통계에 포함)</label>' +
+      '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.attendance.openMembers()">← 목록으로</button><button type="button" class="btn primary" id="mfSaveBtn" onclick="TG.attendance.saveMember(\'' + (id ? C.esc(id) : '') + '\')">' + (id ? '수정 저장' : '추가') + '</button></div>';
+    C.modal(id ? '✏️ 부서원 수정' : '➕ 부서원 추가', html, { wide: true });
+  };
+
+  A.saveMember = async function (id) {
+    try {
+      var name = C.val('mfName');
+      if (!name) throw new Error('이름을 입력하세요.');
+      var rec = {
+        name: name, role: C.val('mfRole'), phone: C.val('mfPhone'), birth: C.val('mfBirth'),
+        note: C.val('mfNote'), userKey: C.val('mfUser'), active: C.checked('mfActive'), updatedAt: Date.now()
+      };
+      var btn = C.$('mfSaveBtn'); if (btn) btn.disabled = true;
+      if (id) await C.db.patch('together_members/' + id, rec);
+      else { rec.createdAt = Date.now(); await C.db.post('together_members', rec); }
+      C.toast(id ? '부서원 정보가 수정되었습니다.' : '부서원이 추가되었습니다.', 'success');
+      A.openMembers();
+      if (C.ui.tab === 'meeting') A.render(C.$('app'));
+    } catch (e) {
+      if (!e.code) C.toast(e.message || '오류', 'error');
+      var b = C.$('mfSaveBtn'); if (b) b.disabled = false;
+    }
+  };
+  A.toggleMember = async function (id) {
+    var m = (C.data.together_members || {})[id]; if (!m) return;
+    try { await C.db.patch('together_members/' + id, { active: m.active === false, updatedAt: Date.now() }); A.openMembers(); if (C.ui.tab === 'meeting') A.render(C.$('app')); } catch (e) {}
+  };
+  A.deleteMember = function (id) {
+    var m = (C.data.together_members || {})[id]; if (!m) return;
+    C.confirmBox('「' + m.name + '」 부서원을 삭제할까요? (기존 출석 기록은 남지만 명단에서 사라집니다)', async function () {
+      try { await C.db.del('together_members/' + id); C.toast('삭제되었습니다.'); A.openMembers(); if (C.ui.tab === 'meeting') A.render(C.$('app')); } catch (e) {}
+    });
+  };
+
+  /* ---------------- 통계 계산 ---------------- */
+  A.years = function () {
+    var set = {}, t = C.today();
+    set[+t.slice(0, 4)] = 1;
+    var att = C.data.together_attendance || {};
+    for (var d in att) { var y = +String(d).slice(0, 4); if (y) set[y] = 1; }
+    return Object.keys(set).map(Number).sort(function (a, b) { return b - a; });
+  };
+
+  A.periodOf = function (st) {
+    var y = st.year, m = st.month, q = st.quarter, h = st.half;
+    var from, to, label;
+    if (st.periodType === 'quarter') {
+      var sm = (q - 1) * 3 + 1;
+      from = y + '-' + p2(sm) + '-01'; to = C.monthEnd(y + '-' + p2(sm + 2) + '-01'); label = y + '년 ' + q + '분기';
+    } else if (st.periodType === 'half') {
+      var sm2 = h === 2 ? 7 : 1;
+      from = y + '-' + p2(sm2) + '-01'; to = C.monthEnd(y + '-' + p2(sm2 + 5) + '-01'); label = y + '년 ' + (h === 2 ? '하반기' : '상반기');
+    } else if (st.periodType === 'year') {
+      from = y + '-01-01'; to = y + '-12-31'; label = y + '년 연별';
+    } else {
+      from = y + '-' + p2(m) + '-01'; to = C.monthEnd(from); label = y + '년 ' + m + '월';
+    }
+    return { from: from, to: to, label: label };
+  };
+
+  A.compute = function (range, sessionFilter, memberList) {
+    var members = memberList || A.members(false);
+    var sessions = A.SESSIONS.filter(function (s) { return sessionFilter === 'all' || sessionFilter === s.k; });
+    var att = C.data.together_attendance || {};
+    var meetings = [];
+    Object.keys(att).filter(function (d) { return d >= range.from && d <= range.to; }).sort().forEach(function (date) {
+      sessions.forEach(function (s) {
+        if (!A.hasMarks(date, s.k)) return;
+        var rec = A.sessionRecord(date, s.k);
+        var c = { present: 0, late: 0, absent: 0 };
+        for (var k in rec) {
+          var v = rec[k];
+          if (v === true || v === 'present') c.present++;
+          else if (v === 'late') c.late++;
+          else if (v === 'absent') c.absent++;
+        }
+        meetings.push({ date: date, session: s.k, counts: c, total: c.present + c.late + c.absent, attend: c.present + c.late, rate: c.present + c.late + c.absent ? Math.round((c.present + c.late) / (c.present + c.late + c.absent) * 100) : 0 });
+      });
+    });
+    var tot = { present: 0, late: 0, absent: 0 };
+    meetings.forEach(function (m) { tot.present += m.counts.present; tot.late += m.counts.late; tot.absent += m.counts.absent; });
+    var totAll = tot.present + tot.late + tot.absent;
+    var overall = {
+      meetings: meetings.length,
+      present: tot.present, late: tot.late, absent: tot.absent,
+      rate: totAll ? Math.round((tot.present + tot.late) / totAll * 100) : null,
+      avg: meetings.length ? Math.round((tot.present + tot.late) / meetings.length * 10) / 10 : null,
+      maxAttend: meetings.reduce(function (mx, m) { return Math.max(mx, m.attend); }, 0)
+    };
+    var per = members.map(function (mem) {
+      var row = { id: mem.id, name: mem.name, role: mem.role || '', sessions: {}, total: { present: 0, late: 0, absent: 0, total: 0, rate: null } };
+      A.SESSIONS.forEach(function (s) { row.sessions[s.k] = { present: 0, late: 0, absent: 0, total: 0, rate: null }; });
+      meetings.forEach(function (mt) {
+        var v = A.attVal(mt.date, mt.session, mem.id);
+        var st = row.sessions[mt.session];
+        st.total++;
+        if (v === 'present') { st.present++; row.total.present++; }
+        else if (v === 'late') { st.late++; row.total.late++; }
+        else { st.absent++; row.total.absent++; } // 결석 또는 미체크 = 결석
+        row.total.total++;
+      });
+      A.SESSIONS.forEach(function (s) {
+        var st = row.sessions[s.k];
+        st.rate = st.total ? Math.round((st.present + st.late) / st.total * 100) : null;
+      });
+      row.total.rate = row.total.total ? Math.round((row.total.present + row.total.late) / row.total.total * 100) : null;
+      return row;
+    });
+    per.sort(function (a, b) {
+      var ra = a.total.rate == null ? -1 : a.total.rate, rb = b.total.rate == null ? -1 : b.total.rate;
+      return (rb - ra) || String(a.name).localeCompare(String(b.name), 'ko');
+    });
+    return { range: range, sessionFilter: sessionFilter, sessions: sessions, members: per, meetings: meetings, overall: overall };
+  };
+
+  A.awards = function (year, quarter) {
+    var sm = (quarter - 1) * 3 + 1;
+    var from = year + '-' + p2(sm) + '-01', to = C.monthEnd(year + '-' + p2(sm + 2) + '-01');
+    var members = A.members(false);
+    var recDates = { sat: [], sun: [], wed: [] }, allKeys = [];
+    var att = C.data.together_attendance || {};
+    Object.keys(att).filter(function (d) { return d >= from && d <= to; }).sort().forEach(function (date) {
+      A.SESSIONS.forEach(function (s) {
+        if (!A.hasMarks(date, s.k)) return;
+        recDates[s.k].push(date);
+        allKeys.push({ date: date, session: s.k });
+      });
+    });
+    var out = { year: year, quarter: quarter, from: from, to: to, counts: { sat: recDates.sat.length, sun: recDates.sun.length, wed: recDates.wed.length, all: allKeys.length }, winners: { sat: null, sun: null, wed: null, all: null } };
+    ['sat', 'sun', 'wed'].forEach(function (k) {
+      if (!recDates[k].length) { out.winners[k] = null; return; }
+      out.winners[k] = members.filter(function (m) { return recDates[k].every(function (d) { return A.attVal(d, k, m.id) === 'present'; }); });
+    });
+    if (allKeys.length) out.winners.all = members.filter(function (m) { return allKeys.every(function (x) { return A.attVal(x.date, x.session, m.id) === 'present'; }); });
+    out.memberCount = members.length;
+    return out;
+  };
+
+  /* ---------------- 통계 화면 ---------------- */
+  A.setStat = function (k, v) {
+    var st = A.state.stats;
+    if (k === 'year') st.year = +v;
+    else if (k === 'month') st.month = +v;
+    else if (k === 'quarter') st.quarter = +v;
+    else if (k === 'half') st.half = +v;
+    else if (k === 'periodType') st.periodType = v;
+    else if (k === 'session') st.session = v;
+    A.render(C.$('app'));
+  };
+  A.setAward = function (k, v) { A.state.award[k] = +v; A.render(C.$('app')); };
+  A.setMemberSearch = function (v) {
+    A.state.stats.search = v;
+    var wrap = C.$('statMembersWrap'); if (wrap) wrap.innerHTML = A.membersTableHtml();
+  };
+
+  A.renderStats = function () {
+    var st = A.state.stats;
+    var range = A.periodOf(st);
+    var res = A.compute(range, st.session, A.members(false));
+    var years = A.years();
+    var yearSel = '<select class="input sm" id="statYear" onchange="TG.attendance.setStat(\'year\',this.value)">' + years.map(function (y) { return '<option value="' + y + '"' + (y === st.year ? ' selected' : '') + '>' + y + '년</option>'; }).join('') + '</select>';
+    var periodSel = '';
+    if (st.periodType === 'month') {
+      periodSel = '<select class="input sm" id="statMonth" onchange="TG.attendance.setStat(\'month\',this.value)">' + Array.from({ length: 12 }, function (_, i) { return i + 1; }).map(function (m) { return '<option value="' + m + '"' + (m === st.month ? ' selected' : '') + '>' + m + '월</option>'; }).join('') + '</select>';
+    } else if (st.periodType === 'quarter') {
+      periodSel = '<select class="input sm" id="statQuarter" onchange="TG.attendance.setStat(\'quarter\',this.value)">' + [1, 2, 3, 4].map(function (q) { return '<option value="' + q + '"' + (q === st.quarter ? ' selected' : '') + '>' + q + '분기</option>'; }).join('') + '</select>';
+    } else if (st.periodType === 'half') {
+      periodSel = '<select class="input sm" id="statHalf" onchange="TG.attendance.setStat(\'half\',this.value)"><option value="1"' + (st.half === 1 ? ' selected' : '') + '>상반기</option><option value="2"' + (st.half === 2 ? ' selected' : '') + '>하반기</option></select>';
+    }
+    var pTypeSeg = '<div class="seg ptype-seg">' +
+      [['month', '월별'], ['quarter', '분기별'], ['half', '반기별'], ['year', '연별']].map(function (p) {
+        return '<button type="button" class="seg-btn' + (st.periodType === p[0] ? ' active' : '') + '" data-pt="' + p[0] + '" onclick="TG.attendance.setStat(\'periodType\',\'' + p[0] + '\')">' + p[1] + '</button>';
+      }).join('') + '</div>';
+    var sFilter = '<div class="chip-row">' +
+      [['all', '전체'], ['sat', '토요일'], ['sun', '주일'], ['wed', '수요일']].map(function (s) {
+        return '<button type="button" class="chip' + (st.session === s[0] ? ' active' : '') + '" data-sf="' + s[0] + '" onclick="TG.attendance.setStat(\'session\',\'' + s[0] + '\')">' + s[1] + '</button>';
+      }).join('') + '</div>';
+
+    var ov = res.overall;
+    var summary = '<div class="card stat-summary">' +
+      '<div class="card-head"><div><div class="card-title">📊 출석 통계</div><div class="card-sub">' + range.label + ' · ' + (st.session === 'all' ? '전체 모임' : A.session(st.session).label) + '</div></div></div>' +
+      '<div class="stat-tiles">' +
+      '<div class="stat-tile"><div class="stat-l">전체 출석률</div><div class="stat-v" id="statRate">' + (ov.rate == null ? '—' : ov.rate + '%') + '</div></div>' +
+      '<div class="stat-tile"><div class="stat-l">평균 출석 인원</div><div class="stat-v" id="statAvg">' + (ov.avg == null ? '—' : ov.avg + '명') + '</div></div>' +
+      '<div class="stat-tile"><div class="stat-l">기록된 모임</div><div class="stat-v" id="statMeetings">' + ov.meetings + '회</div></div>' +
+      '<div class="stat-tile"><div class="stat-l">출석/지각/결석</div><div class="stat-v small2">' + ov.present + ' / ' + ov.late + ' / ' + ov.absent + '</div></div>' +
+      '</div>' +
+      '<div class="foot-note">출석률 = (출석+지각) ÷ (출석+지각+결석) · 지각은 출석에 포함 · 미체크는 결석으로 계산</div>' +
+      '</div>';
+
+    // 모임별 추이 차트
+    var chartHtml = '';
+    if (res.meetings.length) {
+      var max = Math.max(1, ov.maxAttend);
+      chartHtml = '<div class="card"><div class="card-title" style="margin-bottom:8px">📈 모임별 출석 인원 추이</div>' +
+        '<div class="barchart" id="attChart">' + res.meetings.map(function (m) {
+          var h = Math.round(m.attend / max * 100);
+          return '<div class="bar-col" title="' + C.fmtShort(m.date) + ' ' + A.session(m.session).name + ' — 출석 ' + m.attend + '명">' +
+            '<div class="bar-num">' + m.attend + '</div>' +
+            '<div class="bar-v" style="height:' + Math.max(4, h) + '%"></div>' +
+            '<div class="bar-x">' + (m.date.slice(5, 7)) + '/' + (m.date.slice(8, 10)) + '<br>' + A.session(m.session).short + '</div></div>';
+        }).join('') + '</div>' +
+        '<div class="table-wrap mt8"><table class="tbl att-meet-tbl"><thead><tr><th>날짜</th><th>모임</th><th>출석</th><th>지각</th><th>결석</th><th>출석률</th></tr></thead><tbody>' +
+        res.meetings.slice().reverse().map(function (m) {
+          return '<tr><td>' + C.fmtShort(m.date) + '</td><td>' + A.session(m.session).short + '</td><td>' + m.counts.present + '</td><td>' + m.counts.late + '</td><td>' + m.counts.absent + '</td><td>' + m.rate + '%</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+    } else {
+      chartHtml = '<div class="card"><div class="card-title" style="margin-bottom:6px">📈 모임별 출석 인원 추이</div><div class="empty">이 기간에는 기록된 출석이 없습니다.</div></div>';
+    }
+
+    // 개인별 통계
+    var awards = A.awards(A.state.award.year, A.state.award.quarter);
+    var awardYears = A.years();
+    var q = A.state.award;
+    var winHtml = function (key, label, cls) {
+      var w = awards.winners[key];
+      if (w == null) return '<div class="award-row"><span class="award-cat ' + cls + '">' + label + '</span><span class="muted small">기록 없음</span></div>';
+      return '<div class="award-row"><span class="award-cat ' + cls + '">' + label + '</span>' +
+        (w.length ? w.map(function (m) { return '<span class="award-badge">🏆 ' + C.esc(m.name) + '</span>'; }).join('') : '<span class="muted small">해당 없음</span>') + '</div>';
+    };
+    var awardHtml = '<div class="card award-card" id="awardCard">' +
+      '<div class="card-head"><div><div class="card-title">🏆 분기별 개근상</div><div class="card-sub">선택한 분기에 기록된 모든 출첵 날짜에 <b>모두 출석</b>(지각·결석 제외)한 부서원</div></div></div>' +
+      '<div class="award-controls"><select class="input sm" id="awardYear" onchange="TG.attendance.setAward(\'year\',this.value)">' + awardYears.map(function (y) { return '<option value="' + y + '"' + (y === q.year ? ' selected' : '') + '>' + y + '년</option>'; }).join('') + '</select>' +
+      '<div class="chip-row">' + [1, 2, 3, 4].map(function (qq) { return '<button type="button" class="chip' + (qq === q.quarter ? ' active' : '') + '" data-aq="' + qq + '" onclick="TG.attendance.setAward(\'quarter\',' + qq + ')">' + qq + '분기</button>'; }).join('') + '</div></div>' +
+      '<div class="muted small" style="margin:4px 0 8px">' + q.year + '년 ' + q.quarter + '분기 (' + awards.from + ' ~ ' + awards.to + ') · 활성 부서원 ' + awards.memberCount + '명 기준</div>' +
+      winHtml('sat', '토요일 개근 (' + awards.counts.sat + '일)', 'sat') +
+      winHtml('sun', '주일 개근 (' + awards.counts.sun + '일)', 'sun') +
+      winHtml('wed', '수요일 개근 (' + awards.counts.wed + '일)', 'wed') +
+      winHtml('all', '전체(토+주+수) 개근 (' + awards.counts.all + '모임)', 'all') +
+      '</div>';
+
+    return '<div class="stat-controls card">' + pTypeSeg +
+      '<div class="stat-picker">' + yearSel + periodSel + '</div>' + sFilter + '</div>' +
+      summary + chartHtml +
+      '<div class="card"><div class="card-head"><div><div class="card-title">👤 개인별 출석 통계</div><div class="card-sub">이름을 누르면 날짜별 상세 이력 · 정렬: 출석률 높은 순</div></div>' +
+      '<input class="input sm" id="statSearch" type="search" placeholder="🔍 이름 검색" value="' + C.esc(st.search) + '" oninput="TG.attendance.setMemberSearch(this.value)"></div>' +
+      '<div id="statMembersWrap">' + A.membersTableHtml() + '</div></div>' +
+      awardHtml;
+  };
+
+  A.membersTableHtml = function () {
+    var st = A.state.stats;
+    var range = A.periodOf(st);
+    var res = A.compute(range, st.session, A.members(false));
+    var q = String(st.search || '').trim().toLowerCase();
+    var list = res.members.filter(function (m) { return !q || String(m.name).toLowerCase().indexOf(q) >= 0 || String(m.role || '').toLowerCase().indexOf(q) >= 0; });
+    if (!res.members.length) return '<div class="empty">활성 부서원이 없습니다. 부서원 관리에서 추가해 주세요.</div>';
+    if (!list.length) return '<div class="empty">검색 결과가 없습니다.</div>';
+    var cols = st.session === 'all' ? A.SESSIONS : A.SESSIONS.filter(function (s) { return s.k === st.session; });
+    var head = '<tr><th>이름</th>' + cols.map(function (s) { return '<th>' + s.short + ' 출석</th><th>' + s.short + ' 결석</th>'; }).join('') + '<th>출석률</th></tr>';
+    var body = list.map(function (m) {
+      return '<tr data-member="' + C.esc(m.id) + '">' +
+        '<td><button type="button" class="linklike member-link" onclick="TG.attendance.openMemberDetail(\'' + C.esc(m.id) + '\')">' + C.esc(m.name) + '</button>' + (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') + '</td>' +
+        cols.map(function (s) {
+          var x = m.sessions[s.k];
+          return '<td>' + x.present + (x.late ? '<span class="muted small">+' + x.late + '</span>' : '') + '</td><td>' + x.absent + '</td>';
+        }).join('') +
+        '<td><b>' + (m.total.rate == null ? '—' : m.total.rate + '%') + '</b></td></tr>';
+    }).join('');
+    return '<div class="table-wrap"><table class="tbl mem-tbl" id="statMembersTbl"><thead>' + head + '</thead><tbody id="statMembersBody">' + body + '</tbody></table></div>' +
+      '<div class="foot-note">표는 옆으로 밀어서 볼 수 있습니다 · 출석 칸의 작은 숫자(+)는 지각 횟수 · 결석에는 미체크 포함</div>';
+  };
+
+  A.openMemberDetail = function (memberId) {
+    var m = (C.data.together_members || {})[memberId]; if (!m) return;
+    var st = A.state.stats;
+    var range = A.periodOf(st);
+    var res = A.compute(range, st.session, A.members(false));
+    var me = null; res.members.forEach(function (x) { if (x.id === memberId) me = x; });
+    var rows = res.meetings.slice().sort(function (a, b) { return b.date.localeCompare(a.date) || a.session.localeCompare(b.session); }).map(function (mt) {
+      var v = A.attVal(mt.date, mt.session, memberId) || 'absent';
+      var lbl = A.attVal(mt.date, mt.session, memberId) ? A.STATUS_LABEL[v] : '결석(미체크)';
+      var cls = v === 'present' ? 'ok' : (v === 'late' ? 'late' : 'absent');
+      return '<tr><td>' + C.fmtShort(mt.date) + '</td><td>' + A.session(mt.session).label + '</td><td><span class="pill ' + cls + '">' + lbl + '</span></td></tr>';
+    }).join('');
+    var html = '<div class="detail-sum">' +
+      '<div class="stat-tiles">' +
+      '<div class="stat-tile"><div class="stat-l">출석</div><div class="stat-v">' + (me ? me.total.present : 0) + '</div></div>' +
+      '<div class="stat-tile"><div class="stat-l">지각</div><div class="stat-v">' + (me ? me.total.late : 0) + '</div></div>' +
+      '<div class="stat-tile"><div class="stat-l">결석(미체크 포함)</div><div class="stat-v">' + (me ? me.total.absent : 0) + '</div></div>' +
+      '<div class="stat-tile"><div class="stat-l">출석률</div><div class="stat-v">' + (me && me.total.rate != null ? me.total.rate + '%' : '—') + '</div></div>' +
+      '</div></div>' +
+      '<div class="muted small" style="margin:8px 0">' + C.esc(m.name) + ' · ' + range.label + ' · 기록된 모임 ' + res.meetings.length + '회</div>' +
+      (rows ? '<div class="table-wrap"><table class="tbl"><thead><tr><th>날짜</th><th>모임</th><th>나의 상태</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty">기록된 모임이 없습니다.</div>');
+    C.modal('👤 ' + m.name + ' 출석 상세', html, { wide: true });
+  };
+})();

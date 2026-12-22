@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>동행부 — 광양교회 청년회</title>
+<meta name="theme-color" content="#1e40af">
+<meta name="description" content="주와 함께 가는 길, 함께 지어져 가는 동행부 · 엡 2:22 — 광양교회 청년회 동행부 앱">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css?v=1222-01">
+</head>
+<body>
+<div id="banner" class="banner" style="display:none"></div>
+<div id="boot" class="boot" style="display:none"><div class="spinner"></div><div>불러오는 중…</div></div>
+<div id="authGate" class="gate" style="display:none"></div>
+<div id="appShell" class="shell" style="display:none">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">🤝</span><div><div class="brand-name">동행부</div><div class="brand-sub">광양교회 청년회</div></div></div>
+    <div class="topbar-right"><span id="whoami" class="whoami"></span><button class="icon-btn" title="로그아웃" aria-label="로그아웃" onclick="TG.auth.logout()">🚪</button></div>
+  </header>
+  <main id="app" class="app-main"></main>
+  <nav class="bnav" id="bnav" aria-label="주요 메뉴">
+    <button class="bnav-btn" data-tab="home" onclick="TG.app.go('home')"><span class="bnav-ico">🏠</span><span>홈</span></button>
+    <button class="bnav-btn" data-tab="fellowship" onclick="TG.app.go('fellowship')"><span class="bnav-ico">📝</span><span>교제</span></button>
+    <button class="bnav-btn" data-tab="mission" onclick="TG.app.go('mission')"><span class="bnav-ico">🎯</span><span>미션</span></button>
+    <button class="bnav-btn" data-tab="meeting" onclick="TG.app.go('meeting')"><span class="bnav-ico">👥</span><span>모임</span></button>
+    <button class="bnav-btn" data-tab="admin" onclick="TG.app.go('admin')"><span class="bnav-ico">⚙️</span><span>관리</span></button>
+  </nav>
+</div>
+<div id="modalRoot"></div>
+<div id="toastRoot" class="toast-root"></div>
+<script src="mcheyne-data.js?v=1222-01"></script>
+<script src="core.js?v=1222-01"></script>
+<script src="auth.js?v=1222-01"></script>
+<script src="fellowship.js?v=1222-01"></script>
+<script src="missions.js?v=1222-01"></script>
+<script src="attendance.js?v=1222-01"></script>
+<script src="admin.js?v=1222-01"></script>
+<script src="app.js?v=1222-01"></script>
+<script>
+window.addEventListener('DOMContentLoaded', function () { TG.app.boot(); });
+</script>
+</body>
+</html>

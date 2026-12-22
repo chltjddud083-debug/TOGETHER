@@ -1,0 +1,331 @@
+/* 동행부 앱 — core: Firebase REST 래퍼, 로컬 캐시, 날짜/유틸, 토스트, 모달, 해시 */
+window.TG = window.TG || {};
+(function () {
+  'use strict';
+  var C = TG;
+  C.APP_NAME = '동행부';
+  C.VERSION = '1222-01';
+  C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
+  C.PATHS = [
+    'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
+    'together_mission_piece', 'together_mission_mcheyne', 'together_mission_thanks',
+    'together_mission_prayer', 'together_attendance', 'together_meta'
+  ];
+  C.data = {};
+  C.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check' };
+  C.dataLoaded = false;
+
+  /* ---------------- 기본 유틸 ---------------- */
+  C.esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  C.$ = function (id) { return document.getElementById(id); };
+  C.val = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  C.checked = function (id) { var e = document.getElementById(id); return !!(e && e.checked); };
+  C.clone = function (o) { return o == null ? o : JSON.parse(JSON.stringify(o)); };
+  C.lsGet = function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  C.lsSet = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  C.lsDel = function (k) { try { localStorage.removeItem(k); } catch (e) {} };
+
+  /* ---------------- 날짜 유틸 (로컬 시간 기준 YYYY-MM-DD) ---------------- */
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  C.ymd = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  C.today = function () { return C.ymd(new Date()); };
+  C.parseYmd = function (s) { var a = String(s || '').split('-'); return new Date(+a[0], (+a[1] || 1) - 1, +a[2] || 1); };
+  C.isYmd = function (s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); };
+  C.addDays = function (s, n) { var d = C.parseYmd(s); d.setDate(d.getDate() + n); return C.ymd(d); };
+  C.dow = function (s) { return C.parseYmd(s).getDay(); };
+  C.DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  C.weekStart = function (s) { var d = C.parseYmd(s); var w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return C.ymd(d); };
+  C.weekEnd = function (s) { return C.addDays(C.weekStart(s), 6); };
+  C.monthStart = function (s) { return s.slice(0, 8) + '01'; };
+  C.monthEnd = function (s) { var d = C.parseYmd(s); return C.ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
+  C.diffDays = function (a, b) { return Math.round((C.parseYmd(b) - C.parseYmd(a)) / 86400000); };
+  C.rangeDays = function (from, to) { var out = [], s = from, guard = 0; while (s <= to && guard++ < 5000) { out.push(s); s = C.addDays(s, 1); } return out; };
+  C.fmtDay = function (s, short) {
+    if (!C.isYmd(s)) return String(s || '');
+    var d = C.parseYmd(s);
+    var w = ' (' + C.DOW[d.getDay()] + ')';
+    if (short) return (d.getMonth() + 1) + '월 ' + d.getDate() + '일' + w;
+    return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일' + w;
+  };
+  C.fmtShort = function (s) { if (!C.isYmd(s)) return String(s || ''); var d = C.parseYmd(s); return p2(d.getMonth() + 1) + '/' + p2(d.getDate()) + ' (' + C.DOW[d.getDay()] + ')'; };
+  C.won = function (n) { return (Number(n) || 0).toLocaleString('ko-KR') + '원'; };
+  C.relTime = function (ts) {
+    if (!ts) return '';
+    var s = Math.floor((Date.now() - ts) / 1000);
+    if (s < 60) return '방금 전';
+    if (s < 3600) return Math.floor(s / 60) + '분 전';
+    if (s < 86400) return Math.floor(s / 3600) + '시간 전';
+    if (s < 86400 * 30) return Math.floor(s / 86400) + '일 전';
+    var d = new Date(ts); return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate());
+  };
+  C.tsFmt = function (ts) { if (!ts) return ''; var d = new Date(ts); return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  /* mcheyne-data.js의 풀네임을 약어로: "창세기 1" -> "창 1" */
+  C.abbrRef = function (full) {
+    var s = String(full || ''), ab = (window.MCHEYNE && window.MCHEYNE.abbr) || {};
+    var best = null;
+    for (var k in ab) { if (s.indexOf(k + ' ') === 0 && (!best || k.length > best.length)) best = k; }
+    return best ? ab[best] + s.slice(best.length) : s;
+  };
+
+  /* ---------------- SHA-256 (crypto.subtle 우선, 없으면 순수 JS) ---------------- */
+  function utf8Bytes(str) {
+    var out = [], i, c;
+    for (i = 0; i < str.length; i++) {
+      c = str.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) { out.push(0xC0 | (c >> 6), 0x80 | (c & 63)); }
+      else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < str.length) {
+        var c2 = str.charCodeAt(++i), cp = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00);
+        out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+      } else { out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+    }
+    return out;
+  }
+  var K256 = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+  C.sha256sync = function (str) {
+    var bytes = utf8Bytes(String(str));
+    var l = bytes.length, bitLen = l * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    var hi = Math.floor(bitLen / 0x100000000), lo = bitLen >>> 0;
+    bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255, (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var w = new Array(64);
+    function rr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (var i = 0; i < bytes.length; i += 64) {
+      for (var j = 0; j < 16; j++) w[j] = (bytes[i + j * 4] << 24) | (bytes[i + j * 4 + 1] << 16) | (bytes[i + j * 4 + 2] << 8) | bytes[i + j * 4 + 3];
+      for (j = 16; j < 64; j++) {
+        var s0 = rr(w[j - 15], 7) ^ rr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+        var s1 = rr(w[j - 2], 17) ^ rr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+        w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (j = 0; j < 64; j++) {
+        var S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25), ch = (e & f) ^ (~e & g), t1 = (h + S1 + ch + K256[j] + w[j]) | 0;
+        var S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22), maj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var out = '';
+    for (i = 0; i < 8; i++) out += ('00000000' + (H[i] >>> 0).toString(16)).slice(-8);
+    return out;
+  };
+  C.sha256 = function (str) {
+    try {
+      if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest && window.TextEncoder) {
+        return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str))).then(function (buf) {
+          var u = new Uint8Array(buf), h = '';
+          for (var i = 0; i < u.length; i++) h += ('0' + u[i].toString(16)).slice(-2);
+          return h;
+        }, function () { return C.sha256sync(str); });
+      }
+    } catch (e) {}
+    return Promise.resolve(C.sha256sync(str));
+  };
+  C.newSalt = function () {
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var u = new Uint8Array(16); window.crypto.getRandomValues(u); var s = '';
+        for (var i = 0; i < u.length; i++) s += ('0' + u[i].toString(16)).slice(-2);
+        return s;
+      }
+    } catch (e) {}
+    return C.sha256sync('salt:' + Math.random() + ':' + Date.now()).slice(0, 32);
+  };
+  /* 아이디 → 계정 키 (동기, 결정적) */
+  C.ukey = function (id) { return 'u_' + C.sha256sync('together:' + String(id || '').trim().toLowerCase()).slice(0, 20); };
+
+  /* ---------------- 토스트 / 배너 / 모달 ---------------- */
+  C.toast = function (msg, kind) {
+    var root = C.$('toastRoot'); if (!root) return;
+    while (root.children.length >= 3) root.removeChild(root.firstChild);
+    var d = document.createElement('div');
+    d.className = 'toast ' + (kind || 'info');
+    d.textContent = msg;
+    root.appendChild(d);
+    setTimeout(function () { d.classList.add('out'); setTimeout(function () { d.remove(); }, 320); }, 2600);
+  };
+  var bannerTimer = null;
+  C.showBanner = function (kind, html) {
+    var b = C.$('banner'); if (!b) return;
+    b.className = 'banner ' + kind;
+    b.innerHTML = html + '<button class="banner-x" aria-label="닫기" onclick="TG.hideBanner()">✕</button>';
+    b.style.display = 'block';
+  };
+  C.hideBanner = function () { var b = C.$('banner'); if (!b) return; b.style.display = 'none'; b.innerHTML = ''; };
+  C.modal = function (title, html, opts) {
+    opts = opts || {};
+    var root = C.$('modalRoot'); if (!root) return;
+    root.innerHTML = '<div class="modal-bg" onclick="if(event.target===this)TG.closeModal()">' +
+      '<div class="modal-box' + (opts.wide ? ' wide' : '') + '" role="dialog" aria-modal="true">' +
+      '<div class="modal-head"><h3>' + C.esc(title) + '</h3><button class="icon-btn modal-x" aria-label="닫기" onclick="TG.closeModal()">✕</button></div>' +
+      '<div class="modal-body">' + html + '</div></div></div>';
+    document.body.classList.add('modal-open');
+  };
+  C.closeModal = function () {
+    var root = C.$('modalRoot'); if (root) root.innerHTML = '';
+    document.body.classList.remove('modal-open');
+  };
+  C.confirmBox = function (msg, onOk) {
+    C.modal('확인', '<p class="confirm-msg">' + C.esc(msg) + '</p><div class="modal-actions"><button class="btn ghost" onclick="TG.closeModal()">취소</button><button class="btn danger" id="confirmOk">확인</button></div>');
+    var b = C.$('confirmOk'); if (b) b.onclick = function () { C.closeModal(); onOk(); };
+  };
+
+  /* ---------------- 역할 ---------------- */
+  C.ROLE_LABEL = { owner: '오너', admin: '관리자', officer: '임원', member: '부서원' };
+  C.ROLE_ICON = { owner: '👑', admin: '🛡️', officer: '✨', member: '🙂' };
+  C.roleName = function (r) { return C.ROLE_LABEL[r] || r || '부서원'; };
+  C.roleBadge = function (r) { return '<span class="badge role-' + C.esc(r) + '">' + (C.ROLE_ICON[r] || '') + ' ' + C.esc(C.roleName(r)) + '</span>'; };
+
+  /* ---------------- Firebase REST ---------------- */
+  C.api = async function (path, method, body) {
+    var url = C.FB + '/' + path + '.json';
+    var opt = { method: method || 'GET', cache: 'no-store' };
+    if (body !== undefined && method !== 'GET' && method !== 'DELETE') {
+      opt.headers = { 'Content-Type': 'application/json' };
+      opt.body = JSON.stringify(body);
+    }
+    var ctrl = null, timer = null;
+    try { if (window.AbortController) { ctrl = new AbortController(); opt.signal = ctrl.signal; timer = setTimeout(function () { ctrl.abort(); }, 10000); } } catch (e) {}
+    var r;
+    try { r = await fetch(url, opt); }
+    catch (e) {
+      var ne = new Error(e && e.name === 'AbortError' ? '서버 응답 시간이 초과되었습니다.' : '네트워크에 연결할 수 없습니다.');
+      ne.code = 'DB_NET'; throw ne;
+    } finally { if (timer) clearTimeout(timer); }
+    if (r.status === 401 || r.status === 403) {
+      var ae = new Error('데이터베이스 접근 권한이 없습니다 (' + r.status + ')');
+      ae.code = 'DB_AUTH'; ae.status = r.status; throw ae;
+    }
+    if (!r.ok) {
+      var se = new Error('서버 오류 (' + r.status + ')'); se.code = 'DB_ERR'; se.status = r.status; throw se;
+    }
+    try { return await r.json(); } catch (e) { return null; }
+  };
+  C.handleDbError = function (e) {
+    if (!e) return;
+    if (e.code === 'DB_AUTH') {
+      C.showBanner('warn', '🔒 <b>Firebase 데이터베이스 접근이 거부되었습니다 (' + (e.status || 401) + ')</b> — 관리 탭의 <b>보안 규칙 안내</b>에 있는 <code>together_*</code> 규칙을 Firebase 콘솔에 추가하면 저장할 수 있습니다. 기존 <code>church_*</code> 규칙은 그대로 두세요.');
+    } else if (e.code === 'DB_NET') {
+      C.showBanner('err', '📡 <b>네트워크 오류</b> — ' + C.esc(e.message) + ' 저장하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.');
+    } else {
+      C.showBanner('err', '⚠️ ' + C.esc(e.message || '오류가 발생했습니다.'));
+    }
+  };
+
+  /* 로컬 상태 & 캐시 */
+  function ensureBase(top) {
+    if (top === 'together_mission_config') return TG.data[top];
+    if (top === 'together_meta') return TG.data[top] || (TG.data[top] = {});
+    return TG.data[top] || (TG.data[top] = {});
+  }
+  function setDeep(obj, segs, val) {
+    var cur = obj;
+    for (var i = 0; i < segs.length - 1; i++) {
+      if (cur[segs[i]] == null || typeof cur[segs[i]] !== 'object') cur[segs[i]] = {};
+      cur = cur[segs[i]];
+    }
+    if (val === null || val === undefined) delete cur[segs[segs.length - 1]];
+    else cur[segs[segs.length - 1]] = C.clone(val);
+  }
+  function delDeep(obj, segs) { if (!obj || typeof obj !== 'object') return; setDeep(obj, segs, null); }
+  function mergeDeep(obj, segs, patch) {
+    if (segs.length === 0) {
+      for (var k in patch) {
+        if (patch[k] === null) { delete obj[k]; continue; }
+        if (patch[k] && typeof patch[k] === 'object' && !Array.isArray(patch[k])) {
+          if (!obj[k] || typeof obj[k] !== 'object') obj[k] = {};
+          mergeDeep(obj[k], [], patch[k]);
+        } else obj[k] = C.clone(patch[k]);
+      }
+      return;
+    }
+    var cur = obj;
+    for (var i = 0; i < segs.length - 1; i++) {
+      if (cur[segs[i]] == null || typeof cur[segs[i]] !== 'object') cur[segs[i]] = {};
+      cur = cur[segs[i]];
+    }
+    var last = segs[segs.length - 1];
+    if (cur[last] == null || typeof cur[last] !== 'object') cur[last] = {};
+    mergeDeep(cur[last], [], patch);
+  }
+  function saveCache() {
+    var c = C.lsGet('together_cache', {});
+    for (var i = 0; i < C.PATHS.length; i++) c[C.PATHS[i]] = C.data[C.PATHS[i]];
+    C.lsSet('together_cache', c);
+  }
+  C.applyLocal = function (sub, method, val, key) {
+    var segs = String(sub).split('/').filter(Boolean), top = segs[0];
+    if (C.PATHS.indexOf(top) < 0) return;
+    if (top === 'together_mission_config') {
+      var cfg = ensureBase(top) || {};
+      if (method === 'PUT') { TG.data[top] = C.clone(val); saveCache(); return; }
+      if (segs.length > 1) { if (!TG.data[top]) TG.data[top] = {}; setDeep(TG.data[top], segs.slice(1), val); } else mergeDeep(TG.data[top] || (TG.data[top] = {}), [], val);
+      saveCache(); return;
+    }
+    var base = ensureBase(top);
+    if (method === 'PUT') { if (segs.length === 1) TG.data[top] = val == null ? {} : C.clone(val); else setDeep(base, segs.slice(1), val); }
+    else if (method === 'PATCH') mergeDeep(base, segs.slice(1), val);
+    else if (method === 'DELETE') { if (segs.length === 1) TG.data[top] = {}; else delDeep(base, segs.slice(1)); }
+    else if (method === 'POST') setDeep(base, segs.slice(1).concat(key), val);
+    saveCache();
+  };
+  C.db = {
+    get: function (sub) { return C.api(sub, 'GET'); },
+    set: async function (sub, val) {
+      try { await C.api(sub, 'PUT', val); } catch (e) { C.handleDbError(e); throw e; }
+      C.applyLocal(sub, 'PUT', val); C.hideBanner();
+    },
+    patch: async function (sub, val) {
+      try { await C.api(sub, 'PATCH', val); } catch (e) { C.handleDbError(e); throw e; }
+      C.applyLocal(sub, 'PATCH', val); C.hideBanner();
+    },
+    del: async function (sub) {
+      try { await C.api(sub, 'DELETE'); } catch (e) { C.handleDbError(e); throw e; }
+      C.applyLocal(sub, 'DELETE'); C.hideBanner();
+    },
+    post: async function (sub, val) {
+      var res;
+      try { res = await C.api(sub, 'POST', val); } catch (e) { C.handleDbError(e); throw e; }
+      var key = (res && res.name) || ('k_' + Date.now() + Math.random().toString(36).slice(2, 7));
+      C.applyLocal(sub, 'POST', val, key); C.hideBanner();
+      return key;
+    },
+    load: async function () {
+      var cache = C.lsGet('together_cache', {});
+      // 캐시 먼저 반영 (즉시 표시용)
+      for (var i = 0; i < C.PATHS.length; i++) {
+        var p = C.PATHS[i];
+        if (cache[p] !== undefined) C.data[p] = cache[p];
+        if (C.data[p] == null && p !== 'together_mission_config') C.data[p] = {};
+      }
+      var results = await Promise.all(C.PATHS.map(function (p) {
+        return C.api(p, 'GET').then(function (v) { return { p: p, v: v, ok: true }; }, function (e) { return { p: p, e: e, ok: false }; });
+      }));
+      var anyOk = false, firstErr = null;
+      results.forEach(function (r) {
+        if (r.ok) {
+          anyOk = true;
+          if (r.p === 'together_mission_config') C.data[r.p] = r.v;
+          else C.data[r.p] = r.v && typeof r.v === 'object' ? r.v : {};
+          cache[r.p] = C.data[r.p];
+        } else if (!firstErr) firstErr = r.e;
+      });
+      C.dataLoaded = anyOk;
+      if (anyOk) C.lsSet('together_cache', cache);
+      if (firstErr) C.handleDbError(firstErr); else C.hideBanner();
+      return results;
+    }
+  };
+})();

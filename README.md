@@ -1,0 +1,66 @@
+# 동행부 — 광양교회 청년회
+
+> 주와 함께 가는 길, 함께 지어져 가는 동행부 · 엡 2:22
+
+모바일 우선 PWA 웹앱. **https://chltjddud083-debug.github.io/together/** (GitHub Pages, `main` `/`)
+
+## 기능
+
+- **계정**: 아이디+비밀번호(솔트+SHA-256) 로그인·회원가입. 첫 가입자 자동 **오너**, 이후 가입자는 승인 후 이용, 오너/관리자가 역할(`owner`/`admin`/`officer`/`member`)·비밀번호 초기화·삭제.
+- **홈**: 오늘 날짜·표어, 오늘의 맥체인 4본문 빠른 체크, 내 미션 진행률, 기도 타이머 바로가기, 이번 달 내/전체 벌금, 최근 교제록 3건.
+- **교제**: 임원교제록 / 심방 교제록 — 작성·수정·삭제·검색·날짜 필터 (부서 교제록은 모임 탭).
+- **미션**: 4가지 임원 미션 + 미션별 주기(매일/주 1회)·벌금(기본 1,000원)·시작 기준일 설정, 계정별/전체 합산 벌금 자동 계산, 수행 내역 피드.
+  1. 조각말씀 나누기 — 링크 + 묵상글
+  2. 맥체인 성경 1독 — 공식 365일 × 4본문 (`mcheyne-data.js`)
+  3. 감사일기
+  4. 기도 10분 타이머 — `endAt` timestamp 기반(화면 꺼져도 정확), 완료 시 자동 기록·진동·차임
+- **모임**: 부서원 관리, 토요일(부서모임)/주일/수요일 출석체크, 월·분기·반기·연별 종합·개인별 통계와 분기별 개근상, 부서 교제록.
+- **관리**: 내 정보(이름·비밀번호 변경), 회원 승인·역할·비밀번호 초기화·삭제, JSON 백업·복원, `together_*` 보안 규칙 안내.
+
+## 데이터 (Firebase Realtime Database, 경로 분리)
+
+`https://churchschool-7aad6-default-rtdb.firebaseio.com` 의 **`together_*` 경로만** 사용합니다(`church_*`는 읽지도 쓰지도 않음).
+
+| 경로 | 내용 |
+|---|---|
+| `together_users` | 회원 계정 (아이디, 이름, salt, hash, 역할, 승인 상태) |
+| `together_members` | 부서원 명단 |
+| `together_fellowship` | 교제록 통합 (`type`: `officer` / `visit` / `dept`) |
+| `together_mission_config` | 미션 주기·벌금·기본 링크·시작 기준일 |
+| `together_mission_piece` | 조각말씀 묵상글 |
+| `together_mission_mcheyne` | `<userKey>/<YYYY-MM-DD>/<0..3>: true` |
+| `together_mission_thanks` | 감사일기 |
+| `together_mission_prayer` | `<userKey>/<YYYY-MM-DD>/<pushKey>: {sec, completedAt}` |
+| `together_attendance` | `<YYYY-MM-DD>/<sat\|sun\|wed>/<memberId>: true\|'late'\|'absent'` |
+| `together_meta` | 앱 설정·연결 테스트 |
+
+### Firebase 보안 규칙 (`together_*` 추가)
+
+Firebase 콘솔 → Realtime Database → **규칙**에서 기존 `rules { ... }` 안에 그대로 추가합니다. 기존 `church_*` 규칙은 건드리지 않습니다.
+
+```json
+  "together_users": { ".read": true, ".write": true },
+  "together_members": { ".read": true, ".write": true },
+  "together_fellowship": { ".read": true, ".write": true },
+  "together_mission_config": { ".read": true, ".write": true },
+  "together_mission_piece": { ".read": true, ".write": true },
+  "together_mission_mcheyne": { ".read": true, ".write": true },
+  "together_mission_thanks": { ".read": true, ".write": true },
+  "together_mission_prayer": { ".read": true, ".write": true },
+  "together_attendance": { ".read": true, ".write": true },
+  "together_meta": { ".read": true, ".write": true }
+```
+
+## 맥체인 성경읽기표
+
+`mcheyne-data.js` — Robert Murray M'Cheyne *Daily Bread Calendar* (1842), 365일 × 4본문(가정 OT+NT, 개인 OT+NT).
+공식 PDF(https://www.mcheyne.info/calendar.pdf)에서 추출하고 dailybiblejournal.com·mcheyneplan.com과 대조 검증했습니다(66권 모든 장 커버리지 확인).
+
+## 개발·검증
+
+```
+node test/unit.js          # jsdom 단위 테스트
+node test/browser.js       # headless Chrome 390×844 실화면 플로우 + 스크린샷(test/shots/)
+```
+
+빌드 도구 없는 순수 HTML+CSS+Vanilla JS. 캐시는 `index.html`의 `?v=MMDD-NN`과 `sw.js`의 `CACHE` 이름으로 끊습니다.

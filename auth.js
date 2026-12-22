@@ -1,0 +1,245 @@
+/* 동행부 앱 — auth: 아이디/비밀번호 로그인·회원가입·세션 (together_users) */
+(function () {
+  'use strict';
+  var C = TG;
+  var A = {};
+  C.auth = A;
+  var LKEY = 'together_session';
+
+  A.session = function () {
+    try { var s = localStorage.getItem(LKEY); if (s) return JSON.parse(s); } catch (e) {}
+    try { var t = sessionStorage.getItem(LKEY); if (t) return JSON.parse(t); } catch (e) {}
+    return null;
+  };
+  A.saveSession = function (sess, keep) {
+    var str = JSON.stringify(sess);
+    try {
+      if (keep) { localStorage.setItem(LKEY, str); sessionStorage.removeItem(LKEY); }
+      else { sessionStorage.setItem(LKEY, str); localStorage.removeItem(LKEY); }
+    } catch (e) { try { localStorage.setItem(LKEY, str); } catch (e2) {} }
+  };
+  A.clearSession = function () { try { localStorage.removeItem(LKEY); } catch (e) {} try { sessionStorage.removeItem(LKEY); } catch (e) {} };
+
+  A.me = function () {
+    var s = A.session(); if (!s || !s.key) return null;
+    var u = C.data.together_users && C.data.together_users[s.key];
+    if (u && !u.deletedAt) return Object.assign({ key: s.key }, u);
+    return Object.assign({ key: s.key }, s);
+  };
+  A.role = function () { var m = A.me(); return m ? (m.role || 'member') : null; };
+  A.isOwner = function () { return A.role() === 'owner'; };
+  A.isAdmin = function () { var r = A.role(); return r === 'owner' || r === 'admin'; };
+  A.isOfficer = function () { var r = A.role(); return r === 'owner' || r === 'admin' || r === 'officer'; };
+
+  /* 오너/관리자만 다른 회원을 관리할 수 있다. admin은 오너·다른 관리자를 건드리지 못한다. */
+  A.canManage = function (target) {
+    var me = A.me(), t = target && target.key ? target : { key: target && target.key, role: target && target.role };
+    if (!me || !t || me.key === t.key) return false;
+    if (me.role === 'owner') return true;
+    if (me.role === 'admin') return t.role !== 'owner' && t.role !== 'admin';
+    return false;
+  };
+
+  function setMsg(txt, ok) {
+    var m = document.getElementById('authMsg');
+    if (!m) return;
+    m.textContent = txt || '';
+    m.className = 'gate-msg' + (ok ? ' ok' : '');
+  }
+
+  A.renderGate = function (mode, msg) {
+    var gate = document.getElementById('authGate'); if (!gate) return;
+    var appRoot = document.getElementById('appShell');
+    if (appRoot) appRoot.style.display = 'none';
+    gate.style.display = 'flex';
+    gate.innerHTML =
+      '<div class="gate-card">' +
+      '<div class="gate-hero">' +
+      '<div class="gate-logo">🤝</div>' +
+      '<h1>동행부</h1>' +
+      '<div class="gate-church">광양교회 청년회</div>' +
+      '<div class="gate-motto">주와 함께 가는 길,<br>함께 지어져 가는 동행부 · 엡 2:22</div>' +
+      '</div>' +
+      '<div class="gate-tabs">' +
+      '<button type="button" class="gate-tab' + (mode !== 'signup' ? ' active' : '') + '" onclick="TG.auth.renderGate(\'login\')">로그인</button>' +
+      '<button type="button" class="gate-tab' + (mode === 'signup' ? ' active' : '') + '" onclick="TG.auth.renderGate(\'signup\')">회원가입</button>' +
+      '</div>' +
+      '<div class="gate-form">' +
+      (mode === 'signup' ? A.signupFormHtml() : A.loginFormHtml()) +
+      '<div class="gate-msg" id="authMsg"></div>' +
+      '</div>' +
+      '<details class="gate-help"><summary>처음 사용하시나요?</summary>' +
+      '<p>· 첫 번째 가입자는 자동으로 <b>오너</b>가 되어 모두를 관리할 수 있습니다.</p>' +
+      '<p>· 이후 가입자는 오너/관리자가 <b>승인</b>하면 로그인할 수 있고, 역할은 오너/관리자가 <b>임원·부서원·관리자</b>로 바꿔 줄 수 있습니다.</p>' +
+      '<p>· 데이터는 교회학교 앱과 같은 Firebase의 <code>together_*</code> 경로에만 저장됩니다.</p>' +
+      '</details>' +
+      '</div>';
+    if (msg) setMsg(msg, false);
+    var first = gate.querySelector('input'); if (first) setTimeout(function () { first.focus(); }, 40);
+  };
+
+  A.loginFormHtml = function () {
+    return '' +
+      '<label class="flabel" for="loginId">아이디</label>' +
+      '<input class="input" id="loginId" type="text" autocomplete="username" placeholder="아이디" onkeydown="if(event.key===\'Enter\')TG.auth.doLogin()">' +
+      '<label class="flabel" for="loginPw">비밀번호</label>' +
+      '<input class="input" id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호" onkeydown="if(event.key===\'Enter\')TG.auth.doLogin()">' +
+      '<label class="keep-line"><input type="checkbox" id="loginKeep" checked> 이 기기에서 로그인 유지</label>' +
+      '<button type="button" class="btn primary block" id="btnLogin" onclick="TG.auth.doLogin()">로그인</button>';
+  };
+  A.signupFormHtml = function () {
+    return '' +
+      '<label class="flabel" for="signupId">아이디 (로그인에 사용)</label>' +
+      '<input class="input" id="signupId" type="text" autocomplete="username" placeholder="영문·숫자·한글 2~20자">' +
+      '<label class="flabel" for="signupName">이름</label>' +
+      '<input class="input" id="signupName" type="text" placeholder="이름">' +
+      '<label class="flabel" for="signupPw">비밀번호</label>' +
+      '<input class="input" id="signupPw" type="password" autocomplete="new-password" placeholder="4자 이상">' +
+      '<label class="flabel" for="signupPw2">비밀번호 확인</label>' +
+      '<input class="input" id="signupPw2" type="password" autocomplete="new-password" placeholder="비밀번호 다시 입력" onkeydown="if(event.key===\'Enter\')TG.auth.doSignup()">' +
+      '<button type="button" class="btn primary block" id="btnSignup" onclick="TG.auth.doSignup()">가입하기</button>';
+  };
+
+  A.doLogin = async function () {
+    var id = C.val('loginId'), pw = C.val('loginPw'), keep = C.checked('loginKeep');
+    var btn = C.$('btnLogin');
+    if (btn) btn.disabled = true;
+    setMsg('');
+    try {
+      await A.login(id, pw, keep);
+    } catch (e) {
+      setMsg(e.message || String(e), false);
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  A.login = async function (id, pw, keep) {
+    id = String(id || '').trim();
+    if (!id || !pw) throw new Error('아이디와 비밀번호를 입력하세요.');
+    var key = C.ukey(id);
+    var rec;
+    try { rec = await C.db.get('together_users/' + key); }
+    catch (e) {
+      C.handleDbError(e);
+      throw new Error(e.code === 'DB_AUTH' ? '데이터베이스 접근 권한이 없습니다 (401). 관리 탭의 보안 규칙 안내를 확인해 주세요.' : e.message);
+    }
+    if (!rec || rec.deletedAt) throw new Error('아이디 또는 비밀번호가 올바르지 않습니다.');
+    var h = await C.sha256((rec.salt || '') + pw);
+    if (h !== rec.hash) throw new Error('아이디 또는 비밀번호가 올바르지 않습니다.');
+    if (rec.status === 'rejected') throw new Error('가입이 거절된 계정입니다. 관리자에게 문의하세요.');
+    if (rec.status === 'pending') throw new Error('승인 대기 중입니다. 오너/관리자가 승인하면 로그인할 수 있습니다.');
+    A.saveSession({ key: key, id: rec.id || id, name: rec.name, role: rec.role, keep: !!keep }, !!keep);
+    await C.db.load();
+    var u = C.data.together_users && C.data.together_users[key];
+    if (u) { C.db.patch('together_users/' + key, { lastSeenAt: Date.now() }).catch(function () {}); }
+    C.app.start();
+  };
+
+  A.doSignup = async function () {
+    var id = C.val('signupId'), name = C.val('signupName'), pw = C.val('signupPw'), pw2 = C.val('signupPw2');
+    var btn = C.$('btnSignup');
+    if (btn) btn.disabled = true;
+    setMsg('');
+    try {
+      var r = await A.signup(id, name, pw, pw2);
+      if (r.firstOwner) {
+        C.toast('오너 계정이 만들어졌습니다. 환영합니다!', 'success');
+        await A.login(id, pw, true);
+      } else {
+        A.renderGate('login', '가입 신청이 완료되었습니다! 오너/관리자가 승인하면 로그인할 수 있습니다.');
+        C.toast('가입 신청 완료 — 승인을 기다려 주세요.', 'success');
+      }
+    } catch (e) {
+      setMsg(e.message || String(e), false);
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  A.signup = async function (id, name, pw, pw2) {
+    id = String(id || '').trim(); name = String(name || '').trim();
+    if (id.length < 2 || id.length > 20) throw new Error('아이디는 2~20자로 입력하세요.');
+    if (!/^[A-Za-z0-9_.가-힣]+$/.test(id)) throw new Error('아이디는 영문·숫자·한글·밑줄만 쓸 수 있습니다 (공백 불가).');
+    if (!name) throw new Error('이름을 입력하세요.');
+    if (name.length > 20) throw new Error('이름은 20자 이내로 입력하세요.');
+    if (!pw || pw.length < 4) throw new Error('비밀번호는 4자 이상이어야 합니다.');
+    if (pw !== pw2) throw new Error('비밀번호 확인이 일치하지 않습니다.');
+    var key = C.ukey(id);
+    var users;
+    try { users = (await C.db.get('together_users')) || {}; }
+    catch (e) {
+      C.handleDbError(e);
+      throw new Error(e.code === 'DB_AUTH' ? '데이터베이스 접근 권한이 없습니다 (401).' : e.message);
+    }
+    var k, hasOwner = false, count = 0;
+    for (k in users) {
+      var u = users[k]; if (!u || u.deletedAt) continue;
+      count++;
+      if ((u.id || u.username || '').toLowerCase() === id.toLowerCase()) throw new Error('이미 사용 중인 아이디입니다.');
+      if (u.role === 'owner') hasOwner = true;
+    }
+    if (users[key]) throw new Error('이미 사용 중인 아이디입니다.');
+    var role = hasOwner ? 'member' : 'owner';
+    var status = hasOwner ? 'pending' : 'approved';
+    var salt = C.newSalt();
+    var hash = await C.sha256(salt + pw);
+    var rec = { id: id, username: id, name: name, salt: salt, hash: hash, role: role, status: status, createdAt: Date.now(), lastSeenAt: Date.now() };
+    try { await C.db.set('together_users/' + key, rec); }
+    catch (e) { throw new Error(e.code === 'DB_AUTH' ? '데이터베이스 접근 권한이 없습니다 (401).' : e.message); }
+    return { key: key, rec: rec, firstOwner: !hasOwner };
+  };
+
+  A.logout = function () {
+    A.clearSession();
+    C.closeModal();
+    C.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check' };
+    A.renderGate('login');
+  };
+
+  A.changeName = async function (newName) {
+    newName = String(newName || '').trim();
+    if (!newName) throw new Error('이름을 입력하세요.');
+    if (newName.length > 20) throw new Error('이름은 20자 이내로 입력하세요.');
+    var me = A.me(); if (!me) throw new Error('로그인이 필요합니다.');
+    await C.db.patch('together_users/' + me.key, { name: newName });
+    var s = A.session(); if (s) { s.name = newName; A.saveSession(s, !!s.keep); }
+    C.toast('이름이 변경되었습니다.', 'success');
+  };
+
+  A.changePassword = async function (curPw, newPw, newPw2) {
+    var me = A.me(); if (!me) throw new Error('로그인이 필요합니다.');
+    var rec = C.data.together_users[me.key];
+    if (!rec) throw new Error('계정 정보를 찾을 수 없습니다.');
+    var h = await C.sha256((rec.salt || '') + curPw);
+    if (h !== rec.hash) throw new Error('현재 비밀번호가 올바르지 않습니다.');
+    if (!newPw || newPw.length < 4) throw new Error('새 비밀번호는 4자 이상이어야 합니다.');
+    if (newPw !== newPw2) throw new Error('새 비밀번호 확인이 일치하지 않습니다.');
+    var salt = C.newSalt();
+    var nh = await C.sha256(salt + newPw);
+    await C.db.patch('together_users/' + me.key, { salt: salt, hash: nh });
+    C.toast('비밀번호가 변경되었습니다.', 'success');
+  };
+
+  /* 앱 부팅: 세션 확인 후 데이터 로드 */
+  A.boot = async function () {
+    var s = A.session();
+    var boot = document.getElementById('boot');
+    if (!s) { A.renderGate('login'); return; }
+    if (boot) boot.style.display = 'block';
+    try { await C.db.load(); } catch (e) {}
+    if (boot) boot.style.display = 'none';
+    var u = C.data.together_users && C.data.together_users[s.key];
+    if (!u) {
+      if (!C.dataLoaded) {
+        // 네트워크/권한 문제로 확인 불가 — 로그인 화면에 안내
+        A.renderGate('login', '데이터를 불러오지 못했습니다. 연결을 확인하거나 보안 규칙을 추가해 주세요.');
+        return;
+      }
+      A.clearSession();
+      A.renderGate('login', '계정 정보를 찾을 수 없습니다. 다시 로그인해 주세요.');
+      return;
+    }
+    if (u.deletedAt) { A.clearSession(); A.renderGate('login', '삭제된 계정입니다.'); return; }
+    if (u.status === 'pending') { A.renderGate('login', '승인 대기 중입니다. 오너/관리자의 승인을 기다려 주세요.'); return; }
+    C.app.start();
+  };
+})();

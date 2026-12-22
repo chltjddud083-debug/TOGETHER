@@ -1,0 +1,416 @@
+/* 동행부 앱 headless Chrome(390×844) 실화면 E2E 검증 + 스크린샷
+   usage: node test/browser.js   (mock Firebase: window.fetch 가로채기, 실제 네트워크 없음) */
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const puppeteer = require('/workspace/uilab/node_modules/puppeteer');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = path.join(__dirname, 'shots');
+const REPORT = path.join(__dirname, 'browser-report.json');
+const CHROME = '/workspace/.cache/puppeteer/chrome/linux-160.0.8195.19/chrome-linux64/chrome';
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
+
+function serve(root) {
+  return new Promise((res) => {
+    const srv = http.createServer((q, r) => {
+      const u = decodeURIComponent(q.url.split('?')[0]);
+      const rel = u === '/' ? '/index.html' : u;
+      const file = path.join(root, path.normalize(rel).replace(/^(\.+[\/\\])+/, ''));
+      fs.readFile(file, (err, buf) => {
+        if (err) { r.statusCode = 404; r.end('not found'); return; }
+        r.setHeader('Content-Type', MIME[path.extname(file)] || 'application/octet-stream');
+        r.setHeader('Cache-Control', 'no-store');
+        r.end(buf);
+      });
+    });
+    srv.listen(0, '127.0.0.1', () => res({ srv, port: srv.address().port }));
+  });
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* 페이지 안에 주입되는 가짜 Firebase (fetch 가로채기) */
+function stubPage(seed) {
+  const db = JSON.parse(JSON.stringify(seed || {}));
+  window.__db = db; window.__net = [];
+  Object.defineProperty(navigator, 'serviceWorker', { value: undefined, configurable: true });
+  function getPath(p) { let cur = db; for (const s of p.split('/').filter(Boolean)) { if (cur == null || typeof cur !== 'object') return null; cur = cur[s]; } return cur === undefined ? null : JSON.parse(JSON.stringify(cur)); }
+  function setPath(p, v) { const seg = p.split('/').filter(Boolean); let cur = db; for (let i = 0; i < seg.length - 1; i++) { if (cur[seg[i]] == null || typeof cur[seg[i]] !== 'object') cur[seg[i]] = {}; cur = cur[seg[i]]; } if (v == null) delete cur[seg[seg.length - 1]]; else cur[seg[seg.length - 1]] = JSON.parse(JSON.stringify(v)); }
+  function mergeInto(obj, patch) { for (const k of Object.keys(patch)) { const v = patch[k]; if (v === null) delete obj[k]; else if (v && typeof v === 'object' && !Array.isArray(v)) { if (!obj[k] || typeof obj[k] !== 'object') obj[k] = {}; mergeInto(obj[k], v); } else obj[k] = JSON.parse(JSON.stringify(v)); } }
+  let seq = 0;
+  const realFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function (url, opt) {
+    const u = String(url);
+    if (u.indexOf('firebaseio.com/') < 0) return realFetch ? realFetch(url, opt) : Promise.reject(new Error('blocked ' + u));
+    const m = (opt && opt.method) || 'GET';
+    const p = u.split('.firebaseio.com/')[1].split('.json')[0];
+    window.__net.push({ m, p });
+    let body = null;
+    try {
+      if (m === 'GET') body = getPath(p);
+      else if (m === 'PUT') { const v = opt.body ? JSON.parse(opt.body) : null; setPath(p, v); body = v; }
+      else if (m === 'PATCH') { const v = JSON.parse(opt.body); const cur = getPath(p); const base = cur && typeof cur === 'object' ? cur : {}; mergeInto(base, v); setPath(p, base); body = getPath(p); }
+      else if (m === 'DELETE') { setPath(p, null); body = null; }
+      else if (m === 'POST') { const v = JSON.parse(opt.body); const key = 'p' + String(++seq).padStart(3, '0'); setPath(p + '/' + key, v); body = { name: key }; }
+    } catch (e) { return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({ error: String(e) }) }); }
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(JSON.stringify(body))) });
+  };
+}
+
+const results = { checks: [], errors: [], shots: [], netPaths: [], sizes: {} };
+function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond) console.log('  ✗ ' + msg); else console.log('  ✓ ' + msg); }
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { srv, port } = await serve(ROOT);
+  const base = 'http://127.0.0.1:' + port + '/';
+  process.env.LD_LIBRARY_PATH = '/workspace/.apt/root/usr/lib/x86_64-linux-gnu:/workspace/libdl/root/usr/lib/x86_64-linux-gnu';
+  process.env.FONTCONFIG_PATH = process.env.FONTCONFIG_PATH || '/workspace/.apt/root/etc/fonts';
+  const browser = await puppeteer.launch({ headless: 'new', executablePath: CHROME, protocolTimeout: 180000, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--hide-scrollbars', '--font-render-hinting=none', '--single-process', '--no-zygote'] });
+
+  const page = await browser.newPage();
+  page.on('console', (m) => { if (m.type() === 'error') results.errors.push('console: ' + m.text().slice(0, 300)); });
+  page.on('pageerror', (e) => results.errors.push('pageerror: ' + String(e && e.message || e).slice(0, 300)));
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+  await page.evaluateOnNewDocument(stubPage, {});
+  await page.setRequestInterception(true);
+  page.on('request', (req) => { const u = req.url(); if (/^http:\/\/127\.0\.0\.1/.test(u) || /^data:/.test(u) || /^blob:/.test(u)) req.continue().catch(() => {}); else req.abort().catch(() => {}); });
+
+  const shot = async (name) => {
+    await sleep(260);
+    const file = path.join(OUT, name + '.png');
+    await page.screenshot({ path: file });
+    results.shots.push(path.relative(ROOT, file));
+    console.log('  📸 ' + name + '.png');
+  };
+  const wait = async (fn, arg, timeout) => page.waitForFunction(fn, { timeout: timeout || 8000 }, arg);
+  const setVal = async (sel, val) => {
+    await page.waitForSelector(sel, { timeout: 6000 });
+    await page.$eval(sel, (el, v) => {
+      const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+      setter.call(el, v);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, val);
+  };
+  const click = async (sel) => { await page.waitForSelector(sel, { visible: true, timeout: 6000 }); await page.$eval(sel, (el) => el.scrollIntoView({ block: 'center' })); await sleep(70); await page.click(sel); };
+  const textOf = (sel) => page.$eval(sel, (e) => e.textContent.replace(/\s+/g, ' ').trim());
+  const exists = (sel) => page.$(sel).then((e) => !!e);
+  const overflow = async (label) => {
+    const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, bw: document.body.scrollWidth }));
+    check(r.sw <= r.iw + 1 && r.bw <= r.iw + 1, label + ' 가로 넘침 없음 (' + r.sw + ' ≤ ' + r.iw + ')');
+  };
+
+  const base0 = base;
+  await page.goto(base0, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.gate-card', { timeout: 8000 });
+  check(await exists('.gate-card'), '로그인 게이트 표시');
+  await shot('01-login');
+
+  /* ---------- 1. 첫 가입자 오너 자동 가입·로그인 ---------- */
+  console.log('\n[1] 오너 첫 가입');
+  await click('.gate-tab:nth-child(2)');
+  await setVal('#signupId', 'choe');
+  await setVal('#signupName', '최성영');
+  await setVal('#signupPw', '1234');
+  await setVal('#signupPw2', '1234');
+  await click('#btnSignup');
+  await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
+  await wait(() => document.getElementById('whoami').textContent.indexOf('최성영') >= 0);
+  check((await textOf('#whoami')).indexOf('오너') >= 0, '첫 가입자 오너 자동 로그인');
+  check(await exists('.home-hero'), '홈 히어로 표시');
+  const todayStr = await page.evaluate(() => TG.today());
+  results.sizes.today = todayStr;
+  check((await textOf('.home-hero')).indexOf('주와 함께 가는 길') >= 0, '표어 표시');
+  await overflow('홈(390)');
+  // 홈 맥체인 빠른 체크 2개
+  await click('#homeMc0');
+  await wait(() => document.querySelector('#homeMc0').classList.contains('done'));
+  await click('#homeMc1');
+  await wait(() => document.querySelector('#homeMc1').classList.contains('done'));
+  check(await page.evaluate(() => document.querySelectorAll('.home-mc .mc-chip.done').length === 2), '홈 맥체인 빠른 체크 2/4');
+  await sleep(2700);
+  await shot('02-home');
+
+  /* ---------- 2. 로그아웃 → 로그인 → 일반 회원 가입/승인/역할 ---------- */
+  console.log('\n[2] 로그아웃·회원가입·승인·역할 변경');
+  await click('.topbar .icon-btn');
+  await page.waitForSelector('.gate-card', { visible: true });
+  await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234');
+  await click('#btnLogin');
+  await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
+  check(true, '로그아웃 → 재로그인 성공');
+  await click('.topbar .icon-btn'); await page.waitForSelector('.gate-card', { visible: true });
+  await click('.gate-tab:nth-child(2)');
+  await setVal('#signupId', 'kim'); await setVal('#signupName', '김임원'); await setVal('#signupPw', 'abcd'); await setVal('#signupPw2', 'abcd');
+  await click('#btnSignup');
+  await wait(() => document.getElementById('authMsg').textContent.indexOf('승인') >= 0);
+  check((await textOf('#authMsg')).indexOf('가입 신청이 완료') >= 0, '일반 회원 가입 → 승인 대기 안내');
+  await shot('03-signup-pending');
+  // 승인 전 로그인 차단
+  await setVal('#loginId', 'kim'); await setVal('#loginPw', 'abcd'); await click('#btnLogin');
+  await wait(() => document.getElementById('authMsg').textContent.indexOf('승인 대기') >= 0);
+  check(true, '승인 전 로그인 차단 메시지');
+  // 오너 로그인 → 회원 관리 → 승인 → 임원 역할
+  await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234'); await click('#btnLogin');
+  await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
+  await click('.bnav-btn[data-tab="admin"]');
+  await click('[data-ad="users"]');
+  await wait(() => !!document.querySelector('.approve-btn'));
+  await click('.approve-btn');
+  await wait(() => !document.querySelector('.approve-btn') && !!document.querySelector('select.role-sel'));
+  await page.select('select.role-sel', 'officer');
+  await wait(() => document.querySelector('#app').textContent.indexOf('임원') >= 0 && !document.querySelector('.approve-btn'));
+  check(await page.evaluate(() => { const u = TG.data.together_users[TG.ukey('kim')]; return u && u.role === 'officer' && u.status === 'approved'; }), '회원 승인 + 임원 역할 변경');
+  await shot('04-admin-users');
+  // 오너 로그아웃 → 김임원 로그인 확인
+  await page.evaluate(() => TG.auth.logout()); await page.waitForSelector('.gate-card', { visible: true });
+  await setVal('#loginId', 'kim'); await setVal('#loginPw', 'abcd'); await click('#btnLogin');
+  await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
+  check((await textOf('#whoami')).indexOf('김임원') >= 0, '임원 계정 로그인');
+  await page.evaluate(() => TG.auth.logout()); await page.waitForSelector('.gate-card', { visible: true });
+  await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234'); await click('#btnLogin');
+  await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
+
+  /* ---------- 3. 임원교제록·심방 교제록 ---------- */
+  console.log('\n[3] 교제록');
+  await click('.bnav-btn[data-tab="fellowship"]');
+  await click('#fNew_officer');
+  await page.waitForSelector('#fTitle');
+  await setVal('#fDate', '2026-12-20'); await setVal('#fTitle', '12월 임원 교제의 밤'); await setVal('#fPlace', '청년부실');
+  await setVal('#fBody', '한 해를 돌아보며 감사 나눔\n기도제목: 청년회 부흥');
+  await setVal('#fPeopleAdd', '김임원'); await click('button[onclick="TG.fellowship.addPerson()"]');
+  await wait(() => document.querySelector('#fPeopleBox').textContent.indexOf('김임원') >= 0);
+  await click('#fSaveBtn');
+  await wait(() => !document.getElementById('modalRoot').innerHTML && document.querySelector('#app').textContent.indexOf('12월 임원 교제의 밤') >= 0);
+  check(await exists('.fcard'), '임원교제록 카드 표시');
+  // 수정
+  await click('.fcard .entry-acts .mini-btn');
+  await page.waitForSelector('#fTitle');
+  await setVal('#fTitle', '12월 임원 교제의 밤 (수정)');
+  await click('#fSaveBtn');
+  await wait(() => document.getElementById('app').textContent.indexOf('(수정)') >= 0);
+  check(true, '임원교제록 수정');
+  // 심방 교제록
+  await click('[data-ft="visit"]');
+  await click('#fNew_visit');
+  await page.waitForSelector('#fTitle');
+  await setVal('#fDate', '2026-12-18'); await setVal('#fTitle', '김성도 가정 심방'); await setVal('#fPlace', '가정');
+  await setVal('#fBody', '따뜻한 차를 나누며 기도했습니다.');
+  await click('#fSaveBtn');
+  await wait(() => document.querySelector('#app').textContent.indexOf('김성도 가정 심방') >= 0);
+  check(true, '심방 교제록 작성');
+  // 검색
+  await setVal('#fQ_visit', '없는검색어');
+  await wait(() => document.querySelector('#fList_visit').textContent.indexOf('없는검색어') >= 0 || document.querySelector('#fList_visit').textContent.indexOf('없습니다') >= 0);
+  check((await textOf('#fList_visit')).indexOf('없습니다') >= 0, '교제록 검색 필터');
+  await setVal('#fQ_visit', '김성도');
+  await wait(() => !!document.querySelector('#fList_visit .fcard'));
+  await shot('05-fellowship');
+  await overflow('교제(390)');
+
+  /* ---------- 4. 임원 미션: 조각말씀·맥체인·감사일기·기도 타이머 ---------- */
+  console.log('\n[4] 임원 미션');
+  await click('.bnav-btn[data-tab="mission"]');
+  // 설정 먼저(기준일)
+  await click('[data-view="config"]');
+  await setVal('#cfgStart', '2026-12-15'); await setVal('#cfgLink', 'https://example.com/piece');
+  await click('#cfgSaveBtn');
+  await wait(() => TG.missions.cfg().startDate === '2026-12-15');
+  check(true, '미션 설정 저장(기준일 2026-12-15)');
+  await shot('09-config');
+  await click('[data-view="mine"]');
+  // 조각말씀
+  await setVal('#pieceText', '오늘의 조각말씀 묵상: 주와 함께 걷는 한 걸음.');
+  await click('#pieceSaveBtn');
+  await wait(() => document.querySelector('#pieceCard').textContent.indexOf('오늘 완료') >= 0);
+  check(true, '조각말씀 묵상 등록 → 오늘 완료');
+  // 맥체인: 홈에서 미리 체크한 0·1번은 완료 상태 → 남은 2·3번을 눌러 4/4
+  check(await page.evaluate(() => document.querySelectorAll('.mc-read.done').length === 2), '홈에서 체크한 맥체인 2본문 연동');
+  for (const i of [2, 3]) { await click('.mc-read[data-idx="' + i + '"]'); await wait((idx) => document.querySelector('.mc-read[data-idx="' + idx + '"]').classList.contains('done'), i); }
+  check(await page.evaluate(() => document.querySelectorAll('.mc-read.done').length === 4), '맥체인 4본문 모두 체크 → 4/4');
+  check((await textOf('#mcheyneCard')).indexOf('오늘 완료') >= 0, '맥체인 오늘 성공 표시');
+  // 월별 달력
+  await click('#mcCalBtn');
+  await page.waitForSelector('.calendar .cal-cell');
+  check(await page.evaluate(() => document.querySelectorAll('.calendar .cal-cell.done').length >= 1), '맥체인 월별 달력 · 완료일 표시');
+  // 날짜 이동(◀ / ▶)
+  await click('#mcPrev'); await wait((t) => document.querySelector('#mcDateInput').value < t, todayStr);
+  await click('#mcToday'); await wait((t) => document.querySelector('#mcDateInput').value === t, todayStr);
+  check(true, '맥체인 날짜 이전/오늘 이동');
+  // 감사일기
+  await setVal('#thanksTitle', '오늘의 감사'); await setVal('#thanksText', '함께 기도할 수 있어 감사합니다.');
+  await click('#thanksSaveBtn');
+  await wait(() => document.querySelector('#thanksCard').textContent.indexOf('오늘 완료') >= 0);
+  check(true, '감사일기 등록 → 오늘 완료');
+  // 기도 10분 타이머
+  await click('#prStartBtn');
+  await sleep(1500);
+  const t1 = await textOf('#prTimer');
+  check(/^09:5\d$/.test(t1), '기도 타이머 시작 → 카운트다운 (' + t1 + ')');
+  await click('#prPauseBtn');
+  const st1 = await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.indexOf('together_timer_') === 0); return JSON.parse(localStorage.getItem(k)); });
+  check(st1 && st1.running === false && st1.remain > 500000 && st1.remain <= 600000, '일시정지 → 남은 시간 보존');
+  await click('#prStartBtn');
+  await sleep(400);
+  const st2 = await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.indexOf('together_timer_') === 0); return JSON.parse(localStorage.getItem(k)); });
+  check(st2 && st2.running === true && st2.endAt > Date.now() + 500000, '계속 → 종료 시각(endAt) 재계산');
+  // 600초 완료 시뮬레이션: 종료 시각을 과거로
+  await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.indexOf('together_timer_') === 0); const s = JSON.parse(localStorage.getItem(k)); s.endAt = Date.now() - 300; localStorage.setItem(k, JSON.stringify(s)); });
+  await page.waitForFunction(() => document.querySelector('#app').textContent.indexOf('오늘 완료 1회') >= 0, { timeout: 8000 });
+  check((await textOf('#prayerCard')).indexOf('오늘 완료 1회') >= 0, '타이머 만료 → 자동 성공 기록(오늘 완료 1회)');
+  check(await page.evaluate(() => Object.keys(((TG.data.together_mission_prayer || {})[TG.auth.me().key] || {})[TG.today()] || {}).length === 1), '기도 완료 기록이 DB 경로에 저장');
+  check(await exists('.toast'), '완료 축하 토스트 표시');
+  await shot('06-mission-mine');
+  // 전체 현황 · 벌금
+  await click('[data-view="all"]');
+  await wait(() => !!document.getElementById('totalFine'));
+  const totalTxt = await textOf('#totalFine');
+  check(/원$/.test(totalTxt), '전체 합산 벌금 표시 (' + totalTxt + ')');
+  check((await page.evaluate(() => document.querySelectorAll('.fine-card').length)) >= 2, '임원 계정별 벌금 카드(오너·임원)');
+  check(await exists('#feedList .feed-item'), '미션 수행 내역 피드');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(2700);
+  await shot('08-mission-all');
+  await overflow('미션(390)');
+  // 홈으로 돌아가 벌금 요약 확인
+  await click('.bnav-btn[data-tab="home"]');
+  check((await textOf('#homeAllFine')).indexOf('원') >= 0, '홈 이번 달 벌금 요약 반영');
+
+  /* ---------- 5. 부서모임: 부서원·출석·통계·개근상·부서 교제록 ---------- */
+  console.log('\n[5] 부서모임');
+  await click('.bnav-btn[data-tab="meeting"]');
+  await click('#openMembersBtn');
+  for (const [nm, role] of [['김출석', '임원'], ['이지각', '3기'], ['박결석', '2기']]) {
+    await click('#addMemberBtn');
+    await setVal('#mfName', nm); await setVal('#mfRole', role);
+    await click('#mfSaveBtn');
+    await page.waitForSelector('#addMemberBtn');
+  }
+  await click('.modal-x');
+  check(await page.evaluate(() => Object.keys(TG.data.together_members).length === 3), '부서원 3명 등록');
+  await sleep(2700);
+  // 2026-12-19(토) 자동 선택 확인
+  await setVal('#attDate', '2026-12-19');
+  await wait(() => document.querySelector('.sess-btn[data-sess="sat"]').classList.contains('active'));
+  check(true, '날짜(토요일) 선택 → 토요일(부서모임) 자동 선택');
+  const ids = await page.evaluate(() => { const o = {}; Object.entries(TG.data.together_members).forEach(([id, m]) => o[m.name] = id); return o; });
+  await click('[data-m="' + ids['김출석'] + '"][data-s="present"]');
+  await wait((id) => document.querySelector('[data-m="' + id + '"][data-s="present"]').classList.contains('on'), ids['김출석']);
+  await click('[data-m="' + ids['이지각'] + '"][data-s="late"]');
+  await wait(() => document.querySelectorAll('.att-btn.late.on').length === 1);
+  await click('[data-m="' + ids['박결석'] + '"][data-s="absent"]');
+  await wait(() => document.querySelectorAll('.att-btn.absent.on').length === 1);
+  check(await page.evaluate(() => { const rec = TG.data.together_attendance['2026-12-19'].sat; const vals = Object.values(rec); return vals.filter((v) => v === true).length === 1 && vals.indexOf('late') >= 0 && vals.indexOf('absent') >= 0; }), '출석/지각/결석 터치 저장(true/late/absent)');
+  check((await textOf('.att-summary')).indexOf('출석 1') >= 0, '출석 요약 카운트');
+  await shot('10-attendance');
+  await overflow('출석체크(390)');
+  // 통계용 Q4 데이터 시드 (앱의 저장 경로·형식 그대로)
+  await page.evaluate(async (ids) => {
+    const { '김출석': a, '이지각': b, '박결석': c } = ids;
+    const seed = {
+      '2026-12-05': { sat: { [a]: true, [b]: true, [c]: true } },
+      '2026-12-12': { sat: { [a]: true, [b]: 'late', [c]: true } },
+      '2026-12-19': { sat: { [a]: true, [b]: true, [c]: true } },
+      '2026-12-06': { sun: { [a]: true, [b]: true, [c]: true } },
+      '2026-12-13': { sun: { [a]: true, [b]: true, [c]: 'absent' } },
+      '2026-12-20': { sun: { [a]: true, [b]: true, [c]: 'absent' } },
+      '2026-12-09': { wed: { [a]: true, [b]: true, [c]: 'late' } },
+      '2026-12-16': { wed: { [a]: true, [b]: 'absent', [c]: true } }
+    };
+    await TG.db.set('together_attendance', seed);
+    TG.attendance.state.stats = { periodType: 'quarter', year: 2026, quarter: 4, month: 12, half: 2, session: 'all', search: '' };
+    TG.attendance.state.award = { year: 2026, quarter: 4 };
+    TG.attendance.setView('stats');
+  }, ids);
+  await page.waitForSelector('#statRate');
+  check((await textOf('#statRate')) === '88%', '분기별 전체 출석률 88%');
+  check((await textOf('#statAvg')) === '2.6명', '평균 출석 인원 2.6명');
+  check((await textOf('#statMeetings')) === '8회', '기록된 모임 8회');
+  const badges = await page.evaluate(() => Array.from(document.querySelectorAll('#awardCard .award-badge')).map((e) => e.textContent.trim()));
+  results.awardBadges = badges;
+  check(badges.length === 6 && badges.filter((b) => b.indexOf('김출석') >= 0).length === 4, '개근상 배지 6개(김출석 4관왕) — ' + badges.join(', '));
+  // 세션 필터 · 월별 전환
+  await page.evaluate(() => TG.attendance.setStat('session', 'sat'));
+  await wait(() => document.querySelectorAll('.att-meet-tbl tbody tr').length === 3);
+  check(true, '모임 구분 필터(토요일) → 3회');
+  await page.evaluate(() => { TG.attendance.setStat('session', 'all'); TG.attendance.setStat('periodType', 'month'); TG.attendance.setStat('month', 12); });
+  await wait(() => document.getElementById('statMeetings').textContent.indexOf('8회') >= 0);
+  check(true, '월별 보기 전환');
+  await page.evaluate(() => { TG.attendance.setStat('periodType', 'half'); TG.attendance.setStat('half', 2); });
+  await wait(() => document.getElementById('statMeetings').textContent.indexOf('8회') >= 0);
+  check(true, '반기별 보기 전환');
+  await page.evaluate(() => { TG.attendance.setStat('periodType', 'year'); });
+  await wait(() => document.getElementById('statMeetings').textContent.indexOf('8회') >= 0);
+  check(true, '연별 보기 전환');
+  await page.evaluate(() => { TG.attendance.setStat('periodType', 'quarter'); TG.attendance.setStat('quarter', 4); });
+  await wait(() => document.getElementById('statRate').textContent === '88%');
+  // 개인 상세 모달
+  await click('#statMembersTbl tbody tr:nth-child(2) .member-link');
+  await page.waitForSelector('.modal-box');
+  check((await textOf('.modal-box')).indexOf('출석 상세') >= 0, '개인 이름 클릭 → 날짜별 상세 이력');
+  await page.evaluate(() => TG.closeModal());
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(2800);
+  await shot('11-stats');
+  await page.evaluate(() => document.getElementById('awardCard').scrollIntoView({ block: 'start' }));
+  await shot('11b-stats-award');
+  await overflow('통계(390)');
+  // 부서 교제록
+  await click('[data-av="dept"]');
+  await click('#fNew_dept');
+  await page.waitForSelector('#fTitle');
+  await setVal('#fDate', '2026-12-19'); await setVal('#fTitle', '부서 송년회'); await setVal('#fPlace', '식당'); await setVal('#fBody', '함께 식사하며 나눔');
+  await click('#fSaveBtn');
+  await wait(() => document.querySelector('#app').textContent.indexOf('부서 송년회') >= 0);
+  check(true, '부서 교제록 작성');
+  await shot('12-dept-fellowship');
+  await overflow('부서교제(390)');
+
+  /* ---------- 6. 관리: 백업·보안 규칙·내 정보 ---------- */
+  console.log('\n[6] 관리');
+  await click('.bnav-btn[data-tab="admin"]');
+  await click('[data-ad="backup"]');
+  await click('#backupBtn');
+  await wait(() => !!TG.admin.lastBackup);
+  const backupInfo = await page.evaluate(() => { const b = JSON.parse(TG.admin.lastBackup); return { keys: Object.keys(b.data).sort(), users: Object.keys(b.data.together_users || {}).length, att: Object.keys(b.data.together_attendance || {}).length }; });
+  check(backupInfo.keys.length === 10 && backupInfo.keys.every((k) => k.indexOf('together_') === 0), 'JSON 백업 10개 together_* 경로');
+  check(backupInfo.users === 2 && backupInfo.att === 8, '백업 내용(회원 2·출석 8일)');
+  await click('[data-ad="rules"]');
+  const rulesTxt = await textOf('#rulesPre');
+  check(rulesTxt.indexOf('together_attendance') >= 0 && rulesTxt.indexOf('church_') < 0, '보안 규칙 안내(복붙용) 표시');
+  await shot('13-admin-rules');
+  await overflow('관리(390)');
+  await click('[data-ad="me"]');
+  check((await textOf('#app')).indexOf('비밀번호 변경') >= 0, '내 정보 화면');
+  await overflow('내 정보(390)');
+
+  /* ---------- 7. 360×640 작은 화면 넘침 확인 ---------- */
+  console.log('\n[7] 크기별 넘침 확인');
+  await page.setViewport({ width: 360, height: 640, deviceScaleFactor: 2 });
+  for (const [tab, prep] of [['home', null], ['mission', () => TG.app.go('mission')], ['meeting', () => { TG.app.go('meeting'); TG.attendance.setView('stats'); }], ['fellowship', () => TG.app.go('fellowship')]]) {
+    await page.evaluate((prepSrc) => { if (prepSrc) eval(prepSrc); else TG.app.go('home'); }, prep ? prep.toString() : null);
+    await sleep(250);
+    await overflow('360 ' + tab);
+  }
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+  await page.evaluate(() => TG.app.go('home'));
+
+  /* ---------- 8. 모든 요청 경로 확인 ---------- */
+  const net = await page.evaluate(() => window.__net);
+  const bad = net.filter((x) => x.p.indexOf('together_') !== 0);
+  check(bad.length === 0, '모든 Firebase 요청이 together_* 경로 (' + net.length + '건, church_ 0건)');
+  results.netPaths = Array.from(new Set(net.map((x) => x.m + ' ' + x.p.split('/')[0])));
+  results.consoleErrors = results.errors.slice();
+  check(results.errors.length === 0, '콘솔 에러 0 (' + results.errors.join(' | ') + ')');
+
+  await browser.close(); srv.close();
+  const passed = results.checks.filter((c) => c.ok).length, failed = results.checks.filter((c) => !c.ok).length;
+  results.summary = { passed, failed, total: results.checks.length };
+  fs.writeFileSync(REPORT, JSON.stringify(results, null, 2));
+  console.log('\n=== 브라우저 검증: ' + passed + ' 통과, ' + failed + ' 실패 · 스크린샷 ' + results.shots.length + '장 · 콘솔에러 ' + results.errors.length + ' ===');
+  if (results.errors.length) console.log(results.errors.join('\n'));
+  process.exit(failed || results.errors.length ? 1 : 0);
+})().catch((e) => { console.error('브라우저 테스트 예외:', e); fs.writeFileSync(REPORT, JSON.stringify(Object.assign({ error: String(e && e.stack || e) }, results), null, 2)); process.exit(1); });

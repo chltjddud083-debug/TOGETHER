@@ -1,0 +1,623 @@
+/* 동행부 앱 단위 테스트 (jsdom + 가짜 Firebase) — usage: node test/unit.js */
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('/workspace/uilab/node_modules/jsdom');
+
+const ROOT = path.join(__dirname, '..');
+const HTML = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"></head><body>' +
+  '<div id="banner" style="display:none"></div><div id="boot" style="display:none"></div>' +
+  '<div id="authGate" style="display:none"></div>' +
+  '<div id="appShell" style="display:none"><span id="whoami"></span><main id="app"></main><nav id="bnav"></nav></div>' +
+  '<div id="modalRoot"></div><div id="toastRoot"></div></body></html>';
+
+let pass = 0, fail = 0; const fails = [];
+function ok(cond, msg) { if (cond) pass++; else { fail++; fails.push(msg); console.log('  ✗ ' + msg); } }
+function eq(a, b, msg) { ok(JSON.stringify(a) === JSON.stringify(b), msg + ' → got ' + JSON.stringify(a) + ' / want ' + JSON.stringify(b)); }
+function has(str, sub, msg) { ok(String(str).indexOf(sub) >= 0, msg + ' (…' + sub + '… 없음)'); }
+const flush = async (n) => { for (let i = 0; i < (n || 8); i++) await new Promise(r => setTimeout(r, 0)); };
+
+function makeFirebase() {
+  const db = {}; const log = []; let seq = 0;
+  function get(p) { let cur = db; for (const s of p.split('/').filter(Boolean)) { if (cur == null || typeof cur !== 'object') return null; cur = cur[s]; } return cur === undefined ? null : JSON.parse(JSON.stringify(cur)); }
+  function set(p, v) { const seg = p.split('/').filter(Boolean); let cur = db; for (let i = 0; i < seg.length - 1; i++) { if (cur[seg[i]] == null || typeof cur[seg[i]] !== 'object') cur[seg[i]] = {}; cur = cur[seg[i]]; } if (v == null) delete cur[seg[seg.length - 1]]; else cur[seg[seg.length - 1]] = JSON.parse(JSON.stringify(v)); }
+  function mergeInto(obj, patch) { for (const k of Object.keys(patch)) { const v = patch[k]; if (v === null) delete obj[k]; else if (v && typeof v === 'object' && !Array.isArray(v)) { if (!obj[k] || typeof obj[k] !== 'object') obj[k] = {}; mergeInto(obj[k], v); } else obj[k] = JSON.parse(JSON.stringify(v)); } }
+  function fetchMock(url, opt) {
+    const u = String(url); const m = (opt && opt.method) || 'GET';
+    const tail = u.split('.firebaseio.com/')[1] || u; const p = tail.split('.json')[0];
+    log.push({ m, p });
+    let body = null;
+    if (m === 'GET') body = get(p);
+    else if (m === 'PUT') { const v = opt.body ? JSON.parse(opt.body) : null; set(p, v); body = v; }
+    else if (m === 'PATCH') { const v = JSON.parse(opt.body); const cur = get(p); const base = cur && typeof cur === 'object' ? cur : {}; mergeInto(base, v); set(p, base); body = get(p); }
+    else if (m === 'DELETE') { set(p, null); body = null; }
+    else if (m === 'POST') { const v = JSON.parse(opt.body); const key = 'p' + String(++seq).padStart(3, '0'); set(p + '/' + key, v); body = { name: key }; }
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(JSON.stringify(body))) });
+  }
+  return { db, log, fetchMock, get, set, seq: () => seq };
+}
+
+(async () => {
+  const dom = new JSDOM(HTML, { url: 'https://together.test/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const win = dom.window;
+  const doc = win.document;
+  const fb = makeFirebase();
+  win.fetch = fb.fetchMock;
+  for (const f of ['mcheyne-data.js', 'core.js', 'auth.js', 'fellowship.js', 'missions.js', 'attendance.js', 'admin.js', 'app.js']) {
+    win.eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  }
+  const C = win.TG, M = C.missions, F = C.fellowship, A = C.attendance, D = C.admin, Auth = C.auth;
+  const realToday = C.today;
+  C.today = () => '2026-12-22'; // 화요일로 고정
+
+  function setInputs(map) {
+    for (const k of Object.keys(map)) {
+      let el = doc.getElementById(k);
+      if (!el) {
+        el = doc.createElement('input'); el.id = k;
+        if (k === 'mfActive') el.type = 'checkbox';
+        doc.body.appendChild(el);
+      }
+      if (el.type === 'checkbox') el.checked = !!map[k]; else el.value = map[k];
+    }
+  }
+  async function expectFail(fn, sub, msg) {
+    try { await fn(); ok(false, msg + ' (실패해야 하는데 성공)'); }
+    catch (e) { ok(String(e.message || e).indexOf(sub) >= 0, msg + ' — ' + (e.message || e)); }
+  }
+
+  /* ============ 1. 맥체인 365일 데이터 ============ */
+  console.log('1) 맥체인 데이터');
+  const MC = win.MCHEYNE;
+  eq(MC.days.length, 365, '맥체인 365일');
+  ok(MC.days.every(d => d.length === 4 && d.every(x => typeof x === 'string' && x.trim().length > 2)), '모든 날 4본문·비어있지 않음');
+  eq(MC.days[0], ['창세기 1', '마태복음 1', '에스라 1', '사도행전 1'], '1월 1일 창1/마1/스1/행1');
+  eq(MC.days[364], ['역대하 36', '요한계시록 22', '말라기 4', '요한복음 21'], '12월 31일 대하36/계22/말4/요21');
+  eq(MC.days[0].map(C.abbrRef), ['창 1', '마 1', '스 1', '행 1'], '약어 1/1');
+  eq(MC.days[364].map(C.abbrRef), ['대하 36', '계 22', '말 4', '요 21'], '약어 12/31');
+  eq(MC.days[8], ['창세기 9-10', '마태복음 9', '에스라 9', '사도행전 9'], '1/9 창세기 9-10');
+  eq(MC.days[64][3], '고린도후서 5', '3/6 고린도후서 5 (공식 PDF 오식 교정)');
+  eq(MC.days[130][2], '이사야 9:8-21, 10:1-4', '5/11 이사야 9:8-21, 10:1-4');
+  eq(MC.days[219][2], '예레미야 36, 45', '8/8 예레미야 36, 45');
+  eq(MC.days[358][2], '스가랴 12, 13:1', '12/25 스가랴 12, 13:1');
+  const bookSet = new Set(); MC.days.forEach(d => d.forEach(r => bookSet.add(r.match(/^[가-힣]+/)[0])));
+  eq(bookSet.size, 66, '성경 66권 모두 등장');
+  eq(M.dayIndex('2026-01-01'), 0, '2026-01-01 → 1일차');
+  eq(M.dayIndex('2026-12-31'), 364, '2026-12-31 → 365일차');
+  eq(M.dayIndex('2026-03-01'), 59, '3/1 → 60번째');
+  eq(M.dayIndex('2028-02-29'), undefined, '윤년 2/29 → 읽기표 없음');
+  eq(M.refsOf('2026-02-29'), null, '2/29 본문 없음');
+  eq(M.refsOf('2026-12-22').map(C.abbrRef), ['대하 26', '계 13', '슥 9', '요 12'], '12/22 본문');
+
+  /* ============ 2. 코어 유틸/해시 ============ */
+  console.log('2) 코어 유틸·SHA-256');
+  eq(C.sha256sync('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'SHA-256("abc")');
+  eq(C.sha256sync(''), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'SHA-256("")');
+  eq(await C.sha256('abc'), C.sha256sync('abc'), '비동기 sha256 = 동기 fallback');
+  eq(C.sha256sync('한글🙏').length, 64, '유니코드 해시 64자');
+  ok(C.newSalt() !== C.newSalt(), '랜덤 salt');
+  eq(C.ukey('Choe').length, 22, 'ukey 길이');
+  eq(C.ukey('choe'), C.ukey('choe'), 'ukey 결정적');
+  ok(C.ukey('a') !== C.ukey('b'), 'ukey 구분');
+  eq(C.fmtDay('2026-12-22'), '2026년 12월 22일 (화)', 'fmtDay');
+  eq(C.weekStart('2026-12-22'), '2026-12-21', 'weekStart 월요일');
+  eq(C.weekEnd('2026-12-22'), '2026-12-27', 'weekEnd 일요일');
+  eq(C.monthStart('2026-12-22'), '2026-12-01', 'monthStart');
+  eq(C.monthEnd('2026-02-10'), '2026-02-28', 'monthEnd');
+  eq(C.addDays('2026-12-31', 1), '2027-01-01', 'addDays 연도 넘김');
+  eq(C.dow('2026-12-22'), 2, '2026-12-22 화요일');
+  eq(C.diffDays('2026-12-01', '2026-12-21'), 20, 'diffDays');
+  eq(C.esc('<a href="x">&\'</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;', 'esc');
+  eq(C.won(1234567), '1,234,567원', 'won');
+
+  /* ============ 3. 계정·로그인·권한 ============ */
+  console.log('3) 계정·로그인·권한');
+  eq(Auth.session(), null, '초기 세션 없음');
+  const r1 = await Auth.signup('choe', '최성영', '1234', '1234');
+  ok(r1.firstOwner === true, '첫 가입자 오너');
+  const ownerKey = C.ukey('choe');
+  eq(ownerKey, r1.key, 'ownerKey = ukey(choe)');
+  eq(fb.db.together_users[ownerKey].role, 'owner', 'DB owner 역할');
+  eq(fb.db.together_users[ownerKey].status, 'approved', 'owner 승인 상태');
+  ok(fb.db.together_users[ownerKey].salt && fb.db.together_users[ownerKey].hash && fb.db.together_users[ownerKey].hash !== '1234', 'salt+hash 저장(평문 아님)');
+  eq(fb.db.together_users[ownerKey].hash, C.sha256sync(fb.db.together_users[ownerKey].salt + '1234'), '해시 = sha256(salt+pw)');
+  await expectFail(() => Auth.signup('choe', '중복', '1234', '1234'), '이미 사용 중', '중복 아이디 가입 차단');
+  await expectFail(() => Auth.signup('x', '짧음', '1234', '1234'), '2~20자', '아이디 길이 검증');
+  await expectFail(() => Auth.signup('kim', '김임원', 'abcd', 'abce'), '일치하지', '비밀번호 확인 검증');
+  await expectFail(() => Auth.login('choe', 'wrong', true), '올바르지 않습니다', '틀린 비밀번호 로그인 실패');
+  await Auth.login('choe', '1234', true);
+  eq(Auth.session().key, ownerKey, 'owner 로그인 세션 저장');
+  ok(Auth.session().keep === true, '로그인 유지 플래그');
+  ok(win.localStorage.getItem('together_session') !== null, 'localStorage에 세션 유지');
+  eq(Auth.me().role, 'owner', 'me() owner');
+  ok(Auth.isOwner() && Auth.isAdmin() && Auth.isOfficer(), 'owner 권한 플래그');
+  Auth.logout();
+  eq(Auth.session(), null, '로그아웃 후 세션 없음');
+
+  // 두 번째 가입자 → member, pending
+  const r2 = await Auth.signup('kim', '김임원', 'abcd', 'abcd');
+  ok(r2.firstOwner === false, '두 번째 가입자는 오너 아님');
+  const kimKey = r2.key;
+  eq(fb.db.together_users[kimKey].role, 'member', '가입 기본 역할 member');
+  eq(fb.db.together_users[kimKey].status, 'pending', '가입 기본 상태 pending');
+  await expectFail(() => Auth.login('kim', 'abcd', true), '승인 대기', '승인 전 로그인 차단');
+  await Auth.login('choe', '1234', true);
+  await D.approve(kimKey);
+  eq(fb.db.together_users[kimKey].status, 'approved', '오너 승인 후 approved');
+  Auth.logout();
+  await Auth.login('kim', 'abcd', true);
+  eq(Auth.me().role, 'member', 'kim 로그인 member');
+  ok(!Auth.isOfficer(), 'member는 임원 아님');
+  ok(!Auth.isAdmin(), 'member는 관리자 아님');
+  Auth.logout();
+
+  await Auth.login('choe', '1234', true);
+  await D.changeRole(kimKey, 'officer');
+  eq(fb.db.together_users[kimKey].role, 'officer', '역할 변경 → officer');
+  ok(Auth.canManage({ key: kimKey, role: 'officer' }), '오너는 임원 관리 가능');
+  // 세 번째 가입자 park: 승인 후 member로 두고 권한 확인
+  const r3 = await Auth.signup('park', '박부서원', 'pass', 'pass');
+  const parkKey = r3.key;
+  await D.approve(parkKey);
+  eq(fb.db.together_users[parkKey].status, 'approved', 'park 승인');
+  await D.changeRole(kimKey, 'officer');
+  // owner 본인 역할 변경 시도 차단
+  await D.changeRole(ownerKey, 'member');
+  eq(fb.db.together_users[ownerKey].role, 'owner', '오너 본인 역할 변경 불가');
+  // 비밀번호 변경 (owner)
+  await expectFail(() => Auth.changePassword('wrong', '5678', '5678'), '현재 비밀번호', '현재 비밀번호 확인');
+  await Auth.changePassword('1234', '5678', '5678');
+  Auth.logout();
+  await expectFail(() => Auth.login('choe', '1234', true), '올바르지 않습니다', '옛 비밀번호 로그인 불가');
+  await Auth.login('choe', '5678', true);
+  eq(Auth.me().role, 'owner', '새 비밀번호 로그인');
+  // 이름 변경 (owner)
+  await Auth.changeName('최성영목사님');
+  eq(fb.db.together_users[ownerKey].name, '최성영목사님', '이름 변경 저장');
+  eq(Auth.session().name, '최성영목사님', '세션 이름 갱신');
+  await Auth.changeName('최성영');
+  // 관리자 비밀번호 초기화 (park)
+  D.resetPw(parkKey);
+  setInputs({ resetPwVal: 'zzzz' });
+  await D.doResetPw(parkKey);
+  Auth.logout();
+  await Auth.login('park', 'zzzz', true);
+  eq(Auth.me().key, parkKey, '초기화된 비밀번호로 로그인');
+  // member는 관리 불가
+  ok(!Auth.canManage({ key: ownerKey, role: 'owner' }), 'member는 오너 관리 불가');
+  await D.changeRole(ownerKey, 'member'); // 권한 가드로 무시
+  eq(fb.db.together_users[ownerKey].role, 'owner', 'member의 역할 변경 시도 무시');
+  await D.changeRole(kimKey, 'member');
+  eq(fb.db.together_users[kimKey].role, 'officer', 'member의 다른 계정 역할 변경 무시');
+  Auth.logout();
+  await Auth.login('choe', '5678', true);
+  // admin 계정 하나 만들고 admin은 admin/owner 못 건드리는지
+  await Auth.signup('admin1', '한관리', 'admn', 'admn');
+  const adminKey = C.ukey('admin1');
+  await D.approve(adminKey);
+  await D.changeRole(adminKey, 'admin');
+  eq(fb.db.together_users[adminKey].role, 'admin', '오너가 관리자 지정');
+  Auth.logout();
+  await Auth.login('admin1', 'admn', true);
+  ok(Auth.isAdmin() && !Auth.isOwner(), '관리자 로그인');
+  await D.changeRole(ownerKey, 'member');
+  eq(fb.db.together_users[ownerKey].role, 'owner', '관리자는 오너 변경 불가');
+  await D.changeRole(kimKey, 'member');
+  eq(fb.db.together_users[kimKey].role, 'member', '관리자는 임원을 부서원으로 변경 가능');
+  await D.changeRole(parkKey, 'admin');
+  eq(fb.db.together_users[parkKey].role, 'member', '관리자는 다른 사람을 관리자로 지정 불가(오너만)');
+  ok(Auth.canManage({ key: parkKey, role: 'member' }), '관리자는 부서원 관리 가능');
+  Auth.logout();
+  await Auth.login('choe', '5678', true);
+  await D.changeRole(kimKey, 'officer');
+  eq(fb.db.together_users[kimKey].role, 'officer', '오너가 임원 역할 복원');
+  await D.changeRole(adminKey, 'member');
+  eq(fb.db.together_users[adminKey].role, 'member', '오너가 관리자1을 부서원으로 변경');
+  eq(Object.keys(fb.db.together_users).length, 4, '가입 계정 4명');
+
+  /* ============ 4. 임원 미션 & 벌금 ============ */
+  console.log('4) 미션·벌금 계산');
+  let cfg0 = M.cfg();
+  eq([cfg0.piece.freq, cfg0.mcheyne.freq, cfg0.thanks.freq, cfg0.prayer.freq], ['daily', 'daily', 'weekly', 'daily'], '기본 주기(감사일기만 주1회)');
+  eq([cfg0.piece.fine, cfg0.mcheyne.fine, cfg0.thanks.fine, cfg0.prayer.fine], [1000, 1000, 1000, 1000], '기본 벌금 1,000원');
+  eq(cfg0.startDate, '2026-12-22', '설정 전 기본 기준일=오늘');
+  // 설정 저장 (DOM 입력)
+  setInputs({ cfgStart: '2026-12-01', cfgLink: 'https://example.com/piece', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
+  await M.saveConfig();
+  let cfg = M.cfg();
+  eq(cfg.startDate, '2026-12-01', '설정 저장 startDate');
+  eq(cfg.pieceDefaultLink, 'https://example.com/piece', '설정 저장 기본 링크');
+  eq(fb.db.together_mission_config.startDate, '2026-12-01', 'DB에 저장');
+  // 잘못된 벌금 검증
+  setInputs({ cfgStart: '2026-12-01', cfgLink: '', cfgFreq_piece: 'daily', cfgFine_piece: '-5', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
+  await M.saveConfig();
+  eq(M.cfg().piece.fine, 1000, '음수 벌금 저장 거부');
+
+  // 시드: 조각말씀(owner 12-01, 12-03), 맥체인(owner 12-20, 12-21, 오늘 12-22), 감사(owner 12-07 · kim 12-21=오늘), 기도(owner 12-21)
+  await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-01', text: '묵상1', link: '', createdAt: 1000 });
+  await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-03', text: '묵상3', link: '', createdAt: 2000 });
+  for (const d of ['2026-12-20', '2026-12-21', '2026-12-22']) { for (let i = 0; i < 4; i++) await M.toggleMcheyne(d, i); }
+  ok(M.mcheyneDayDone(ownerKey, '2026-12-20'), '맥체인 4본문 체크 → 그날 성공');
+  eq(M.mcheyneState(ownerKey, '2026-12-22'), [true, true, true, true], '맥체인 4개 상태');
+  eq(M.mcProgress(ownerKey).done, 3, '맥체인 완료 일수 3일');
+  await M.toggleMcheyne('2026-12-22', 3); // 하나 해제
+  ok(!M.mcheyneDayDone(ownerKey, '2026-12-22'), '3/4는 성공 아님');
+  await M.toggleMcheyne('2026-12-22', 3); // 다시 체크
+  ok(M.mcheyneDayDone(ownerKey, '2026-12-22'), '다시 4/4 성공');
+  await C.db.post('together_mission_thanks', { userKey: ownerKey, date: '2026-12-07', title: '감사', text: '내용', createdAt: 3000 });
+  await C.db.post('together_mission_thanks', { userKey: kimKey, date: '2026-12-21', title: '감사2', text: '내용', createdAt: 3100 });
+  await C.db.post('together_mission_prayer/' + ownerKey + '/2026-12-21', { sec: 600, completedAt: 5000 });
+
+  // 조각말씀/감사일기 UI 저장
+  M.editingPiece = null; M.editingThanks = null;
+  setInputs({ pieceText: '오늘의 묵상', pieceLink: 'https://bible.example/1' });
+  await M.savePiece();
+  const todayPiece = Object.values(fb.db.together_mission_piece).filter(x => x.date === '2026-12-22' && x.userKey === ownerKey);
+  eq(todayPiece.length, 1, '오늘 조각말씀 등록');
+  eq(todayPiece[0].text, '오늘의 묵상', '묵상 텍스트 저장');
+  eq(todayPiece[0].authorKey, undefined, '묵상에 작성자 userKey');
+  eq(todayPiece[0].userKey, ownerKey, '묵상 userKey');
+  eq(M.isDone(ownerKey, '2026-12-22').piece, true, '오늘 조각말씀 성공 기록');
+  setInputs({ thanksTitle: '', thanksText: '' });
+  await M.saveThanks(); // 비어있으면 실패해야 함
+  eq(Object.values(fb.db.together_mission_thanks).filter(x => x.date === '2026-12-22').length, 0, '빈 감사일기 저장 거부');
+  setInputs({ thanksTitle: '오늘의 감사', thanksText: '함께해 주셔서' });
+  await M.saveThanks();
+  eq(Object.values(fb.db.together_mission_thanks).filter(x => x.date === '2026-12-22' && x.userKey === ownerKey).length, 1, '오늘 감사일기 등록');
+  eq(M.isDone(ownerKey, '2026-12-22').thanks, true, '오늘 감사일기 성공 기록');
+
+  // 이번 달 보고서 (2026-12-01 ~ 12-31, 오늘 12-22, evalEnd 12-21 → 21일)
+  const rep = M.report(M.periodRange('month'));
+  eq(rep.period.from, '2026-12-01', '이번 달 from');
+  eq(rep.evalEnd, '2026-12-21', '평가 종료일 = 어제');
+  eq(rep.users.map(u => u.id), ['choe', 'kim'], '벌금 대상 = 승인된 임원 이상만 (member 제외)');
+  const ro = rep.users.find(u => u.key === ownerKey), rk = rep.users.find(u => u.key === kimKey);
+  eq([ro.missions.piece.ok, ro.missions.piece.fail, ro.missions.piece.fine], [2, 19, 19000], 'owner 조각말씀 2성공/19실패/19,000원');
+  eq([ro.missions.mcheyne.ok, ro.missions.mcheyne.fail, ro.missions.mcheyne.fine], [2, 19, 19000], 'owner 맥체인 2/19/19,000원');
+  eq([ro.missions.mcheyne.inProgress, ro.missions.mcheyne.inProgressOk], [true, true], 'owner 맥체인 오늘 진행중·완료');
+  eq([ro.missions.thanks.ok, ro.missions.thanks.fail, ro.missions.thanks.fine], [1, 2, 2000], 'owner 감사(주1회) 1성공/2실패/2,000원');
+  eq([ro.missions.prayer.ok, ro.missions.prayer.fail, ro.missions.prayer.fine], [1, 20, 20000], 'owner 기도 1/20/20,000원');
+  eq(ro.totalFine, 60000, 'owner 총 벌금 60,000원');
+  eq([rk.missions.piece.ok, rk.missions.piece.fail, rk.missions.piece.fine], [0, 21, 21000], 'kim 조각말씀 21실패');
+  eq([rk.missions.thanks.ok, rk.missions.thanks.fail, rk.missions.thanks.fine], [0, 3, 3000], 'kim 감사 3실패(오늘 완료는 진행중)');
+  eq([rk.missions.thanks.inProgress, rk.missions.thanks.inProgressOk], [true, true], 'kim 감사 오늘 완료 → 진행중');
+  eq([rk.missions.mcheyne.ok, rk.missions.mcheyne.fail], [0, 21], 'kim 맥체인 21실패');
+  eq(rk.totalFine, 21000 + 21000 + 3000 + 21000, 'kim 총 벌금 66,000원');
+  eq(rep.totalFine, 126000, '전체 합산 벌금 126,000원');
+  eq(rep.totalOk + rep.totalFail, (21 * 3 + 3) * 2, '평가 버킷 수 = 132 (매일 63 + 주1회 3, ×2명)');
+  eq(rep.buckets.piece.buckets.length, 21, '매일 미션 버킷 21일');
+  eq(rep.buckets.thanks.buckets.length, 3, '주1회 미션 버킷 3주');
+
+  // 이번 주 (12-21 ~ 12-27)
+  const repW = M.report(M.periodRange('week'));
+  eq(repW.period.from, '2026-12-21', '이번 주 from 월요일');
+  const roW = repW.users.find(u => u.key === ownerKey), rkW = repW.users.find(u => u.key === kimKey);
+  eq(repW.buckets.piece.buckets.length, 1, '이번 주 매일 미션 평가일 = 어제 하루');
+  eq(repW.buckets.thanks.buckets.length, 0, '이번 주 주1회 미션은 평가 0주(진행 중)');
+  eq(roW.totalFine, 1000, 'owner 이번 주 벌금 = 조각말씀 어제분 1,000원');
+  eq(rkW.totalFine, 3000, 'kim 이번 주 벌금 3,000원');
+  eq(repW.totalFine, 4000, '이번 주 전체 4,000원');
+
+  // 월별 선택 / 전체 누적
+  const repNov = M.report(M.periodRange('pick', '2026-11'));
+  eq([repNov.period.from, repNov.period.to], ['2026-11-01', '2026-11-30'], '월별 선택 범위');
+  eq(repNov.totalFine, 0, '기준일 이전(11월)은 벌금 0');
+  const repAll = M.report(M.periodRange('all'));
+  eq(repAll.totalFine, 126000, '전체 누적 = 기준일 이후 합계');
+
+  // 주기 토글: 맥체인 weekly → 주1회 모드
+  setInputs({ cfgStart: '2026-12-01', cfgLink: 'https://example.com/piece', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_mcheyne: 'weekly', cfgFine_mcheyne: '1500', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
+  await M.saveConfig();
+  const repWk = M.report(M.periodRange('month'));
+  const roWk = repWk.users.find(u => u.key === ownerKey), rkWk = repWk.users.find(u => u.key === kimKey);
+  eq(M.cfg().mcheyne.freq, 'weekly', '맥체인 주기 weekly 전환');
+  eq(repWk.buckets.mcheyne.buckets.length, 3, '맥체인 주1회 버킷 3주');
+  eq([roWk.missions.mcheyne.ok, roWk.missions.mcheyne.fail, roWk.missions.mcheyne.fine], [1, 2, 3000], '맥체인 주1회: owner 12-20 포함 주 1성공, 2실패×1,500=3,000원');
+  eq(rkWk.missions.mcheyne.fine, 4500, '맥체인 주1회: kim 3실패×1,500=4,500원');
+  // 시작 기준일 변경 → 이전 미부과
+  setInputs({ cfgStart: '2026-12-15', cfgLink: '', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
+  await M.saveConfig();
+  const repS = M.report(M.periodRange('month'));
+  eq(repS.buckets.piece.buckets.length, 7, '기준일 12-15 변경 → 매일 버킷 7일(12-15~12-21)');
+  eq(repS.users.find(u => u.key === ownerKey).missions.piece.ok, 0, '기준일 이후 owner 조각말씀 0성공');
+  eq(repS.users.find(u => u.key === ownerKey).missions.piece.fine, 7000, '기준일 이후 owner 조각말씀 7,000원');
+  // 원복
+  setInputs({ cfgStart: '2026-12-01', cfgLink: 'https://example.com/piece', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
+  await M.saveConfig();
+  eq(M.cfg().mcheyne.freq, 'daily', '맥체인 daily 원복');
+
+  /* ============ 5. 기도 10분 타이머 ============ */
+  console.log('5) 기도 타이머');
+  C.lsDel('together_timer_' + ownerKey);
+  M.prStart();
+  let ts = M.prState();
+  ok(ts.running && ts.endAt > Date.now() + 590000, '타이머 시작 → running·endAt 10분 뒤');
+  ok(M.prRemainMs() > 590000 && M.prRemainMs() <= 600000, '남은 시간 ≈ 600초');
+  // 일시정지: 종료 시각 기반으로 남은 시간 저장
+  C.lsSet('together_timer_' + ownerKey, { running: true, endAt: Date.now() + 120000, remain: 120000 });
+  M.prPause();
+  ts = M.prState();
+  ok(!ts.running && ts.remain > 115000 && ts.remain <= 120000, '일시정지 → 남은 시간 보존');
+  M.prStart();
+  ts = M.prState();
+  ok(ts.running && ts.endAt > Date.now() + 110000, '재시작 → 남은 시간부터 이어서');
+  M.prReset();
+  ts = M.prState();
+  ok(!ts.running && ts.remain === 600000, '초기화 → 10:00');
+  // 자정 넘김 등 endAt 기준: 종료된 타이머를 완료 처리
+  const beforePrayN = Object.keys(((fb.db.together_mission_prayer[ownerKey] || {})['2026-12-22']) || {}).length;
+  C.lsSet('together_timer_' + ownerKey, { running: true, endAt: Date.now() - 500, remain: 500 });
+  await M.prComplete(Date.now() - 500);
+  await flush();
+  const afterPray = (fb.db.together_mission_prayer[ownerKey] || {})['2026-12-22'] || {};
+  eq(Object.keys(afterPray).length, beforePrayN + 1, '10분 완료 → 자동 기록 1건 추가');
+  const rec = Object.values(afterPray).pop();
+  eq(rec.sec, 600, '완료 기록 sec=600');
+  ok(rec.completedAt > 0, '완료 시각 저장');
+  ts = M.prState();
+  ok(!ts.running && ts.remain === 600000, '완료 후 타이머 초기화');
+  eq(M.isDone(ownerKey, '2026-12-22').prayer, true, '오늘 기도 미션 성공');
+  // tick으로 만료 감지 → 자동 완료
+  C.lsSet('together_timer_' + ownerKey, { running: true, endAt: Date.now() - 100, remain: 100 });
+  M.prTick();
+  await flush(12);
+  const afterPray2 = (fb.db.together_mission_prayer[ownerKey] || {})['2026-12-22'] || {};
+  eq(Object.keys(afterPray2).length, beforePrayN + 2, 'tick 만료 감지 → 자동 기록');
+  // 자정 직전 endAt은 그 날짜로 기록
+  const yEnd = new Date(2026, 11, 21, 23, 59, 30).getTime();
+  C.lsSet('together_timer_' + ownerKey, { running: true, endAt: yEnd, remain: 1 });
+  await M.prComplete(yEnd);
+  await flush();
+  ok(!!((fb.db.together_mission_prayer[ownerKey] || {})['2026-12-21']), 'endAt이 어제면 어제 날짜로 완료 기록');
+  C.lsDel('together_timer_' + ownerKey);
+
+  /* ============ 6. 교제록 ============ */
+  console.log('6) 교제록 CRUD·검색');
+  // 부서원 필요(참여자 풀)
+  setInputs({ mfName: '김임원', mfRole: '임원', mfPhone: '010-1', mfBirth: '', mfNote: '', mfUser: kimKey, mfActive: true });
+  await A.saveMember('');
+  setInputs({ mfName: '박부서원', mfRole: '2기', mfPhone: '010-2', mfBirth: '', mfNote: '', mfUser: parkKey, mfActive: true });
+  await A.saveMember('');
+  eq(A.members(false).length, 2, '부서원 2명 등록');
+  F.openForm('officer');
+  ok(F.form && F.form.type === 'officer', '임원교제 폼 열림');
+  F.togglePerson('김임원');
+  F.addPerson(); // 입력 없음 → 무시
+  setInputs({ fDate: '2026-12-20', fTitle: '12월 임원 교제', fPlace: '청년부실', fBody: '나눔 내용\n기도제목' });
+  await F.saveForm();
+  let fo = Object.entries(fb.db.together_fellowship).filter(([, v]) => v.type === 'officer');
+  eq(fo.length, 1, '임원교제록 작성');
+  const foId = fo[0][0];
+  eq(fo[0][1].people, ['김임원'], '참여자 저장');
+  eq(fo[0][1].author, '최성영', '작성자 자동 기록');
+  eq(fo[0][1].authorKey, ownerKey, '작성자 key 기록');
+  // 수정
+  F.openForm('officer', foId);
+  setInputs({ fDate: '2026-12-20', fTitle: '12월 임원 교제(수정)', fPlace: '청년부실', fBody: '수정 본문' });
+  await F.saveForm();
+  eq(fb.db.together_fellowship[foId].title, '12월 임원 교제(수정)', '임원교제록 수정');
+  ok(fb.db.together_fellowship[foId].updatedAt > 0, '수정 시각 기록');
+  // 검색/날짜 필터
+  F.state.officer.q = '수정'; eq(F.filtered('officer').length, 1, '검색 일치');
+  F.state.officer.q = '없는말'; eq(F.filtered('officer').length, 0, '검색 불일치');
+  F.state.officer.q = ''; F.state.officer.from = '2026-12-21'; eq(F.filtered('officer').length, 0, '시작일 필터');
+  F.state.officer.from = ''; F.state.officer.to = '2026-12-19'; eq(F.filtered('officer').length, 0, '종료일 필터');
+  F.state.officer.to = ''; eq(F.filtered('officer').length, 1, '필터 해제');
+  // 심방
+  F.openForm('visit');
+  setInputs({ fDate: '2026-12-18', fTitle: '김성도 가정 심방', fPlace: '가정', fBody: '평안한 시간' });
+  await F.saveForm();
+  eq(Object.values(fb.db.together_fellowship).filter(v => v.type === 'visit').length, 1, '심방 교제록 작성');
+  // 부서
+  F.openForm('dept');
+  setInputs({ fDate: '2026-12-19', fTitle: '부서 송년회', fPlace: '식당', fBody: '함께 식사' });
+  await F.saveForm();
+  eq(Object.values(fb.db.together_fellowship).filter(v => v.type === 'dept').length, 1, '부서 교제록 작성');
+  // 삭제 (confirm 클릭)
+  F.confirmDelete('officer', foId);
+  ok(doc.getElementById('confirmOk'), '삭제 확인 모달');
+  doc.getElementById('confirmOk').click();
+  await flush(12);
+  ok(!fb.db.together_fellowship[foId], '임원교제록 삭제');
+  eq(Object.values(fb.db.together_fellowship).filter(v => v.type === 'officer').length, 0, '삭제 후 0건');
+  // member는 작성 불가
+  Auth.logout(); await Auth.login('park', 'zzzz', true);
+  F.form = null;
+  F.openForm('officer');
+  eq(F.form, null, '부서원(member)은 교제록 작성 불가');
+  Auth.logout(); await Auth.login('choe', '5678', true);
+
+  /* ============ 7. 부서원·출석·통계·개근상 ============ */
+  console.log('7) 출석·통계·개근상');
+  A.initState();
+  // 부서원 추가/비활성/삭제
+  setInputs({ mfName: '임시', mfRole: '', mfPhone: '', mfBirth: '', mfNote: '', mfUser: '', mfActive: true });
+  await A.saveMember('');
+  let tmp = A.members(true).find(m => m.name === '임시'); ok(!!tmp, '부서원 추가');
+  await A.toggleMember(tmp.id);
+  ok(!A.members(false).some(m => m.name === '임시'), '비활성 → 목록 제외');
+  ok(A.members(true).some(m => m.name === '임시'), '비활성 포함 목록엔 존재');
+  A.deleteMember(tmp.id);
+  doc.getElementById('confirmOk').click(); await flush(12);
+  ok(!A.members(true).some(m => m.name === '임시'), '부서원 삭제');
+  // 이름으로 3명 id 정리
+  const mem = A.members(false);
+  eq(mem.length, 2, '부서원 2명 유지');
+  const mKim = A.members(true).find(m => m.name === '김임원');
+  const mPark = A.members(true).find(m => m.name === '박부서원');
+  const mAdd = await C.db.post('together_members', { name: '이지각', role: '3기', phone: '', birth: '', note: '', userKey: '', active: true, createdAt: Date.now() });
+  const mLee = A.members(true).find(m => m.name === '이지각');
+  eq(A.members(false).length, 3, '부서원 3명');
+
+  // 출석체크: 토요일 자동 선택
+  A.state.checkDate = '2026-12-19'; A.state.checkSession = A.defaultSessionFor('2026-12-19');
+  eq(A.state.checkSession, 'sat', '토요일 → 부서모임 자동 선택');
+  eq(A.defaultSessionFor('2026-12-20'), 'sun', '주일 자동 선택');
+  eq(A.defaultSessionFor('2026-12-16'), 'wed', '수요일 자동 선택');
+  await A.mark(mKim.id, 'present');
+  eq(A.attVal('2026-12-19', 'sat', mKim.id), 'present', '터치 한번 출석 저장');
+  eq(fb.db.together_attendance['2026-12-19'].sat[mKim.id], true, '저장 형식 present=true');
+  await A.mark(mKim.id, 'present');
+  eq(A.attVal('2026-12-19', 'sat', mKim.id), null, '같은 버튼 다시 누르면 해제');
+  await A.mark(mKim.id, 'late'); eq(fb.db.together_attendance['2026-12-19'].sat[mKim.id], 'late', '지각 저장');
+  await A.mark(mKim.id, 'absent'); eq(fb.db.together_attendance['2026-12-19'].sat[mKim.id], 'absent', '결석 저장');
+  await A.mark(mKim.id, 'present');
+  // 전체 출석
+  A.state.checkDate = '2026-12-20'; A.state.checkSession = 'sun';
+  await A.allPresent();
+  eq([mKim.id, mPark.id, mLee.id].map(id => A.attVal('2026-12-20', 'sun', id)), ['present', 'present', 'present'], '전체 출석 저장');
+  // 비임원은 출석체크 불가
+  Auth.logout(); await Auth.login('park', 'zzzz', true);
+  await A.mark(mKim.id, 'late');
+  eq(A.attVal('2026-12-20', 'sun', mKim.id), 'present', '부서원(member)은 출석체크 불가');
+  Auth.logout(); await Auth.login('choe', '5678', true);
+
+  // 통계용 데이터 구성 (Q4 2026)
+  const AT = {
+    '2026-12-05': { sat: { [mKim.id]: true, [mLee.id]: true, [mPark.id]: true } },
+    '2026-12-12': { sat: { [mKim.id]: true, [mLee.id]: 'late', [mPark.id]: true } },
+    '2026-12-19': { sat: { [mKim.id]: true, [mLee.id]: true, [mPark.id]: true } },
+    '2026-12-06': { sun: { [mKim.id]: true, [mLee.id]: true, [mPark.id]: true } },
+    '2026-12-13': { sun: { [mKim.id]: true, [mLee.id]: true, [mPark.id]: 'absent' } },
+    '2026-12-20': { sun: { [mKim.id]: true, [mLee.id]: true, [mPark.id]: 'absent' } },
+    '2026-12-09': { wed: { [mKim.id]: true, [mLee.id]: true, [mPark.id]: 'late' } },
+    '2026-12-16': { wed: { [mKim.id]: true, [mLee.id]: 'absent', [mPark.id]: true } }
+  };
+  await C.db.set('together_attendance', AT);
+  // 기간 범위
+  eq(A.periodOf({ periodType: 'month', year: 2026, month: 12 }).from, '2026-12-01', '월별 범위 from');
+  eq(A.periodOf({ periodType: 'quarter', year: 2026, quarter: 4 }).from, '2026-10-01', '4분기 from');
+  eq(A.periodOf({ periodType: 'quarter', year: 2026, quarter: 4 }).to, '2026-12-31', '4분기 to');
+  eq(A.periodOf({ periodType: 'half', year: 2026, half: 1 }).to, '2026-06-30', '상반기 to');
+  eq(A.periodOf({ periodType: 'half', year: 2026, half: 2 }).from, '2026-07-01', '하반기 from');
+  eq(A.periodOf({ periodType: 'year', year: 2026 }).to, '2026-12-31', '연별 to');
+  // Q4 전체 통계
+  const q4 = A.periodOf({ periodType: 'quarter', year: 2026, quarter: 4 });
+  const res = A.compute(q4, 'all', A.members(false));
+  eq(res.meetings.length, 8, '기록된 모임 8회');
+  eq([res.overall.present, res.overall.late, res.overall.absent], [19, 2, 3], '전체 출석19/지각2/결석3');
+  eq(res.overall.rate, 88, '전체 출석률 88%');
+  eq(res.overall.avg, 2.6, '평균 출석 인원 2.6명');
+  eq(res.overall.maxAttend, 3, '최대 출석 3명');
+  const byName = n => res.members.find(x => x.name === n);
+  eq([byName('김임원').total.present, byName('김임원').total.late, byName('김임원').total.absent, byName('김임원').total.rate], [8, 0, 0, 100], '김임원 8출석 100%');
+  eq([byName('이지각').total.present, byName('이지각').total.late, byName('이지각').total.absent, byName('이지각').total.rate], [6, 1, 1, 88], '이지각 6/1/1 88%');
+  eq([byName('박부서원').total.present, byName('박부서원').total.late, byName('박부서원').total.absent, byName('박부서원').total.rate], [5, 1, 2, 75], '박부서원 5/1/2 75%');
+  eq(res.members.map(x => x.name), ['김임원', '이지각', '박부서원'], '개인별 출석률 내림차순 정렬');
+  // 토요일 필터
+  const resSat = A.compute(q4, 'sat', A.members(false));
+  eq(resSat.meetings.length, 3, '토요일 모임 3회');
+  const satLee = resSat.members.find(x => x.name === '이지각');
+  eq([satLee.sessions.sat.present, satLee.sessions.sat.late, satLee.sessions.sat.absent, satLee.sessions.sat.rate], [2, 1, 0, 100], '이지각 토요일 2출석·1지각·100%');
+  // 월별 12월
+  const dec = A.compute(A.periodOf({ periodType: 'month', year: 2026, month: 12 }), 'all', A.members(false));
+  eq(dec.meetings.length, 8, '12월 모임 8회');
+  // 11월: 기록 없음
+  const nov = A.compute(A.periodOf({ periodType: 'month', year: 2026, month: 11 }), 'all', A.members(false));
+  eq([nov.meetings.length, nov.overall.rate, nov.overall.avg], [0, null, null], '11월 기록 없음 → null');
+  // 개근상 Q4
+  const aw = A.awards(2026, 4);
+  eq([aw.counts.sat, aw.counts.sun, aw.counts.wed, aw.counts.all], [3, 3, 2, 8], '4분기 기록 날짜 수');
+  eq(aw.winners.sat.map(x => x.name).sort(), ['김임원', '박부서원'].sort(), '토요일 개근 = 김임원·박부서원 (이지각은 지각 1회)');
+  eq(aw.winners.sun.map(x => x.name).sort(), ['김임원', '이지각'].sort(), '주일 개근 = 김임원·이지각');
+  eq(aw.winners.wed.map(x => x.name), ['김임원'], '수요일 개근 = 김임원');
+  eq(aw.winners.all.map(x => x.name), ['김임원'], '전체 개근 = 김임원');
+  const aw1 = A.awards(2026, 1);
+  eq([aw1.winners.sat, aw1.winners.sun, aw1.winners.wed, aw1.winners.all], [null, null, null, null], '1분기 기록 없음 → null');
+  eq(aw1.counts.all, 0, '1분기 기록 0');
+  // 통계 화면 렌더
+  C.ui.tab = 'meeting'; C.ui.aView = 'stats';
+  A.state.stats = { periodType: 'quarter', year: 2026, quarter: 4, month: 12, half: 2, session: 'all', search: '' };
+  A.render(doc.getElementById('app'));
+  const appHtml = doc.getElementById('app').innerHTML;
+  has(appHtml, '88%', '통계 화면 전체 출석률');
+  has(appHtml, '2.6명', '통계 화면 평균 출석');
+  has(appHtml, '분기별 개근상', '개근상 섹션');
+  has(appHtml, '김임원', '개근상 배지/개인별 표');
+  has(appHtml, 'award-badge', '개근상 배지');
+  // 개인 검색
+  A.setMemberSearch('지각');
+  const bodyHtml = doc.getElementById('statMembersBody').innerHTML;
+  has(bodyHtml, '이지각', '개인별 검색 일치');
+  ok(bodyHtml.indexOf('박부서원') < 0, '개인별 검색 불일치 제외');
+  A.setMemberSearch('');
+  // 개인 상세 모달
+  A.openMemberDetail(mLee.id);
+  has(doc.getElementById('modalRoot').innerHTML, '지각', '개인 상세 이력 모달');
+  C.closeModal();
+  // 출석체크 화면 렌더
+  C.ui.aView = 'check'; A.state.checkDate = '2026-12-19'; A.state.checkSession = 'sat';
+  A.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, '부서원 관리', '출석체크 화면');
+  A.openMembers();
+  has(doc.getElementById('modalRoot').innerHTML, '이지각', '부서원 관리 모달');
+  C.closeModal();
+  // 부서 교제록 화면 (모임 탭 dept)
+  C.ui.aView = 'dept';
+  A.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, '부서 교제록', '부서 교제록 섹션');
+  has(doc.getElementById('app').innerHTML, '부서 송년회', '부서 교제록 목록');
+  C.ui.tab = 'meeting';
+
+  /* ============ 8. 홈·미션 화면 렌더 & 관리/백업 ============ */
+  console.log('8) 화면 렌더·백업·보안 규칙');
+  C.ui.tab = 'home'; C.app.render();
+  has(doc.getElementById('app').innerHTML, '오늘의 맥체인', '홈 맥체인 카드');
+  has(doc.getElementById('app').innerHTML, '이번 달 내 벌금', '홈 벌금 요약');
+  has(doc.getElementById('app').innerHTML, '동행부', '홈 표어');
+  C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.mcDate = '2026-12-22'; M.mcMonth = '2026-12';
+  M.render(doc.getElementById('app'));
+  let mh = doc.getElementById('app').innerHTML;
+  has(mh, '조각말씀 나누기', '미션 내 미션 조각말씀');
+  has(mh, '맥체인 성경 1독', '미션 내 미션 맥체인');
+  has(mh, '감사일기', '미션 내 미션 감사일기');
+  has(mh, '기도 10분 타이머', '미션 내 기도 타이머');
+  has(mh, '대하 26', '12/22 맥체인 약어 표시');
+  C.ui.mView = 'all'; M.periodKind = 'month'; M.feedKind = 'all';
+  M.render(doc.getElementById('app'));
+  mh = doc.getElementById('app').innerHTML;
+  has(mh, '이번 달 전체 합산 벌금'.replace('이번 달 ', ''), '전체 현황 합산 벌금');
+  has(mh, '126,000원', '전체 합산 벌금 금액');
+  has(mh, '미션 수행 내역', '수행 내역 피드');
+  has(mh, '진행 중', '진행 중 표시');
+  C.ui.mView = 'config';
+  M.render(doc.getElementById('app'));
+  mh = doc.getElementById('app').innerHTML;
+  has(mh, '시작 기준일', '미션 설정 화면');
+  eq(doc.getElementById('cfgStart').value, '2026-12-01', '설정 기준일 값 표시');
+
+  // 관리: 내 정보·회원 관리·백업·규칙
+  C.ui.tab = 'admin'; C.ui.adView = 'me'; D.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, '비밀번호 변경', '관리 내 정보');
+  C.ui.adView = 'users'; D.render(doc.getElementById('app'));
+  has(doc.getElementById('app').innerHTML, '회원 관리', '관리 회원 관리');
+  has(doc.getElementById('app').innerHTML, '박부서원', '회원 목록');
+  // 백업
+  const backup = await D.buildBackup();
+  eq(Object.keys(backup.data).sort(), C.PATHS.slice().sort(), '백업에 together_* 10개 경로');
+  ok(backup.data.together_users && backup.data.together_attendance && backup.data.together_fellowship, '백업에 데이터 포함');
+  ok(C.PATHS.every(p => p.indexOf('together_') === 0), '경로 모두 together_*');
+  // 복원: church_* 키는 무시
+  D.confirmRestore({ data: { church_users: { evil: 1 }, together_meta: { restored: true, byTest: 1 }, evil_path: 1 } });
+  doc.getElementById('confirmOk').click();
+  await flush(16);
+  eq(fb.db.together_meta.restored, true, '백업 복원 together_meta 반영');
+  ok(fb.db.church_users === undefined, '복원이 church_*를 건드리지 않음');
+  eq(Object.keys(fb.db.together_fellowship).length, 2, '복원 후 기존 together 데이터 유지(백업 파일에 포함분)');
+  // 규칙 안내
+  C.ui.adView = 'rules'; D.render(doc.getElementById('app'));
+  const rh = doc.getElementById('app').innerHTML;
+  C.PATHS.forEach(p => has(D.RULES_SNIPPET, p, '규칙 스니펫 ' + p));
+  ok(D.RULES_SNIPPET.indexOf('church_') < 0, '규칙 스니펫에 church_ 없음');
+  has(rh, 'copyRulesBtn', '규칙 복사 버튼');
+  // 저장 요청이 모두 together_* 경로만 건드렸는지
+  const badPaths = fb.log.filter(x => x.p.indexOf('together_') !== 0);
+  eq(badPaths.length, 0, '모든 Firebase 요청이 together_* 경로만 사용 (church_ 접근 0건)');
+  ok(fb.log.length > 30, '요청 로그 기록(' + fb.log.length + ')');
+
+  /* ============ 결과 ============ */
+  C.today = realToday;
+  console.log('\n=== 결과: ' + pass + ' 통과, ' + fail + ' 실패 ===');
+  if (fail) { console.log('실패 목록:'); fails.forEach(f => console.log(' - ' + f)); process.exit(1); }
+  try { dom.window.close(); } catch (e) {}
+  process.exit(0);
+})().catch(e => { console.error('테스트 중 예외:', e); process.exit(1); });
