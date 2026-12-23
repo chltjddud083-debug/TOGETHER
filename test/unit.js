@@ -663,10 +663,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-20', 'index.html 캐시 버전 1223-20');
+  has(idxHtml, '1223-21', 'index.html 캐시 버전 1223-21');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-20', 'sw.js CACHE 1223-20');
-  eq(C.VERSION, '1223-20', 'core VERSION 1223-20');
+  has(swJs, 'together-v1223-21', 'sw.js CACHE 1223-21');
+  eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1170,7 +1170,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-20', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-21', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1617,7 +1617,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-20', 'index.html 1223-20');
+  has(idxHtml, '1223-21', 'index.html 1223-21');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1968,7 +1968,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-20', 'index.html bible-viewer.js 로드(1223-20)');
+  has(idxHtml, 'bible-viewer.js?v=1223-21', 'index.html bible-viewer.js 로드(1223-21)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2680,7 +2680,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-20', 'sw.js CACHE 1223-20');
+  has(swCode, 'together-v1223-21', 'sw.js CACHE 1223-21');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -3809,8 +3809,8 @@ function makeFirebase() {
     ok(!!E && typeof E.viewHtml === 'function' && typeof E.openForm === 'function', '일정 모듈(TG.events) 로드');
     ok(C.PATHS.indexOf('together_events') >= 0, 'together_events 저장 경로 등록');
     has(D.RULES_SNIPPET, 'together_events', '보안 규칙 스니펫에 together_events 포함');
-    has(idxHtml, 'events.js?v=1223-20', 'index.html events.js?v=1223-20 로드');
-    ok(idxHtml.indexOf('events.js?v=1223-20') > idxHtml.indexOf('fellowship.js?v=1223-20'), 'events.js는 fellowship.js 뒤에 로드');
+    has(idxHtml, 'events.js?v=1223-21', 'index.html events.js?v=1223-21 로드');
+    ok(idxHtml.indexOf('events.js?v=1223-21') > idxHtml.indexOf('fellowship.js?v=1223-21'), 'events.js는 fellowship.js 뒤에 로드');
     has(swJs, "'events.js'", 'sw.js ASSETS에 events.js 포함');
     ok(idxHtml.indexOf('1223-15') < 0 && swJs.indexOf('1223-15') < 0 && coreTxt.indexOf('1223-15') < 0, 'index.html·sw.js·core.js에 1223-15 잔존 0');
 
@@ -4127,10 +4127,10 @@ function makeFirebase() {
     const idx17 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw17 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core17 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx17, 'styles.css?v=1223-20', 'index.html styles.css 캐시 1223-20');
-    has(idx17, 'app.js?v=1223-20', 'index.html app.js?v=1223-20');
-    has(sw17, 'together-v1223-20', 'sw.js CACHE together-v1223-20');
-    eq(C.VERSION, '1223-20', 'core VERSION 1223-20');
+    has(idx17, 'styles.css?v=1223-21', 'index.html styles.css 캐시 1223-21');
+    has(idx17, 'app.js?v=1223-21', 'index.html app.js?v=1223-21');
+    has(sw17, 'together-v1223-21', 'sw.js CACHE together-v1223-21');
+    eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
     ok(idx17.indexOf('1223-16') < 0 && sw17.indexOf('1223-16') < 0 && core17.indexOf('1223-16') < 0, 'index.html·sw.js·core.js에 1223-16 잔존 0');
 
     /* --- 모바일 컴팩트: 여백·패딩·버튼 높이 --- */
@@ -4308,9 +4308,9 @@ function makeFirebase() {
     const idx18 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw18 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core18 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx18, '1223-20', 'index.html 캐시 1223-20');
-    has(sw18, 'together-v1223-20', 'sw.js CACHE 1223-20');
-    eq(C.VERSION, '1223-20', 'core VERSION 1223-20');
+    has(idx18, '1223-21', 'index.html 캐시 1223-21');
+    has(sw18, 'together-v1223-21', 'sw.js CACHE 1223-21');
+    eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
     ok(idx18.indexOf('1223-17') < 0 && sw18.indexOf('1223-17') < 0 && core18.indexOf('1223-17') < 0, 'index.html·sw.js·core.js에 1223-17 잔존 0');
 
     /* --- CSS: 한 줄 요약·카드 구분감·회비 안내 숨김 --- */
@@ -4422,7 +4422,7 @@ function makeFirebase() {
     eq(doc.getElementById('attDateDow').textContent, '(일)', '날짜 변경 → 요일 (일) 갱신');
     eq(doc.getElementById('attDate').value, '2026-12-27', '날짜 변경 → input value 갱신');
 
-    /* --- 1223-20 원복: 서브탭 스와이프 방향 슬라이드·저항감 제거 → 즉시 전환 (스와이프로 서브탭 이동 자체는 유지) --- */
+    /* --- 1223-21 원복: 서브탭 스와이프 방향 슬라이드·저항감 제거 → 즉시 전환 (스와이프로 서브탭 이동 자체는 유지) --- */
     C.ui.tab = 'meeting'; C.ui.aView = 'check'; C.attendance.render(doc.getElementById('app'));
     ok(C.swipeSubtab(1) === true && C.ui.aView === 'stats', '스와이프 다음(dir=1) → 출석 통계로 이동');
     eq(doc.getElementById('app').firstElementChild.className.indexOf('swipe-in-') < 0, true, '즉시 전환: 방향 슬라이드 클래스(.swipe-in-next) 없음');
@@ -4491,16 +4491,16 @@ function makeFirebase() {
     C.attendance.state.checkDate = '2026-12-23'; C.attendance.state.checkSession = 'wed';
   }
 
-  /* ============ 27. 1223-20: 네이버 캘린더 스타일 — 빈 칸 추가·오늘·스와이프 달 이동·반복 일정·종일·D-day ============ */
-  console.log('27) 1223-20 일정 달력·반복·D-day');
+  /* ============ 27. 1223-21: 네이버 캘린더 스타일 — 빈 칸 추가·오늘·스와이프 달 이동·반복 일정·종일·D-day ============ */
+  console.log('27) 1223-21 일정 달력·반복·D-day');
   {
     const css19 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx19 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw19 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core19 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx19, '1223-20', 'index.html 캐시 1223-20');
-    has(sw19, 'together-v1223-20', 'sw.js CACHE 1223-20');
-    eq(C.VERSION, '1223-20', 'core VERSION 1223-20');
+    has(idx19, '1223-21', 'index.html 캐시 1223-21');
+    has(sw19, 'together-v1223-21', 'sw.js CACHE 1223-21');
+    eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
     ok(idx19.indexOf('1223-18') < 0 && sw19.indexOf('1223-18') < 0 && core19.indexOf('1223-18') < 0, 'index.html·sw.js·core.js에 1223-18 잔존 0');
 
     const Ev19 = C.events, realToday27 = C.today;
@@ -4657,17 +4657,17 @@ function makeFirebase() {
     C.today = realToday27; C.ui.tab = 'home';
   }
 
-  /* ============ 28. 1223-20: 일정 달력 통합 격자(날짜 네모칸 안에 일정 막대) · 서브탭 스와이프 원복 ============ */
-  console.log('28) 1223-20 달력 통합 격자·서브탭 스와이프 원복');
+  /* ============ 28. 1223-21: 일정 달력 통합 격자(날짜 네모칸 안에 일정 막대) · 서브탭 스와이프 원복 ============ */
+  console.log('28) 1223-21 달력 통합 격자·서브탭 스와이프 원복');
   {
     const css20 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx20 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw20 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core20 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     const app20 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-    has(idx20, '1223-20', 'index.html 캐시 1223-20');
-    has(sw20, 'together-v1223-20', 'sw.js CACHE 1223-20');
-    eq(C.VERSION, '1223-20', 'core VERSION 1223-20');
+    has(idx20, '1223-21', 'index.html 캐시 1223-21');
+    has(sw20, 'together-v1223-21', 'sw.js CACHE 1223-21');
+    eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
     ok(idx20.indexOf('1223-19') < 0 && sw20.indexOf('1223-19') < 0 && core20.indexOf('1223-19') < 0, 'index.html·sw.js·core.js에 1223-19 잔존 0');
 
     /* --- 통합 격자 CSS --- */
@@ -4680,7 +4680,7 @@ function makeFirebase() {
     has(css20, '.ev-cal-cell.today .ev-cal-num { background: #2563eb; color: #fff;', '오늘 날짜 숫자 = 파란 원형 배지');
     has(css20, '.ev-cal-week.has-holi .ev-cal-lanes { padding-top: 27px; }', '공휴일 주: 공휴일 이름 아래로 막대 시작(패딩 27px)');
     has(css20, '.ev-cal-bar { width: auto; margin: 0 2px; pointer-events: auto; }', '막대: 칸 안쪽 여백(2px) · 오버레이 위에서 클릭 가능');
-    ok(css20.indexOf('.ev-cal-cell {') >= 0 && css20.indexOf('.ev-cal-week.has-holi .ev-cal-lanes') > css20.indexOf('.ev-cal-lanes {'), '1223-20 통합 격자 규칙이 기존 1223-18 규칙 뒤에서 덮음');
+    ok(css20.indexOf('.ev-cal-cell {') >= 0 && css20.indexOf('.ev-cal-week.has-holi .ev-cal-lanes') > css20.indexOf('.ev-cal-lanes {'), '1223-21 통합 격자 규칙이 기존 1223-18 규칙 뒤에서 덮음');
 
     /* --- 통합 격자 구조 --- */
     const Ev20 = C.events, realToday28 = C.today, evSnap28 = C.data.together_events, esState28 = Object.assign({}, Ev20.state);
@@ -4716,7 +4716,7 @@ function makeFirebase() {
     ok(css20.indexOf('.ev-cal-holi {') >= 0 && css20.indexOf('.ev-cal-holi { margin-top: 0; height: 9px; line-height: 9px; }') >= 0, '공휴일 이름 줄 높이 9px(막대 패딩 27px와 정렬)');
     C.data.together_events = evSnap28; Ev20.state = esState28; C.today = realToday28;
 
-    /* --- 1223-20 원복: 서브탭 스와이프 방향 슬라이드·저항감 코드/CSS 제거, 달력 스와이프는 유지 --- */
+    /* --- 1223-21 원복: 서브탭 스와이프 방향 슬라이드·저항감 코드/CSS 제거, 달력 스와이프는 유지 --- */
     ok(css20.indexOf('.swipe-in-next') < 0 && css20.indexOf('.swipe-in-prev') < 0 && css20.indexOf('@keyframes swipeInNext') < 0 && css20.indexOf('@keyframes swipeInPrev') < 0, 'CSS: 서브탭 스와이프 방향 슬라이드 제거');
     ok(core20.indexOf('lastSwipeDir') < 0 && core20.indexOf('swipeAnim') < 0, 'core.js: 스와이프 방향 슬라이드 기록·호출 제거');
     ok(app20.indexOf('swipeAnim') < 0, 'app.js: swipeAnim 제거');
@@ -4724,6 +4724,145 @@ function makeFirebase() {
     has(core20, "el.closest('input, textarea, select, [contenteditable=\"true\"], .seg, .table-wrap, .acc-ledger, .barchart, .calendar, .people-box, .chip-row, .ev-cal')", 'core.js: 서브탭 스와이프는 .ev-cal(달력) 제외 유지');
     has(fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8'), 'E.swipeCal = function (dir)', '달력 좌우 스와이프 달 이동(1223-19) 유지');
     has(css20, '.ev-cal-grid.ev-cal-slide-next', '달력 월 이동 방향 슬라이드 CSS 유지');
+  }
+
+  /* ============ 29. 1223-21: sw.js 네트워크 우선 전환 · 새 버전 자동 반영 ============ */
+  console.log('29) 1223-21 sw.js 네트워크 우선 · 새 버전 자동 반영');
+  {
+    const idx21 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw21 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const core21 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+    const app21 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    has(idx21, '1223-21', 'index.html 캐시 1223-21');
+    has(sw21, 'together-v1223-21', 'sw.js CACHE 1223-21');
+    eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
+    ok(idx21.indexOf('1223-20') < 0 && sw21.indexOf('1223-20') < 0 && core21.indexOf('1223-20') < 0, 'index.html·sw.js·core.js에 1223-20 잔존 0');
+
+    /* --- 가짜 CacheStorage·fetch로 sw.js fetch 핸들러 실행 --- */
+    const store = {};
+    const swL = {};
+    let netDown = false;
+    const netLog = [];
+    const deletedCaches = [];
+    let addAllList = null, swSkip = 0, swClaim = 0;
+    const mkRes = (body, ok, status) => ({ body: body, ok: ok !== false, status: status || 200, clone: function () { return mkRes(body, ok, status); } });
+    const normKey = (req) => {
+      const u = typeof req === 'string' ? new win.URL(req, 'https://example.test/TOGETHER/') : new win.URL(req.url, 'https://example.test/TOGETHER/');
+      return u.origin + u.pathname;
+    };
+    const fakeCache = {
+      match: async (req) => {
+        const k = normKey(req);
+        return store[k] ? mkRes(store[k].body, store[k].ok, store[k].status) : undefined;
+      },
+      put: async (req, res) => { store[normKey(req)] = { body: res.body, ok: res.ok, status: res.status }; },
+      addAll: async (list) => { addAllList = list.slice(); }
+    };
+    const fakeCaches = {
+      open: async () => fakeCache,
+      keys: async () => ['together-v1200-01', 'together-v1223-21', 'other-cache'],
+      delete: async (k) => { deletedCaches.push(k); return true; }
+    };
+    const fakeFetch = async (req, opt) => {
+      const url = typeof req === 'string' ? req : req.url;
+      netLog.push({ url: url, cache: opt && opt.cache });
+      if (netDown) throw new Error('offline');
+      return mkRes('NET:' + url, true, 200);
+    };
+    const fakeSelf = {
+      addEventListener: (t, f) => { swL[t] = f; },
+      location: { origin: 'https://example.test' },
+      registration: { scope: 'https://example.test/TOGETHER/' },
+      clients: { matchAll: async () => [], openWindow: async () => {}, claim: async () => { swClaim++; } },
+      skipWaiting: async () => { swSkip++; }
+    };
+    new Function('self', 'caches', 'fetch', 'Response', 'URL', sw21)(fakeSelf, fakeCaches, fakeFetch, { error: () => ({ error: true }) }, win.URL);
+    ok(typeof swL.fetch === 'function' && typeof swL.install === 'function' && typeof swL.activate === 'function' && typeof swL.notificationclick === 'function', 'sw.js install·activate·fetch·notificationclick 핸들러 유지');
+
+    const runFetch = (url, extra) => {
+      let responded = null;
+      const ev = { request: Object.assign({ url: url, method: 'GET', mode: 'cors' }, extra || {}), respondWith: (p) => { responded = p; }, waitUntil: () => {} };
+      swL.fetch(ev);
+      return responded;
+    };
+
+    /* (1) 온라인 JS: 네트워크 우선(no-store) → 최신 응답 반환 + 캐시 갱신 */
+    store['https://example.test/TOGETHER/core.js'] = { body: 'OLD-CORE', ok: true, status: 200 };
+    netDown = false; netLog.length = 0;
+    const r1 = await runFetch('https://example.test/TOGETHER/core.js?v=1223-21');
+    ok(r1 && String(r1.body).indexOf('NET:') === 0, '온라인 JS: 옛 캐시가 아니라 네트워크 최신 응답 반환');
+    ok(netLog.length === 1 && netLog[0].cache === 'no-store', 'JS 요청은 fetch(request, { cache: "no-store" })로 HTTP 캐시 우회');
+    eq(store['https://example.test/TOGETHER/core.js'].body, 'NET:https://example.test/TOGETHER/core.js?v=1223-21', '온라인 응답 res.ok → 캐시 갱신 저장');
+
+    /* (2) 오프라인 JS·CSS: 캐시 폴백(ignoreSearch로 버전 쿼리 무시) */
+    netDown = true;
+    store['https://example.test/TOGETHER/styles.css'] = { body: 'CACHED-CSS', ok: true, status: 200 };
+    const r2 = await runFetch('https://example.test/TOGETHER/styles.css?v=1223-21');
+    eq(r2 && r2.body, 'CACHED-CSS', '오프라인 CSS: 캐시 폴백 반환');
+    const r2b = await runFetch('https://example.test/TOGETHER/core.js?v=1223-21');
+    ok(r2b && String(r2b.body).indexOf('NET:') === 0, '오프라인 JS: 직전 온라인 응답 캐시로 폴백');
+    const r2c = await runFetch('https://example.test/TOGETHER/nope.js');
+    ok(r2c && r2c.error === true, '오프라인 + 캐시 없음 → Response.error()');
+
+    /* (3) navigate(HTML) 네트워크 우선 → 오프라인 캐시 폴백 */
+    netDown = false;
+    store['https://example.test/TOGETHER/index.html'] = { body: 'OLD-HTML', ok: true, status: 200 };
+    const r3 = await runFetch('https://example.test/TOGETHER/index.html?v=1223-21', { mode: 'navigate' });
+    ok(r3 && String(r3.body).indexOf('NET:') === 0 && store['https://example.test/TOGETHER/index.html'].body.indexOf('NET:') === 0, 'HTML(navigate): 네트워크 우선 응답 + 캐시 갱신');
+    netDown = true;
+    store['https://example.test/TOGETHER/'] = { body: 'CACHED-ROOT', ok: true, status: 200 };
+    const r4 = await runFetch('https://example.test/TOGETHER/?utm=1', { mode: 'navigate' });
+    eq(r4 && r4.body, 'CACHED-ROOT', '오프라인 페이지 이동: 루트 캐시 폴백');
+
+    /* (4) manifest도 네트워크 우선 */
+    netDown = false; netLog.length = 0;
+    store['https://example.test/TOGETHER/manifest.webmanifest'] = { body: 'OLD-MANIFEST', ok: true, status: 200 };
+    const r5 = await runFetch('https://example.test/TOGETHER/manifest.webmanifest?v=1223-21');
+    ok(r5 && String(r5.body).indexOf('NET:') === 0 && netLog.length === 1 && netLog[0].cache === 'no-store', 'manifest.webmanifest: 네트워크 우선');
+
+    /* (5) 이미지·아이콘은 캐시 우선 유지 (캐시 있으면 네트워크 안 탐) */
+    netDown = false; netLog.length = 0;
+    store['https://example.test/TOGETHER/icon-192.png'] = { body: 'CACHED-ICON', ok: true, status: 200 };
+    const r6 = await runFetch('https://example.test/TOGETHER/icon-192.png');
+    eq(r6 && r6.body, 'CACHED-ICON', 'icon-192.png: 캐시 우선 반환');
+    ok(netLog.length === 0, '이미지 캐시 히트 시 네트워크 요청 없음');
+    const r6b = await runFetch('https://example.test/TOGETHER/icon-512.png');
+    ok(r6b && String(r6b.body).indexOf('NET:') === 0 && netLog.length === 1 && store['https://example.test/TOGETHER/icon-512.png'].body.indexOf('NET:') === 0, '이미지 캐시 미스 시 네트워크에서 받아 캐시 저장');
+
+    /* (6) 비-GET·외부(Firebase) 요청은 가로채지 않음 */
+    let extResponded = false;
+    swL.fetch({ request: { url: 'https://example.test/TOGETHER/api', method: 'POST' }, respondWith: () => { extResponded = true; } });
+    swL.fetch({ request: { url: 'https://churchschool-7aad6-default-rtdb.firebaseio.com/together_events.json', method: 'GET', mode: 'cors' }, respondWith: () => { extResponded = true; } });
+    ok(extResponded === false, '비-GET·외부(Firebase) 요청은 가로채지 않음');
+
+    /* (7) install: ASSETS 프리캐시 + skipWaiting / activate: 옛 together-* 캐시 삭제 + clients.claim */
+    let installWait = null;
+    swL.install({ waitUntil: (p) => { installWait = p; } });
+    await installWait; await flush(2);
+    ok(!!addAllList && addAllList.indexOf('index.html') >= 0 && addAllList.indexOf('sw.js') < 0 && addAllList.indexOf('icon-192.png') >= 0, 'install: 정적 ASSETS(addAll) 프리캐시');
+    ok(swSkip === 1, 'install: skipWaiting() 호출');
+    let actWait = null;
+    swL.activate({ waitUntil: (p) => { actWait = p; } });
+    await actWait; await flush(2);
+    eq(deletedCaches, ['together-v1200-01'], 'activate: 현재 버전 외 옛 together-* 캐시만 삭제');
+    ok(swClaim === 1, 'activate: clients.claim() 호출');
+
+    /* (8) 알림 클릭 notificationclick 핸들러 유지 */
+    let notifOpened = null;
+    fakeSelf.clients.openWindow = async (u) => { notifOpened = u; };
+    let notifWait = null;
+    swL.notificationclick({ notification: { data: { tab: 'meeting', date: '2026-12-23', session: 'wed' }, close: () => {} }, waitUntil: (p) => { notifWait = p; } });
+    await notifWait; await flush(2);
+    eq(notifOpened, 'https://example.test/TOGETHER/?tab=meeting&date=2026-12-23&session=wed', 'notificationclick: 딥링크 새 창 열기 유지');
+
+    /* (9) app.js 새 버전 자동 반영 가드: controllerchange 1회 리로드 (무한 루프 방지) */
+    has(app21, "sw.addEventListener('controllerchange'", 'app.js: controllerchange 리스너 등록');
+    has(app21, 'var hadController = !!sw.controller;', 'app.js: 기존 컨트롤러 보유(hadController) 확인');
+    has(app21, 'swReloading = true;', 'app.js: 1회만 리로드하는 무한 루프 방지 플래그');
+    has(app21, 'location.reload()', 'app.js: controllerchange 시 안전 리로드');
+    has(app21, 'reg.update()', 'app.js: 서비스워커 update() 호출');
+    has(app21, "sw.register('sw.js', { updateViaCache: 'none' })", 'app.js: sw.js를 updateViaCache: none으로 등록(GitHub Pages max-age=600 무시)');
+    ok(app21.indexOf('if (!hadController || swReloading) return;') >= 0, 'app.js: 첫 설치(hadController=false)·이미 리로드한 경우는 리로드 안 함');
   }
 
   /* ============ 결과 ============ */

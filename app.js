@@ -9,7 +9,25 @@
   G.boot = function () {
     try {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
+        var sw = navigator.serviceWorker;
+        var hadController = !!sw.controller;
+        var swReloading = false;
+        /* 이미 컨트롤러가 있던 상태에서 새 SW가 활성화(controllerchange)되면 1회만 안전하게 새로고침 */
+        if (sw.addEventListener) {
+          sw.addEventListener('controllerchange', function () {
+            if (!hadController || swReloading) return;
+            swReloading = true;
+            try { location.reload(); } catch (e) {}
+          });
+        }
+        /* updateViaCache: 'none' — GitHub Pages가 sw.js에 Cache-Control: max-age=600을 내려도
+           브라우저 HTTP 캐시를 무시하고 매번 최신 sw.js를 확인한다 */
+        sw.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+          try {
+            var up = reg && reg.update ? reg.update() : null;
+            if (up && up.catch) up.catch(function () {});
+          } catch (e) {}
+        }).catch(function () {});
       }
     } catch (e) {}
     try {

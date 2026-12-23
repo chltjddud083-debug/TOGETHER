@@ -1,5 +1,5 @@
-/* 동행부 앱 서비스워커 — 정적 셸 캐시 (버전 관리: CACHE 이름을 올리면 갱신) */
-var CACHE = 'together-v1223-20';
+/* 동행부 앱 서비스워커 — HTML/CSS/JS/manifest는 네트워크 우선, 이미지·데이터는 캐시 우선 (버전 관리: CACHE 이름을 올리면 갱신) */
+var CACHE = 'together-v1223-21';
 var ASSETS = [
   './', 'index.html', 'styles.css', 'mcheyne-data.js', 'core.js', 'bible-viewer.js', 'auth.js',
   'fellowship.js', 'events.js', 'missions.js', 'attendance.js', 'accounting.js', 'admin.js', 'app.js',
@@ -13,18 +13,45 @@ self.addEventListener('activate', function (e) {
     return Promise.all(keys.filter(function (k) { return k.indexOf('together-') === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
+/* 네트워크 우선 대상: 페이지 이동(navigate) · HTML · CSS · JS · manifest */
+function tgNetworkFirst(req, url) {
+  if (req && req.mode === 'navigate') return true;
+  var p = String((url && url.pathname) || '').toLowerCase();
+  if (p === '/' || p.charAt(p.length - 1) === '/') return true;
+  return /\.(html|css|js|webmanifest)$/.test(p);
+}
+
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   var url;
   try { url = new URL(e.request.url); } catch (err) { return; }
   if (url.origin !== self.location.origin) return; // Firebase 등 외부 요청은 그대로
+  if (!tgNetworkFirst(e.request, url)) {
+    /* 이미지·아이콘·정적 데이터: 캐시 우선 (빠른 로딩·오프라인) */
+    e.respondWith(caches.open(CACHE).then(function (cache) {
+      return cache.match(e.request, { ignoreSearch: true }).then(function (cached) {
+        if (cached) return cached;
+        return fetch(e.request).then(function (res) {
+          if (res && res.ok) {
+            return Promise.resolve(cache.put(e.request, res.clone())).then(function () { return res; }, function () { return res; });
+          }
+          return res;
+        }).catch(function () { return Response.error(); });
+      });
+    }));
+    return;
+  }
+  /* HTML/CSS/JS/manifest: 네트워크 우선 → 최신 응답 반환·캐시 갱신, 오프라인·실패 시 캐시 폴백 */
   e.respondWith(caches.open(CACHE).then(function (cache) {
-    return cache.match(e.request, { ignoreSearch: true }).then(function (cached) {
-      var net = fetch(e.request).then(function (res) {
-        if (res && res.ok) cache.put(e.request, res.clone());
-        return res;
-      }).catch(function () { return cached || Response.error(); });
-      return cached || net;
+    return fetch(e.request, { cache: 'no-store' }).then(function (res) {
+      if (res && res.ok) {
+        return Promise.resolve(cache.put(e.request, res.clone())).then(function () { return res; }, function () { return res; });
+      }
+      return cache.match(e.request, { ignoreSearch: true }).then(function (cached) { return cached || res; });
+    }).catch(function () {
+      return cache.match(e.request, { ignoreSearch: true }).then(function (cached) {
+        return cached || Response.error();
+      });
     });
   }));
 });

@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-20';
+  C.VERSION = '1223-21';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -795,7 +795,7 @@ window.TG = window.TG || {};
     else if (tab === 'meeting' && C.attendance) C.attendance.setView(next);
     else if (tab === 'admin' && C.admin) C.admin.setView(next);
     else if (tab === 'accounting' && C.accounting && C.accounting.setView) C.accounting.setView(next);
-    /* 1223-20: 서브탭 스와이프 방향 슬라이드·끌림(rubber-band) 원복 — 즉시 전환 */
+    /* 서브탭 스와이프: 방향 슬라이드·끌림 없이 즉시 전환 */
     if (C.app && C.app.animateView) { try { C.app.animateView(); } catch (e) {} }
     C.haptic('tap');
     return true;
