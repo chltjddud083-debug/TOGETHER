@@ -398,9 +398,10 @@
       '<div class="seg sess-seg">' + sessBtns + '</div>' +
       exclPanel + exclBanner +
       '<div class="att-summary"><span class="pill ok">출석 ' + counts.present + '</span><span class="pill late">지각 ' + counts.late + '</span><span class="pill absent">결석 ' + counts.absent + '</span><span class="pill todo">미체크 ' + counts.none + '</span>' +
-      (can ? '<div class="att-summary-acts"><button type="button" class="btn ghost small" id="allPresentBtn" onclick="TG.attendance.allPresent()">전체 출석</button>' +
-        '<button type="button" class="btn ghost small" id="resetAttBtn" onclick="TG.attendance.resetSession()">초기화</button></div>' : '<span class="muted small">🔒 임원 이상 체크 가능</span>') +
-      '</div>' +
+      '<div class="att-summary-acts"><button type="button" class="btn ghost small" id="copyAttBtn" onclick="TG.attendance.copyAttendanceStatus()">📋 카톡 복사</button>' +
+      (can ? '<button type="button" class="btn ghost small" id="allPresentBtn" onclick="TG.attendance.allPresent()">전체 출석</button>' +
+        '<button type="button" class="btn ghost small" id="resetAttBtn" onclick="TG.attendance.resetSession()">초기화</button>' : '<span class="muted small">🔒 임원 이상 체크 가능</span>') +
+      '</div></div>' +
       '</div>' +
       '<div class="card att-list" id="attMainList">' + rows + '</div>' + longHtml +
       '<div class="foot-note">이름을 누르면 <b>참고사항(메모)</b> 팝업이 열립니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다 · 임원 이상은 <b>🚫 출석일 제외</b>로 수련회·연휴 등을 출석률 계산에서 뺄 수 있습니다</div>';
@@ -507,6 +508,45 @@
         C.toast('출석 기록을 초기화했습니다.', 'success');
         A.render(C.$('app'));
       } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+    });
+  };
+
+  /* 출석체크 현 상황을 카톡에 붙여넣을 텍스트로 만든다 (전화번호는 넣지 않음) */
+  A.attendanceCopyText = function () {
+    A.initState();
+    var st = A.state;
+    var groups = { present: [], late: [], absent: [], none: [] };
+    A.rosterMembers().forEach(function (m) {
+      var v = A.attVal(st.checkDate, st.checkSession, m.id) || 'none';
+      var name = A.displayName(m);
+      var reason = (v === 'late' || v === 'absent') ? A.attReason(st.checkDate, st.checkSession, m.id) : '';
+      groups[v].push(name + (reason ? ' (' + reason + ')' : ''));
+    });
+    var line = function (icon, label, list) {
+      return icon + ' ' + label + ' (' + list.length + '명)' + (list.length ? ': ' + list.join(', ') : '');
+    };
+    var lines = [
+      '[동행부 출석 현황]',
+      C.fmtDay(st.checkDate) + ' · ' + A.session(st.checkSession).label,
+      '출석 ' + groups.present.length + '명 · 지각 ' + groups.late.length + '명 · 결석 ' + groups.absent.length + '명 · 미체크 ' + groups.none.length + '명'
+    ];
+    var exclInfo = A.excludedInfo(st.checkDate, st.checkSession);
+    if (exclInfo) lines.push('🚫 출석일 제외' + (exclInfo.reason ? ' (사유: ' + exclInfo.reason + ')' : ''));
+    lines.push('', line('✅', '출석', groups.present), line('⏰', '지각', groups.late), line('❌', '결석', groups.absent), line('⬜', '미체크', groups.none));
+    var longList = A.longAbsentMembers();
+    if (longList.length) {
+      lines.push(line('🕊️', '장기결석', longList.map(function (m) {
+        var v = A.attVal(st.checkDate, st.checkSession, m.id);
+        return A.displayName(m) + (v ? ' (' + A.STATUS_LABEL[v] + ')' : '');
+      })));
+    }
+    return lines.join('\n');
+  };
+  A.copyAttendanceStatus = function () {
+    return A.copyPhone(A.attendanceCopyText()).then(function (ok) {
+      if (ok) C.toast('출석 현황을 복사했어요! 카톡에 붙여넣어 주세요.', 'success');
+      else C.toast('복사되지 않았어요. 다시 눌러 주세요.', 'info');
+      return ok;
     });
   };
 
