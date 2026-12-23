@@ -35,6 +35,16 @@
   E.open = {};      /* 펼침 상태(기본 접힘) 카드 id별 기억 */
   E.day = null;     /* { day, focusId } — 날짜 팝업 */
   E._newColor = 'blue';
+  /* 1223-19: 반복 일정 선택지·전개 상한(무한 루프 방지 max 200건) */
+  E.REPEATS = [
+    { id: 'none', label: '반복 안 함' },
+    { id: 'weekly', label: '매주' },
+    { id: 'biweekly', label: '격주' },
+    { id: 'monthly', label: '매월' },
+    { id: 'yearly', label: '매년' }
+  ];
+  E.MAX_OCCURRENCES = 200;
+  E._calAnim = '';  /* 달력 슬라이드 방향('next'|'prev') — 다음 렌더에서 소비 */
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   /* onclick="..." 안의 JS 문자열용 이스케이프 */
@@ -241,15 +251,24 @@
     var dd = C.diffDays(t, st);
     return { cls: 'upcoming', text: dd > 0 ? 'D-' + dd : 'D-day' };
   };
+  /* 1223-19: 반복 일정 카드·정렬용 — 오늘 이후(또는 오늘 진행 중인) 다음 회차를 대표로 삼는다.
+     반복 없음은 원본 그대로. 모든 회차가 지났으면 원본(지난 일정)을 돌려준다. */
+  E.cardEvent = function (ev, today) {
+    if (E.repeatOf(ev) === 'none') return ev;
+    var t = today || C.today();
+    var list = E.expandEvent(ev, { rangeStart: t, rangeEnd: E.repeatHorizon(ev) });
+    for (var i = 0; i < list.length; i++) if (E.endsOn(list[i]) >= t) return list[i];
+    return ev;
+  };
   E.sorted = function (list, today) {
     var t = today || C.today();
     var up = [], past = [];
-    (list || []).forEach(function (ev) { (E.isPast(ev, t) ? past : up).push(ev); });
+    (list || []).forEach(function (ev) { (E.isPast(E.cardEvent(ev, t), t) ? past : up).push(ev); });
     up.sort(function (a, b) {
-      return String(a.start || '').localeCompare(String(b.start || '')) || (a.createdAt || 0) - (b.createdAt || 0) || String(a.title || '').localeCompare(String(b.title || ''), 'ko');
+      return String(E.cardEvent(a, t).start || '').localeCompare(String(E.cardEvent(b, t).start || '')) || (a.createdAt || 0) - (b.createdAt || 0) || String(a.title || '').localeCompare(String(b.title || ''), 'ko');
     });
     past.sort(function (a, b) {
-      return String(b.start || '').localeCompare(String(a.start || '')) || (b.createdAt || 0) - (a.createdAt || 0);
+      return String(E.cardEvent(b, t).start || '').localeCompare(String(E.cardEvent(a, t).start || '')) || (b.createdAt || 0) - (a.createdAt || 0);
     });
     return up.concat(past);
   };
@@ -261,7 +280,8 @@
     var span = (days == null) ? E.UPCOMING_DAYS : Number(days);
     if (!isFinite(span) || span < 0) span = E.UPCOMING_DAYS;
     var until = C.addDays(t, span);
-    var list = E.all().filter(function (ev) {
+    /* 1223-19: 반복 일정은 가상 인스턴스로 전개해 2주 범위에 걸치는 회차를 모두 표시 */
+    var list = E.expand(E.all(), { rangeStart: t, rangeEnd: until }).filter(function (ev) {
       var en = E.endsOn(ev);
       return !!ev.start && ev.start <= until && en >= t;
     });
@@ -311,6 +331,67 @@
       return true;
     });
     return E.sorted(list);
+  };
+
+  /* ---------------- 1223-19: 반복 일정 (repeat / repeatUntil) 가상 전개 ---------------- */
+  function addMonthsClamped(ymd, k) {
+    var y = +ymd.slice(0, 4), m = (+ymd.slice(5, 7)) - 1 + k, d = +ymd.slice(8, 10);
+    var last = new Date(y, m + 1, 0).getDate();
+    return C.ymd(new Date(y, m, Math.min(d, last)));
+  }
+  E.repeatOf = function (ev) {
+    var r = ev && ev.repeat ? String(ev.repeat) : 'none';
+    return (r === 'weekly' || r === 'biweekly' || r === 'monthly' || r === 'yearly') ? r : 'none';
+  };
+  E.repeatLabel = function (r) {
+    for (var i = 0; i < E.REPEATS.length; i++) if (E.REPEATS[i].id === r) return E.REPEATS[i].label;
+    return '';
+  };
+  E.repeatUntilOf = function (ev) { return (ev && C.isYmd(ev.repeatUntil)) ? ev.repeatUntil : ''; };
+  E.repeatOccStart = function (start, repeat, k) {
+    k = Number(k) || 0;
+    if (k <= 0) return start;
+    if (repeat === 'weekly') return C.addDays(start, 7 * k);
+    if (repeat === 'biweekly') return C.addDays(start, 14 * k);
+    if (repeat === 'monthly') return addMonthsClamped(start, k);
+    if (repeat === 'yearly') return addMonthsClamped(start, 12 * k);
+    return '';
+  };
+  /* 반복 전개 범위: repeatUntil이 있으면 그날까지(포함), 없으면 기본 1년치(시작일+1년) — 표시 범위(rangeEnd)가 더 멀면 그 범위까지 */
+  E.repeatHorizon = function (ev, opts) {
+    var until = E.repeatUntilOf(ev);
+    if (until) return until;
+    var base = addMonthsClamped(ev.start, 12);
+    var re = (opts && C.isYmd(opts.rangeEnd)) ? opts.rangeEnd : '';
+    return (re && re > base) ? re : base;
+  };
+  /* 원본 일정 1건 → 가상 인스턴스 배열 (최대 200건 상한 · 무한 루프 방지) */
+  E.expandEvent = function (ev, opts) {
+    var rep = E.repeatOf(ev);
+    if (rep === 'none' || !C.isYmd(ev.start)) return [ev];
+    opts = opts || {};
+    var rs = C.isYmd(opts.rangeStart) ? opts.rangeStart : '';
+    var re = C.isYmd(opts.rangeEnd) ? opts.rangeEnd : '';
+    var until = E.repeatHorizon(ev, opts);
+    var spanDays = Math.max(0, C.diffDays(ev.start, E.endsOn(ev)));
+    var out = [];
+    for (var k = 0; k < E.MAX_OCCURRENCES; k++) {
+      var occStart = E.repeatOccStart(ev.start, rep, k);
+      if (!C.isYmd(occStart) || occStart > until) break;
+      var occEnd = spanDays > 0 ? C.addDays(occStart, spanDays) : occStart;
+      if (re && occStart > re) break;
+      if (rs && occEnd < rs) continue;
+      out.push(Object.assign({}, ev, { start: occStart, end: (spanDays > 0 ? occEnd : ''), _occ: occStart, _repeat: rep }));
+    }
+    return out;
+  };
+  E.expand = function (list, opts) {
+    var out = [];
+    (list || []).forEach(function (ev) {
+      var arr = E.expandEvent(ev, opts);
+      for (var i = 0; i < arr.length; i++) out.push(arr[i]);
+    });
+    return out;
   };
 
   /* ---------------- 달력 ---------------- */
@@ -391,11 +472,36 @@
     E.refreshList();
   };
   E.moveCal = function (d) {
-    var ym = E.calYm(), y = +ym.slice(0, 4), m = +ym.slice(5, 7) + (Number(d) || 0);
+    d = Number(d) || 0;
+    var ym = E.calYm(), y = +ym.slice(0, 4), m = +ym.slice(5, 7) + d;
     while (m < 1) { m += 12; y--; }
     while (m > 12) { m -= 12; y++; }
     E.state.ym = y + '-' + pad(m);
+    E._calAnim = d > 0 ? 'next' : (d < 0 ? 'prev' : '');
     E.refreshList();
+  };
+  /* 1223-19: 달력 좌우 스와이프 — 왼쪽 밀기 = 다음 달, 오른쪽 밀기 = 이전 달 */
+  E.swipeCal = function (dir) {
+    if (!E.state.cal) return false;
+    E.moveCal((Number(dir) < 0) ? -1 : 1);
+    if (C.haptic) C.haptic('tap');
+    return true;
+  };
+  /* 1223-19: '오늘' 버튼 — 이번 달로 즉시 이동 + 오늘 칸 강조 */
+  E.goToday = function () {
+    var t = C.today(), ym = t.slice(0, 7), cur = E.calYm();
+    E._calAnim = ym === cur ? '' : (ym > cur ? 'next' : 'prev');
+    E.state.ym = ym;
+    E.refreshList();
+    try {
+      var cell = document.querySelector('#evCal .ev-cal-cell.today');
+      if (cell) {
+        cell.classList.add('today-flash');
+        if (cell.scrollIntoView) cell.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        setTimeout(function () { try { cell.classList.remove('today-flash'); } catch (e) {} }, 1400);
+      }
+    } catch (e) {}
+    return ym;
   };
 
   /* ---------------- 카드 펼침/접힘 ---------------- */
@@ -426,10 +532,15 @@
         (c.color ? '<i class="ev-dot" style="background:' + C.esc(c.color) + '"></i>' : '') + C.esc(c.name) + '</button>';
     }).join('');
   };
-  E.calHtml = function () {
+  E.calHtml = function (anim) {
     if (!E.state.cal) return '';
     var ym = E.calYm(), y = ym.slice(0, 4), m = +ym.slice(5, 7);
-    var list = E.filtered(), today = C.today();
+    var can = C.auth.isOfficer();
+    var cells = E.calDays(ym), firstK = '', lastK = '';
+    for (var ci = 0; ci < cells.length; ci++) { if (cells[ci]) { if (!firstK) firstK = cells[ci]; lastK = cells[ci]; } }
+    /* 1223-19: 반복 일정을 표시 달력 전체 범위까지 가상 전개해 막대·칸에 표시 */
+    var list = E.expand(E.filtered(), { rangeStart: firstK, rangeEnd: lastK }), today = C.today();
+    var slide = (anim === 'next' || anim === 'prev') ? (' ev-cal-slide-' + anim) : '';
     var dowHead = C.DOW.map(function (n, i) {
       return '<div class="ev-cal-dow' + (i === 0 ? ' sun' : (i === 6 ? ' sat' : '')) + '">' + n + '</div>';
     }).join('');
@@ -437,8 +548,8 @@
       var daysHtml = wk.map(function (k) {
         if (!k) return '<div class="ev-cal-cell empty" aria-hidden="true"></div>';
         var evs = E.eventsOnDay(k, list), dow = C.dow(k), holi = E.holidayOf(k);
-        var cls = 'ev-cal-cell' + (evs.length ? ' has-ev' : '') + (k === today ? ' today' : '') + (dow === 0 ? ' sun' : (dow === 6 ? ' sat' : '')) + (holi ? ' holiday' : '');
-        return '<div class="' + cls + '" data-date="' + k + '"' + (evs.length ? ' role="button" tabindex="0"' : '') + ' onclick="TG.events.openDay(\'' + k + '\')">' +
+        var cls = 'ev-cal-cell' + (evs.length ? ' has-ev' : '') + (!evs.length && can ? ' can-add' : '') + (k === today ? ' today' : '') + (dow === 0 ? ' sun' : (dow === 6 ? ' sat' : '')) + (holi ? ' holiday' : '');
+        return '<div class="' + cls + '" data-date="' + k + '"' + ((evs.length || can) ? ' role="button" tabindex="0"' : '') + ' onclick="TG.events.openDay(\'' + k + '\')">' +
           '<div class="ev-cal-num">' + (+k.slice(8, 10)) + '</div>' +
           (holi ? '<div class="ev-cal-holi" title="' + C.esc(holi) + '">' + C.esc(holi) + '</div>' : '') +
           '</div>';
@@ -459,12 +570,13 @@
     return '<div class="card ev-cal" id="evCal">' +
       '<div class="ev-cal-head">' +
       '<button type="button" class="btn ghost small ev-cal-nav" id="evCalPrev" aria-label="이전 달" onclick="TG.events.moveCal(-1)">◀</button>' +
-      '<b class="ev-cal-label" id="evCalLabel">' + y + '년 ' + m + '월</b>' +
+      '<div class="ev-cal-mid"><b class="ev-cal-label" id="evCalLabel">' + y + '년 ' + m + '월</b>' +
+      '<button type="button" class="btn ghost small ev-cal-today" id="evCalToday" onclick="TG.events.goToday()">오늘</button></div>' +
       '<button type="button" class="btn ghost small ev-cal-nav" id="evCalNext" aria-label="다음 달" onclick="TG.events.moveCal(1)">▶</button>' +
       '</div>' +
       '<div class="ev-cal-dows" id="evCalDows">' + dowHead + '</div>' +
-      '<div class="ev-cal-grid" id="evCalGrid">' + weeksHtml + '</div>' +
-      '<div class="foot-note">날짜 칸이나 일정 막대를 누르면 그날 일정을 한 번에 볼 수 있습니다.</div>' +
+      '<div class="ev-cal-grid' + slide + '" id="evCalGrid">' + weeksHtml + '</div>' +
+      '<div class="foot-note">날짜 칸을 누르면 그날 일정을 보고, 빈 칸을 누르면 그 날짜로 일정을 추가합니다. 좌우로 밀면 달이 넘어갑니다.</div>' +
       '</div>';
   };
 
@@ -492,10 +604,14 @@
   E.cardHtml = function (ev, today, can) {
     var t = E.typeOf(ev);
     var todayS = today || C.today();
-    var past = E.isPast(ev, todayS);
-    var badge = E.statusBadge(ev, todayS);
-    var en = E.endsOn(ev);
-    var dateTxt = C.fmtShort(ev.start) + (en && en !== ev.start ? ' ~ ' + C.fmtShort(en) + ' (' + (C.diffDays(ev.start, en) + 1) + '일간)' : '');
+    /* 1223-19: 반복 일정은 다음 회차를 대표로 날짜·D-day 표시 */
+    var dv = E.cardEvent(ev, todayS);
+    var past = E.isPast(dv, todayS);
+    var badge = E.statusBadge(dv, todayS);
+    var rep = E.repeatOf(ev), repUntil = E.repeatUntilOf(ev);
+    var repBadge = rep !== 'none' ? '<span class="ev-badge repeat">🔁 ' + C.esc(E.repeatLabel(rep)) + '</span>' : '';
+    var en = E.endsOn(dv);
+    var dateTxt = C.fmtShort(dv.start) + (en && en !== dv.start ? ' ~ ' + C.fmtShort(en) + ' (' + (C.diffDays(dv.start, en) + 1) + '일간)' : '');
     var open = !!E.open[ev.id];
     var idAttr = C.esc(ev.id), jsId = E.jsq(ev.id);
     var chk = E.checklistOf(ev);
@@ -512,14 +628,16 @@
       '<span class="ev-card-sumline">' +
       '<span class="ev-type-badge" style="background:' + C.esc(t.bg) + ';color:' + C.esc(t.color) + '"><i class="ev-dot" style="background:' + C.esc(t.color) + '"></i>' + C.esc(t.name) + '</span>' +
       (badge ? '<span class="ev-badge ' + badge.cls + '">' + C.esc(badge.text) + '</span>' : '') +
+      repBadge +
       '<span class="ev-card-date">📅 ' + dateTxt + '</span>' +
-      (ev.time ? '<span class="ev-card-time">⏰ ' + C.esc(ev.time) + '</span>' : '') +
+      (ev.time ? '<span class="ev-card-time">⏰ ' + C.esc(ev.time) + '</span>' : '<span class="ev-card-time ev-all-day">종일</span>') +
       '</span>' +
       '<span class="ev-card-title">' + C.esc(ev.title || '(제목 없음)') + '</span>' +
       '</span>' +
       '<span class="ev-card-chev" aria-hidden="true">' + (open ? '▴' : '▾') + '</span>' +
       '</button>' +
       '<div class="ev-card-detail"' + (open ? '' : ' hidden') + '>' +
+      (rep !== 'none' ? '<div class="ev-card-meta ev-rep-meta">🔁 ' + C.esc(E.repeatLabel(rep)) + (repUntil ? ' · ' + C.esc(repUntil) + '까지' : ' · 종료일 없음(1년 전개)') + '</div>' : '') +
       (ev.place ? '<div class="ev-card-meta">📍 ' + C.esc(ev.place) + '</div>' : '') +
       (ev.note ? '<div class="ev-card-note">' + C.esc(ev.note) + '</div>' : '') +
       E._chkHtml(ev, can) +
@@ -564,7 +682,9 @@
   E.refreshList = function () {
     var sub = C.$('evSub'); if (sub) sub.textContent = '교회·청년회·동행부 일정 · ' + E.filtered().length + '건';
     var f = C.$('evFilter'); if (f) f.innerHTML = E.chipsHtml();
-    var cw = C.$('evCalWrap'); if (cw) cw.innerHTML = E.state.cal ? E.calHtml() : '';
+    var cw = C.$('evCalWrap');
+    var anim = E._calAnim || ''; E._calAnim = '';
+    if (cw) cw.innerHTML = E.state.cal ? E.calHtml(anim) : '';
     var l = C.$('evList'); if (l) l.innerHTML = E.listHtml();
     var cb = C.$('evCalBtn');
     if (cb) { cb.classList.toggle('primary', !!E.state.cal); cb.classList.toggle('ghost', !E.state.cal); cb.setAttribute('aria-pressed', E.state.cal ? 'true' : 'false'); }
@@ -584,7 +704,8 @@
 
   /* ---------------- 날짜 팝업 (#evDaySheet) ---------------- */
   E._dayList = function (day, focusId) {
-    var list = E.eventsOnDay(day, E.filtered());
+    /* 1223-19: 반복 일정은 그날에 해당하는 회차를 가상 인스턴스로 펼쳐 표시 */
+    var list = E.eventsOnDay(day, E.expand(E.filtered(), { rangeStart: day, rangeEnd: day }));
     if (focusId) {
       var hit = null, rest = [];
       list.forEach(function (ev) { if (ev.id === focusId) hit = ev; else rest.push(ev); });
@@ -598,10 +719,12 @@
     var list = E._dayList(day, E.day.focusId);
     if (!list.length) return '';
     var today = C.today();
+    var can = C.auth.isOfficer();
     var blocks = list.map(function (ev) {
       var t = E.typeOf(ev);
       var badge = E.statusBadge(ev, today);
       var en = E.endsOn(ev);
+      var rep = E.repeatOf(ev);
       var spanTxt = '📅 ' + C.fmtShort(ev.start) + (en && en !== ev.start ? ' ~ ' + C.fmtShort(en) + ' (' + (C.diffDays(ev.start, en) + 1) + '일간)' : '');
       var chk = E.checklistOf(ev);
       var chkHtml = '';
@@ -614,11 +737,12 @@
         '<div class="ev-day-top">' +
         '<span class="ev-type-badge" style="background:' + C.esc(t.bg) + ';color:' + C.esc(t.color) + '"><i class="ev-dot" style="background:' + C.esc(t.color) + '"></i>' + C.esc(t.name) + '</span>' +
         (badge ? '<span class="ev-badge ' + badge.cls + '">' + C.esc(badge.text) + '</span>' : '') +
+        (rep !== 'none' ? '<span class="ev-badge repeat">🔁 ' + C.esc(E.repeatLabel(rep)) + '</span>' : '') +
         '<button type="button" class="btn small ghost ev-day-go" aria-label="일정 카드로 이동" onclick="TG.events.goToCard(\'' + E.jsq(ev.id) + '\')">카드로 이동 ↓</button>' +
         '</div>' +
         '<div class="ev-day-title">' + C.esc(ev.title || '(제목 없음)') + '</div>' +
         '<div class="ev-day-line">' + spanTxt + '</div>' +
-        (ev.time ? '<div class="ev-day-line">⏰ ' + C.esc(ev.time) + '</div>' : '') +
+        (ev.time ? '<div class="ev-day-line">⏰ ' + C.esc(ev.time) + '</div>' : '<div class="ev-day-line ev-all-day">🕐 종일</div>') +
         (ev.place ? '<div class="ev-day-line">📍 ' + C.esc(ev.place) + '</div>' : '') +
         (ev.note ? '<div class="ev-day-note">' + C.esc(ev.note) + '</div>' : '') +
         chkHtml +
@@ -630,12 +754,24 @@
       '<button type="button" class="icon-btn sheet-close" id="evDayCloseBtn" aria-label="닫기" onclick="TG.events.closeDay()">✕</button></div>' +
       (E.holidayOf(day) ? '<div class="ev-day-holi-row"><span class="ev-holi-badge" id="evDayHoliday">🎉 ' + C.esc(E.holidayOf(day)) + '</span></div>' : '') +
       '<div class="sheet-body" id="evDayBody">' + blocks + '</div>' +
+      (can ? '<div class="ev-day-foot"><button type="button" class="btn primary ev-day-add" id="evDayAdd" onclick="TG.events.addFromDay()">＋ 이 날 일정 추가</button></div>' : '') +
       '</div></div>';
+  };
+  /* 1223-19: 날짜 팝업의 '＋ 이 날 일정 추가' — 팝업 닫고 그 날짜로 추가 폼을 연다 */
+  E.addFromDay = function () {
+    var d = E.day && E.day.day;
+    if (!C.isYmd(d)) return;
+    E.closeDay();
+    E.openForm(null, { start: d, end: d });
   };
   E.openDay = function (day, focusId) {
     if (!C.isYmd(day)) return;
     var list = E._dayList(day, focusId);
-    if (!list.length) return;
+    if (!list.length) {
+      /* 1223-19: 임원 이상은 빈 날짜 칸 탭 → 그 날짜로 일정 추가 폼 바로 열기 (부서원은 열람 전용 그대로) */
+      if (C.auth.isOfficer()) { E.closeDay(); E.openForm(null, { start: day, end: day }); }
+      return;
+    }
     var wasOpen = !!E.day && !!C.$('evDaySheet');
     E.day = { day: day, focusId: focusId || '' };
     var root = C.$('evDayRoot');
@@ -712,6 +848,9 @@
   };
   E.openForm = function (id, copyFrom) {
     if (!C.auth.isOfficer()) { C.toast('일정 추가·수정은 임원 이상만 할 수 있습니다.', 'info'); return; }
+    /* 1223-19: 두 번째 인자에 { start, end } 객체를 넘기면 그 날짜로 미리 채운 새 일정 폼 (빈 날짜 칸 탭) */
+    var preset = (copyFrom && typeof copyFrom === 'object' && !Array.isArray(copyFrom)) ? copyFrom : null;
+    if (preset) copyFrom = null;
     var src = null, isCopy = false;
     var raw = C.data.together_events || {};
     if (copyFrom) { src = raw[copyFrom] || null; isCopy = !!src; if (!src) { C.toast('일정을 찾을 수 없습니다.', 'error'); return; } }
@@ -719,8 +858,12 @@
     var types = E.types();
     var curType = (src && E.typeById(src.typeId)) ? src.typeId : ((E.state.typeId !== 'all' && E.typeById(E.state.typeId)) ? E.state.typeId : (types[0] ? types[0].id : ''));
     var title = src ? (src.title || '') + (isCopy ? ' (복사)' : '') : '';
-    var start = (src && C.isYmd(src.start)) ? src.start : C.today();
-    var end = (src && C.isYmd(src.end) && src.end !== src.start) ? src.end : '';
+    var start = (src && C.isYmd(src.start)) ? src.start : ((preset && C.isYmd(preset.start)) ? preset.start : C.today());
+    var end = '';
+    if (src) end = (C.isYmd(src.end) && src.end !== src.start) ? src.end : '';
+    else if (preset && C.isYmd(preset.end)) end = preset.end;
+    var rep = src ? E.repeatOf(src) : 'none';
+    var repUntil = src ? E.repeatUntilOf(src) : '';
     var checklist = E.checklistOf(src || {}).map(function (x) { return { text: x.text, done: isCopy ? false : x.done }; });
     E.form = { id: isCopy ? null : (id || null), copyFrom: copyFrom || null, checklist: checklist };
     var typeSel = types.length
@@ -739,6 +882,13 @@
       '<label class="cfg-lab">시작일<input class="input" id="evStart" type="date" value="' + C.esc(start) + '"></label>' +
       '<label class="cfg-lab">종료일 (여러 날 · 선택)<input class="input" id="evEnd" type="date" value="' + C.esc(end) + '"></label>' +
       '</div>' +
+      '<div class="form-grid">' +
+      '<label class="cfg-lab">반복<select class="input" id="evRepeat">' + E.REPEATS.map(function (r) {
+        return '<option value="' + r.id + '"' + (r.id === rep ? ' selected' : '') + '>' + C.esc(r.label) + '</option>';
+      }).join('') + '</select></label>' +
+      '<label class="cfg-lab">반복 종료일 (선택)<input class="input" id="evRepeatUntil" type="date" value="' + C.esc(repUntil) + '"></label>' +
+      '</div>' +
+      '<div class="foot-note ev-repeat-note">반복 종료일을 비우면 시작일부터 1년치까지 달력·홈에 표시됩니다. 원본 일정 하나를 수정·삭제하면 반복 전체에 반영됩니다.</div>' +
       '<label class="flabel" for="evPlace">장소 (선택)</label>' +
       '<input class="input" id="evPlace" type="text" placeholder="예: 교회 2층 청년부실" value="' + C.esc(src ? (src.place || '') : '') + '">' +
       '<label class="flabel" for="evNote">내용 / 메모 (선택)</label>' +
@@ -763,10 +913,15 @@
       var types = E.types();
       var typeId = types.length ? C.val('evType') : '';
       if (typeId && !E.typeById(typeId)) typeId = types.length ? types[0].id : '';
+      var repeat = C.val('evRepeat');
+      if (['weekly', 'biweekly', 'monthly', 'yearly'].indexOf(repeat) < 0) repeat = 'none';
+      var repeatUntil = C.val('evRepeatUntil');
+      if (!C.isYmd(repeatUntil) || repeat === 'none') repeatUntil = '';
       if (!title) throw new Error('제목을 입력하세요.');
       if (!C.isYmd(start)) throw new Error('시작일을 선택하세요.');
       if (end && !C.isYmd(end)) throw new Error('종료일을 올바르게 선택하세요.');
       if (end && end < start) throw new Error('종료일은 시작일보다 빠를 수 없습니다.');
+      if (repeat !== 'none' && repeatUntil && repeatUntil < start) throw new Error('반복 종료일은 시작일보다 빠를 수 없습니다.');
       if (time && !/^\d{2}:\d{2}$/.test(time)) time = '';
       var checklist = E._collectChecklist();
       var id = E.form ? E.form.id : null;
@@ -775,6 +930,7 @@
         await C.db.patch(E.PATH + '/' + id, {
           title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '',
           time: time, place: place, note: note, checklist: checklist,
+          repeat: repeat === 'none' ? '' : repeat, repeatUntil: repeatUntil,
           updatedAt: Date.now(), updatedBy: me.name || me.id
         });
         C.toast('일정이 수정되었습니다.', 'success');
@@ -782,6 +938,7 @@
         var rec = {
           title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '',
           time: time, place: place, note: note, checklist: checklist,
+          repeat: repeat === 'none' ? '' : repeat, repeatUntil: repeatUntil,
           author: me.name || me.id, authorKey: me.key, createdAt: Date.now()
         };
         var key = await C.db.post(E.PATH, rec);
@@ -841,4 +998,51 @@
     var p = C.db.set(E.PATH + '/' + id + '/checklist', arr);
     if (p && p.catch) p.catch(function () {});
   };
+
+  /* ---------------- 1223-19: 달력 좌우 스와이프 달 이동 ----------------
+     문서 캡처 단계에서 터치를 먼저 잡아 전파를 막는다 → core의 서브탭 스와이프(교제록 일정↔부서)보다 달력 이동이 우선 */
+  (function () {
+    if (typeof document === 'undefined' || !document.addEventListener) return;
+    var sx = 0, sy = 0, st = 0, tracking = false;
+    function inCal(e) {
+      var t = e && e.target;
+      if (!t) return false;
+      try {
+        if (t.closest) { if (t.closest('.ev-cal')) return true; }
+        var p = t.parentElement;
+        if (p && p.closest && p.closest('.ev-cal')) return true;
+      } catch (err) {}
+      return false;
+    }
+    function pt(e) {
+      var t = (e && e.touches && e.touches[0]) || (e && e.changedTouches && e.changedTouches[0]);
+      return t || null;
+    }
+    document.addEventListener('touchstart', function (e) {
+      if (!inCal(e)) return;
+      try { e.stopPropagation(); } catch (err) {}
+      var t = pt(e);
+      if (!t) { tracking = false; return; }
+      sx = t.clientX; sy = t.clientY; st = Date.now(); tracking = true;
+    }, { capture: true, passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!inCal(e)) return;
+      try { e.stopPropagation(); } catch (err) {}
+    }, { capture: true, passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!inCal(e)) return;
+      try { e.stopPropagation(); } catch (err) {}
+      if (!tracking) return;
+      tracking = false;
+      var t = pt(e); if (!t) return;
+      var dx = t.clientX - sx, dy = t.clientY - sy, dt = Date.now() - st;
+      if (dt > 600 || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      E.swipeCal(dx < 0 ? 1 : -1);
+    }, { capture: true, passive: true });
+    document.addEventListener('touchcancel', function (e) {
+      if (!inCal(e)) return;
+      tracking = false;
+      try { e.stopPropagation(); } catch (err) {}
+    }, { capture: true, passive: true });
+  })();
 })();

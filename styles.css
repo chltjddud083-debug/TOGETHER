@@ -1726,3 +1726,24 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .ev-cal-bar.past { opacity: .55; }
 .ev-day-holi-row { padding: 0 2px 6px; }
 .ev-holi-badge { display: inline-block; font-size: 11px; font-weight: 800; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 99px; padding: 2px 8px; line-height: 1.4; }
+
+/* ---------- 1223-19: 네이버 캘린더 스타일 — 오늘 버튼·달 슬라이드·빈 칸 추가·반복 배지·종일 ---------- */
+.ev-cal-mid { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ev-cal-today { min-height: 26px; padding: 2px 9px; font-size: 11.5px; font-weight: 800; border-radius: 99px; flex: none; }
+.ev-cal-cell.can-add { cursor: pointer; }
+.ev-cal-cell.today-flash { animation: evTodayFlash 1.2s ease; }
+@keyframes evTodayFlash { 0% { box-shadow: 0 0 0 0 rgba(37,99,235,.55), 0 0 0 1px #2563eb inset; background: #dbeafe; } 100% { box-shadow: 0 0 0 8px rgba(37,99,235,0), 0 0 0 1px #2563eb inset; background: #fff; } }
+@keyframes evCalSlideNext { from { transform: translate3d(26px, 0, 0); opacity: 0; } to { transform: translate3d(0, 0, 0); opacity: 1; } }
+@keyframes evCalSlidePrev { from { transform: translate3d(-26px, 0, 0); opacity: 0; } to { transform: translate3d(0, 0, 0); opacity: 1; } }
+.ev-cal-grid.ev-cal-slide-next { animation: evCalSlideNext 220ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.ev-cal-grid.ev-cal-slide-prev { animation: evCalSlidePrev 220ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.ev-badge.repeat { background: #e0e7ff; color: #4338ca; }
+.ev-card-time.ev-all-day, .ev-day-line.ev-all-day { color: #64748b; font-weight: 700; }
+.ev-card-meta.ev-rep-meta { color: #4338ca; font-weight: 700; }
+.ev-repeat-note { margin-top: -2px; margin-bottom: 6px; }
+.ev-day-box .sheet-body { padding-bottom: 10px; }
+.ev-day-foot { flex: none; padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: #fff; }
+.ev-day-add { width: 100%; min-height: 42px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) {
+  .ev-cal-grid.ev-cal-slide-next, .ev-cal-grid.ev-cal-slide-prev, .ev-cal-cell.today-flash { animation: none; transform: none; opacity: 1; will-change: auto; }
+}

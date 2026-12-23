@@ -663,10 +663,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-18', 'index.html 캐시 버전 1223-18');
+  has(idxHtml, '1223-19', 'index.html 캐시 버전 1223-19');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-18', 'sw.js CACHE 1223-18');
-  eq(C.VERSION, '1223-18', 'core VERSION 1223-18');
+  has(swJs, 'together-v1223-19', 'sw.js CACHE 1223-19');
+  eq(C.VERSION, '1223-19', 'core VERSION 1223-19');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1170,7 +1170,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-18', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-19', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1617,7 +1617,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-18', 'index.html 1223-18');
+  has(idxHtml, '1223-19', 'index.html 1223-19');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1968,7 +1968,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-18', 'index.html bible-viewer.js 로드(1223-18)');
+  has(idxHtml, 'bible-viewer.js?v=1223-19', 'index.html bible-viewer.js 로드(1223-19)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2680,7 +2680,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-18', 'sw.js CACHE 1223-18');
+  has(swCode, 'together-v1223-19', 'sw.js CACHE 1223-19');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -3809,8 +3809,8 @@ function makeFirebase() {
     ok(!!E && typeof E.viewHtml === 'function' && typeof E.openForm === 'function', '일정 모듈(TG.events) 로드');
     ok(C.PATHS.indexOf('together_events') >= 0, 'together_events 저장 경로 등록');
     has(D.RULES_SNIPPET, 'together_events', '보안 규칙 스니펫에 together_events 포함');
-    has(idxHtml, 'events.js?v=1223-18', 'index.html events.js?v=1223-18 로드');
-    ok(idxHtml.indexOf('events.js?v=1223-18') > idxHtml.indexOf('fellowship.js?v=1223-18'), 'events.js는 fellowship.js 뒤에 로드');
+    has(idxHtml, 'events.js?v=1223-19', 'index.html events.js?v=1223-19 로드');
+    ok(idxHtml.indexOf('events.js?v=1223-19') > idxHtml.indexOf('fellowship.js?v=1223-19'), 'events.js는 fellowship.js 뒤에 로드');
     has(swJs, "'events.js'", 'sw.js ASSETS에 events.js 포함');
     ok(idxHtml.indexOf('1223-15') < 0 && swJs.indexOf('1223-15') < 0 && coreTxt.indexOf('1223-15') < 0, 'index.html·sw.js·core.js에 1223-15 잔존 0');
 
@@ -4127,10 +4127,10 @@ function makeFirebase() {
     const idx17 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw17 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core17 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx17, 'styles.css?v=1223-18', 'index.html styles.css 캐시 1223-18');
-    has(idx17, 'app.js?v=1223-18', 'index.html app.js?v=1223-18');
-    has(sw17, 'together-v1223-18', 'sw.js CACHE together-v1223-18');
-    eq(C.VERSION, '1223-18', 'core VERSION 1223-18');
+    has(idx17, 'styles.css?v=1223-19', 'index.html styles.css 캐시 1223-19');
+    has(idx17, 'app.js?v=1223-19', 'index.html app.js?v=1223-19');
+    has(sw17, 'together-v1223-19', 'sw.js CACHE together-v1223-19');
+    eq(C.VERSION, '1223-19', 'core VERSION 1223-19');
     ok(idx17.indexOf('1223-16') < 0 && sw17.indexOf('1223-16') < 0 && core17.indexOf('1223-16') < 0, 'index.html·sw.js·core.js에 1223-16 잔존 0');
 
     /* --- 모바일 컴팩트: 여백·패딩·버튼 높이 --- */
@@ -4308,9 +4308,9 @@ function makeFirebase() {
     const idx18 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw18 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core18 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx18, '1223-18', 'index.html 캐시 1223-18');
-    has(sw18, 'together-v1223-18', 'sw.js CACHE 1223-18');
-    eq(C.VERSION, '1223-18', 'core VERSION 1223-18');
+    has(idx18, '1223-19', 'index.html 캐시 1223-19');
+    has(sw18, 'together-v1223-19', 'sw.js CACHE 1223-19');
+    eq(C.VERSION, '1223-19', 'core VERSION 1223-19');
     ok(idx18.indexOf('1223-17') < 0 && sw18.indexOf('1223-17') < 0 && core18.indexOf('1223-17') < 0, 'index.html·sw.js·core.js에 1223-17 잔존 0');
 
     /* --- CSS: 한 줄 요약·카드 구분감·회비 안내 숨김 --- */
@@ -4491,6 +4491,172 @@ function makeFirebase() {
     C.today = realToday26; C.ui.tab = 'home'; C.home.attFilter = 'all';
     C.attendance.state.stats.expOpen = false;
     C.attendance.state.checkDate = '2026-12-23'; C.attendance.state.checkSession = 'wed';
+  }
+
+  /* ============ 27. 1223-19: 네이버 캘린더 스타일 — 빈 칸 추가·오늘·스와이프 달 이동·반복 일정·종일·D-day ============ */
+  console.log('27) 1223-19 일정 달력·반복·D-day');
+  {
+    const css19 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const idx19 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw19 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const core19 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+    has(idx19, '1223-19', 'index.html 캐시 1223-19');
+    has(sw19, 'together-v1223-19', 'sw.js CACHE 1223-19');
+    eq(C.VERSION, '1223-19', 'core VERSION 1223-19');
+    ok(idx19.indexOf('1223-18') < 0 && sw19.indexOf('1223-18') < 0 && core19.indexOf('1223-18') < 0, 'index.html·sw.js·core.js에 1223-18 잔존 0');
+
+    const Ev19 = C.events, realToday27 = C.today;
+    const evSnap27 = C.data.together_events;
+    C.today = () => '2026-12-23'; // 수요일 고정
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events';
+
+    /* --- 반복 선택 UI·전개 규칙 (weekly/biweekly/monthly/yearly · repeatUntil · 200건 상한) --- */
+    eq(Ev19.REPEATS.map(r => [r.id, r.label]), [['none', '반복 안 함'], ['weekly', '매주'], ['biweekly', '격주'], ['monthly', '매월'], ['yearly', '매년']], '반복 선택지 5종(반복 안 함·매주·격주·매월·매년)');
+    eq(Ev19.MAX_OCCURRENCES, 200, '반복 전개 상한 = 200건');
+    const evWeekly = { id: 'r_w', title: '주간 모임', typeId: 'church', start: '2026-12-24', end: '', repeat: 'weekly', repeatUntil: '2027-01-14', createdAt: 1 };
+    eq(Ev19.expandEvent(evWeekly).map(x => x.start), ['2026-12-24', '2026-12-31', '2027-01-07', '2027-01-14'], '매주(weekly): 7일 간격 · repeatUntil 포함');
+    eq(Ev19.expandEvent({ id: 'r_b', start: '2026-12-24', repeat: 'biweekly', repeatUntil: '2027-01-31' }).map(x => x.start), ['2026-12-24', '2027-01-07', '2027-01-21'], '격주(biweekly): 14일 간격');
+    eq(Ev19.expandEvent({ id: 'r_m', start: '2026-01-31', repeat: 'monthly', repeatUntil: '2026-04-30' }).map(x => x.start), ['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30'], '매월(monthly): 말일 보정(1/31 → 2/28)');
+    eq(Ev19.expandEvent({ id: 'r_y', start: '2024-02-29', repeat: 'yearly', repeatUntil: '2027-03-01' }).map(x => x.start), ['2024-02-29', '2025-02-28', '2026-02-28', '2027-02-28'], '매년(yearly): 윤년 2/29 → 2/28 보정');
+    eq(Ev19.expandEvent({ id: 'r_d', start: '2026-12-24', repeat: 'weekly' }).map(x => x.start).slice(-1)[0], '2027-12-23', 'repeatUntil 비움 → 시작일부터 1년치 전개');
+    ok(Ev19.expandEvent(evWeekly).every(x => x._repeat === 'weekly' && x.id === 'r_w' && x._occ === x.start), '반복 인스턴스 = 원본 id·반복 정보 유지(원본 1개 수정·삭제로 전체 반영)');
+    eq(Ev19.expandEvent({ id: 'r_s', start: '2026-12-26', end: '2026-12-27', repeat: 'weekly', repeatUntil: '2027-01-02' }).map(x => [x.start, Ev19.endsOn(x)]), [['2026-12-26', '2026-12-27'], ['2027-01-02', '2027-01-03']], '여러 날 일정 반복: 회차마다 기간 유지');
+    const capList = Ev19.expandEvent({ id: 'r_cap', start: '2026-01-01', repeat: 'weekly', repeatUntil: '2039-12-31' });
+    eq(capList.length, 200, '반복 전개 상한 max 200건(무한 루프 방지)');
+    eq([capList[0].start, capList[199].start], ['2026-01-01', C.addDays('2026-01-01', 7 * 199)], '상한 200건 = 시작일부터 순서대로 200회차까지');
+    eq(Ev19.expandEvent(evWeekly, { rangeStart: '2027-01-01', rangeEnd: '2027-01-31' }).map(x => x.start), ['2027-01-07', '2027-01-14'], 'rangeStart/rangeEnd: 표시 범위 회차만 전개');
+    eq(Ev19.expandEvent({ id: 'n1', title: '단일', start: '2026-12-24' }).length, 1, '반복 안 함 일정은 원본 1건 그대로');
+
+    /* --- 데이터 셋업: 반복 일정 포함 --- */
+    C.data.together_events = Object.assign({}, evSnap27, {
+      e_rep_w: { title: '수요 기도회', typeId: 'church', start: '2026-12-16', end: '', time: '', repeat: 'weekly', repeatUntil: '2027-02-28', createdAt: 10 },
+      e_rep_m: { title: '월말 정산', typeId: 'together', start: '2026-11-30', end: '', time: '21:00', repeat: 'monthly', repeatUntil: '2027-02-28', createdAt: 11 },
+      e_single: { title: '솔로 일정', typeId: 'youth', start: '2026-12-29', end: '', time: '10:00', createdAt: 12 }
+    });
+    Ev19.state = { q: '', typeId: 'all', cal: true, ym: '2026-12' };
+
+    /* --- 달력: 반복 인스턴스 가상 전개(칸·막대) --- */
+    const tmp27 = doc.createElement('div');
+    tmp27.innerHTML = Ev19.calHtml();
+    ok(tmp27.querySelectorAll('.ev-cal-bar[data-eid="e_rep_w"]').length === 3, '달력 12월: 매주 수요 기도회 막대 3개(12/16·12/23·12/30)');
+    ok(tmp27.querySelector('.ev-cal-bar[data-eid="e_rep_w"][data-date="2026-12-30"]') !== null && tmp27.querySelector('.ev-cal-cell[data-date="2026-12-30"]').classList.contains('has-ev'), '달력: 12/30(다음 회차) 칸에 반복 일정 막대 표시');
+    ok(tmp27.querySelector('.ev-cal-bar[data-eid="e_rep_m"][data-date="2026-12-30"]') !== null, '달력: 매월 월말 정산 12/30 회차 막대 표시');
+    ok(tmp27.querySelector('.ev-cal-bar[data-eid="e_single"][data-date="2026-12-29"]') !== null, '달력: 단일 일정은 그대로 표시');
+    ok(tmp27.querySelector('.ev-cal-bar[data-eid="e_rep_w"][data-date="2026-12-02"]') === null, '달력: 시작일(12/16) 이전 회차는 없음');
+    // 월 경계: 1월 달력에도 반복 회차 전개
+    Ev19.state.ym = '2027-01';
+    const tmp27b = doc.createElement('div'); tmp27b.innerHTML = Ev19.calHtml();
+    ok(tmp27b.querySelectorAll('.ev-cal-bar[data-eid="e_rep_w"]').length === 4 && tmp27b.querySelector('.ev-cal-bar[data-eid="e_rep_w"][data-date="2027-01-06"]') !== null, '달력 2027년 1월: 매주 수요 기도회 4회차(1/6·13·20·27) 전개');
+    ok(tmp27b.querySelector('.ev-cal-bar[data-eid="e_rep_m"][data-date="2027-01-30"]') !== null, '달력 2027년 1월: 매월 월말 정산 1/30 회차 전개');
+    Ev19.state.ym = '2026-12';
+
+    /* --- 오늘 버튼 · 달력 슬라이드 --- */
+    C.fellowship.render(doc.getElementById('app'));
+    ok(!!doc.getElementById('evCalToday') && doc.getElementById('evCalToday').textContent === '오늘', '달력 헤더에 오늘 버튼(#evCalToday)');
+    ok(css19.indexOf('.ev-cal-grid.ev-cal-slide-next') >= 0 && css19.indexOf('@keyframes evCalSlideNext') >= 0 && css19.indexOf('@keyframes evCalSlidePrev') >= 0 && css19.indexOf('@keyframes evTodayFlash') >= 0, '달력 방향 슬라이드·오늘 강조 키프레임 CSS');
+    Ev19.state.ym = '2027-03'; Ev19.refreshList();
+    eq(doc.getElementById('evCalLabel').textContent, '2027년 3월', '달력을 2027년 3월로 이동');
+    Ev19.goToday();
+    eq([Ev19.state.ym, doc.getElementById('evCalLabel').textContent], ['2026-12', '2026년 12월'], '오늘 버튼 → 이번 달로 즉시 이동');
+    ok(!!doc.querySelector('#evCal .ev-cal-cell.today[data-date="2026-12-23"]'), '오늘 버튼 후 오늘 날짜 칸 강조(.today)');
+    Ev19.moveCal(1);
+    ok(doc.getElementById('evCalGrid').classList.contains('ev-cal-slide-next') && doc.getElementById('evCalLabel').textContent === '2027년 1월', '다음 달 이동 → 슬라이드 방향 next 클래스');
+    Ev19.moveCal(-1);
+    ok(doc.getElementById('evCalGrid').classList.contains('ev-cal-slide-prev') && doc.getElementById('evCalLabel').textContent === '2026년 12월', '이전 달 이동 → 슬라이드 방향 prev 클래스');
+
+    /* --- 달력 좌우 스와이프: 왼쪽 밀기=다음 달 · 오른쪽 밀기=이전 달 · 서브탭 스와이프로 새지 않음 --- */
+    function touchEvent19(type, x, y) {
+      const e = new win.Event(type, { bubbles: true, cancelable: true });
+      const tp = { clientX: x, clientY: y };
+      try { Object.defineProperty(e, 'touches', { value: type === 'touchend' ? [] : [tp] }); } catch (err) { e.touches = type === 'touchend' ? [] : [tp]; }
+      try { Object.defineProperty(e, 'changedTouches', { value: [tp] }); } catch (err) { e.changedTouches = [tp]; }
+      return e;
+    }
+    function swipeCal19(x0, x1) {
+      const el = doc.querySelector('#evCal .ev-cal-cell[data-date]');
+      el.dispatchEvent(touchEvent19('touchstart', x0, 200));
+      el.dispatchEvent(touchEvent19('touchmove', x1, 200));
+      el.dispatchEvent(touchEvent19('touchend', x1, 200));
+    }
+    Ev19.state.ym = '2026-12'; Ev19.refreshList();
+    ok(!!doc.querySelector('#evCal .ev-cal-cell[data-date="2026-12-10"]'), '달력 스와이프 대상 칸 존재');
+    swipeCal19(320, 120);
+    eq([Ev19.state.ym, C.ui.fellowshipType], ['2027-01', 'events'], '달력 왼쪽 밀기 → 다음 달 · 교제록 서브탭(일정→부서)은 바뀌지 않음(터치 전파 차단)');
+    ok(doc.getElementById('evCalGrid').classList.contains('ev-cal-slide-next'), '스와이프 다음 달 → 방향 슬라이드(next)');
+    swipeCal19(120, 320);
+    eq([Ev19.state.ym, C.ui.fellowshipType], ['2026-12', 'events'], '달력 오른쪽 밀기 → 이전 달 · 서브탭 그대로');
+    ok(doc.getElementById('evCalGrid').classList.contains('ev-cal-slide-prev'), '스와이프 이전 달 → 방향 슬라이드(prev)');
+
+    /* --- 빈 날짜 칸 탭 → 그 날짜로 일정 추가 폼 바로 열기 (임원 이상) --- */
+    Ev19.openDay('2026-12-22');
+    ok(!doc.getElementById('evDaySheet') && !!doc.getElementById('evFormModal') && !!doc.getElementById('evTitle') && doc.getElementById('evFormModal').textContent.indexOf('일정 추가') >= 0, '빈 날짜 칸 탭 → 일정 추가 폼 바로 열림');
+    eq([doc.getElementById('evStart').value, doc.getElementById('evEnd').value], ['2026-12-22', '2026-12-22'], '빈 칸 날짜 자동 입력(시작일·종료일 = 2026-12-22)');
+    ok(Ev19.form && Ev19.form.id === null, '빈 칸 추가 = 새 일정(수정 아님)');
+    C.closeModal(); await flush(2);
+    ok(!doc.getElementById('evFormModal'), '폼 닫힘');
+
+    /* --- 날짜 팝업의 '＋ 이 날 일정 추가' 버튼 → 팝업 닫고 그 날짜로 폼 열기 --- */
+    Ev19.openDay('2026-12-30');
+    ok(!!doc.getElementById('evDaySheet') && !!doc.getElementById('evDayAdd') && doc.getElementById('evDayAdd').textContent.indexOf('이 날 일정 추가') >= 0, '날짜 팝업에 ＋ 이 날 일정 추가(#evDayAdd)');
+    const dayTxt30 = doc.getElementById('evDayBody').textContent;
+    ok(dayTxt30.indexOf('수요 기도회') >= 0 && dayTxt30.indexOf('월말 정산') >= 0 && dayTxt30.indexOf('🔁 매주') >= 0 && dayTxt30.indexOf('🔁 매월') >= 0, '날짜 팝업: 반복 회차 2건 + 🔁 매주·매월 배지');
+    ok(doc.getElementById('evDayBody').textContent.indexOf('🕐 종일') >= 0 && doc.getElementById('evDayBody').textContent.indexOf('⏰ 21:00') >= 0, '날짜 팝업: 시간 없으면 종일 · 있으면 시간 표시');
+    Ev19.addFromDay();
+    ok(!doc.getElementById('evDaySheet') && !!doc.getElementById('evFormModal') && doc.getElementById('evStart').value === '2026-12-30' && doc.getElementById('evEnd').value === '2026-12-30', '＋ 이 날 일정 추가 → 팝업 닫고 2026-12-30 자동 입력 폼');
+    C.closeModal(); await flush(2);
+
+    /* --- 반복 선택 저장: 월간 · repeatUntil · 검증 --- */
+    Ev19.openForm();
+    ok(!!doc.getElementById('evRepeat') && !!doc.getElementById('evRepeatUntil'), '일정 폼에 반복 선택·반복 종료일 입력칸');
+    eq(Array.from(doc.querySelectorAll('#evRepeat option')).map(o => [o.value, o.textContent]), [['none', '반복 안 함'], ['weekly', '매주'], ['biweekly', '격주'], ['monthly', '매월'], ['yearly', '매년']], '반복 드롭다운 옵션 5종');
+    setInputs({ evTitle: '반복 저장 테스트', evType: 'church', evStart: '2026-12-25', evEnd: '', evRepeat: 'monthly', evRepeatUntil: '2027-03-25' });
+    await Ev19.saveForm(); await flush(8);
+    const savedRep = Ev19.all().filter(e => e.title === '반복 저장 테스트')[0];
+    ok(!!savedRep && savedRep.repeat === 'monthly' && savedRep.repeatUntil === '2027-03-25', '반복 일정 저장: repeat=monthly · repeatUntil=2027-03-25 (기존 together_events 필드)');
+    const cardRepSaved = Ev19.cardHtml(savedRep, '2026-12-23', true);
+    ok(cardRepSaved.indexOf('🔁 매월') >= 0 && cardRepSaved.indexOf('D-2') >= 0 && cardRepSaved.indexOf('12/25') >= 0, '반복 카드: 🔁 매월 배지 · 다음 회차 기준 D-2');
+    Ev19.openForm();
+    setInputs({ evTitle: '잘못된 반복', evStart: '2026-12-25', evRepeat: 'weekly', evRepeatUntil: '2026-12-01' });
+    await Ev19.saveForm(); await flush(4);
+    has(doc.getElementById('toastRoot').textContent, '반복 종료일은 시작일보다 빠를 수 없습니다.', '반복 종료일 < 시작일 검증');
+    C.closeModal(); if (Ev19.form) Ev19.form = null; await flush(2);
+    await C.db.del('together_events/' + savedRep.id); await flush(4);
+
+    /* --- 카드: 🔁 배지 · 종일 · D-day --- */
+    Ev19.state.cal = false; C.fellowship.render(doc.getElementById('app'));
+    const cardRepW = doc.getElementById('ev-card-e_rep_w');
+    ok(!!cardRepW && cardRepW.textContent.indexOf('🔁 매주') >= 0 && cardRepW.textContent.indexOf('종일') >= 0 && cardRepW.textContent.indexOf('오늘') >= 0 && !cardRepW.classList.contains('is-past'), '반복 카드: 🔁 매주 배지 · 종일 표시 · 다음 회차(오늘) 기준 D-day · 지난 일정 아님');
+    const cardSingle = doc.getElementById('ev-card-e_single');
+    ok(!!cardSingle && cardSingle.textContent.indexOf('D-6') >= 0 && cardSingle.textContent.indexOf('⏰ 10:00') >= 0, '단일 카드: D-6 배지 · ⏰ 시간 표시');
+    has(css19, '.ev-badge.repeat {', '반복 배지 CSS');
+    has(css19, '.ev-cal-mid {', '달력 오늘 버튼 묶음 CSS');
+    has(css19, '.ev-day-add {', '날짜 팝업 추가 버튼 CSS');
+
+    /* --- 홈 다가오는 일정(2주): 반복 회차 반영 --- */
+    const up27 = Ev19.upcoming('2026-12-23');
+    eq(up27.filter(e => e.id === 'e_rep_w').map(e => e.start), ['2026-12-23', '2026-12-30', '2027-01-06'], '홈 다가오는 일정(2주): 매주 반복 회차 3개(12/23·12/30·1/6) 반영');
+    eq(up27.filter(e => e.id === 'e_rep_m').map(e => e.start), ['2026-12-30'], '홈 다가오는 일정(2주): 매월 반복 회차(12/30) 반영');
+    ok(up27.some(e => e.id === 'e_rep_w' && e._repeat === 'weekly' && e._occ === '2026-12-30'), '홈 다가오는 일정 인스턴스에 반복 정보 유지');
+    C.ui.tab = 'home'; C.app.render();
+    const upRowIds = Array.from(doc.querySelectorAll('#homeUpList .up-row')).map(r => r.id);
+    ok(upRowIds.length >= 1 && new Set(upRowIds).size === upRowIds.length, '홈 다가오는 일정 반복 회차 행 DOM id 중복 없음');
+
+    /* --- 부서원(member): 빈 칸 클릭 변화 없음 · ＋ 이 날 일정 추가 미표시 --- */
+    Auth.logout(); await Auth.login('park', 'zzzz', true); await flush(6);
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events';
+    Ev19.state = { q: '', typeId: 'all', cal: true, ym: '2026-12' };
+    C.fellowship.render(doc.getElementById('app'));
+    const memEmptyCell = doc.querySelector('#evCal .ev-cal-cell[data-date="2026-12-22"]');
+    ok(!!memEmptyCell && !memEmptyCell.classList.contains('can-add') && memEmptyCell.getAttribute('role') === null, '부서원: 빈 날짜 칸은 버튼 아님(can-add·role 없음)');
+    Ev19.openDay('2026-12-22');
+    ok(!doc.getElementById('evFormModal') && !doc.getElementById('evDaySheet') && Ev19.form === null, '부서원: 빈 칸 클릭 → 변화 없음(일정 추가 폼 안 열림)');
+    Ev19.openDay('2026-12-30');
+    ok(!!doc.getElementById('evDaySheet') && !doc.getElementById('evDayAdd') && doc.getElementById('evDaySheet').textContent.indexOf('이 날 일정 추가') < 0, '부서원: 날짜 팝업 열람 가능 · ＋ 이 날 일정 추가 버튼 미표시');
+    Ev19.closeDay();
+    Auth.logout(); await Auth.login('choe', '5678', true); await flush(6);
+
+    C.data.together_events = evSnap27;
+    C.today = realToday27; C.ui.tab = 'home';
   }
 
   /* ============ 결과 ============ */

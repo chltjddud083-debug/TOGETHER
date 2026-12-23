@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-18';
+  C.VERSION = '1223-19';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -795,7 +795,7 @@ window.TG = window.TG || {};
     else if (tab === 'meeting' && C.attendance) C.attendance.setView(next);
     else if (tab === 'admin' && C.admin) C.admin.setView(next);
     else if (tab === 'accounting' && C.accounting && C.accounting.setView) C.accounting.setView(next);
-    /* 1223-18: 스와이프 방향(dir>0 = 다음 → 오른쪽에서 슬라이드 인 / dir<0 = 이전 → 왼쪽에서) */
+    /* 스와이프 방향(dir>0 = 다음 → 오른쪽에서 슬라이드 인 / dir<0 = 이전 → 왼쪽에서) */
     C.lastSwipeDir = dir > 0 ? 'next' : 'prev';
     if (C.app && C.app.swipeAnim) { try { C.app.swipeAnim(dir); } catch (e) {} }
     else if (C.app && C.app.animateView) { try { C.app.animateView(); } catch (e) {} }
@@ -815,7 +815,7 @@ window.TG = window.TG || {};
         if (document.querySelector && (document.querySelector('.modal-bg') || document.querySelector('.sheet-bg'))) return true;
         var el = target && target.closest ? target : null;
         if (!el) return false;
-        if (el.closest('input, textarea, select, [contenteditable="true"], .seg, .table-wrap, .acc-ledger, .barchart, .calendar, .people-box, .chip-row')) return true;
+        if (el.closest('input, textarea, select, [contenteditable="true"], .seg, .table-wrap, .acc-ledger, .barchart, .calendar, .people-box, .chip-row, .ev-cal')) return true;
       } catch (e) {}
       return false;
     }
@@ -826,7 +826,7 @@ window.TG = window.TG || {};
           sx = t.clientX; sy = t.clientY; st = Date.now(); armed = !blocked(ev.target);
         } catch (e) {}
       }, { passive: true });
-      /* 1223-18: 가로 스와이프 중 살짝 따라오는 저항감(rubber-band) — 세로 스크롤·가로 표 스크롤은 건드리지 않음 */
+      /* 가로 스와이프 중 살짝 따라오는 저항감(rubber-band) — 세로 스크롤·가로 표 스크롤·일정 달력(.ev-cal)은 건드리지 않음 */
       document.addEventListener('touchmove', function (ev) {
         try {
           if (!armed) return;

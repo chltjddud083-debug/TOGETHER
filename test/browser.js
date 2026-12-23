@@ -563,6 +563,36 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#evCalPrev');
   await wait(() => document.getElementById('evCalLabel').textContent === '2026년 12월');
   check(true, '달력 ◀▶ 월 이동');
+  // 1223-19: 오늘 버튼 · 달력 좌우 스와이프 달 이동(서브탭 스와이프로 새지 않음)
+  check(await page.evaluate(() => !!document.getElementById('evCalToday') && document.getElementById('evCalToday').textContent.trim() === '오늘'), '달력 헤더 오늘 버튼(#evCalToday)');
+  await click('#evCalNext');
+  await wait(() => document.getElementById('evCalLabel').textContent === '2027년 1월');
+  await click('#evCalToday');
+  await wait(() => document.getElementById('evCalLabel').textContent === '2026년 12월');
+  check(await page.evaluate(() => TG.events.state.ym === '2026-12' && !!document.querySelector('#evCal .ev-cal-cell.today[data-date="2026-12-23"]')), '오늘 버튼 → 이번 달(2026년 12월) 복귀 · 오늘 날짜 칸 강조');
+  const swipeCal = async (x0, x1) => {
+    await page.evaluate((a) => {
+      const el = document.querySelector('#evCal .ev-cal-cell[data-date]');
+      const mk = (type, x) => {
+        const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: 300, pageX: x, pageY: 300, screenX: x, screenY: 300 });
+        return new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], targetTouches: type === 'touchend' ? [] : [t], changedTouches: [t] });
+      };
+      el.dispatchEvent(mk('touchstart', a.x0));
+      el.dispatchEvent(mk('touchmove', a.x1));
+      el.dispatchEvent(mk('touchend', a.x1));
+    }, { x0, x1 });
+    await sleep(160);
+  };
+  await swipeCal(320, 120);
+  check(await page.evaluate(() => document.getElementById('evCalLabel').textContent === '2027년 1월' && TG.ui.fellowshipType === 'events' && document.getElementById('evCalGrid').classList.contains('ev-cal-slide-next')), '달력 왼쪽 스와이프 → 다음 달(2027년 1월) · 방향 슬라이드 · 교제록 서브탭 그대로');
+  await swipeCal(120, 320);
+  check(await page.evaluate(() => document.getElementById('evCalLabel').textContent === '2026년 12월' && TG.ui.fellowshipType === 'events' && document.getElementById('evCalGrid').classList.contains('ev-cal-slide-prev')), '달력 오른쪽 스와이프 → 이전 달(2026년 12월) · 서브탭 그대로');
+  // 1223-19: 빈 날짜 칸 탭 → 그 날짜로 일정 추가 폼 바로 열기
+  await page.evaluate(() => { const c = document.querySelector('#evCal .ev-cal-cell[data-date="2026-12-22"]'); c.scrollIntoView({ block: 'center' }); c.click(); });
+  await page.waitForSelector('#evFormModal');
+  check(await page.evaluate(() => document.getElementById('evFormModal').textContent.indexOf('일정 추가') >= 0 && document.getElementById('evStart').value === '2026-12-22' && document.getElementById('evEnd').value === '2026-12-22' && !!document.getElementById('evRepeat') && !!document.getElementById('evRepeatUntil')), '빈 날짜 칸 탭 → 2026-12-22 자동 입력된 일정 추가 폼(+반복 선택)');
+  await click('#evFormModal .modal-actions .btn.ghost');
+  await wait(() => !document.getElementById('modalRoot').innerHTML);
   // 날짜 칩 탭 → #evDaySheet 팝업
   await page.evaluate((id) => { const b = document.querySelector('.ev-cal-bar[data-date="2026-12-26"][data-eid="' + id + '"]'); b.scrollIntoView({ block: 'center' }); b.click(); }, evIdY);
   await page.waitForSelector('#evDaySheet');
@@ -578,6 +608,22 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(() => history.back());
   await wait(() => !document.getElementById('evDaySheet'));
   check(await page.evaluate(() => TG.ui.tab === 'fellowship' && TG.ui.fellowshipType === 'events' && !!document.getElementById('evSection') && !!document.getElementById('evCal')), '뒤로가기 → 날짜 팝업만 닫히고 일정·달력 화면 유지');
+  // 1223-19: 날짜 팝업 '＋ 이 날 일정 추가' → 팝업 닫고 그 날짜로 폼(반복 선택 포함)
+  await page.evaluate(() => TG.events.openDay('2026-12-26'));
+  await page.waitForSelector('#evDaySheet');
+  check(await page.evaluate(() => !!document.getElementById('evDayAdd') && document.getElementById('evDayAdd').textContent.indexOf('이 날 일정 추가') >= 0), '날짜 팝업 하단 ＋ 이 날 일정 추가(#evDayAdd)');
+  await sleep(150);
+  await click('#evDayAdd');
+  await page.waitForSelector('#evFormModal');
+  await sleep(160);
+  check(await page.evaluate(() => !document.getElementById('evDaySheet') && document.getElementById('evStart').value === '2026-12-26' && document.getElementById('evEnd').value === '2026-12-26' && !!document.getElementById('evRepeat')), '＋ 이 날 일정 추가 → 팝업 닫고 2026-12-26 자동 입력 폼');
+  check(await page.evaluate(() => JSON.stringify(Array.from(document.querySelectorAll('#evRepeat option')).map((o) => o.textContent.trim())) === JSON.stringify(['반복 안 함', '매주', '격주', '매월', '매년'])), '일정 폼 반복 선택 5종(반복 안 함·매주·격주·매월·매년)');
+  await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
+  await sleep(120);
+  await shot('05e-fellowship-events-form');
+  await overflow('일정 추가 폼(390)');
+  await click('#evFormModal .modal-actions .btn.ghost');
+  await wait(() => !document.getElementById('modalRoot').innerHTML);
   // 날짜 칸 탭 → 카드로 이동
   await page.evaluate(() => { const c = document.querySelector('#evCal .ev-cal-cell[data-date="2026-12-27"]'); c.scrollIntoView({ block: 'center' }); c.click(); });
   await page.waitForSelector('#evDaySheet');
@@ -588,6 +634,37 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#evCalBtn');
   await wait(() => !document.getElementById('evCal'));
   check(true, '📆 달력 접기');
+  // 1223-19: 반복 일정 저장(매주·종료일) → 카드 🔁 배지·종일·달력 회차 전개 → 원본 삭제 시 전체 반영
+  await click('#evAddBtn');
+  await page.waitForSelector('#evFormModal');
+  await setVal('#evTitle', '수요 기도회');
+  await setVal('#evType', 'church');
+  await setVal('#evStart', '2026-12-16'); await setVal('#evEnd', '');
+  await setVal('#evRepeat', 'weekly'); await setVal('#evRepeatUntil', '2027-02-28');
+  await click('#evFormSaveBtn');
+  await wait(() => !document.getElementById('modalRoot').innerHTML && document.getElementById('evList').textContent.indexOf('수요 기도회') >= 0);
+  const evIdRep = await page.evaluate(() => { const es = Object.entries(window.__db.together_events).filter(([k, v]) => k.charAt(0) !== '_' && v && v.title === '수요 기도회'); return es.length === 1 ? es[0][0] : ''; });
+  results.evIdRep = evIdRep;
+  check(await page.evaluate((id) => { const e = window.__db.together_events[id]; const c = document.getElementById('ev-card-' + id); return !!e && e.repeat === 'weekly' && e.repeatUntil === '2027-02-28' && e.start === '2026-12-16' && !!c && c.textContent.indexOf('🔁 매주') >= 0 && c.textContent.indexOf('종일') >= 0 && c.textContent.indexOf('오늘') >= 0; }, evIdRep), '반복 일정 저장: repeat=weekly · repeatUntil=2027-02-28 · 카드 🔁 매주·종일·오늘 배지');
+  await click('#evCalBtn');
+  await page.waitForSelector('#evCal');
+  await sleep(200);
+  check(await page.evaluate((id) => { const w1 = document.querySelector('.ev-cal-bar[data-eid="' + id + '"][data-date="2026-12-16"]'), w2 = document.querySelector('.ev-cal-bar[data-eid="' + id + '"][data-date="2026-12-30"]'); return !!w1 && !!w2 && document.querySelectorAll('.ev-cal-bar[data-eid="' + id + '"]').length === 3; }, evIdRep), '달력 2026년 12월: 매주 반복 회차 막대 3개(12/16·23·30) 가상 전개');
+  await click('#evCalNext');
+  await wait(() => document.getElementById('evCalLabel').textContent === '2027년 1월');
+  check(await page.evaluate((id) => document.querySelectorAll('.ev-cal-bar[data-eid="' + id + '"]').length === 4 && !!document.querySelector('.ev-cal-bar[data-eid="' + id + '"][data-date="2027-01-06"]'), evIdRep), '달력 2027년 1월: 매주 반복 회차 4개(1/6·13·20·27) 전개');
+  await click('#evCalToday');
+  await wait(() => document.getElementById('evCalLabel').textContent === '2026년 12월');
+  await click('#evCalBtn');
+  await wait(() => !document.getElementById('evCal'));
+  await page.evaluate((id) => { const c = document.getElementById('ev-card-' + id); if (c) { const d = c.querySelector('.ev-card-detail'); if (d && d.hidden) c.querySelector('.ev-card-sum').click(); c.scrollIntoView({ block: 'center' }); } }, evIdRep);
+  await sleep(180);
+  await click('#evDel_' + evIdRep);
+  await page.waitForSelector('#confirmOk');
+  await click('#confirmOk');
+  await wait((id) => !window.__db.together_events[id], evIdRep);
+  await sleep(160);
+  check(await page.evaluate((id) => !document.getElementById('ev-card-' + id) && document.getElementById('evList').textContent.indexOf('수요 기도회') < 0, evIdRep), '반복 원본 삭제 → 카드·반복 회차 전체 사라짐');
   // ⚙️ 종류 설정 모달
   await page.evaluate(() => window.scrollTo(0, 0));
   await click('#evTypesBtn');

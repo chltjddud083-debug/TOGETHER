@@ -296,7 +296,9 @@
       var en = Ev.endsOn(ev);
       var dt = (+ev.start.slice(5, 7)) + '/' + (+ev.start.slice(8, 10)) + '(' + C.DOW[C.dow(ev.start)] + ')' +
         ((en && en !== ev.start) ? '~' + (+en.slice(5, 7)) + '/' + (+en.slice(8, 10)) : '');
-      return '<button type="button" class="up-row" id="homeUpEv_' + C.esc(ev.id) + '" data-eid="' + C.esc(ev.id) + '" onclick="TG.events.openFromHome(\'' + Ev.jsq(ev.id) + '\')">' +
+      /* 1223-19: 반복 일정 인스턴스는 회차 날짜를 붙여 DOM id를 겹치지 않게 한다(클릭은 원본 일정으로 이동) */
+      var rowId = 'homeUpEv_' + C.esc(ev.id) + (ev._repeat ? '_' + String(ev._occ || '').replace(/-/g, '') : '');
+      return '<button type="button" class="up-row" id="' + rowId + '" data-eid="' + C.esc(ev.id) + '" onclick="TG.events.openFromHome(\'' + Ev.jsq(ev.id) + '\')">' +
         '<i class="up-dot" style="background:' + C.esc(ty.color) + '" title="' + C.esc(ty.name) + '" aria-label="' + C.esc(ty.name) + '"></i>' +
         '<span class="up-date">' + dt + '</span>' +
         '<span class="up-title">' + C.esc(ev.title || '(제목 없음)') + '</span>' +
