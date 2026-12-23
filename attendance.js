@@ -47,6 +47,14 @@
     return nm;
   };
   A.memberDisplayName = function (id) { var m = (C.data.together_members || {})[id]; return m ? A.displayName(m) : ''; };
+  /* 이름 글자색 구분: b(형제) 파랑 · s(자매) 분홍. 구분값이 비어 있으면 이름 끝 b/s 표시로 판정 */
+  A.nameCls = function (m) {
+    if (!m) return '';
+    if (m.gender === 'b' || m.gender === 's') return ' person-' + m.gender;
+    var nm = String(m.displayName || m.name || '');
+    var suf = /[가-힣]\s*\(?([bBsS])\)?\s*$/.exec(nm);
+    return suf ? ' person-' + suf[1].toLowerCase() : '';
+  };
   A.isLongAbsent = function (m) { return !!(m && m.longAbsent === true); };
 
   /* ---------------- 회비 신분(직장인/비직장인) · 전환일 이력 (1223-13) ---------------- */
@@ -315,7 +323,7 @@
     var noteTxt = String(m.note || '').trim();
     var noteIco = noteTxt ? ' <span class="att-note-ico" title="참고사항: ' + C.esc(noteTxt) + '" aria-label="참고사항 있음">📝</span>' : '';
     return '<div class="att-row' + (v ? ' marked' : '') + (isLong ? ' long-absent' : '') + '" data-mid="' + C.esc(m.id) + '">' +
-      '<div class="att-name"><button type="button" class="att-name-open" id="attName_' + C.esc(m.id) + '" data-mid="' + C.esc(m.id) + '" aria-label="' + C.esc(A.displayName(m)) + ' 참고사항 열기" onclick="TG.attendance.openMemberNote(\'' + C.esc(m.id) + '\')"><b>' + C.esc(A.displayName(m)) + '</b></button>' + noteIco + (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') +
+      '<div class="att-name"><button type="button" class="att-name-open' + A.nameCls(m) + '" id="attName_' + C.esc(m.id) + '" data-mid="' + C.esc(m.id) + '" aria-label="' + C.esc(A.displayName(m)) + ' 참고사항 열기" onclick="TG.attendance.openMemberNote(\'' + C.esc(m.id) + '\')"><b>' + C.esc(A.displayName(m)) + '</b></button>' + noteIco + (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') +
       (isLong ? ' <span class="pill la-badge">장기결석</span>' : '') +
       (isLong && m.longAbsentReason ? '<div class="la-reason">사유: ' + C.esc(m.longAbsentReason) + '</div>' : '') +
       (m.phone ? '<div class="muted small">' + C.esc(m.phone) + '</div>' : '') + '</div>' +
@@ -1118,7 +1126,7 @@
     var head = '<tr><th>이름</th>' + cols.map(function (s) { return '<th>' + s.short + ' 출석</th><th>' + s.short + ' 결석</th>'; }).join('') + '<th>출석률</th></tr>';
     var body = list.map(function (m) {
       return '<tr data-member="' + C.esc(m.id) + '">' +
-        '<td><button type="button" class="linklike member-link" onclick="TG.attendance.openMemberDetail(\'' + C.esc(m.id) + '\')">' + C.esc(m.displayName || m.name) + '</button>' + (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') + '</td>' +
+        '<td><button type="button" class="linklike member-link' + A.nameCls(m) + '" onclick="TG.attendance.openMemberDetail(\'' + C.esc(m.id) + '\')">' + C.esc(m.displayName || m.name) + '</button>' + (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') + '</td>' +
         cols.map(function (s) {
           var x = m.sessions[s.k];
           return '<td>' + x.present + (x.late ? '<span class="muted small">+' + x.late + '</span>' : '') + '</td><td>' + x.absent + '</td>';

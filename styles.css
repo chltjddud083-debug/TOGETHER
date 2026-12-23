@@ -1876,3 +1876,7 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .fcard-author.person-b { color: #2563eb; font-weight: 700; }
 .fcard-author.person-s { color: #db2777; font-weight: 700; }
 .fcard-title .entry-no { margin-right: 2px; }
+
+/* 1223-34: 출석체크 명단·출석 통계 표 이름 글자색 — b(형제) 파랑 · s(자매) 분홍 */
+.att-name-open.person-b, .att-row .att-name-open.person-b b, .member-link.person-b { color: #1d4ed8; }
+.att-name-open.person-s, .att-row .att-name-open.person-s b, .member-link.person-s { color: #db2777; }
