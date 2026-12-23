@@ -1832,3 +1832,15 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 /* 일정↔교제록 기존 기록 선택 */
 .link-pick-list{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin-top:8px}
 .link-pick-item{text-align:left;white-space:normal}
+
+/* 1223-25: 미션 카드 완료(초록)/진행중(노랑) 박스 색 구분 — 내 미션 카드 + 홈 미션 행 */
+#missionSums .mission-sum.sum-done { background: #ecfdf5; border-color: #22c55e; border-left-color: #16a34a; box-shadow: 0 1px 2px rgba(22,163,74,.10), 0 3px 10px rgba(22,163,74,.10); }
+#missionSums .mission-sum.sum-done .msum-ico { background: #bbf7d0; }
+#missionSums .mission-sum.sum-doing { background: #fffbeb; border-color: #f59e0b; border-left-color: #d97706; box-shadow: 0 1px 2px rgba(217,119,6,.10), 0 3px 10px rgba(217,119,6,.10); }
+#missionSums .mission-sum.sum-doing .msum-ico { background: #fde68a; }
+#missionSums .mission-sum.sum-todo { background: #fffdf5; border-color: #fcd34d; border-left-color: #f59e0b; }
+#missionSums .mission-sum.sum-todo .msum-ico { background: #fef3c7; }
+#homeMissionCard .mprog-row.ok { background: #ecfdf5; border-color: #22c55e; border-left-color: #16a34a; }
+#homeMissionCard .mprog-row.ok .mprog-ico { background: #bbf7d0; }
+#homeMissionCard .mprog-row:not(.ok) { background: #fffbeb; border-color: #f59e0b; border-left-color: #d97706; }
+#homeMissionCard .mprog-row:not(.ok) .mprog-ico { background: #fde68a; }

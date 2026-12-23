@@ -47,6 +47,7 @@
       if (raw.participants && typeof raw.participants === 'object') out.participants = C.clone(raw.participants);
       if (raw.finePaid && typeof raw.finePaid === 'object') out.finePaid = C.clone(raw.finePaid);
       if (raw.fineSettlements && typeof raw.fineSettlements === 'object') out.fineSettlements = C.clone(raw.fineSettlements);
+      if (raw.mcheynePeriod && typeof raw.mcheynePeriod === 'object') out.mcheynePeriod = C.clone(raw.mcheynePeriod);
       out.savedAt = Date.now(); out.savedBy = (C.auth.me() || {}).name || '';
       await C.db.set('together_mission_config', out);
       C.toast('미션 설정이 저장되었습니다.', 'success');
@@ -128,12 +129,11 @@
     M._map = map; return map;
   };
   function validYmd(s) { return C.isYmd(s) && C.ymd(C.parseYmd(s)) === s; }
-  /* 개인별 1독 기간: together_mission_mcheyne/<key>/_period = {start,end} (365일).
-     설정하면 시작일이 Day1, 미설정이면 기존 1월 1일 매핑 그대로. ukey 생략 시 로그인한 본인. */
+  /* 공통 1독 기간(관리자 설정): together_mission_config/mcheynePeriod = {start,end} (365일).
+     모든 참여자에게 동일하게 적용되며 시작일이 Day1, 미설정이면 기존 1월 1일 매핑 그대로.
+     ukey는 기존 호출부 호환용으로만 받는다. */
   M.mcPeriod = function (ukey) {
-    var key = ukey || ((C.auth.me() || {}).key);
-    if (!key) return null;
-    var raw = ((C.data.together_mission_mcheyne || {})[key] || {})._period;
+    var raw = (C.data.together_mission_config || {}).mcheynePeriod;
     if (!raw || typeof raw !== 'object') return null;
     if (validYmd(raw.start)) return { start: raw.start, end: C.addDays(raw.start, 364) };
     if (validYmd(raw.end)) return { start: C.addDays(raw.end, -364), end: raw.end };
@@ -1448,14 +1448,14 @@
     '</div>';
   };
 
-  /* 1독 기간 설정 UI (개인별) — 기간은 365일, 시작일이 Day1 */
-  M.mcPeriodHtml = function (me) {
-    var period = M.mcPeriod(me.key);
+  /* 1독 기간 설정 UI (미션 설정 · 관리자) — 기간은 365일, 시작일이 Day1 */
+  M.mcPeriodHtml = function () {
+    var period = M.mcPeriod();
     var nowTxt = period
       ? '현재 1독 기간: <b>' + C.fmtDay(period.start) + ' ~ ' + C.fmtDay(period.end) + '</b> (365일 · 시작일이 Day 1)'
       : '현재: <b>1월 1일 기준</b> (매년 1월 1일이 Day 1)';
     return '<div class="card" id="mcPeriodCard">' +
-      '<div class="sub-title">🗓️ 1독 기간 설정</div>' +
+      '<div class="card-head"><div><div class="card-title">🗓️ 1독 기간 설정</div><div class="card-sub">관리자 설정 · 모든 참여자에게 동일하게 적용됩니다</div></div></div>' +
       '<div class="muted small" id="mcPeriodNow">' + nowTxt + '</div>' +
       '<div class="form-grid">' +
         '<label class="cfg-lab">시작일<input class="input" id="mcPeriodStart" type="date" value="' + (period ? period.start : '') + '" onchange="TG.missions.mcPeriodInput(\'start\')"></label>' +
@@ -1509,7 +1509,6 @@
       '<div class="mc-reads">' + mcBtns + '</div>' +
       '<div class="bar" style="margin:10px 0 4px"><div class="bar-fill" style="width:' + (cnt * 25) + '%"></div></div>' +
       '<div class="foot-note">이 날 <b>' + cnt + '/4</b> 본문 · 전체 진도 <b>' + prog.done + '일</b> / 365일 (' + prog.pct + '%) · 읽은 본문 ' + prog.readings + '/1460</div>' +
-      M.mcPeriodHtml(me) +
       '<div class="btn-row"><button type="button" class="btn ghost small" id="mcCalBtn" onclick="TG.missions.toggleCal()">📅 월별 달력 ' + (M.mcCalOpen ? '접기' : '보기') + '</button>' +
       '<button type="button" class="btn ghost small" id="mcBibleAllBtn" onclick="TG.bible.openAll()">📚 전체성경</button></div>' +
       calHtml;
@@ -1807,12 +1806,12 @@
   };
   M.saveMcPeriod = async function () {
     try {
-      var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
+      if (!M.canOpenConfig()) throw new Error('1독 기간은 오너·관리자만 설정할 수 있습니다.');
       var start = C.val('mcPeriodStart'), end = C.val('mcPeriodEnd');
       if (start && !validYmd(start)) throw new Error('시작일을 올바르게 입력하세요.');
       if (end && !validYmd(end)) throw new Error('종료일을 올바르게 입력하세요.');
       if (!start && !end) throw new Error('시작일 또는 종료일을 입력하세요.');
-      var cur = M.mcPeriod(me.key);
+      var cur = M.mcPeriod();
       if (cur && start === cur.start && end && end !== cur.end) {
         /* 종료일만 바꾼 경우: 종료 기준으로 시작일을 맞춘다 */
         start = C.addDays(end, -364);
@@ -1822,7 +1821,7 @@
       } else {
         start = C.addDays(end, -364);
       }
-      await C.db.set('together_mission_mcheyne/' + me.key + '/_period', { start: start, end: end });
+      await C.db.set('together_mission_config/mcheynePeriod', { start: start, end: end });
       C.toast('1독 기간을 ' + start + ' ~ ' + end + ' (365일)로 저장했습니다.', 'success');
       if (M.refreshViews) M.refreshViews(); else M.renderSheetBody();
       return true;
@@ -1830,8 +1829,8 @@
   };
   M.resetMcPeriod = async function () {
     try {
-      var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
-      await C.db.del('together_mission_mcheyne/' + me.key + '/_period');
+      if (!M.canOpenConfig()) throw new Error('1독 기간은 오너·관리자만 설정할 수 있습니다.');
+      await C.db.del('together_mission_config/mcheynePeriod');
       C.toast('1독 기간을 초기화했습니다. (1월 1일 기준)', 'success');
       if (M.refreshViews) M.refreshViews(); else M.renderSheetBody();
       return true;
@@ -2325,6 +2324,7 @@
       (can ? '<div class="btn-row"><button type="button" class="btn primary" id="cfgSaveBtn" onclick="TG.missions.saveConfig()">설정 저장</button></div>' : '') +
       '<div class="foot-note">기본값: 조각말씀 매일 · 맥체인 매일 · 감사일기 주 1회 · 기도 10분 매일, 벌금 각 1,000원. 주기를 매일↔주 1회로 바꾸면 벌금 계산도 바로 바뀝니다.</div>' +
       '</div>' +
+      M.mcPeriodHtml() +
       M.renderParticipantsCard();
   };
 
