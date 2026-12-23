@@ -1844,3 +1844,4 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 #homeMissionCard .mprog-row.ok .mprog-ico { background: #bbf7d0; }
 #homeMissionCard .mprog-row:not(.ok) { background: #fffbeb; border-color: #f59e0b; border-left-color: #d97706; }
 #homeMissionCard .mprog-row:not(.ok) .mprog-ico { background: #fde68a; }
+.link-pick-chips{margin:8px 0 0}

@@ -655,24 +655,52 @@
     if (!linked) btn += '<button type="button" class="mini-btn" id="evFellowshipPick' + idSuffix + '" onclick="TG.events.' + pickFn + '(\'' + E.jsq(ev.id) + '\')">📖 기존 교제록 선택</button>';
     return btn;
   };
-  /* 일정 상세에서 등록된 교제록을 골라 연결 */
+  /* 일정 상세(달력 팝업 포함)에서 등록된 교제록을 골라 연결 — 종류별 칩 + 검색으로 좁혀 본다 */
   E.pickFellowship = function (id) {
     if (!C.auth.isOfficer()) { C.toast('교제록 연결은 임원 이상만 할 수 있습니다.', 'info'); return; }
     var ev = (C.data.together_events || {})[id];
     if (!ev) { C.toast('일정을 찾을 수 없습니다.', 'error'); return; }
     if (E.linkedFellowship(Object.assign({ id: id }, ev))) { C.toast('이미 교제록과 연결되어 있습니다.', 'info'); return; }
     var list = E.unlinkedFellowships();
+    E._pickType = 'all'; E._pickQ = '';
+    var kindLabels = { dept: '부서 교제록', officer: '임원 교제록', visit: '심방 교제록' };
+    var counts = {};
+    list.forEach(function (f) { counts[f.type] = (counts[f.type] || 0) + 1; });
+    var chips = list.length ? '<div class="chip-row link-pick-chips" id="evPickChips">' +
+      '<button type="button" class="chip active" data-type="all" onclick="TG.events.setPickType(\'all\')">전체 ' + list.length + '</button>' +
+      ['dept', 'officer', 'visit'].filter(function (k) { return counts[k]; }).map(function (k) {
+        return '<button type="button" class="chip" data-type="' + k + '" onclick="TG.events.setPickType(\'' + k + '\')">' + kindLabels[k] + ' ' + counts[k] + '</button>';
+      }).join('') + '</div>' : '';
     var rows = list.length ? list.map(function (f) {
-      return '<button type="button" class="btn ghost link-pick-item" data-search="' + C.esc((E.fellowshipLabel(f) + ' ' + (f.place || '')).toLowerCase()) + '" onclick="TG.events.linkFellowship(\'' + E.jsq(id) + '\',\'' + E.jsq(f.id) + '\')">' + C.esc(E.fellowshipLabel(f)) + '</button>';
-    }).join('') : '<div class="empty">연결할 수 있는 등록 교제록이 없습니다.</div>';
-    C.modal('📖 기존 교제록 선택', '<input class="input" type="search" placeholder="🔍 교제록 제목·날짜 검색" oninput="TG.events.filterPick(this.value)">' +
+      return '<button type="button" class="btn ghost link-pick-item" data-type="' + C.esc(f.type) + '" data-search="' + C.esc((E.fellowshipLabel(f) + ' ' + (f.place || '')).toLowerCase()) + '" onclick="TG.events.linkFellowship(\'' + E.jsq(id) + '\',\'' + E.jsq(f.id) + '\')">' + C.esc(E.fellowshipLabel(f)) + '</button>';
+    }).join('') + '<div class="empty" id="evPickEmpty" style="display:none">이 종류·검색에 맞는 교제록이 없습니다.</div>'
+      : '<div class="empty">연결할 수 있는 등록 교제록이 없습니다.</div>';
+    C.modal('📖 기존 교제록 선택', '<input class="input" type="search" placeholder="🔍 교제록 제목·날짜 검색" oninput="TG.events.filterPick(this.value)">' + chips +
       '<div class="link-pick-list" id="evPickList">' + rows + '</div>', { wide: true });
+  };
+  E.setPickType = function (type) {
+    E._pickType = type || 'all';
+    var chips = C.$('evPickChips');
+    if (chips) {
+      var btns = chips.querySelectorAll('.chip');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-type') === E._pickType);
+    }
+    E.filterPick(E._pickQ || '');
   };
   E.filterPick = function (q) {
     q = String(q || '').trim().toLowerCase();
+    E._pickQ = q;
     var box = C.$('evPickList'); if (!box) return;
+    var type = E._pickType || 'all', shown = 0;
     var items = box.querySelectorAll('.link-pick-item');
-    for (var i = 0; i < items.length; i++) items[i].style.display = (!q || (items[i].getAttribute('data-search') || '').indexOf(q) >= 0) ? '' : 'none';
+    for (var i = 0; i < items.length; i++) {
+      var ok = (type === 'all' || items[i].getAttribute('data-type') === type) &&
+        (!q || (items[i].getAttribute('data-search') || '').indexOf(q) >= 0);
+      items[i].style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    }
+    var empty = C.$('evPickEmpty');
+    if (empty) empty.style.display = shown ? 'none' : '';
   };
   E.linkFellowship = async function (eid, fid) {
     try {
@@ -979,8 +1007,14 @@
   /* 일정 폼의 교제록 연결: 등록된 교제록 선택 또는 (새 등록일 때) 교제록도 함께 등록 */
   E.alsoFellowshipHtml = function (showAlso) {
     var labels = { dept: '부서 교제록', officer: '임원 교제록', visit: '심방 교제록' };
-    var fOpts = '<option value="">연결 안 함</option>' + E.unlinkedFellowships().map(function (f) {
-      return '<option value="' + C.esc(f.id) + '">' + C.esc(E.fellowshipLabel(f)) + '</option>';
+    /* 등록된 교제록은 종류별로 묶어 보여준다 */
+    var unlinkedF = E.unlinkedFellowships();
+    var fOpts = '<option value="">연결 안 함</option>' + ['dept', 'officer', 'visit'].map(function (k) {
+      var inGroup = unlinkedF.filter(function (f) { return f.type === k; });
+      if (!inGroup.length) return '';
+      return '<optgroup label="' + labels[k] + '">' + inGroup.map(function (f) {
+        return '<option value="' + C.esc(f.id) + '">' + C.esc(E.fellowshipLabel(f)) + '</option>';
+      }).join('') + '</optgroup>';
     }).join('');
     return '<label class="cfg-lab">📖 등록된 교제록 선택<select class="input" id="evExistingFellowship" onchange="TG.events.pickExistingFellowship(this.value)">' + fOpts + '</select></label>' +
       (showAlso ? '<div class="form-grid">' +

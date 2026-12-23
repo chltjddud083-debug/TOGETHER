@@ -175,24 +175,58 @@
     if (!linked) btn += '<button type="button" class="mini-btn" id="fEventPick_' + C.esc(e.id) + '" onclick="TG.fellowship.pickEvent(\'' + F.jsq(e.id) + '\')">📅 기존 일정 선택</button>';
     return btn;
   };
-  /* 교제록 상세에서 등록된 일정을 골라 연결 */
+  /* 일정 태그(종류) — 선택 목록 필터·그룹용. 삭제된 종류는 미분류로 본다 */
+  F.eventTagOf = function (ev) {
+    return (C.events && C.events.typeOf) ? C.events.typeOf(ev) : { id: (ev && ev.typeId) || '', name: '미분류' };
+  };
+  /* 교제록 상세에서 등록된 일정을 골라 연결 — 태그별 칩 + 검색으로 좁혀 본다 */
   F.pickEvent = function (id) {
     if (!C.auth.isOfficer()) { C.toast('일정 연결은 임원 이상만 할 수 있습니다.', 'info'); return; }
     var e = (C.data.together_fellowship || {})[id];
     if (!e) { C.toast('교제록을 찾을 수 없습니다.', 'error'); return; }
     if (F.linkedEvent(Object.assign({ id: id }, e))) { C.toast('이미 일정과 연결되어 있습니다.', 'info'); return; }
     var list = F.unlinkedEvents();
+    F._pickTag = 'all'; F._pickQ = '';
+    var counts = {};
+    list.forEach(function (ev) { var tid = F.eventTagOf(ev).id || '__none'; counts[tid] = (counts[tid] || 0) + 1; });
+    var tagList = ((C.events && C.events.types) ? C.events.types() : []).filter(function (t) { return counts[t.id]; });
+    if (counts.__none) tagList.push({ id: '__none', name: '미분류' });
+    var chips = list.length ? '<div class="chip-row link-pick-chips" id="fPickChips">' +
+      '<button type="button" class="chip active" data-tag="all" onclick="TG.fellowship.setPickTag(\'all\')">전체 ' + list.length + '</button>' +
+      tagList.map(function (t) {
+        return '<button type="button" class="chip" data-tag="' + C.esc(t.id) + '" onclick="TG.fellowship.setPickTag(\'' + F.jsq(t.id) + '\')">' + C.esc(t.name) + ' ' + counts[t.id] + '</button>';
+      }).join('') + '</div>' : '';
     var rows = list.length ? list.map(function (ev) {
-      return '<button type="button" class="btn ghost link-pick-item" data-search="' + C.esc((F.eventLabel(ev) + ' ' + (ev.place || '')).toLowerCase()) + '" onclick="TG.fellowship.linkEvent(\'' + F.jsq(id) + '\',\'' + F.jsq(ev.id) + '\')">' + C.esc(F.eventLabel(ev)) + '</button>';
-    }).join('') : '<div class="empty">연결할 수 있는 등록 일정이 없습니다.</div>';
-    C.modal('📅 기존 일정 선택', '<input class="input" type="search" placeholder="🔍 일정 제목·날짜 검색" oninput="TG.fellowship.filterPick(this.value)">' +
+      var tag = F.eventTagOf(ev);
+      return '<button type="button" class="btn ghost link-pick-item" data-tag="' + C.esc(tag.id || '__none') + '" data-search="' + C.esc((tag.name + ' ' + F.eventLabel(ev) + ' ' + (ev.place || '')).toLowerCase()) + '" onclick="TG.fellowship.linkEvent(\'' + F.jsq(id) + '\',\'' + F.jsq(ev.id) + '\')">' + C.esc('[' + tag.name + '] ' + F.eventLabel(ev)) + '</button>';
+    }).join('') + '<div class="empty" id="fPickEmpty" style="display:none">이 태그·검색에 맞는 일정이 없습니다.</div>'
+      : '<div class="empty">연결할 수 있는 등록 일정이 없습니다.</div>';
+    C.modal('📅 기존 일정 선택', '<input class="input" type="search" placeholder="🔍 일정 제목·날짜 검색" oninput="TG.fellowship.filterPick(this.value)">' + chips +
       '<div class="link-pick-list" id="fPickList">' + rows + '</div>', { wide: true });
+  };
+  F.setPickTag = function (tag) {
+    F._pickTag = tag || 'all';
+    var chips = C.$('fPickChips');
+    if (chips) {
+      var btns = chips.querySelectorAll('.chip');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-tag') === F._pickTag);
+    }
+    F.filterPick(F._pickQ || '');
   };
   F.filterPick = function (q) {
     q = String(q || '').trim().toLowerCase();
+    F._pickQ = q;
     var box = C.$('fPickList'); if (!box) return;
+    var tag = F._pickTag || 'all', shown = 0;
     var items = box.querySelectorAll('.link-pick-item');
-    for (var i = 0; i < items.length; i++) items[i].style.display = (!q || (items[i].getAttribute('data-search') || '').indexOf(q) >= 0) ? '' : 'none';
+    for (var i = 0; i < items.length; i++) {
+      var ok = (tag === 'all' || items[i].getAttribute('data-tag') === tag) &&
+        (!q || (items[i].getAttribute('data-search') || '').indexOf(q) >= 0);
+      items[i].style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    }
+    var empty = C.$('fPickEmpty');
+    if (empty) empty.style.display = shown ? 'none' : '';
   };
   F.linkEvent = async function (fid, eid) {
     try {
@@ -390,8 +424,16 @@
     var opts = types.length
       ? types.map(function (t) { return '<option value="' + C.esc(t.id) + '"' + (draft && draft.eventTypeId === t.id ? ' selected' : '') + '>' + C.esc(t.name) + '</option>'; }).join('')
       : '<option value="">미분류</option>';
-    var evOpts = '<option value="">연결 안 함</option>' + F.unlinkedEvents().map(function (ev) {
-      return '<option value="' + C.esc(ev.id) + '"' + (draft && draft.existingEventId === ev.id ? ' selected' : '') + '>' + C.esc(F.eventLabel(ev)) + '</option>';
+    /* 등록된 일정은 태그별로 묶어 보여준다 */
+    var unlinked = F.unlinkedEvents();
+    var groups = types.map(function (t) { return { id: t.id, name: t.name }; });
+    groups.push({ id: '__none', name: '미분류' });
+    var evOpts = '<option value="">연결 안 함</option>' + groups.map(function (g) {
+      var inGroup = unlinked.filter(function (ev) { return (F.eventTagOf(ev).id || '__none') === g.id; });
+      if (!inGroup.length) return '';
+      return '<optgroup label="' + C.esc(g.name) + '">' + inGroup.map(function (ev) {
+        return '<option value="' + C.esc(ev.id) + '"' + (draft && draft.existingEventId === ev.id ? ' selected' : '') + '>' + C.esc(F.eventLabel(ev)) + '</option>';
+      }).join('') + '</optgroup>';
     }).join('');
     return '<label class="cfg-lab">📅 등록된 일정 선택<select class="input" id="fExistingEvent" onchange="TG.fellowship.pickExistingEvent(this.value)">' + evOpts + '</select></label>' +
       (showAlso ? '<div class="form-grid">' +
