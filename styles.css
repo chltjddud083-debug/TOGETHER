@@ -1865,3 +1865,14 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 
 /* 1223-32: 조각말씀·감사일기 올린 순서 번호 */
 .entry-no { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 800; background: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; white-space: nowrap; vertical-align: middle; }
+
+/* 1223-33: 교제록 이름 b(형제 파랑)/s(자매 분홍) 색 구분 — 참석자 칩·선택 버튼·작성자 */
+.fcard .person-chip.person-b { background: #dbeafe; color: #1d4ed8; box-shadow: inset 0 0 0 1px #93c5fd; }
+.fcard .person-chip.person-s { background: #fce7f3; color: #be185d; box-shadow: inset 0 0 0 1px #f9a8d4; }
+.people-chips .person-toggle.person-b { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
+.people-chips .person-toggle.person-s { background: #fdf2f8; color: #be185d; border-color: #f9a8d4; }
+.people-chips .person-toggle.person-b.on { background: #2563eb; border-color: #2563eb; color: #fff; }
+.people-chips .person-toggle.person-s.on { background: #db2777; border-color: #db2777; color: #fff; }
+.fcard-author.person-b { color: #2563eb; font-weight: 700; }
+.fcard-author.person-s { color: #db2777; font-weight: 700; }
+.fcard-title .entry-no { margin-right: 2px; }

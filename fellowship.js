@@ -118,6 +118,34 @@
     });
   };
 
+  /* 교제록 올린 순서 번호: 종류별로 가장 먼저 올린 글이 1번 (목록 표시 순서·검색과 무관) */
+  F.orderMap = function (type) {
+    var list = F.entries(type).slice().sort(function (a, b) {
+      return (a.createdAt || 0) - (b.createdAt || 0) ||
+        String(a.date || '').localeCompare(String(b.date || '')) ||
+        String(a.id).localeCompare(String(b.id));
+    });
+    var map = {};
+    list.forEach(function (e, i) { map[e.id] = i + 1; });
+    return map;
+  };
+  /* 이름의 b(형제)/s(자매) 구분 — 부서원 명단 우선, 없으면 이름 끝 b/s 표시로 판정 */
+  function memberGender(name) {
+    var mem = C.data.together_members || {};
+    for (var k in mem) {
+      var m = mem[k]; if (!m) continue;
+      var dn = (C.attendance && C.attendance.displayName) ? C.attendance.displayName(m) : (m.name || '');
+      if (m.name === name || dn === name) return (m.gender === 'b' || m.gender === 's') ? m.gender : '';
+    }
+    var str = String(name || '');
+    if (/[가-힣][bBsS]$/.test(str)) return str.slice(-1).toLowerCase();
+    return '';
+  }
+  F.personCls = function (name) {
+    var g = memberGender(name);
+    return g ? ' person-' + g : '';
+  };
+
   /* onclick="..." 안의 JS 문자열용 이스케이프 (events.jsq와 동일) */
   F.jsq = function (s) {
     return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -311,6 +339,7 @@
     }
     var me = C.auth.me();
     var officer = C.auth.isOfficer();
+    var orderMap = F.orderMap(type);
     return list.map(function (e) {
       var canEdit = officer || (me && e.authorKey === me.key);
       var evBtn = F.eventBtnHtml(e, officer);
@@ -318,12 +347,12 @@
       var open = !!F.open[e.id];
       return '<div class="card fcard ' + (open ? 'open' : 'collapsed') + '" data-id="' + C.esc(e.id) + '">' +
         '<button type="button" class="fcard-sum" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="TG.fellowship.toggleCard(this)">' +
-        '<span class="fcard-sum-main"><span class="fcard-title">' + C.esc(e.title || '(제목 없음)') + '</span>' +
-        '<span class="fcard-sumline"><span class="tag t-' + type + '">' + t.tag + '</span><span class="fcard-date">' + C.fmtDay(e.date) + '</span>' + (e.author ? '<span class="fcard-author">· ' + C.esc(e.author) + '</span>' : '') + '</span></span>' +
+        '<span class="fcard-sum-main"><span class="fcard-title">' + (orderMap[e.id] ? '<span class="entry-no">' + orderMap[e.id] + '번</span> ' : '') + C.esc(e.title || '(제목 없음)') + '</span>' +
+        '<span class="fcard-sumline"><span class="tag t-' + type + '">' + t.tag + '</span><span class="fcard-date">' + C.fmtDay(e.date) + '</span>' + (e.author ? '<span class="fcard-author' + F.personCls(e.author) + '">· ' + C.esc(e.author) + '</span>' : '') + '</span></span>' +
         '<span class="fcard-chev" aria-hidden="true">' + (open ? '▴' : '▾') + '</span>' +
         '</button>' +
         '<div class="fcard-detail"' + (open ? '' : ' hidden') + '>' +
-        '<div class="fcard-meta">' + (people.length ? '👤 ' + people.map(function (p) { return '<span class="person-chip">' + C.esc(memberDisplay(p)) + '</span>'; }).join(' ') : '') + (e.place ? ' <span class="muted">📍 ' + C.esc(e.place) + '</span>' : '') + '</div>' +
+        '<div class="fcard-meta">' + (people.length ? '👤 ' + people.map(function (p) { return '<span class="person-chip' + F.personCls(p) + '">' + C.esc(memberDisplay(p)) + '</span>'; }).join(' ') : '') + (e.place ? ' <span class="muted">📍 ' + C.esc(e.place) + '</span>' : '') + '</div>' +
         (e.body ? '<div class="fcard-body">' + C.esc(e.body) + '</div>' : '') +
         '<div class="fcard-foot-row"><span class="fcard-foot">' + C.esc(e.author || '') + (e.updatedAt ? ' · 수정 ' + C.tsFmt(e.updatedAt) : (e.createdAt ? ' · ' + C.tsFmt(e.createdAt) : '')) + '</span>' +
         ((evBtn || canEdit) ? '<span class="entry-acts">' + evBtn + (canEdit ? '<button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'' + type + '\',\'' + C.esc(e.id) + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button>' : '') + '</span>' : '') +
@@ -531,7 +560,7 @@
     if (!names.length) return tools + '<div class="muted small">등록된 후보가 없습니다. 아래에서 이름을 직접 입력하세요.</div>';
     var chips = '<div class="people-chips">' + names.map(function (n) {
       var on = sel.indexOf(n) >= 0;
-      return '<button type="button" class="person-toggle' + (on ? ' on' : '') + '" data-p="' + C.esc(n) + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="TG.fellowship.togglePerson(this.getAttribute(\'data-p\'))">' + (on ? '✓ ' : '') + C.esc(n) + '</button>';
+      return '<button type="button" class="person-toggle' + (on ? ' on' : '') + F.personCls(n) + '" data-p="' + C.esc(n) + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="TG.fellowship.togglePerson(this.getAttribute(\'data-p\'))">' + (on ? '✓ ' : '') + C.esc(n) + '</button>';
     }).join('') + '</div>';
     return tools + chips;
   };
