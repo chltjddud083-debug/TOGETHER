@@ -610,7 +610,7 @@ button.prog-chip { font: inherit; color: inherit; text-align: left; cursor: poin
   html, body { width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
   body { font-size: 10.5pt; color: #111; }
   #banner, #boot, #authGate, .topbar, .bnav, #toastRoot, #modalRoot,
-  #fabHome, .banner, .modal-bg, .toast-root, .acc-screen { display: none !important; }
+  #fabHome, #fabTop, #fabBottom, .banner, .modal-bg, .toast-root, .acc-screen { display: none !important; }
   #appShell, .shell, main, .app-main, .page, .acc-page, .acct-print, .acc-print-area, #accPrintArea {
     display: block !important;
     width: 100% !important; max-width: none !important; min-width: 0 !important;
@@ -1115,8 +1115,12 @@ body.modal-open #fabHome, body.sheet-open #fabHome { display: none !important; }
 .dues-tbl { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 560px; width: 100%; }
 .dues-tbl th, .dues-tbl td { border-bottom: 1px solid #f1f5f9; }
 .dues-tbl thead th { background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 800; padding: 6px 2px; text-align: center; white-space: nowrap; }
-.dues-tbl thead th.dues-name-th { position: sticky; left: 0; z-index: 3; text-align: left; padding: 6px 6px 6px 8px; min-width: 92px; max-width: 118px; box-shadow: 2px 0 0 var(--line); }
-.dues-name-cell { position: sticky; left: 0; z-index: 2; background: #fff; text-align: left; padding: 6px 6px 6px 8px; font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; min-width: 92px; max-width: 118px; overflow: hidden; text-overflow: ellipsis; box-shadow: 2px 0 0 var(--line); }
+.dues-tbl thead th.dues-name-th { position: sticky; left: 0; z-index: 3; text-align: left; padding: 7px 7px 7px 9px; min-width: 128px; max-width: 168px; box-shadow: 2px 0 0 var(--line); }
+.dues-name-cell { position: sticky; left: 0; z-index: 2; background: #fff; text-align: left; padding: 7px 7px 7px 9px; font-size: 12.5px; font-weight: 700; color: var(--ink); white-space: nowrap; min-width: 128px; max-width: 168px; overflow: hidden; text-overflow: ellipsis; box-shadow: 2px 0 0 var(--line); }
+/* 1223-14: 직/비 → 직장인(파랑)/비직장인(보라) 또렷한 배지 */
+.dues-badge { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 7px; padding: 2px 6px; line-height: 1.35; white-space: nowrap; vertical-align: middle; margin-left: 2px; letter-spacing: -0.2px; }
+.dues-badge.dues-worker { background: #dbeafe; color: #1d4ed8; border: 1px solid #60a5fa; }
+.dues-badge.dues-nonworker { background: #ede9fe; color: #5b21b6; border: 1px solid #a78bfa; }
 .dues-row-la .dues-name-cell { background: #f8fafc; color: #64748b; }
 .dues-name-cell .la-badge { font-size: 9.5px; padding: 0 4px; }
 .dues-td { text-align: center; padding: 4px 2px; }
@@ -1125,3 +1129,67 @@ body.modal-open #fabHome, body.sheet-open #fabHome { display: none !important; }
 .dues-cell-btn { border: 1.5px solid #cbd5e1; background: #fff; cursor: pointer; min-height: 34px; height: 34px; width: 32px; }
 .dues-cell-btn.on { background: #dcfce7; border-color: #16a34a; color: #15803d; }
 .dues-foot-note { font-size: 11.5px; color: #475569; font-weight: 600; margin: 8px 2px 4px; }
+
+/* ---------- 1223-14: ↑ 맨 위 · ↓ 맨 아래 빠른 이동 / 참고사항 메모 팝업 / 연간 벌금 요약·본인 정산 ---------- */
+/* 우하단 플로팅 홈 위로 작은 원형 버튼 2개 세로 스택 (모바일 360·390 하단 탭바와 안 겹침) */
+#fabBottom, #fabTop { position: fixed; right: 18px; z-index: 35; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid #bfdbfe; border-radius: 50%; background: #fff; color: #1d4ed8; font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; box-shadow: 0 3px 10px rgba(30,64,175,.18); padding: 0; touch-action: manipulation; }
+#fabBottom { bottom: calc(var(--bnav-h) + 14px + 46px + 7px + env(safe-area-inset-bottom, 0px)); }
+#fabTop { bottom: calc(var(--bnav-h) + 14px + 46px + 7px + 38px + 7px + env(safe-area-inset-bottom, 0px)); }
+#fabTop:active, #fabBottom:active { transform: scale(.95); }
+body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, body.sheet-open #fabBottom { display: none !important; }
+@media (max-width: 370px) {
+  #fabBottom, #fabTop { width: 34px; height: 34px; right: 16px; font-size: 15px; }
+  #fabBottom { bottom: calc(var(--bnav-h) + 12px + 42px + 6px + env(safe-area-inset-bottom, 0px)); }
+  #fabTop { bottom: calc(var(--bnav-h) + 12px + 42px + 6px + 34px + 6px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* 출석체크 이름 탭 → 참고사항(메모) 팝업 */
+.att-name-open { background: none; border: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; text-decoration: underline dotted rgba(37,99,235,.4); text-underline-offset: 3px; touch-action: manipulation; }
+.att-name-open:active { opacity: .7; }
+.att-name-open b { font-weight: 800; }
+.att-note-ico { font-size: 12px; margin-left: 2px; vertical-align: middle; }
+.member-note { display: block; }
+.member-note-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+.member-note-top .mn-name { font-size: 16px; font-weight: 800; color: var(--navy); }
+.member-note-contact { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.member-note-textarea { width: 100%; min-height: 84px; }
+.member-note-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.member-note-actions .btn { min-height: 38px; padding: 6px 12px; font-size: 13px; }
+.member-note-ro { white-space: pre-wrap; word-break: break-word; font-size: 13.5px; color: #1e293b; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px; }
+.member-note-msg { min-height: 16px; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #15803d; }
+
+/* 내 미션 맨 위 — 연간 벌금 요약 + 본인 정산 입력 */
+.my-fine-card { padding: 12px 13px; }
+.my-fine-head { gap: 6px; align-items: flex-start; flex-wrap: wrap; }
+.fine-year-nav { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.fine-year-nav .btn { min-height: 30px; padding: 3px 8px; font-size: 12px; }
+.fine-year-label { font-size: 14px; font-weight: 800; color: var(--navy); white-space: nowrap; }
+.fine-year-current { flex: 1; text-align: center; font-size: 15px; font-weight: 800; color: var(--navy); }
+.fine-year-current .muted.small { font-weight: 600; font-size: 10.5px; }
+.my-fine-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.my-fine-tile { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 6px 2px; text-align: center; min-width: 0; }
+.my-fine-tile .mfl { font-size: 10px; font-weight: 700; color: #64748b; white-space: nowrap; letter-spacing: -0.3px; }
+.my-fine-tile .mfv { font-size: 12.5px; font-weight: 800; color: var(--navy); margin-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+.my-fine-tile .mfv.paid { color: #15803d; }
+.my-fine-tile .mfv.unpaid { color: #b45309; }
+@media (max-width: 380px) {
+  .my-fine-tile .mfl { font-size: 9.5px; }
+  .my-fine-tile .mfv { font-size: 11px; }
+}
+.my-fine-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.my-fine-actions .btn { min-height: 36px; padding: 5px 11px; font-size: 12.5px; }
+.my-fine-list { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.my-fine-list summary { cursor: pointer; font-size: 12.5px; font-weight: 800; color: var(--navy); }
+.my-fine-entries { display: grid; gap: 3px; margin-top: 5px; }
+.my-fine-entry { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px dashed #eef2f7; font-size: 12.5px; }
+.my-fine-entry:last-child { border-bottom: none; }
+.my-fine-entry .mfe-date { color: #475569; font-weight: 700; min-width: 74px; }
+.my-fine-entry .mfe-amt { color: #15803d; font-weight: 800; flex: 1; }
+.my-fine-entry .mini-btn { min-height: 30px; padding: 3px 7px; }
+.my-fine-empty { padding: 3px 0; }
+.fine-settle-form .input { margin-bottom: 2px; }
+.fine-settle-form .flabel { margin-top: 8px; }
+.fine-settle-row { font-size: 10.5px; color: #475569; margin-top: 2px; line-height: 1.45; }
+.fine-settle-row b.paid { color: #15803d; }
+.fine-settle-row b.rem { color: #b45309; }
+.fine-settle-row .muted.small { font-size: 10px; }

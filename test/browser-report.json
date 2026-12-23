@@ -22,6 +22,10 @@
     },
     {
       "ok": true,
+      "msg": "로그인 화면에서는 ↑ 맨 위·↓ 맨 아래 버튼 숨김(#appShell 밖 노출 없음)"
+    },
+    {
+      "ok": true,
       "msg": "로그인 화면 설치 버튼 문구"
     },
     {
@@ -266,7 +270,7 @@
     },
     {
       "ok": true,
-      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 09:31 / 접속 기록 없음)"
+      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 10:08 / 접속 기록 없음)"
     },
     {
       "ok": true,
@@ -422,11 +426,19 @@
     },
     {
       "ok": true,
-      "msg": "390×844 첫 화면에 4개 요약 카드가 스크롤 없이 들어옴"
+      "msg": "390×844 첫 화면에 연간 벌금 요약·진행률 카드가 스크롤 없이 들어옴 (아래 4개 미션 카드는 스크롤)"
     },
     {
       "ok": true,
       "msg": "요약 카드 부제(맥체인 2/4·조각말씀 오늘/이번 주 글 수)"
+    },
+    {
+      "ok": true,
+      "msg": "내 미션 맨 위: 연간 벌금 요약 카드(#myFineSummaryCard)가 진행률 카드 위 · 정산 입력 버튼 · 연도 ◀▶"
+    },
+    {
+      "ok": true,
+      "msg": "연간 벌금 요약 4칸 값: 전체 50,000원 · 내 벌금 25,000원 · 정산 완료 0원 · 미정산분 25,000원"
     },
     {
       "ok": true,
@@ -838,7 +850,7 @@
     },
     {
       "ok": true,
-      "msg": "기간 선택: 주차 정산·전체 누적 2개만 (weekpick:주차 정산 / all:전체 누적)"
+      "msg": "기간 선택: 주차 정산·연별 2개 (weekpick:주차 정산 / year:연별)"
     },
     {
       "ok": true,
@@ -922,7 +934,23 @@
     },
     {
       "ok": true,
-      "msg": "전체 누적 모드: 누적 총 정산금 라벨"
+      "msg": "연별 모드: ◀ 2026년 ▶ · 주차 드롭다운 없음"
+    },
+    {
+      "ok": true,
+      "msg": "연별 2026: 연간 정산표 · 연간 총 정산금 = 2026년 합산 (50,000원)"
+    },
+    {
+      "ok": true,
+      "msg": "전체 현황(연별): 참여자별 본인 정산 완료/미정산분 행(정산표·카드) 표시"
+    },
+    {
+      "ok": true,
+      "msg": "◀ 이전 해 2025년: 2025년 기록만 합산(기준일 이전 → 0원) · 2026년 금액 섞이지 않음"
+    },
+    {
+      "ok": true,
+      "msg": "▶ 2026년 복귀 → 같은 연간 합계"
     },
     {
       "ok": true,
@@ -1103,6 +1131,30 @@
     {
       "ok": true,
       "msg": "출석 요약: 장기결석자 미체크 제외(일반 부서원 기준)"
+    },
+    {
+      "ok": true,
+      "msg": "출석체크 이름 탭 → 참고사항 팝업(#memberNoteModal): 이름·신분·전화/문자·메모 입력/저장/지우기"
+    },
+    {
+      "ok": true,
+      "msg": "참고사항 저장 → 0ms 낙관적 로컬 반영"
+    },
+    {
+      "ok": true,
+      "msg": "together_members/<id>/note DB 저장"
+    },
+    {
+      "ok": true,
+      "msg": "메모가 있는 부서원 이름 옆 📝 아이콘"
+    },
+    {
+      "ok": true,
+      "msg": "지우기 → together_members/<id>/note 경로 삭제"
+    },
+    {
+      "ok": true,
+      "msg": "메모 삭제 후 📝 아이콘 사라짐"
     },
     {
       "ok": true,
@@ -1294,7 +1346,7 @@
     },
     {
       "ok": true,
-      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (10ms)"
+      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (18ms)"
     },
     {
       "ok": true,
@@ -1530,6 +1582,10 @@
     },
     {
       "ok": true,
+      "msg": "인쇄 미디어 내역에 자동연동 문구·[자동·회비] 0건"
+    },
+    {
+      "ok": true,
       "msg": "인쇄 미리보기 A4 가로 꽉 참 (영역 1123px · 좌우 2단 1123px / 1123px)"
     },
     {
@@ -1606,6 +1662,14 @@
     },
     {
       "ok": true,
+      "msg": "회비 납입 현황 신분 배지: 직장인/비직장인 풀네임으로 표시 (잘림 0)"
+    },
+    {
+      "ok": true,
+      "msg": "신분 배지 가독성: 글씨 11px · 직장인 파랑/비직장인 보라 배경"
+    },
+    {
+      "ok": true,
       "msg": "회비 납입 현황 상단: 단가(직장인 10,000원 · 비직장인 5,000원) · 수정 · 단가 설정"
     },
     {
@@ -1646,6 +1710,14 @@
     },
     {
       "ok": true,
+      "msg": "PDF·엑셀 출력: [자동·회비] 배지·자동연동 문구 0건"
+    },
+    {
+      "ok": true,
+      "msg": "PDF·엑셀에는 실제 적힌 내역명(\"위건오b 1-4월 회비 납입\")만 출력"
+    },
+    {
+      "ok": true,
       "msg": "회비 납입 현황 저장 후(390) 가로 넘침 없음 (390 ≤ 390)"
     },
     {
@@ -1663,6 +1735,10 @@
     {
       "ok": true,
       "msg": "회비 납입 현황 부서원(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "부서원(member): 참고사항 팝업 열람 전용(입력·저장·지우기 없음 · 내용 열람)"
     },
     {
       "ok": true,
@@ -1842,11 +1918,55 @@
     },
     {
       "ok": true,
-      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (7ms)"
+      "msg": "↑ 맨 위 · ↓ 맨 아래: 홈 위 세로 스택 · 하단 탭바와 안 겹침 · 홈보다 작은 원형 (38px/38px/38px/38 vs 46px)"
     },
     {
       "ok": true,
-      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (11ms)"
+      "msg": "↓ 맨 아래 클릭 → 페이지 맨 아래까지 부드럽게 이동 (1875px)"
+    },
+    {
+      "ok": true,
+      "msg": "↑ 맨 위 클릭 → 맨 위로 이동"
+    },
+    {
+      "ok": true,
+      "msg": "시트 열림 → ↑↓ 버튼 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (10ms)"
+    },
+    {
+      "ok": true,
+      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (13ms)"
+    },
+    {
+      "ok": true,
+      "msg": "정산 전 요약 카드: 정산 완료 0원 · 미정산분 = 내 벌금 (25,000원)"
+    },
+    {
+      "ok": true,
+      "msg": "정산 입력 팝업(날짜 기본 오늘) → 저장 → 모달 닫힘·로컬 즉시 반영"
+    },
+    {
+      "ok": true,
+      "msg": "정산 저장: 서버 600ms 지연 중에도 카드 즉시 반영 (8ms)"
+    },
+    {
+      "ok": true,
+      "msg": "요약 카드: 정산 완료 10,000원 · 미정산분 15,000원"
+    },
+    {
+      "ok": true,
+      "msg": "내 정산 기록 목록: 날짜·금액·삭제 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (1ms)"
+    },
+    {
+      "ok": true,
+      "msg": "정산 기록 삭제 → fineSettlements 경로 삭제 · 합계 0원"
     },
     {
       "ok": true,
@@ -1906,7 +2026,19 @@
     },
     {
       "ok": true,
+      "msg": "360 회비 납입 현황: 직장인/비직장인 배지 잘림 없음"
+    },
+    {
+      "ok": true,
       "msg": "360 회계 탭: 플로팅 홈 버튼 뷰포트 안·탭바 위 (간격 13px, 42px)"
+    },
+    {
+      "ok": true,
+      "msg": "360 ↑↓ 버튼: 뷰포트 안 · 홈 위 세로 스택 · 탭바 안 겹침 (34/34/42px)"
+    },
+    {
+      "ok": true,
+      "msg": "360 연간 벌금 요약 4칸: 가로 넘침·금액 잘림 0"
     },
     {
       "ok": true,
@@ -1968,6 +2100,7 @@
     "test/shots/06-mission-mine.png",
     "test/shots/08-mission-all.png",
     "test/shots/10b-members-manage.png",
+    "test/shots/10c-member-note.png",
     "test/shots/10-attendance.png",
     "test/shots/11c-member-calendar.png",
     "test/shots/11e-member-calendar-month.png",
@@ -1981,7 +2114,8 @@
     "test/shots/17b-accounting-pdf-preview.png",
     "test/shots/17c-accounting-pdf-preview-rotated.png",
     "test/shots/17-accounting-print.png",
-    "test/shots/16b-accounting-dues.png"
+    "test/shots/16b-accounting-dues.png",
+    "test/shots/06f-my-fine-summary.png"
   ],
   "netPaths": [
     "GET together_users",
@@ -2052,10 +2186,10 @@
     "최성영0/10/10/1진행 중"
   ],
   "lastSeenUi": {
-    "my": "최근 접속 오늘 09:31",
-    "title": "최근 접속: 2026.12.23 09:31",
+    "my": "최근 접속 오늘 10:08",
+    "title": "최근 접속: 2026.12.23 10:08",
     "none": "접속 기록 없음",
-    "dbSeen": 1797985904358,
+    "dbSeen": 1797988134998,
     "badges": 2,
     "cards": 2,
     "fs": 11.5
@@ -2071,6 +2205,21 @@
     "sumTxt": "12월 임원 교제의 밤임원교제2026년 12월 20일 (일)· 최성영▾",
     "detailVisible": false,
     "chev": "▾"
+  },
+  "myFine0": {
+    "exists": true,
+    "above": true,
+    "txt": "💰 연간 벌금 요약2026년 1/1 ~ 12/31 · 월~일 주 단위 · 회계와 별도◀2026년▶전체 누적 벌금50,000원내 벌금25,000원정산 완료0원미정산분25,000원＋ 정산 입력본인 계정으로 직접 정산 금액·날짜를 기록합니다내 정산 기록 0건아직 정산 기록이 없습니다.",
+    "all": "50,000원",
+    "mine": "25,000원",
+    "settled": "0원",
+    "remain": "25,000원",
+    "year": 2026,
+    "wantAll": "50,000원",
+    "wantMine": "25,000원",
+    "wantRemain": "25,000원",
+    "btn": true,
+    "nav": true
   },
   "pieceOrder": {
     "linkTop": true,
@@ -2118,6 +2267,20 @@
     "daily": "12,000원",
     "weekly": "0원"
   },
+  "yearInfo": {
+    "y": 2026,
+    "label": "2026년 1/1 ~ 12/31",
+    "total": "50,000원",
+    "want": "50,000원",
+    "prev": true,
+    "next": true,
+    "noWeek": true,
+    "title": "🧾 연간 정산표2026년 · 2026-01-01 ~ 2026-12-31 · 기준일 2026-12-15 이후 이 해의 주차만 합산참여자연간 일별연간 주별연간 합계최성영 나미납본인 정산 완료 0원 · 미정산분 25,000원 (2026년)24,000원24회 실패1,000원1주 실패25,000원진행 중김임원미납본인 정산 완료 0원 · 미정산분 25,000원 (2026년)24,000원24회 실패1,000원1주 실패25,000원진행 중전체 합계48,000원2,000원50,000원일별 미션 = 지난 날 실패 일수 × 벌금(오늘은 진행 중, 미부과) · 주별 미션 = 그 주(월~일) 미완료 시 × 벌금(이번 주는 진행 중, 미부과) · 시작 기준일(2026-12-15) 이전은 미부과⏰ 자정(23:59) 마감 · 지난 날 뒤늦은 체크는 진도만 반영, 벌금은 부과",
+    "tf": "2026년 · 연간 총 정산금50,000원참여자 2명 · 성공 0회 · 실패 50회 · 기준일 2026-12-15입금 완료0원남은 미납금50,000원",
+    "settleRows": 2,
+    "cardSettleRows": 2,
+    "cards": 2
+  },
   "fineUi": {
     "wk": "2026-12-21",
     "total": 12000,
@@ -2129,7 +2292,7 @@
     "paid": true,
     "rec": {
       "paid": true,
-      "paidAt": 1797985927408,
+      "paidAt": 1797988158091,
       "by": "u_f59d189c889ce9c89432"
     },
     "totalPaid": "6,000원",
@@ -2236,6 +2399,16 @@
     "pale": true,
     "hasReason": true
   },
+  "noteModal0": {
+    "name": "김출석",
+    "type": "직장인",
+    "call": true,
+    "sms": true,
+    "callHref": "tel:01012345678",
+    "input": true,
+    "save": true,
+    "clear": true
+  },
   "statLong": {
     "note": "장기결석 제외: 위건오b (사유: 군복무), 서주완b",
     "names": [
@@ -2256,7 +2429,7 @@
     "🏆 김출석"
   ],
   "daySync": {
-    "el": 10,
+    "el": 18,
     "pill": "출석",
     "cell": true
   },
@@ -2280,8 +2453,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzeez6tmss4\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzeez6tmss4')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzeezcbfqft\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzeezcbfqft')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
-    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzeezhyj20h\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzeezhyj20h')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzfqtgfuses\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzfqtgfuses')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzfqtmgchys\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzfqtmgchys')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
+    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzfqtrlhc5x\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzfqtrlhc5x')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
   },
   "apvInfo": {
     "ratio": "297:210",
@@ -2307,6 +2480,7 @@
     "exTbl": true,
     "cols": "190px 190px",
     "dateW": 48,
+    "noAuto": true,
     "pageRule": "@page { size: a4 landscape; margin: 8mm 10mm; }",
     "printBodyDisplay": "rgb(255, 255, 255)"
   },
@@ -2361,6 +2535,56 @@
     "mid": "p012",
     "disp": "위건오b"
   },
+  "duesBadges": [
+    {
+      "t": "직장인",
+      "cls": "dues-badge dues-worker",
+      "fs": 11,
+      "bg": "rgb(219, 234, 254)",
+      "cellW": 154,
+      "clipped": false
+    },
+    {
+      "t": "직장인",
+      "cls": "dues-badge dues-worker",
+      "fs": 11,
+      "bg": "rgb(219, 234, 254)",
+      "cellW": 154,
+      "clipped": false
+    },
+    {
+      "t": "직장인",
+      "cls": "dues-badge dues-worker",
+      "fs": 11,
+      "bg": "rgb(219, 234, 254)",
+      "cellW": 154,
+      "clipped": false
+    },
+    {
+      "t": "직장인",
+      "cls": "dues-badge dues-worker",
+      "fs": 11,
+      "bg": "rgb(219, 234, 254)",
+      "cellW": 154,
+      "clipped": false
+    },
+    {
+      "t": "비직장인",
+      "cls": "dues-badge dues-nonworker",
+      "fs": 11,
+      "bg": "rgb(237, 233, 254)",
+      "cellW": 154,
+      "clipped": false
+    },
+    {
+      "t": "직장인",
+      "cls": "dues-badge dues-worker",
+      "fs": 11,
+      "bg": "rgb(219, 234, 254)",
+      "cellW": 154,
+      "clipped": false
+    }
+  ],
   "duesSaved": {
     "autoCount": 1,
     "title": "위건오b 1-4월 회비 납입",
@@ -2373,17 +2597,21 @@
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1797985965340
+      "paidAt": 1797988197320
     },
     "rec4": {
       "paid": true,
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1797985965340
+      "paidAt": 1797988197320
     },
     "summaryIncome": 310000,
     "cellOn": true
+  },
+  "printDues": {
+    "hasAutoPrint": false,
+    "hasAutoXls": false
   },
   "boot": {
     "immediate": {
@@ -2436,15 +2664,52 @@
     "rightGap": 14,
     "radius": "50%"
   },
+  "fabMini": {
+    "tDisp": "flex",
+    "bDisp": "flex",
+    "stack": true,
+    "aboveNav": true,
+    "sizes": [
+      38,
+      38,
+      38,
+      38
+    ],
+    "round": true,
+    "home": 46
+  },
   "optimisticMission": {
-    "el": 7,
+    "el": 10,
     "before": true,
     "after": false
   },
   "optimisticAttendance": {
-    "el": 11,
+    "el": 13,
     "before": false,
     "after": true
+  },
+  "settleBase": {
+    "y": 2026,
+    "myFine": 25000,
+    "settled": 0,
+    "settledTxt": "0원",
+    "remainTxt": "25,000원",
+    "wantRemain": "25,000원"
+  },
+  "settleMeas": {
+    "ms": 8,
+    "local": true,
+    "modalGone": true,
+    "modalOpen": true,
+    "changed": true,
+    "settledTxt": "10,000원",
+    "remainTxt": "15,000원",
+    "wantRemain": "15,000원"
+  },
+  "delMeas": {
+    "ms": 1,
+    "n": 0,
+    "txt": "0원"
   },
   "navFit_360": {
     "count": 6,
@@ -2494,8 +2759,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 487,
+    "passed": 520,
     "failed": 0,
-    "total": 487
+    "total": 520
   }
 }

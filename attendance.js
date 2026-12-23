@@ -227,8 +227,10 @@
       '<input class="input att-reason" id="attReason_' + C.esc(m.id) + '" data-mid="' + C.esc(m.id) + '" type="text" maxlength="80" placeholder="사유 입력 (예: 야근, 감기, 개인 사정)" value="' + C.esc(reason) + '" onblur="TG.attendance.saveReason(this.getAttribute(\'data-mid\'), this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">' +
       '<button type="button" class="mini-btn att-reason-save" data-mid="' + C.esc(m.id) + '" onclick="TG.attendance.saveReasonFromBtn(this.getAttribute(\'data-mid\'))">저장</button>' +
       '</div>' : '';
+    var noteTxt = String(m.note || '').trim();
+    var noteIco = noteTxt ? ' <span class="att-note-ico" title="참고사항: ' + C.esc(noteTxt) + '" aria-label="참고사항 있음">📝</span>' : '';
     return '<div class="att-row' + (v ? ' marked' : '') + (isLong ? ' long-absent' : '') + '" data-mid="' + C.esc(m.id) + '">' +
-      '<div class="att-name"><b>' + C.esc(A.displayName(m)) + '</b>' + (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') +
+      '<div class="att-name"><button type="button" class="att-name-open" id="attName_' + C.esc(m.id) + '" data-mid="' + C.esc(m.id) + '" aria-label="' + C.esc(A.displayName(m)) + ' 참고사항 열기" onclick="TG.attendance.openMemberNote(\'' + C.esc(m.id) + '\')"><b>' + C.esc(A.displayName(m)) + '</b></button>' + noteIco + (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') +
       (isLong ? ' <span class="pill la-badge">장기결석</span>' : '') +
       (isLong && m.longAbsentReason ? '<div class="la-reason">사유: ' + C.esc(m.longAbsentReason) + '</div>' : '') +
       (m.phone ? '<div class="muted small">' + C.esc(m.phone) + '</div>' : '') + '</div>' +
@@ -272,7 +274,7 @@
       '</div>' +
       '</div>' +
       '<div class="card att-list" id="attMainList">' + rows + '</div>' + longHtml +
-      '<div class="foot-note">이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다</div>';
+      '<div class="foot-note">이름을 누르면 <b>참고사항(메모)</b> 팝업이 열립니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다</div>';
   };
 
   A.setCheckDate = function (v) {
@@ -348,6 +350,65 @@
         A.render(C.$('app'));
       } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
     });
+  };
+
+  /* ---------------- 1223-14: 부서원 이름 탭 → 참고사항(메모) 팝업 시트 ----------------
+     저장: together_members/<memberId>/note (문자열, 빈 문자열이면 경로 삭제) · 임원 이상만 작성, 일반 부서원은 열람 전용 */
+  A._noteMemberId = null;
+  A.openMemberNote = function (id) {
+    var m = (C.data.together_members || {})[id]; if (!m) return;
+    A._noteMemberId = id;
+    var can = C.auth.isOfficer();
+    var type = A.duesTypeOf(m);
+    var pd = A.phoneDigits(m.phone);
+    var note = String(m.note || '');
+    var contact = pd ? '<div class="member-note-contact" id="memberNoteContact">' +
+      '<a class="mini-btn contact-btn" data-contact="call" href="tel:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 전화 걸기">📞 전화</a>' +
+      '<a class="mini-btn contact-btn" data-contact="sms" href="sms:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 문자 보내기">💬 문자</a>' +
+      '</div>' : '';
+    var body = '<div id="memberNoteModal" class="member-note" data-mid="' + C.esc(id) + '">' +
+      '<div class="member-note-top"><b class="mn-name" id="memberNoteName">' + C.esc(A.displayName(m)) + '</b>' +
+      ' <span class="dues-chip dues-' + type + '" id="memberNoteType" data-dues-type="' + type + '">' + C.esc(A.duesTypeLabel(type)) + '</span></div>' +
+      contact +
+      '<label class="flabel" for="memberNoteInput">참고사항 / 메모</label>' +
+      (can
+        ? '<textarea class="input textarea member-note-textarea" id="memberNoteInput" rows="3" maxlength="300" placeholder="예: 최근 시험기간, 차량지원 가능">' + C.esc(note) + '</textarea>' +
+          '<div class="member-note-actions"><button type="button" class="btn primary small" id="memberNoteSaveBtn" onclick="TG.attendance.saveMemberNoteBtn()">저장</button>' +
+          '<button type="button" class="btn ghost small" id="memberNoteClearBtn" onclick="TG.attendance.clearMemberNoteBtn()">지우기</button>' +
+          '<button type="button" class="btn ghost small" id="memberNoteCloseBtn" onclick="TG.closeModal()">닫기</button></div>'
+        : '<div class="member-note-ro" id="memberNoteReadonly">' + (note ? C.esc(note) : '<span class="muted small">참고사항이 없습니다.</span>') + '</div>' +
+          '<div class="member-note-actions"><button type="button" class="btn ghost small" onclick="TG.closeModal()">닫기</button></div>' +
+          '<div class="muted small">🔒 메모 작성·수정은 임원 이상만 할 수 있습니다.</div>') +
+      '<div class="member-note-msg" id="memberNoteMsg"></div>' +
+      '</div>';
+    C.modal('📝 ' + A.displayName(m) + ' 참고사항', body, { onClose: function () { A._noteMemberId = null; } });
+  };
+  A._setNoteMsg = function (txt) {
+    var el = C.$('memberNoteMsg'); if (el) el.textContent = txt || '';
+  };
+  /* 0ms 낙관적 저장 — 빈 문자열이면 경로 삭제 */
+  A.saveMemberNote = function (id, value) {
+    id = id || A._noteMemberId;
+    if (!C.auth.isOfficer()) { C.toast('참고사항 작성·수정은 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    var m = (C.data.together_members || {})[id]; if (!m) return false;
+    var text = String(value == null ? '' : value).trim().slice(0, 300);
+    var cur = String(m.note || '');
+    if (text === cur) { A._setNoteMsg(text ? '저장됨 ✓' : ''); return true; }
+    try {
+      var p = text ? C.db.set('together_members/' + id + '/note', text) : C.db.del('together_members/' + id + '/note');
+      if (p && p.catch) p.catch(function () {});
+      A._setNoteMsg(text ? '저장됨 ✓' : '지워짐');
+      return true;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
+  };
+  A.saveMemberNoteBtn = function () {
+    var el = C.$('memberNoteInput'); if (!el || !A._noteMemberId) return;
+    A.saveMemberNote(A._noteMemberId, el.value);
+  };
+  A.clearMemberNoteBtn = function () {
+    if (!A._noteMemberId) return;
+    var el = C.$('memberNoteInput'); if (el) el.value = '';
+    A.saveMemberNote(A._noteMemberId, '');
   };
 
   /* ---------------- 부서원 관리 모달 ---------------- */

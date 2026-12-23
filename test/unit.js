@@ -661,10 +661,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-13', 'index.html 캐시 버전 1223-13');
+  has(idxHtml, '1223-14', 'index.html 캐시 버전 1223-14');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-13', 'sw.js CACHE 1223-13');
-  eq(C.VERSION, '1223-13', 'core VERSION 1223-13');
+  has(swJs, 'together-v1223-14', 'sw.js CACHE 1223-14');
+  eq(C.VERSION, '1223-14', 'core VERSION 1223-14');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -706,7 +706,7 @@ function makeFirebase() {
   const allHtml = doc.getElementById('app').innerHTML;
   ok(allHtml.indexOf('id="participantOverview"') < 0, '전체 현황 탭에서 중복 참가자 현황표 제거');
   const pBtns = Array.from(doc.querySelectorAll('#app .m-period-seg .seg-btn')).map(b => b.getAttribute('data-period') + ':' + b.textContent);
-  eq(pBtns, ['weekpick:주차 정산', 'all:전체 누적'], '기간 선택: 주차 정산·전체 누적 2개만');
+  eq(pBtns, ['weekpick:주차 정산', 'year:연별'], '기간 선택: 주차 정산·연별 2개만');
   ok(allHtml.indexOf('data-period="thisweek"') < 0 && allHtml.indexOf('data-period="lastweek"') < 0, '이번 주/지난주 버튼 제거');
   ok(allHtml.indexOf('id="totalFineCard"') >= 0 && allHtml.indexOf('id="totalFineCard"') < allHtml.indexOf('id="weekSettleCard"'), '총 정산금 카드가 정산표보다 위(주차 선택 바로 아래)');
   has(allHtml, '주간 총 정산금', '주간 총 정산금 라벨');
@@ -1082,8 +1082,8 @@ function makeFirebase() {
   // 전체 누적
   M.setPeriod('all');
   mh = doc.getElementById('app').innerHTML;
-  has(mh, '전체 누적 정산표', '전체 누적 정산표');
-  has(mh, '187,000원', '전체 누적 총 정산금 187,000원');
+  has(mh, '연간 정산표', '연간 정산표');
+  has(mh, '187,000원', '연간 총 정산금 187,000원');
   // 홈 연간 누적 벌금(내 벌금·전체 벌금) + 5개 카드 요약
   C.ui.tab = 'home'; C.app.render();
   const repYearT = M.report({ from: '2026-01-01', to: '2026-12-22', label: '2026년 누적', kind: 'year' });
@@ -1168,7 +1168,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-13', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-14', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1608,7 +1608,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-13', 'index.html 1223-13');
+  has(idxHtml, '1223-14', 'index.html 1223-14');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1643,14 +1643,14 @@ function makeFirebase() {
   // (3~5) 전체 현황 · 벌금 단순화
   C.ui.tab = 'mission'; C.ui.mView = 'all'; M.periodKind = 'weekpick'; M.periodWeek = '2026-12-21'; M.feedKind = 'all'; M.render(doc.getElementById('app'));
   let allH2 = doc.getElementById('app').innerHTML;
-  eq(Array.from(doc.querySelectorAll('#app .m-period-seg .seg-btn')).map(b => b.getAttribute('data-period')), ['weekpick', 'all'], '기간 선택 2개(주차 정산·전체 누적)');
+  eq(Array.from(doc.querySelectorAll('#app .m-period-seg .seg-btn')).map(b => b.getAttribute('data-period')), ['weekpick', 'year'], '기간 선택 2개(주차 정산·연별)');
   ok(allH2.indexOf('data-period="thisweek"') < 0 && allH2.indexOf('data-period="lastweek"') < 0, '이번 주/지난주 버튼 제거');
   has(allH2, 'id="weekSelect"', '주차 정산 기본: 주차 드롭다운');
   ok(allH2.indexOf('id="participantOverview"') < 0, '중복 참가자 현황표 제거');
   ok(allH2.indexOf('id="totalFineCard"') < allH2.indexOf('id="weekSettleCard"') && allH2.indexOf('id="totalFineCard"') < allH2.indexOf('id="weekHistoryCard"'), '총 정산금 카드가 맨 위(주차 선택 바로 아래)');
   M.setPeriod('all');
   allH2 = doc.getElementById('app').innerHTML;
-  has(allH2, '누적 총 정산금', '전체 누적 모드: 누적 총 정산금 라벨');
+  has(allH2, '연간 총 정산금', '연별 모드: 연간 총 정산금 라벨');
   M.setPeriod('weekpick');
 
   // (6) 로그인 화면 Firebase 안내 제거
@@ -1959,7 +1959,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-13', 'index.html bible-viewer.js 로드(1223-13)');
+  has(idxHtml, 'bible-viewer.js?v=1223-14', 'index.html bible-viewer.js 로드(1223-14)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2671,7 +2671,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-13', 'sw.js CACHE 1223-13');
+  has(swCode, 'together-v1223-14', 'sw.js CACHE 1223-14');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -2727,7 +2727,7 @@ function makeFirebase() {
     eq(doc.getElementById('homeAttRate').textContent, (A.compute(A.periodOf({ periodType: 'year', year: 2026, month: 1, quarter: 1, half: 1 }), 'all', A.members(false)).overall.rate || 0) + '%', '홈 출석 카드 큰 퍼센트 = 올해 전체 출석률');
   }
 
-  // (9) 부서원 관리: 전화(tel:)·문자(sms:) 바로 연결 · 카톡 버튼 제거(1223-13)
+  // (9) 부서원 관리: 전화(tel:)·문자(sms:) 바로 연결 · 카톡 버튼 제거(1223-14)
   C.ui.tab = 'meeting'; C.ui.aView = 'check'; A.render(doc.getElementById('app'));
   {
     const pmKey = Object.keys(C.data.together_members)[0];
@@ -2837,7 +2837,7 @@ function makeFirebase() {
     has(doc.getElementById('awardCard').textContent, '아직 기록이 없습니다', '연별 기록 0건 → 아직 기록이 없습니다');
     A.setAward('year', 2026); A.setAwardMode('quarter');
 
-    // (2) 개인 출석 달력 · 필터 · 월 이동 (1223-13: 기본 연간 → 월별 전환 후 1223-11 월별 달력 검증)
+    // (2) 개인 출석 달력 · 필터 · 월 이동 (1223-14: 기본 연간 → 월별 전환 후 1223-11 월별 달력 검증)
     A.openMemberDetail('m2');
     ok(!!doc.getElementById('attDetailBody') && !!doc.getElementById('attYearGrid') && !doc.getElementById('attCalGrid'), '개인 출석 상세: 기본 연간 달력 표시');
     eq(Array.from(doc.querySelectorAll('#attCalFilter .seg-btn')).map(b => b.getAttribute('data-df')), ['all', 'wed', 'sat', 'sun'], '달력 필터: 전체·수·토·일');
@@ -3019,8 +3019,8 @@ function makeFirebase() {
     has(xlsMany, '>12/05<', 'XLS 날짜 MM/DD 표기');
   }
 
-  /* ============ 18. 1223-13: 햅틱 1회 보장 · 개인 출석 연간 달력 ============ */
-  console.log('18) 1223-13 햅틱 1회 · 연간 달력');
+  /* ============ 18. 1223-14: 햅틱 1회 보장 · 개인 출석 연간 달력 ============ */
+  console.log('18) 1223-14 햅틱 1회 · 연간 달력');
   {
     // (1) 한 번 누르면 딱 1번: pointerdown tap 뒤 120ms 뒤 click 핸들러가 C.haptic('success')를 불러도 총 1회 진동
     //     비동기 오류(error)·기도 10분 완료 알람(alarm)은 700ms 창 안이어도 정상 진동
@@ -3099,8 +3099,8 @@ function makeFirebase() {
       '연간 달력: 기본 연간·1~12월·해당 날짜만(모임 요일+기록일)·상태 배지(○△✕–)·수 필터·해 이동·칩 탭 수정 팝업·월별 전환');
   }
 
-  /* ============ 19. 1223-13 추가: 최근 접속일 표시 · 15분 중복 기록 생략 ============ */
-  console.log('19) 1223-13 최근 접속일');
+  /* ============ 19. 1223-14 추가: 최근 접속일 표시 · 15분 중복 기록 생략 ============ */
+  console.log('19) 1223-14 최근 접속일');
   {
     // (1) 표시 포맷: 오늘 HH:MM · 같은 해 M/D · 다른 해 YYYY.M.D · 기록 없음
     const nowD = new Date();
@@ -3141,8 +3141,8 @@ function makeFirebase() {
     await Auth.login('choe', '5678', true); await flush(4);
   }
 
-  /* ============ 20. 1223-13: 벌금 입금 완료 · 회비 납입 현황/수입 자동연동 · 직장인/비직장인 · 햅틱 700ms ============ */
-  console.log('20) 1223-13 벌금 입금 완료·회비 납입·신분 전환·햅틱');
+  /* ============ 20. 1223-14: 벌금 입금 완료 · 회비 납입 현황/수입 자동연동 · 직장인/비직장인 · 햅틱 700ms ============ */
+  console.log('20) 1223-14 벌금 입금 완료·회비 납입·신분 전환·햅틱');
   {
     /* (1) 벌금 입금 완료 / 미납 토글 · 합산 · 회계 미연동 */
     await C.db.del('together_mission_config/finePaid'); await flush(4);
@@ -3258,7 +3258,7 @@ function makeFirebase() {
     ok(!!doc.getElementById('duesEditBtn') && !!doc.getElementById('duesConfigBtn') && !!doc.getElementById('duesYearLabel'), '오너: 수정·단가 설정 버튼 표시');
     eq(doc.querySelectorAll('#duesTable tbody tr').length, 3, '부서원 3명 행');
     eq(doc.querySelectorAll('#duesTable .dues-cell').length, 36, '보기 전용 1~12월 칸 36개');
-    ok(doc.querySelector('#duesTable tr[data-mid="m2"] .dues-badge').textContent === '비' && doc.querySelector('#duesTable tr[data-mid="m1"] .dues-badge').textContent === '비', '신분 배지 직/비 표시');
+    ok(doc.querySelector('#duesTable tr[data-mid="m2"] .dues-badge').textContent === '비직장인' && doc.querySelector('#duesTable tr[data-mid="m3"] .dues-badge').textContent === '직장인', '신분 배지 직장인/비직장인 표시');
     // 단가 설정 모달 저장
     Acc.openDuesConfig();
     setInputs({ duesCfgWorker: '12,000', duesCfgNonworker: '6,000' });
@@ -3321,7 +3321,7 @@ function makeFirebase() {
     Auth.logout(); await Auth.login('choe', '5678', true); await flush(4);
     C.ui.accView = 'ledger'; Acc.state.month = '2026-12';
 
-    /* (6) 햅틱 1223-13: pointerdown 뒤 500ms 뒤 click 성공 → 총 1회 · tap 직접 호출 700ms 가드 · isPrimary=false 무시 */
+    /* (6) 햅틱 1223-14: pointerdown 뒤 500ms 뒤 click 성공 → 총 1회 · tap 직접 호출 700ms 가드 · isPrimary=false 무시 */
     let hv3 = [];
     Object.defineProperty(win.navigator, 'vibrate', { value: function (p) { hv3.push(p); return true; }, configurable: true });
     C._tapHapticAt = 0; C._lastTouchHapticAt = 0;
@@ -3344,6 +3344,199 @@ function makeFirebase() {
     const hapMods = ['app.js', 'attendance.js', 'accounting.js', 'missions.js', 'fellowship.js', 'admin.js', 'bible-viewer.js'];
     const hapLeft = hapMods.filter(f => fs.readFileSync(path.join(ROOT, f), 'utf8').indexOf('C.haptic(') >= 0);
     eq(hapLeft, [], '모듈(app/attendance/accounting/missions/fellowship/admin/bible-viewer)에 동기 C.haptic 호출 0 — 터치당 pointerdown 1회만 진동');
+  }
+
+  /* ============ 21. 1223-14: ↑↓ 맨 위·아래 · PDF/XLS 자동연동 제거 · 직장인/비직장인 배지 · 이름탭 메모 · 벌금 연별 · 본인 정산 ============ */
+  console.log('21) 1223-14 맨위·맨아래·인쇄정리·배지·메모·연별·자체정산');
+  {
+    /* (1) ↑ 맨 위 · ↓ 맨 아래 빠른 이동 버튼 */
+    const idx14 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const css14 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    has(idx14, 'id="fabTop"', 'index.html ↑ 맨 위 버튼');
+    has(idx14, 'id="fabBottom"', 'index.html ↓ 맨 아래 버튼');
+    has(idx14, 'onclick="TG.app.fabTop()"', 'fabTop 클릭 → TG.app.fabTop()');
+    has(idx14, 'onclick="TG.app.fabBottom()"', 'fabBottom 클릭 → TG.app.fabBottom()');
+    ok(idx14.indexOf('id="appShell"') < idx14.indexOf('id="fabBottom"') && idx14.indexOf('id="fabBottom"') < idx14.indexOf('id="fabTop"'), 'fabBottom·fabTop 은 #appShell 안(로그인 화면 숨김) · fabHome 바로 위 순서');
+    has(css14, '#fabBottom, #fabTop', 'styles.css ↑↓ 플로팅 스타일');
+    has(css14, 'body.modal-open #fabTop, body.modal-open #fabBottom', '모달·시트 열리면 ↑↓ 버튼 숨김');
+    has(css14, '#fabHome, #fabTop, #fabBottom', '인쇄 미디어에서 ↑↓ 버튼 숨김');
+    const scCalls = [];
+    const origScrollTo = win.scrollTo;
+    win.scrollTo = function (a, b) { scCalls.push(typeof a === 'object' ? a : { top: a, behavior: b }); };
+    Object.defineProperty(doc.documentElement, 'scrollHeight', { configurable: true, get: () => 1800 });
+    Object.defineProperty(doc.body, 'scrollHeight', { configurable: true, get: () => 1200 });
+    C.app.fabTop();
+    eq(scCalls[0], { top: 0, behavior: 'smooth' }, 'fabTop → window.scrollTo({top:0, behavior:"smooth"})');
+    C.app.fabBottom();
+    eq(scCalls[1], { top: 1800, behavior: 'smooth' }, 'fabBottom → 맨 아래(scrollHeight 최댓값) smooth 스크롤');
+    win.scrollTo = origScrollTo;
+    try { delete doc.documentElement.scrollHeight; delete doc.body.scrollHeight; } catch (e) {}
+
+    /* (2) PDF·엑셀에서 [자동·회비] 배지·자동연동 문구 0 — 실제 적힌 title·memo만 */
+    await C.db.set('together_accounting', {}); await flush(4);
+    await C.db.set('together_accounting/a1', { type: 'income', date: '2026-12-01', title: '최성영b 1-4월 회비 납입', amount: 40000, memo: '회비 납입 현황 자동 연동', source: 'dues', duesRef: { year: '2026', memberId: 'm1', paidYm: '2026-12' }, createdAt: 1 });
+    await C.db.set('together_accounting/a2', { type: 'income', date: '2026-12-02', title: '[자동·회비] 주일 헌금', amount: 20000, memo: '1주차', createdAt: 2 });
+    await C.db.set('together_accounting/a3', { type: 'expense', date: '2026-12-03', title: '활동비', amount: 5000, memo: '문구류\n간식', createdAt: 3 });
+    await flush(4);
+    const ym14 = '2026-12';
+    const list14 = Acc.listMonth(ym14), sum14 = Acc.summary(ym14);
+    const print14 = Acc.printHtml(ym14, list14, sum14, C.auth.me());
+    const xls14 = Acc.xls(ym14);
+    ok(print14.indexOf('자동') < 0, 'PDF 출력 내 자동연동·[자동·회비] 문구 0');
+    ok(xls14.indexOf('자동') < 0, '엑셀(XLS) 출력 내 자동연동·[자동·회비] 문구 0');
+    ok(print14.indexOf('최성영b 1-4월 회비 납입') >= 0 && xls14.indexOf('최성영b 1-4월 회비 납입') >= 0, 'PDF·엑셀에 실제 내역명(title) 출력');
+    ok(print14.indexOf('회비 납입 현황 자동 연동') < 0 && xls14.indexOf('회비 납입 현황 자동 연동') < 0, 'PDF·엑셀에 자동 생성 메모 미출력');
+    ok(print14.indexOf('주일 헌금') >= 0 && print14.indexOf('[자동·회비]') < 0 && xls14.indexOf('[자동·회비]') < 0, '제목에 섞인 [자동·회비] 표식 제거 후 내역명만 출력');
+    ok(print14.indexOf('문구류') >= 0 && xls14.indexOf('문구류') >= 0 && xls14.indexOf('간식') >= 0, '실제 적은 메모는 PDF·엑셀에 그대로 출력');
+    C.ui.tab = 'accounting'; C.ui.accView = 'ledger'; Acc.state.month = ym14; Acc.render(doc.getElementById('app'));
+    has(doc.getElementById('accIncomeList').textContent, '자동·회비', '앱 장부 목록의 [자동·회비] 구분 배지는 유지');
+
+    /* (3) 직/비 → 직장인/비직장인 배지 (회비 납입 현황) */
+    C.ui.tab = 'accounting'; C.ui.accView = 'dues'; Acc.state.duesYear = 2026; Acc.render(doc.getElementById('app'));
+    const b14 = ['m1', 'm2', 'm3'].map(id => {
+      const mm = fb.db.together_members[id] || {};
+      const el = doc.querySelector('#duesTable tr[data-mid="' + id + '"] .dues-badge');
+      return { want: A.duesTypeLabel(A.duesTypeOf(mm)), got: el ? el.textContent : '', cls: el ? el.getAttribute('class') : '' };
+    });
+    ok(b14.every(x => x.got === x.want) && b14.some(x => x.got === '직장인') && b14.some(x => x.got === '비직장인'), '회비 납입 현황 신분 배지가 직장인/비직장인 풀네임으로 표시', JSON.stringify(b14));
+    ok(b14.every(x => x.cls.indexOf('dues-badge') >= 0 && (x.cls.indexOf('dues-worker') >= 0 || x.cls.indexOf('dues-nonworker') >= 0)), '신분 배지 전용 클래스(dues-worker/dues-nonworker)');
+    has(css14, '.dues-badge.dues-worker', '직장인 배지 파랑 톤 스타일');
+    has(css14, '.dues-badge.dues-nonworker', '비직장인 배지 보라 톤 스타일');
+    has(css14, 'min-width: 128px', '회비 표 이름 열 sticky 폭 조정');
+
+    /* (4) 출석체크 이름 탭 → 참고사항(메모) 팝업 */
+    await C.db.patch('together_members/m1', { phone: '010-1234-5678' }); await flush(4);
+    A.initState(); A.state.checkDate = '2026-12-19'; A.state.checkSession = 'sat';
+    C.ui.tab = 'meeting'; C.ui.aView = 'check'; A.render(doc.getElementById('app'));
+    const nameBtn14 = doc.querySelector('#attMainList .att-row[data-mid="m1"] .att-name-open');
+    ok(!!nameBtn14 && nameBtn14.getAttribute('onclick') === "TG.attendance.openMemberNote('m1')", '출석체크: 이름이 누를 수 있는 버튼(att-name-open) → openMemberNote');
+    A.openMemberNote('m1');
+    ok(!!doc.getElementById('memberNoteModal') && !!doc.getElementById('memberNoteInput') && !!doc.getElementById('memberNoteSaveBtn') && !!doc.getElementById('memberNoteClearBtn'), '이름 탭 → 참고사항 팝업(#memberNoteModal): 메모 입력·저장·지우기');
+    ok(doc.getElementById('memberNoteName').textContent === A.displayName(fb.db.together_members.m1) && doc.getElementById('memberNoteType').textContent === A.duesTypeLabel(A.duesTypeOf(fb.db.together_members.m1)), '팝업에 부서원 이름 + 신분(직장인/비직장인) 표시');
+    ok(!!doc.querySelector('#memberNoteContact a[href="tel:01012345678"]') && !!doc.querySelector('#memberNoteContact a[href="sms:01012345678"]'), '번호 있으면 팝업에 전화/문자 바로가기');
+    doc.getElementById('memberNoteInput').value = '최근 시험기간';
+    const noteSaved0 = A.saveMemberNote('m1', doc.getElementById('memberNoteInput').value);
+    ok(noteSaved0 === true && C.data.together_members.m1.note === '최근 시험기간', '참고사항 저장 0ms 낙관적 로컬 반영');
+    await flush(8);
+    ok(fb.db.together_members.m1.note === '최근 시험기간', 'together_members/m1/note DB 저장');
+    A.render(doc.getElementById('app'));
+    ok(!!doc.querySelector('#attMainList .att-row[data-mid="m1"] .att-note-ico'), '메모 있는 부서원 이름 옆 📝 아이콘');
+    C.closeModal(); await flush(2); if (C._ignorePop) C._ignorePop = 0;
+    A.openMemberNote('m1');
+    doc.getElementById('memberNoteInput').value = '';
+    A.clearMemberNoteBtn(); await flush(8);
+    ok(!fb.db.together_members.m1.note, '지우기 → together_members/m1/note 경로 삭제');
+    A.render(doc.getElementById('app'));
+    ok(!doc.querySelector('#attMainList .att-row[data-mid="m1"] .att-note-ico'), '메모 삭제 후 📝 아이콘 사라짐');
+    C.closeModal(); await flush(2); if (C._ignorePop) C._ignorePop = 0;
+    // 일반 부서원(member): 열람 전용
+    await C.db.set('together_members/m1/note', '차량지원 가능'); await flush(4);
+    Auth.logout(); await Auth.login('park', 'zzzz', true); await flush(4);
+    C.ui.tab = 'meeting'; C.ui.aView = 'check'; A.render(doc.getElementById('app'));
+    A.openMemberNote('m1');
+    ok(!doc.getElementById('memberNoteInput') && !doc.getElementById('memberNoteSaveBtn') && !doc.getElementById('memberNoteClearBtn'), '부서원(member): 메모 팝업 열람 전용(입력·저장·지우기 버튼 없음)');
+    has(doc.getElementById('memberNoteReadonly').textContent, '차량지원 가능', '부서원: 참고사항 내용 열람');
+    const deniedNote = A.saveMemberNote('m1', '바꾸기'); await flush(6);
+    ok(deniedNote === false && fb.db.together_members.m1.note === '차량지원 가능', '부서원(member): 메모 저장 직접 호출 차단');
+    C.closeModal(); await flush(2); if (C._ignorePop) C._ignorePop = 0;
+    Auth.logout(); await Auth.login('choe', '5678', true); await flush(4);
+    if (fb.db.together_members.m1.note) { A.saveMemberNote('m1', ''); await flush(6); }
+
+    /* (5) 벌금 연별(◀ 2026년 ▶) — 다른 해 기록이 섞이지 않음 */
+    C.ui.tab = 'mission'; C.ui.mView = 'all'; M.periodKind = 'weekpick'; M.periodWeek = '2026-12-21'; M.feedKind = 'all';
+    M.periodYear = 2026;
+    const startBefore14 = fb.db.together_mission_config.startDate;
+    await C.db.patch('together_mission_config', { startDate: '2025-12-01' }); await flush(4);
+    await C.db.set('together_mission_piece/p2025', { userKey: ownerKey, date: '2025-12-10', text: '2025 묵상', link: '', createdAt: new Date(2025, 11, 10, 10, 0, 0).getTime() }); await flush(4);
+    const rep2025 = M.report(M.fineYearRange(2025)), rep2026Wide = M.report(M.fineYearRange(2026));
+    const repAll14 = M.report(M.periodRange('all'));
+    ok(rep2025.period.from === '2025-01-01' && rep2025.period.to === '2025-12-31' && rep2025.period.kind === 'year' && rep2025.period.label === '2025년', '연별 범위: 2025-01-01 ~ 2025-12-31');
+    ok(rep2025.totalFine > 0 && rep2026Wide.totalFine > 0 && rep2025.totalFine + rep2026Wide.totalFine === repAll14.totalFine, '연별: 2025·2026 각 해 기록만 합산되고 전체 누적과 일치 (2025 ' + rep2025.totalFine + '원 · 2026 ' + rep2026Wide.totalFine + '원)');
+    ok(M.report(M.fineYearRange(2025)).buckets.piece.buckets.every(b => b.dates.every(d => d.slice(0, 4) === '2025')) && rep2026Wide.buckets.piece.buckets.every(b => b.dates.every(d => d.slice(0, 4) === '2026')), '연별 버킷 날짜가 해당 연도로만 한정');
+    M.setPeriod('year'); M.periodYear = 2026; M.render(doc.getElementById('app'));
+    let h14 = doc.getElementById('app').innerHTML;
+    has(h14, 'id="fineYearPrev"', '연별: ◀ 이전 해 버튼');
+    has(h14, 'id="fineYearNext"', '연별: ▶ 다음 해 버튼');
+    has(doc.getElementById('fineYearLabel').textContent, '2026년', '연별: 기본 선택 연도 = 올해 2026년');
+    ok(doc.getElementById('totalFine').textContent === C.won(rep2026Wide.totalFine) && doc.getElementById('weekSettleCard').textContent.indexOf('연간 정산표') >= 0 && doc.getElementById('totalFineCard').textContent.indexOf('연간 총 정산금') >= 0, '연별 2026 화면: 연간 정산표·연간 총 정산금·2026 합계');
+    ok(!doc.getElementById('weekSelect') && !!doc.querySelector('.m-period-seg [data-period="year"].active'), '연별 모드: 주차 드롭다운 없음 · 연별 탭 활성');
+    M.stepFineYear(-1);
+    has(doc.getElementById('fineYearLabel').textContent, '2025년', '◀ 이전 해 → 2025년');
+    ok(doc.getElementById('totalFine').textContent === C.won(rep2025.totalFine), '2025년 연간 총 정산금 = 2025년 기록만 합산');
+    M.stepFineYear(1);
+    has(doc.getElementById('fineYearLabel').textContent, '2026년', '▶ 다음 해 → 2026년 복귀');
+    await C.db.del('together_mission_piece/p2025');
+    await C.db.patch('together_mission_config', { startDate: startBefore14 }); await flush(4);
+    const rep2026 = M.report(M.fineYearRange(2026)), y2026Before = rep2026.totalFine;
+
+    /* (6) 내 미션 맨 위 — 연간 벌금 요약 + 본인 정산 입력/합산/미정산분/삭제 & saveConfig 보존 */
+    await C.db.del('together_mission_config/fineSettlements'); await flush(4);
+    M.periodYear = 2026; M.periodKind = 'weekpick';
+    C.ui.tab = 'mission'; C.ui.mView = 'mine';
+    const accSnap14 = JSON.stringify(fb.db.together_accounting || {});
+    M.render(doc.getElementById('app'));
+    const app14 = doc.getElementById('app').innerHTML;
+    ok(app14.indexOf('id="myFineSummaryCard"') >= 0 && app14.indexOf('id="myFineSummaryCard"') < app14.indexOf('id="missionProgress"'), '내 미션 맨 위: 연간 벌금 요약 카드가 미션 진행률 카드 바로 위');
+    const cardTxt = doc.getElementById('myFineSummaryCard').textContent;
+    ok(['전체 누적 벌금', '내 벌금', '정산 완료', '미정산분'].every(t => cardTxt.indexOf(t) >= 0), '요약 4칸: 전체 누적 벌금 · 내 벌금 · 정산 완료 · 미정산분');
+    const myY14 = rep2026.users.find(u => u.key === ownerKey).totalFine;
+    ok(doc.getElementById('myFineAllTotal').textContent === C.won(y2026Before) && doc.getElementById('myFineMine').textContent === C.won(myY14) && doc.getElementById('myFineSettled').textContent === '0원' && doc.getElementById('myFineRemain').textContent === C.won(myY14), '요약 값: 전체 누적 · 내 벌금 · 정산 완료 0 · 미정산분 = 내 벌금');
+    ok(!!doc.getElementById('myFineSettleBtn') && doc.getElementById('myFineSettleBtn').textContent.indexOf('정산 입력') >= 0, '정산 입력 버튼');
+    M.openFineSettle();
+    ok(!!doc.getElementById('fineSettleModal') && doc.getElementById('fineSettleDate').value === '2026-12-22', '정산 입력 팝업: 금액·날짜(기본 오늘 2026-12-22)');
+    setInputs({ fineSettleAmount: '10,000', fineSettleDate: '2026-12-20' });
+    const saveOk1 = M.saveFineSettle();
+    ok(saveOk1 === true && !doc.getElementById('modalRoot').innerHTML, '정산 저장 → 모달 닫힘');
+    await flush(8);
+    let y26 = fb.db.together_mission_config.fineSettlements && fb.db.together_mission_config.fineSettlements['2026'];
+    let ownerEnt = y26 && y26[ownerKey] ? Object.keys(y26[ownerKey]) : [];
+    const rec1 = ownerEnt.length === 1 ? y26[ownerKey][ownerEnt[0]] : null;
+    ok(ownerEnt.length === 1 && rec1 && rec1.amount === 10000 && rec1.date === '2026-12-20' && typeof rec1.createdAt === 'number', '저장 경로: together_mission_config/fineSettlements/2026/<me>/<entry> = {amount, date, createdAt}');
+    M.render(doc.getElementById('app'));
+    ok(doc.getElementById('myFineSettled').textContent === C.won(10000) && doc.getElementById('myFineRemain').textContent === C.won(Math.max(0, myY14 - 10000)), '정산 완료 10,000원 · 미정산분 = 내 벌금 − 10,000');
+    has(doc.getElementById('myFineList').textContent, '10,000원', '내 정산 기록 목록: 금액');
+    has(doc.getElementById('myFineList').textContent, '12/20', '내 정산 기록 목록: 날짜');
+    ok(!!doc.querySelector('#myFineList .my-fine-del'), '내 정산 기록 목록: 삭제 버튼');
+    // 두 번째 정산(오늘 날짜 기본) → 누적 합산
+    M.openFineSettle();
+    setInputs({ fineSettleAmount: '5000' });
+    M.saveFineSettle(); await flush(8);
+    ok(M.fineSettledTotal(2026, ownerKey) === 15000 && M.fineSettleEntries(2026, ownerKey).length === 2, '정산 두 번째 입력 → 합계 15,000원(합산)');
+    // 초과 정산 → 미정산분 0 (음수 방지)
+    M.openFineSettle(); setInputs({ fineSettleAmount: String(myY14 + 5000) }); M.saveFineSettle(); await flush(8);
+    const smOver = M.fineYearSummary(2026, ownerKey);
+    ok(smOver.remaining === 0 && smOver.settled === myY14 + 5000 + 10000 + 5000, '정산이 벌금보다 커도 미정산분은 0 (Math.max)');
+    const bigEnt = smOver.entries.find(e => e.amount === myY14 + 5000);
+    M.deleteFineSettlement(bigEnt.id, ownerKey, 2026);
+    ok(!!doc.getElementById('confirmOk'), '정산 기록 삭제 확인 모달');
+    doc.getElementById('confirmOk').click(); await flush(10);
+    ok(M.fineSettledTotal(2026, ownerKey) === 15000 && M.fineSettleEntries(2026, ownerKey).length === 2, '정산 기록 삭제 → 경로 삭제 · 합계 15,000원으로 복귀');
+    ok(JSON.stringify(fb.db.together_accounting || {}) === accSnap14, '본인 정산은 회계(together_accounting)와 완전 별개 — 회계 변경 0');
+    // 계정별로 스스로: 부서원(park)도 본인 계정 정산 입력 가능 · 다른 계정과 분리
+    const parkKey14 = Object.keys(fb.db.together_users).find(k => fb.db.together_users[k].id === 'park');
+    Auth.logout(); await Auth.login('park', 'zzzz', true); await flush(4);
+    C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+    ok(doc.getElementById('myFineSettled').textContent === '0원' && doc.getElementById('myFineAllTotal').textContent === C.won(y2026Before), '다른 계정(park): 정산 완료 0원 · 전체 누적 동일');
+    M.openFineSettle(); setInputs({ fineSettleAmount: '3000', fineSettleDate: '2026-12-21' }); M.saveFineSettle(); await flush(8);
+    const pEnts = M.fineSettleEntries(2026, parkKey14);
+    ok(pEnts.length === 1 && pEnts[0].amount === 3000 && M.fineSettleEntries(2026, ownerKey).length === 2, '부서원(park)도 본인 계정(fineSettlements/2026/<park>)에 스스로 정산 입력 · 다른 계정 합계 불변');
+    // 전체 현황에서 각 참여자의 본인 정산 완료 합계 / 미정산분 확인 연결
+    Auth.logout(); await Auth.login('choe', '5678', true); await flush(4);
+    C.ui.tab = 'mission'; C.ui.mView = 'all'; M.periodKind = 'year'; M.periodYear = 2026; M.render(doc.getElementById('app'));
+    const fineCardOwner = doc.querySelector('.fine-card[data-user="' + ownerKey + '"] .fine-settle-row');
+    ok(!!fineCardOwner && fineCardOwner.textContent.indexOf(C.won(15000)) >= 0 && fineCardOwner.textContent.indexOf(C.won(Math.max(0, myY14 - 15000))) >= 0, '전체 현황(연별) 참여자 카드: 본인 정산 완료 합계 / 미정산분 표시');
+    const settleTblOwner = doc.querySelector('#weekSettleTbl .fine-settle-row[data-settle-user="' + ownerKey + '"]');
+    ok(!!settleTblOwner && settleTblOwner.textContent.indexOf(C.won(15000)) >= 0, '정산표 행에도 참여자 본인 정산 합계·미정산분 함께 표시');
+    // 기존 주차별 입금 완료/미납 토글은 그대로 유지
+    M.setPeriod('weekpick'); M.periodWeek = '2026-12-21'; M.render(doc.getElementById('app'));
+    ok(doc.querySelectorAll('#weekSettleTbl .fine-pay-btn, #weekSettleTbl .fine-pay-badge').length >= 1, '기존 주차별 입금 완료/미납 토글 유지');
+    // saveConfig 시 fineSettlements·finePaid 보존
+    await C.db.set('together_mission_config/finePaid/2026-12-21/' + ownerKey, { paid: true, paidAt: 123, by: ownerKey }); await flush(4);
+    const setSnap = JSON.stringify(fb.db.together_mission_config.fineSettlements || {});
+    setInputs({ cfgStart: '2026-12-01', cfgLink: 'https://example.com/piece', cfgFreq_piece: 'daily', cfgFine_piece: '1000', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: 'weekly', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
+    await M.saveConfig(); await flush(6);
+    ok(JSON.stringify(fb.db.together_mission_config.fineSettlements || {}) === setSnap && fb.db.together_mission_config.finePaid && fb.db.together_mission_config.finePaid['2026-12-21'][ownerKey].paid === true, 'saveConfig(규칙 저장) 시 fineSettlements·finePaid 보존');
+    await C.db.del('together_mission_config/finePaid/2026-12-21/' + ownerKey);
   }
 
   /* ============ 결과 ============ */

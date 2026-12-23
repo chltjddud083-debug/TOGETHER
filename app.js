@@ -309,4 +309,18 @@
     if (C.ui.tab === 'home') return;
     G.go('home');
   };
+  /* 1223-14: 우하단 ↑ 맨 위 · ↓ 맨 아래 빠른 이동 (부드러운 스크롤) */
+  G.fabTop = function () {
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    catch (e) { try { window.scrollTo(0, 0); } catch (e2) {} }
+  };
+  G.fabBottom = function () {
+    var h = 0;
+    try {
+      var de = document.documentElement, bd = document.body;
+      h = Math.max(de ? (de.scrollHeight || 0) : 0, bd ? (bd.scrollHeight || 0) : 0);
+    } catch (e) { h = 0; }
+    try { window.scrollTo({ top: h, behavior: 'smooth' }); }
+    catch (e) { try { window.scrollTo(0, h); } catch (e2) {} }
+  };
 })();

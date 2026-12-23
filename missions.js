@@ -43,9 +43,10 @@
         if (isNaN(fine) || fine < 0) throw new Error(d.name + ' 벌금은 0 이상의 숫자로 입력하세요.');
         out[d.k] = { freq: f, fine: Math.round(fine) };
       });
-      /* 참여자 명단·입금 완료 표시는 규칙 저장과 별개 — 기존 지정값을 보존 */
+      /* 참여자 명단·입금 완료 표시·본인 정산 기록은 규칙 저장과 별개 — 기존 지정값을 보존 */
       if (raw.participants && typeof raw.participants === 'object') out.participants = C.clone(raw.participants);
       if (raw.finePaid && typeof raw.finePaid === 'object') out.finePaid = C.clone(raw.finePaid);
+      if (raw.fineSettlements && typeof raw.fineSettlements === 'object') out.fineSettlements = C.clone(raw.fineSettlements);
       out.savedAt = Date.now(); out.savedBy = (C.auth.me() || {}).name || '';
       await C.db.set('together_mission_config', out);
       C.toast('미션 설정이 저장되었습니다.', 'success');
@@ -367,8 +368,29 @@
     while (w <= cur && guard++ < 200) { out.push(w); w = C.addDays(w, 7); }
     return out.reverse(); // 최신 주가 먼저
   };
+  /* 1223-14: 연별 벌금 집계 범위 — 선택 연도 YYYY-01-01 ~ YYYY-12-31 (다른 해 기록·정산과 섞이지 않음) */
+  M.FINE_YEAR_MIN = 2000;
+  M.FINE_YEAR_MAX = 2100;
+  M.fineYearRange = function (y) {
+    y = Number(y) || Number(C.today().slice(0, 4));
+    return { from: y + '-01-01', to: y + '-12-31', label: y + '년', kind: 'year', year: y };
+  };
+  M.fineYear = function () {
+    var y = Number(M.periodYear);
+    if (!isFinite(y) || y < M.FINE_YEAR_MIN || y > M.FINE_YEAR_MAX) y = Number(C.today().slice(0, 4));
+    M.periodYear = y;
+    return y;
+  };
+  M.setFineYear = function (y) {
+    y = Number(y);
+    if (!isFinite(y) || y < M.FINE_YEAR_MIN || y > M.FINE_YEAR_MAX) return;
+    M.periodYear = y;
+    if (C.$('app') && C.ui.tab === 'mission') M.render(C.$('app'));
+  };
+  M.stepFineYear = function (n) { M.setFineYear(M.fineYear() + (Number(n) || 0)); };
   M.periodRange = function (kind, val) {
     var t = C.today();
+    if (kind === 'year') return M.fineYearRange(val == null ? M.fineYear() : val);
     if (kind === 'thisweek' || kind === 'week') return M.weekRange(C.weekStart(t), '이번 주(진행 중)');
     if (kind === 'lastweek') return M.weekRange(C.addDays(C.weekStart(t), -7), '지난주');
     if (kind === 'weekpick' && C.isYmd(val)) return M.weekRange(val);
@@ -1576,13 +1598,50 @@
       '<span class="chev">›</span></button>';
   };
 
-  /* 내 미션 첫 화면: 진행률 카드 + 4개 컴팩트 요약 카드만 (긴 폼·달력·타이머는 팝업으로) */
+  /* 1223-14: 내 미션 맨 위 — 연간 벌금 요약 카드 (전체 누적 벌금 · 내 벌금 · 정산 완료 · 미정산분 + 본인 정산 입력) */
+  M.myFineSummaryCardHtml = function (me, today) {
+    if (!me) return '';
+    var year = M.fineYear();
+    var sm = M.fineYearSummary(year, me.key);
+    var entryRows = sm.entries.length ? sm.entries.map(function (e) {
+      return '<div class="my-fine-entry" data-entry="' + C.esc(e.id) + '">' +
+        '<span class="mfe-date">' + C.fmtShort(e.date) + '</span>' +
+        '<b class="mfe-amt">' + C.won(e.amount) + '</b>' +
+        '<button type="button" class="mini-btn danger my-fine-del" data-entry="' + C.esc(e.id) + '" aria-label="정산 기록 삭제" onclick="TG.missions.deleteFineSettlement(\'' + C.esc(e.id) + '\',\'' + C.esc(me.key) + '\',' + year + ')">🗑</button></div>';
+    }).join('') : '<div class="my-fine-empty muted small">아직 정산 기록이 없습니다.</div>';
+    return '<div class="card my-fine-card" id="myFineSummaryCard">' +
+      '<div class="card-head my-fine-head"><div><div class="card-title">💰 연간 벌금 요약</div>' +
+      '<div class="card-sub">' + year + '년 1/1 ~ 12/31 · 월~일 주 단위 · 회계와 별도</div></div>' +
+      '<div class="fine-year-nav" id="myFineYearNav">' +
+        '<button type="button" class="btn ghost small" id="myFineYearPrev" aria-label="이전 해" onclick="TG.missions.stepFineYear(-1)">◀</button>' +
+        '<b class="fine-year-label" id="myFineYearLabel">' + year + '년</b>' +
+        '<button type="button" class="btn ghost small" id="myFineYearNext" aria-label="다음 해" onclick="TG.missions.stepFineYear(1)">▶</button>' +
+      '</div></div>' +
+      '<div class="my-fine-grid" id="myFineGrid">' +
+        '<div class="my-fine-tile"><div class="mfl">전체 누적 벌금</div><div class="mfv" id="myFineAllTotal">' + C.won(sm.allFine) + '</div></div>' +
+        '<div class="my-fine-tile"><div class="mfl">내 벌금</div><div class="mfv" id="myFineMine">' + C.won(sm.myFine) + '</div></div>' +
+        '<div class="my-fine-tile"><div class="mfl">정산 완료</div><div class="mfv paid" id="myFineSettled">' + C.won(sm.settled) + '</div></div>' +
+        '<div class="my-fine-tile"><div class="mfl">미정산분</div><div class="mfv unpaid" id="myFineRemain">' + C.won(sm.remaining) + '</div></div>' +
+      '</div>' +
+      '<div class="my-fine-actions">' +
+        '<button type="button" class="btn primary small" id="myFineSettleBtn" onclick="TG.missions.openFineSettle()">＋ 정산 입력</button>' +
+        '<span class="muted small">본인 계정으로 직접 정산 금액·날짜를 기록합니다</span>' +
+      '</div>' +
+      '<details class="my-fine-list" id="myFineListDetails"' + (sm.entries.length ? ' open' : '') + '>' +
+        '<summary id="myFineListSummary">내 정산 기록 <span class="muted small">' + sm.entries.length + '건</span></summary>' +
+        '<div class="my-fine-entries" id="myFineList">' + entryRows + '</div>' +
+      '</details>' +
+      '</div>';
+  };
+
+  /* 내 미션 첫 화면: 연간 벌금 요약 + 진행률 카드 + 4개 컴팩트 요약 카드만 (긴 폼·달력·타이머는 팝업으로) */
   M.renderMine = function () {
     var me = C.auth.me(); if (!me) return '';
     var today = C.today();
     var notPartBanner = M.isParticipant(me.key) ? '' :
       '<div class="notice" id="notParticipantNote">🔔 현재 미션 참여 대상이 아닙니다. 관리자/오너가 참여자로 추가하면 함께 시작할 수 있습니다. 아래에서 다른 참가자들의 현황과 기록은 그대로 볼 수 있습니다.</div>';
     return notPartBanner +
+      M.myFineSummaryCardHtml(me, today) +
       M.renderProgress(me) +
       '<div class="mission-sums" id="missionSums">' + M.DEFS.map(function (d) { return M.summaryCardHtml(d, me, today); }).join('') + '</div>';
   };
@@ -1693,11 +1752,14 @@
       return next;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return cur; }
   };
-  /* 기간의 참여자별 입금 완료 금액 — 주차 정산은 그 주 1개, 전체 누적은 기간 내 주별 합산 */
+  /* 기간의 참여자별 입금 완료 금액 — 주차 정산은 그 주 1개, 연별(연간)은 기간 내 주별 합산 */
   M.finePaidReport = function (rep, kind) {
     var byUser = {}, totalPaid = 0;
     var users = (rep && rep.users) || [];
-    if (kind !== 'all') {
+    var pKind = (rep && rep.period && rep.period.kind) || '';
+    var isWeek = pKind ? (pKind === 'week' || pKind === 'weekpick') : (kind === 'weekpick');
+    if (kind === 'all' && pKind === 'all') isWeek = false;
+    if (isWeek) {
       var ws = (rep.period && C.isYmd(rep.period.weekStart)) ? rep.period.weekStart : C.weekStart(M.periodWeek || C.today());
       users.forEach(function (u) {
         var paid = (u.totalFine > 0 && M.finePaidOf(ws, u.key)) ? u.totalFine : 0;
@@ -1707,7 +1769,7 @@
       return { kind: 'week', weekKey: ws, byUser: byUser, totalPaid: totalPaid, totalUnpaid: Math.max(0, rep.totalFine - totalPaid) };
     }
     var weeks = M.weeksList().filter(function (w) {
-      return !rep.period || (w <= rep.period.to && C.addDays(w, 6) >= rep.period.from);
+      return !rep.period || (w >= rep.period.from && w <= rep.period.to);
     });
     var sums = {};
     weeks.forEach(function (w) {
@@ -1722,10 +1784,113 @@
       byUser[u.key] = { paid: paid, unpaid: u.totalFine - paid, full: u.totalFine > 0 && paid >= u.totalFine, any: paid > 0, weekKey: '' };
       totalPaid += paid;
     });
-    return { kind: 'all', weekKey: '', byUser: byUser, totalPaid: totalPaid, totalUnpaid: Math.max(0, rep.totalFine - totalPaid) };
+    return { kind: pKind === 'year' ? 'year' : 'all', weekKey: '', byUser: byUser, totalPaid: totalPaid, totalUnpaid: Math.max(0, rep.totalFine - totalPaid) };
+  };
+
+  /* ---------- 1223-14: 본인 정산 기록 (together_mission_config/fineSettlements/<year>/<userKey>/<entryId>)
+     entry = { amount:number, date:'YYYY-MM-DD', createdAt:ms } — 계정별로 본인이 직접 입력·삭제, 회계와 완전 별개 ---------- */
+  M.fineSettlementsMap = function () {
+    var raw = C.data.together_mission_config || {};
+    return (raw.fineSettlements && typeof raw.fineSettlements === 'object') ? raw.fineSettlements : {};
+  };
+  M.fineSettleEntries = function (year, userKey) {
+    var y = M.fineSettlementsMap()[String(year)] || {};
+    var u = y[userKey] || {};
+    var list = [];
+    for (var id in u) {
+      var e = u[id]; if (!e || typeof e !== 'object') continue;
+      var amt = Math.max(0, Math.round(Number(e.amount) || 0));
+      list.push({ id: id, amount: amt, date: C.isYmd(e.date) ? e.date : '', createdAt: Number(e.createdAt) || 0 });
+    }
+    list.sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0); });
+    return list;
+  };
+  M.fineSettledTotal = function (year, userKey) {
+    var list = M.fineSettleEntries(year, userKey), sum = 0;
+    list.forEach(function (e) { sum += e.amount; });
+    return sum;
+  };
+  M.fineSettleTotalsByUser = function (year) {
+    var y = M.fineSettlementsMap()[String(year)] || {}, out = {};
+    for (var k in y) {
+      if (!y[k] || typeof y[k] !== 'object') continue;
+      out[k] = M.fineSettledTotal(year, k);
+    }
+    return out;
+  };
+  /* 연도별 참여자 벌금 합계 맵 { userKey: totalFine } */
+  M.fineYearUserTotals = function (year) {
+    var rep = M.report(M.fineYearRange(year)), out = {};
+    rep.users.forEach(function (u) { out[u.key] = u.totalFine; });
+    return { rep: rep, byUser: out };
+  };
+  M.fineYearSummary = function (year, userKey) {
+    var rep = M.report(M.fineYearRange(year));
+    var mine = 0;
+    rep.users.forEach(function (u) { if (u.key === userKey) mine = u.totalFine; });
+    var settled = M.fineSettledTotal(year, userKey);
+    return {
+      year: Number(year), allFine: rep.totalFine, myFine: mine, settled: settled,
+      remaining: Math.max(0, mine - settled), entries: M.fineSettleEntries(year, userKey), rep: rep
+    };
+  };
+  M.fmtFineAmount = function (el) {
+    if (!el) return;
+    var digits = String(el.value || '').replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 12);
+    el.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+  };
+  M.openFineSettle = function () {
+    var me = C.auth.me(); if (!me) return;
+    var year = M.fineYear(), today = C.today();
+    var html = '<div id="fineSettleModal" class="fine-settle-form">' +
+      '<div class="card-sub">' + year + '년 · ' + C.esc(me.name || me.id || '') + ' 본인 정산 내역을 기록합니다.</div>' +
+      '<label class="flabel" for="fineSettleAmount">정산 완료 금액 (원)</label>' +
+      '<input class="input" id="fineSettleAmount" type="text" inputmode="numeric" placeholder="예: 10,000" oninput="TG.missions.fmtFineAmount(this)">' +
+      '<label class="flabel" for="fineSettleDate">날짜</label>' +
+      '<input class="input" id="fineSettleDate" type="date" value="' + today + '">' +
+      '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button>' +
+      '<button type="button" class="btn primary" id="fineSettleSaveBtn" onclick="TG.missions.saveFineSettle()">저장</button></div>' +
+      '<div class="foot-note">저장하면 이 계정의 ' + year + '년 정산 완료 합계에 바로 반영됩니다 · 회계 장부와는 별도입니다</div>' +
+      '</div>';
+    C.modal('💰 정산 완료 입력', html);
+    try { var a = C.$('fineSettleAmount'); if (a) a.focus(); } catch (e) {}
+  };
+  M.saveFineSettle = function () {
+    var me = C.auth.me(); if (!me) return false;
+    var year = M.fineYear();
+    var rawAmt = String(C.val('fineSettleAmount')).replace(/[^0-9]/g, '');
+    var amount = Math.round(Number(rawAmt));
+    var date = C.val('fineSettleDate');
+    if (!C.isYmd(date)) date = C.today();
+    if (!amount || amount <= 0) { C.toast('정산 완료 금액을 1원 이상 입력하세요.', 'error'); return false; }
+    if (amount > 999999999999) { C.toast('금액이 너무 큽니다.', 'error'); return false; }
+    var entryId = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var rec = { amount: amount, date: date, createdAt: Date.now() };
+    var p;
+    try {
+      p = C.db.set('together_mission_config/fineSettlements/' + year + '/' + me.key + '/' + entryId, rec);
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
+    C.closeModal();
+    C.toast('정산 완료 ' + C.won(amount) + '을 기록했습니다.', 'success');
+    return true;
+  };
+  M.deleteFineSettlement = function (entryId, userKey, year) {
+    var me = C.auth.me(); if (!me) return;
+    var owner = userKey || me.key;
+    if (owner !== me.key && !C.auth.isOwner()) { C.toast('본인 정산 기록만 삭제할 수 있습니다.', 'info'); return; }
+    var y = year == null ? M.fineYear() : Number(year);
+    if (!entryId) return;
+    C.confirmBox('이 정산 기록을 삭제할까요?', function () {
+      try {
+        var p = C.db.del('together_mission_config/fineSettlements/' + y + '/' + owner + '/' + entryId);
+        if (p && p.catch) p.catch(function () {});
+        C.toast('정산 기록을 삭제했습니다.', 'info');
+      } catch (e) {}
+    });
   };
   M.setPeriod = function (kind) {
-    kind = kind === 'all' ? 'all' : 'weekpick'; // 1223-07: 주차 정산 · 전체 누적 2가지만
+    kind = (kind === 'year' || kind === 'all') ? 'year' : 'weekpick'; // 1223-14: 주차 정산 · 연별
     M.periodKind = kind;
     if (kind === 'weekpick' && !C.isYmd(M.periodWeek)) M.periodWeek = C.weekStart(C.today());
     M.render(C.$('app'));
@@ -1753,7 +1918,8 @@
   M.renderAll = function () {
     var me = C.auth.me();
     var kind = M.periodKind || 'weekpick';
-    if (kind !== 'all') kind = 'weekpick'; // 1223-07: 주차 정산(기본) · 전체 누적만 유지
+    if (kind === 'all') kind = 'year'; // 1223-14: 전체 누적 → 연별(선택 연도 1/1~12/31)
+    if (kind !== 'year') kind = 'weekpick';
     var weeks = M.weeksList();
     var curWs = C.weekStart(C.today());
     if (!C.isYmd(M.periodWeek)) M.periodWeek = curWs;
@@ -1761,9 +1927,11 @@
       if (M.periodWeek > curWs) M.periodWeek = curWs;
       if (weeks.length && M.periodWeek < weeks[weeks.length - 1]) M.periodWeek = weeks[weeks.length - 1];
     }
-    var period = kind === 'weekpick' ? M.periodRange('weekpick', M.periodWeek) : M.periodRange(kind);
+    var isYear = kind === 'year';
+    var fineY = M.fineYear();
+    var period = isYear ? M.fineYearRange(fineY) : M.periodRange('weekpick', M.periodWeek);
     var rep = M.report(period);
-    var pay = M.finePaidReport(rep, kind);
+    var pay = M.finePaidReport(rep, isYear ? 'year' : 'weekpick');
     var canPay = C.auth.isOfficer();
     var payBadgeHtml = function (u) {
       if (!(u.totalFine > 0)) return '';
@@ -1778,10 +1946,19 @@
       return '<span class="fine-pay-badge' + (p.full ? ' paid' : (p.any ? ' partial' : ' unpaid')) + '" data-fine-pay="' + C.esc(u.key) + '">' + label + '</span>';
     };
     var cfg = rep.cfg;
-    var isAll = kind === 'all';
-    var isThis = !isAll && period.weekStart === curWs;
+    var isThis = !isYear && period.weekStart === curWs;
+    /* 1223-14: 전체 현황에서도 각 참여자의 연간 본인 정산 완료 합계 / 미정산분을 함께 표시 */
+    var settleYear = Number(String(isYear ? period.year : period.from).slice(0, 4));
+    var yearTotals = M.fineYearUserTotals(settleYear);
+    var settleTotals = M.fineSettleTotalsByUser(settleYear);
+    var settleRowHtml = function (u) {
+      var annual = yearTotals.byUser[u.key] || 0;
+      var settled = settleTotals[u.key] || 0;
+      var remain = Math.max(0, annual - settled);
+      return '<div class="fine-settle-row" data-settle-user="' + C.esc(u.key) + '">본인 정산 완료 <b class="paid">' + C.won(settled) + '</b> · 미정산분 <b class="rem">' + C.won(remain) + '</b> <span class="muted small">(' + settleYear + '년)</span></div>';
+    };
 
-    var periodBtns = [['weekpick', '주차 정산'], ['all', '전체 누적']].map(function (p) {
+    var periodBtns = [['weekpick', '주차 정산'], ['year', '연별']].map(function (p) {
       return '<button type="button" class="seg-btn' + (kind === p[0] ? ' active' : '') + '" data-period="' + p[0] + '" onclick="TG.missions.setPeriod(\'' + p[0] + '\')">' + p[1] + '</button>';
     }).join('');
 
@@ -1796,6 +1973,13 @@
         '<button type="button" class="btn ghost small" id="weekPrev" title="이전 주" aria-label="이전 주" onclick="TG.missions.stepWeek(-1)"' + (weeks.length && selWs <= weeks[weeks.length - 1] ? ' disabled' : '') + '>◀</button>' +
         '<select class="input sm week-select" id="weekSelect" aria-label="주 선택 (월~일)" onchange="TG.missions.setWeek(this.value)">' + optsHtml + '</select>' +
         '<button type="button" class="btn ghost small" id="weekNext" title="다음 주" aria-label="다음 주" onclick="TG.missions.stepWeek(1)"' + (selWs >= curWs ? ' disabled' : '') + '>▶</button>' +
+        '</div>';
+    } else {
+      /* 1223-14: 연별 벌금 — ◀ 2026년 ▶ (선택 연도 1/1~12/31 주차/기록만 합산) */
+      weekPick = '<div class="week-nav fine-year-nav" id="fineYearNav">' +
+        '<button type="button" class="btn ghost small" id="fineYearPrev" title="이전 해" aria-label="이전 해" onclick="TG.missions.stepFineYear(-1)">◀</button>' +
+        '<div class="fine-year-current" id="fineYearLabel">' + fineY + '년 <span class="muted small">1/1 ~ 12/31</span></div>' +
+        '<button type="button" class="btn ghost small" id="fineYearNext" title="다음 해" aria-label="다음 해" onclick="TG.missions.stepFineYear(1)">▶</button>' +
         '</div>';
     }
 
@@ -1817,15 +2001,15 @@
       var isn = me && me.key === u.key;
       return '<tr data-user="' + C.esc(u.key) + '">' +
         '<td><b>' + C.esc(u.name || u.id) + '</b>' + (isn ? ' <span class="pill doing">나</span>' : '') +
-        (u.totalFine > 0 ? '<div class="week-pay-row">' + payBadgeHtml(u) + '</div>' : '') + '</td>' +
+        (u.totalFine > 0 ? '<div class="week-pay-row">' + payBadgeHtml(u) + '</div>' : '') + settleRowHtml(u) + '</td>' +
         '<td>' + C.won(s.daily) + '<div class="muted small">' + s.dailyFail + '회 실패</div></td>' +
         '<td>' + C.won(s.weekly) + '<div class="muted small">' + s.weeklyFail + '주 실패</div></td>' +
         '<td class="week-user-total">' + C.won(s.total) + (s.inProg ? '<div class="muted small">진행 중</div>' : '') + '</td></tr>';
     }).join('') : '<tr><td colspan="4"><div class="empty">아직 미션 참여자가 없습니다. 미션 설정 → 미션 참여자 지정에서 참여자를 골라 주세요.</div></td></tr>';
-    var settleHead = isAll ? ['누적 일별', '누적 주별', '누적 합계'] : ['일별 미션', '주별 미션', '주간 합계'];
+    var settleHead = isYear ? ['연간 일별', '연간 주별', '연간 합계'] : ['일별 미션', '주별 미션', '주간 합계'];
     var settleCard = '<div class="card week-card" id="weekSettleCard">' +
-      '<div class="card-head"><div><div class="card-title">🧾 ' + (isAll ? '전체 누적 정산표' : '주간 정산표') + '</div>' +
-      '<div class="card-sub">' + C.esc(period.label) + (isThis ? ' · 오늘과 이번 주 주간 미션은 진행 중(미부과)' : (isAll ? ' · 기준일 ' + rep.startDate + ' 이후 모든 주 합산' : ' · 월~일 주 단위 정산')) + '</div></div></div>' +
+      '<div class="card-head"><div><div class="card-title">🧾 ' + (isYear ? '연간 정산표' : '주간 정산표') + '</div>' +
+      '<div class="card-sub">' + C.esc(period.label) + (isThis ? ' · 오늘과 이번 주 주간 미션은 진행 중(미부과)' : (isYear ? ' · ' + period.from + ' ~ ' + period.to + ' · 기준일 ' + rep.startDate + ' 이후 이 해의 주차만 합산' : ' · 월~일 주 단위 정산')) + '</div></div></div>' +
       '<div class="table-wrap"><table class="tbl week-tbl" id="weekSettleTbl"><thead><tr><th>참여자</th><th>' + settleHead[0] + '</th><th>' + settleHead[1] + '</th><th>' + settleHead[2] + '</th></tr></thead>' +
       '<tbody>' + settleRows + '</tbody>' +
       (rep.users.length ? '<tfoot><tr><td><b>전체 합계</b></td><td id="weekDailyTotal"><b>' + C.won(totDaily) + '</b></td><td id="weekWeeklyTotal"><b>' + C.won(totWeekly) + '</b></td><td id="weekTotalFine" class="week-user-total"><b>' + C.won(totDaily + totWeekly) + '</b></td></tr></tfoot>' : '') +
@@ -1834,7 +2018,7 @@
       '</div>';
 
     var totalHtml = '<div class="card total-fine-card" id="totalFineCard">' +
-      '<div class="total-fine-label">' + C.esc(period.label) + ' · ' + (isAll ? '누적 총 정산금' : '주간 총 정산금') + (isThis ? ' <span class="tf-progress">진행 중</span>' : '') + '</div>' +
+      '<div class="total-fine-label">' + C.esc(period.label) + ' · ' + (isYear ? '연간 총 정산금' : '주간 총 정산금') + (isThis ? ' <span class="tf-progress">진행 중</span>' : '') + '</div>' +
       '<div class="total-fine" id="totalFine">' + C.won(rep.totalFine) + '</div>' +
       '<div class="total-fine-sub">참여자 ' + rep.users.length + '명 · 성공 ' + rep.totalOk + '회 · 실패 ' + rep.totalFail + '회 · 기준일 ' + rep.startDate + '</div>' +
       '<div class="tf-pay-grid" id="totalFinePay">' +
@@ -1856,6 +2040,7 @@
         '<div class="card-head"><div class="fine-name"><b>' + C.esc(u.name || u.id) + '</b> ' + C.roleBadge(u.role) + '<div class="muted small">맥체인 ' + prog.done + '/365일 (' + prog.pct + '%)</div></div>' +
         '<div class="fine-total">' + C.won(u.totalFine) + '</div></div>' +
         (u.totalFine > 0 ? '<div class="fine-pay-row">' + payBadgeHtml(u) + '</div>' : '') +
+        settleRowHtml(u) +
         rows +
         '<div class="foot-note">총 성공 ' + u.totalOk + ' · 총 실패 ' + u.totalFail + '</div>' +
         '</div>';
@@ -1864,6 +2049,7 @@
     /* 누적 주차별 정산 내역 (접기/펼치기) */
     var histUsers = M.participants();
     var histWeeks = weeks.slice(); // 최신 주가 먼저
+    if (isYear) histWeeks = histWeeks.filter(function (ws) { return ws >= period.from && ws <= period.to; });
     var histRows = histWeeks.map(function (ws) {
       var r = M.report(M.weekRange(ws));
       var byKey = {}; r.users.forEach(function (u) { byKey[u.key] = u.totalFine; });

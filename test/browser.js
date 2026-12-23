@@ -137,6 +137,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(await page.evaluate(() => { const h = document.querySelector('.gate-hero h1'); return !!h && h.textContent.indexOf('동행부') >= 0 && !!h.querySelector('.verse-ref') && h.querySelector('.verse-ref').textContent.trim() === '창 6:9' && document.getElementById('authGate').textContent.indexOf('노아의 사적은') < 0 && !document.querySelector('.gate-motto'); }), '로그인: 동행부 옆 창 6:9 · 긴 말씀 구절 제거');
   check(await page.evaluate(() => { const i = document.querySelector('.gate-logo img'); return !!i && i.getAttribute('src') === 'icon-192.png' && i.complete && i.naturalWidth === 192; }), '로그인 화면 로고 = 새 악수 아이콘(192) 로드');
   check(await exists('#installBtnGate'), '로그인 화면 📲 앱으로 설치 버튼');
+  check(await page.evaluate(() => { const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'); return !!t && !!b && (t.getBoundingClientRect().width === 0 || t.offsetParent === null) && (b.getBoundingClientRect().width === 0 || b.offsetParent === null); }), '로그인 화면에서는 ↑ 맨 위·↓ 맨 아래 버튼 숨김(#appShell 밖 노출 없음)');
   check((await textOf('#installBtnGate')).indexOf('앱으로 설치') >= 0, '로그인 화면 설치 버튼 문구');
   // 헤드리스 크롬이 beforeinstallprompt를 잡았을 수 있어, 프롬프트 없는 환경(iOS/인앱 등)을 가정해 안내 모달 확인
   await page.evaluate(() => { TG.install.deferred = null; });
@@ -433,8 +434,24 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(await page.evaluate(() => !document.querySelector('#app #prTimer') && !document.querySelector('#app #pieceText') && !document.querySelector('#app #thanksText') && !document.querySelector('#app .calendar') && !document.querySelector('#app .mc-read')), '내 미션 첫 화면에 긴 달력·타이머·입력폼 없음');
   check(await page.evaluate(() => document.querySelector('#app .prog-chip') === null), '진행률 카드에 중복 미션 칩 없음');
   check(await page.evaluate(() => Array.from(document.querySelectorAll('#missionSums .mission-sum')).map(c => c.getAttribute('data-k')).join(',') === 'mcheyne,prayer,piece,thanks'), '요약 카드 순서 ①성경 ②기도 ③조각말씀 ④감사일기');
-  check(await page.evaluate(() => { const cards = Array.from(document.querySelectorAll('#missionSums .mission-sum')); return cards.length === 4 && cards[3].getBoundingClientRect().bottom <= window.innerHeight && cards[0].getBoundingClientRect().top >= 0; }), '390×844 첫 화면에 4개 요약 카드가 스크롤 없이 들어옴');
+  check(await page.evaluate(() => { const cards = Array.from(document.querySelectorAll('#missionSums .mission-sum')); const sf = document.getElementById('myFineSummaryCard'), pr = document.getElementById('missionProgress'); return cards.length === 4 && !!sf && !!pr && sf.getBoundingClientRect().top >= 0 && pr.getBoundingClientRect().bottom <= window.innerHeight; }), '390×844 첫 화면에 연간 벌금 요약·진행률 카드가 스크롤 없이 들어옴 (아래 4개 미션 카드는 스크롤)');
   check((await textOf('#mcheyneCard')).indexOf('/4') >= 0 && (await textOf('#pieceCard')).indexOf('오늘') >= 0 && (await textOf('#pieceCard')).indexOf('이번 주') >= 0, '요약 카드 부제(맥체인 2/4·조각말씀 오늘/이번 주 글 수)');
+  // 1223-14: 내 미션 맨 위 — 연간 벌금 요약 카드 + 정산 입력 버튼
+  const myFine0 = await page.evaluate(() => {
+    const card = document.getElementById('myFineSummaryCard'), prog = document.getElementById('missionProgress');
+    const y = TG.missions.fineYear();
+    const sm = TG.missions.fineYearSummary(y, TG.auth.me().key);
+    return { exists: !!card, above: !!card && !!prog && card.getBoundingClientRect().top < prog.getBoundingClientRect().top,
+      txt: card ? card.textContent.replace(/\s+/g, ' ').trim() : '',
+      all: (document.getElementById('myFineAllTotal') || {}).textContent, mine: (document.getElementById('myFineMine') || {}).textContent,
+      settled: (document.getElementById('myFineSettled') || {}).textContent, remain: (document.getElementById('myFineRemain') || {}).textContent,
+      year: y, wantAll: TG.won(sm.allFine), wantMine: TG.won(sm.myFine), wantRemain: TG.won(sm.remaining),
+      btn: !!document.getElementById('myFineSettleBtn') && document.getElementById('myFineSettleBtn').textContent.indexOf('정산 입력') >= 0,
+      nav: !!document.getElementById('myFineYearPrev') && !!document.getElementById('myFineYearNext') };
+  });
+  results.myFine0 = myFine0;
+  check(myFine0.exists && myFine0.above && myFine0.btn && myFine0.nav, '내 미션 맨 위: 연간 벌금 요약 카드(#myFineSummaryCard)가 진행률 카드 위 · 정산 입력 버튼 · 연도 ◀▶');
+  check(['전체 누적 벌금', '내 벌금', '정산 완료', '미정산분'].every(t => myFine0.txt.indexOf(t) >= 0) && myFine0.all === myFine0.wantAll && myFine0.mine === myFine0.wantMine && myFine0.settled === '0원' && myFine0.remain === myFine0.wantMine, '연간 벌금 요약 4칸 값: 전체 ' + myFine0.all + ' · 내 벌금 ' + myFine0.mine + ' · 정산 완료 ' + myFine0.settled + ' · 미정산분 ' + myFine0.remain);
 
   // 조각말씀: 요약 카드 → 팝업 시트에서 작성 · dirty 가드 · 뒤로가기
   await click('#pieceCard');
@@ -800,7 +817,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('[data-view="all"]');
   await wait(() => !!document.getElementById('totalFine'));
   const periodTabs = await page.evaluate(() => Array.from(document.querySelectorAll('.m-period-seg .seg-btn')).map((b) => b.getAttribute('data-period') + ':' + b.textContent.trim()));
-  check(JSON.stringify(periodTabs) === JSON.stringify(['weekpick:주차 정산', 'all:전체 누적']), '기간 선택: 주차 정산·전체 누적 2개만 (' + periodTabs.join(' / ') + ')');
+  check(JSON.stringify(periodTabs) === JSON.stringify(['weekpick:주차 정산', 'year:연별']), '기간 선택: 주차 정산·연별 2개 (' + periodTabs.join(' / ') + ')');
   check(await page.evaluate(() => !document.querySelector('[data-period="thisweek"]') && !document.querySelector('[data-period="lastweek"]')), '이번 주/지난주 버튼 제거');
   const topInfo = await page.evaluate(() => {
     const t = document.getElementById('totalFineCard'), w = document.getElementById('weekNav'), s = document.getElementById('weekSettleCard');
@@ -839,10 +856,28 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('#weekNext');
   await wait((w) => TG.missions.periodWeek === w, ws0);
   check(true, '다음 주 이동 → ' + ws0);
-  // 전체 누적
-  await click('[data-period="all"]');
-  await wait(() => document.getElementById('weekSettleCard').textContent.indexOf('전체 누적') >= 0);
-  check((await textOf('#totalFineCard')).indexOf('누적 총 정산금') >= 0, '전체 누적 모드: 누적 총 정산금 라벨');
+  // 1223-14: 연별(◀ 2026년 ▶) — 선택 연도 1/1~12/31 주차/기록만 합산, 다른 해와 분리
+  await click('[data-period="year"]');
+  await wait(() => !!document.getElementById('fineYearLabel'));
+  const yearInfo = await page.evaluate(() => {
+    const y = TG.missions.fineYear();
+    const rep = TG.missions.report(TG.missions.fineYearRange(y));
+    return { y, label: document.getElementById('fineYearLabel').textContent.replace(/\s+/g, ' ').trim(), total: document.getElementById('totalFine').textContent, want: TG.won(rep.totalFine),
+      prev: !!document.getElementById('fineYearPrev'), next: !!document.getElementById('fineYearNext'), noWeek: !document.getElementById('weekSelect'),
+      title: document.getElementById('weekSettleCard').textContent, tf: document.getElementById('totalFineCard').textContent,
+      settleRows: document.querySelectorAll('#weekSettleTbl .fine-settle-row').length, cardSettleRows: document.querySelectorAll('.fine-card .fine-settle-row').length, cards: document.querySelectorAll('.fine-card').length };
+  });
+  results.yearInfo = yearInfo;
+  check(yearInfo.label.indexOf(yearInfo.y + '년') >= 0 && yearInfo.prev && yearInfo.next && yearInfo.noWeek, '연별 모드: ◀ ' + yearInfo.y + '년 ▶ · 주차 드롭다운 없음');
+  check(yearInfo.total === yearInfo.want && yearInfo.title.indexOf('연간 정산표') >= 0 && yearInfo.tf.indexOf('연간 총 정산금') >= 0, '연별 2026: 연간 정산표 · 연간 총 정산금 = 2026년 합산 (' + yearInfo.total + ')');
+  check(yearInfo.settleRows >= 2 && yearInfo.cardSettleRows === yearInfo.cards && yearInfo.cards >= 2, '전체 현황(연별): 참여자별 본인 정산 완료/미정산분 행(정산표·카드) 표시');
+  await click('#fineYearPrev');
+  await wait(() => document.getElementById('fineYearLabel').textContent.indexOf('2025년') >= 0);
+  const y2025Info = await page.evaluate(() => ({ total: document.getElementById('totalFine').textContent, want: TG.won(TG.missions.report(TG.missions.fineYearRange(2025)).totalFine), label: document.getElementById('fineYearLabel').textContent }));
+  check(y2025Info.total === y2025Info.want && y2025Info.total === '0원', '◀ 이전 해 2025년: 2025년 기록만 합산(기준일 이전 → 0원) · 2026년 금액 섞이지 않음');
+  await click('#fineYearNext');
+  await wait(() => document.getElementById('fineYearLabel').textContent.indexOf('2026년') >= 0);
+  check((await textOf('#totalFine')) === yearInfo.want, '▶ 2026년 복귀 → 같은 연간 합계');
   await click('[data-period="weekpick"]');
   await wait(() => !!document.getElementById('weekSelect'));
   // 1223-13: 벌금 입금 완료 / 미납 토글 · 총 정산금 카드 입금 완료·남은 미납금 · 회계 미연동
@@ -1037,8 +1072,10 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   const ids = await page.evaluate(() => { const o = {}; Object.entries(TG.data.together_members).forEach(([id, m]) => o[m.name] = id); return o; });
   await click('[data-m="' + ids['김출석'] + '"][data-s="present"]');
   await wait((id) => document.querySelector('[data-m="' + id + '"][data-s="present"]').classList.contains('on'), ids['김출석']);
+  await sleep(120);
   await click('[data-m="' + ids['이지각'] + '"][data-s="late"]');
   await wait(() => document.querySelectorAll('.att-btn.late.on').length === 1);
+  await sleep(120);
   check(await exists('#attReason_' + ids['이지각']), '지각 체크 → 사유 입력칸 표시');
   check((await page.$eval('#attReason_' + ids['이지각'], (e) => e.getAttribute('placeholder'))).indexOf('사유 입력') >= 0, '사유 입력 placeholder');
   await setVal('#attReason_' + ids['이지각'], '야근');
@@ -1047,6 +1084,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(await page.evaluate((id) => TG.data.together_attendance['2026-12-19'].sat._reasons[id] === '야근', ids['이지각']), '지각 사유 입력·저장(_reasons)');
   await click('[data-m="' + ids['박결석'] + '"][data-s="absent"]');
   await wait(() => document.querySelectorAll('.att-btn.absent.on').length === 1);
+  await sleep(120);
   check(await exists('#attReason_' + ids['박결석']), '결석 체크 → 사유 입력칸 표시');
   await setVal('#attReason_' + ids['박결석'], '감기');
   await page.$eval('#attReason_' + ids['박결석'], (e) => { e.focus(); e.blur(); });
@@ -1071,6 +1109,41 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(JSON.stringify(attLongInfo.names) === JSON.stringify(['위건오b', '서주완b']) && attLongInfo.pale && attLongInfo.hasReason, '장기결석 구역: 위건오b·서주완b(연한 회색)·사유 표시');
   check(attLongInfo.mainNames.indexOf('선가영s') >= 0 && attLongInfo.mainNames.indexOf('위건오b') < 0 && attLongInfo.mainNames.indexOf('서주완b') < 0, '출석체크 일반 목록: 선가영s 포함 · 장기결석자 분리');
   check((await textOf('.att-summary')).indexOf('미체크 1') >= 0, '출석 요약: 장기결석자 미체크 제외(일반 부서원 기준)');
+  // 1223-14: 출석체크 이름 탭 → 참고사항(메모) 팝업 · 0ms 저장/삭제 · 📝
+  const noteMid = ids['김출석'];
+  await page.evaluate((id) => { const b = document.querySelector('#attMainList .att-row[data-mid="' + id + '"] .att-name-open'); b.scrollIntoView({ block: 'center' }); b.click(); }, noteMid);
+  await page.waitForSelector('#memberNoteModal');
+  const noteModal0 = await page.evaluate(() => ({
+    name: (document.getElementById('memberNoteName') || {}).textContent, type: (document.getElementById('memberNoteType') || {}).textContent,
+    call: !!document.querySelector('#memberNoteContact a[data-contact="call"]'), sms: !!document.querySelector('#memberNoteContact a[data-contact="sms"]'),
+    callHref: (document.querySelector('#memberNoteContact a[data-contact="call"]') || {}).getAttribute ? document.querySelector('#memberNoteContact a[data-contact="call"]').getAttribute('href') : '',
+    input: !!document.getElementById('memberNoteInput'), save: !!document.getElementById('memberNoteSaveBtn'), clear: !!document.getElementById('memberNoteClearBtn')
+  }));
+  results.noteModal0 = noteModal0;
+  check(noteModal0.name === '김출석' && (noteModal0.type === '직장인' || noteModal0.type === '비직장인') && noteModal0.call && noteModal0.sms && noteModal0.callHref === 'tel:01012345678' && noteModal0.input && noteModal0.save && noteModal0.clear, '출석체크 이름 탭 → 참고사항 팝업(#memberNoteModal): 이름·신분·전화/문자·메모 입력/저장/지우기');
+  await setVal('#memberNoteInput', '최근 시험기간');
+  await click('#memberNoteSaveBtn');
+  const noteInstant = await page.evaluate((id) => ({ local: (TG.data.together_members[id] || {}).note, msg: (document.getElementById('memberNoteMsg') || {}).textContent }), noteMid);
+  check(noteInstant.local === '최근 시험기간', '참고사항 저장 → 0ms 낙관적 로컬 반영');
+  await page.waitForFunction((id) => window.__db.together_members[id] && window.__db.together_members[id].note === '최근 시험기간', { timeout: 4000 }, noteMid);
+  check(await page.evaluate((id) => window.__db.together_members[id].note === '최근 시험기간' && TG.data.together_members[id].note === '최근 시험기간', noteMid), 'together_members/<id>/note DB 저장');
+  await shot('10c-member-note');
+  await click('#memberNoteCloseBtn');
+  await page.waitForFunction(() => !document.getElementById('modalRoot').innerHTML);
+  check(await page.evaluate((id) => { const r = document.querySelector('#attMainList .att-row[data-mid="' + id + '"]'); return !!r && !!r.querySelector('.att-note-ico') && r.textContent.indexOf('📝') >= 0; }, noteMid), '메모가 있는 부서원 이름 옆 📝 아이콘');
+  await page.evaluate((id) => TG.attendance.openMemberNote(id), noteMid);
+  await page.waitForSelector('#memberNoteClearBtn');
+  await click('#memberNoteClearBtn');
+  await page.waitForFunction((id) => !(window.__db.together_members[id] && window.__db.together_members[id].note), { timeout: 4000 }, noteMid);
+  check(await page.evaluate((id) => !(TG.data.together_members[id] || {}).note, noteMid), '지우기 → together_members/<id>/note 경로 삭제');
+  await click('#memberNoteCloseBtn');
+  await page.waitForFunction(() => !document.getElementById('modalRoot').innerHTML);
+  check(await page.evaluate((id) => { const r = document.querySelector('#attMainList .att-row[data-mid="' + id + '"]'); return !!r && !r.querySelector('.att-note-ico'); }, noteMid), '메모 삭제 후 📝 아이콘 사라짐');
+  // 스크린샷·이후 확인용으로 '차량지원 가능' 메모를 남겨 둔다
+  await page.evaluate((id) => { TG.attendance.saveMemberNote(id, '차량지원 가능'); }, noteMid);
+  await page.waitForFunction((id) => window.__db.together_members[id] && window.__db.together_members[id].note === '차량지원 가능', { timeout: 4000 }, noteMid);
+  await page.evaluate(() => TG.attendance.render(document.getElementById('app')));
+  await sleep(150);
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(2800);
   await shot('10-attendance');
@@ -1478,6 +1551,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
       inTbl: !!document.getElementById('accPrintIncomeTbl'), exTbl: !!document.getElementById('accPrintExpenseTbl'),
       cols: cols ? getComputedStyle(cols).gridTemplateColumns : '',
       dateW: (document.querySelector('.ap-date') || { getBoundingClientRect: () => ({ width: 0 }) }).getBoundingClientRect().width,
+      noAuto: txt.indexOf('자동') < 0 && txt.indexOf('[자동·회비]') < 0,
       pageRule: (function () { try { const out = []; const walk = (rules) => { for (const r of rules) { if (r.cssText && r.cssText.indexOf('@page') === 0) out.push(r.cssText); if (r.cssRules) walk(r.cssRules); } }; for (const sh of document.styleSheets) walk(sh.cssRules); return out.join(' | '); } catch (e) { return ''; } })(),
       printBodyDisplay: getComputedStyle(document.body).backgroundColor
     };
@@ -1488,6 +1562,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(printInfo.inTbl && printInfo.exTbl && printInfo.cols.split(' ').length === 2, '인쇄 미디어: A4 가로 2단 표(왼쪽 수입·오른쪽 지출)');
   check(printInfo.pageRule.indexOf('landscape') >= 0 && printInfo.pageRule.indexOf('8mm 10mm') >= 0, '인쇄 @page A4 landscape · 여백 8mm 10mm (' + printInfo.pageRule + ')');
   check(printInfo.dateW > 0 && printInfo.dateW <= 52, '인쇄 날짜 열 폭 좁게 (' + Math.round(printInfo.dateW) + 'px ≤ 52px)');
+  check(printInfo.noAuto, '인쇄 미디어 내역에 자동연동 문구·[자동·회비] 0건');
   await page.setViewport({ width: 1123, height: 794, deviceScaleFactor: 1 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(300);
@@ -1569,6 +1644,11 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   });
   results.duesInfo0 = duesInfo0;
   check(duesInfo0.rows === duesInfo0.members && duesInfo0.members >= 3 && duesInfo0.cells === duesInfo0.members * 12 && duesInfo0.heads[0] === '이름' && duesInfo0.heads[1] === '1월' && duesInfo0.heads[12] === '12월', '회비 납입 현황 표: 부서원 행 · 1~12월 칸 (' + duesInfo0.members + '명 × 12)');
+  // 1223-14: 직/비 → 직장인(파랑)/비직장인(보라) 배지
+  const duesBadges = await page.evaluate(() => Array.from(document.querySelectorAll('#duesTable .dues-badge')).map(e => ({ t: e.textContent.trim(), cls: e.className, fs: parseFloat(getComputedStyle(e).fontSize), bg: getComputedStyle(e).backgroundColor, cellW: Math.round(e.closest('th').getBoundingClientRect().width), clipped: e.scrollWidth > e.clientWidth + 1 })));
+  results.duesBadges = duesBadges;
+  check(duesBadges.length === duesInfo0.members && duesBadges.every(b => b.t === '직장인' || b.t === '비직장인') && duesBadges.some(b => b.t === '직장인') && duesBadges.some(b => b.t === '비직장인') && duesBadges.every(b => !b.clipped), '회비 납입 현황 신분 배지: 직장인/비직장인 풀네임으로 표시 (잘림 0)');
+  check(duesBadges.every(b => b.fs >= 10.5 && b.bg !== 'rgba(0, 0, 0, 0)') && duesBadges.some(b => b.cls.indexOf('dues-worker') >= 0) && duesBadges.some(b => b.cls.indexOf('dues-nonworker') >= 0), '신분 배지 가독성: 글씨 ' + Math.min(...duesBadges.map(b => b.fs)) + 'px · 직장인 파랑/비직장인 보라 배경');
   check(duesInfo0.rates.indexOf('10,000원') >= 0 && duesInfo0.rates.indexOf('5,000원') >= 0 && duesInfo0.editBtn && duesInfo0.cfgBtn && duesInfo0.year === '2026년', '회비 납입 현황 상단: 단가(직장인 10,000원 · 비직장인 5,000원) · 수정 · 단가 설정');
   await overflow('회비 납입 현황(390)');
   await click('#duesConfigBtn');
@@ -1606,6 +1686,11 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check((await textOf('#accIncomeList')).indexOf('자동·회비') >= 0 && (await textOf('#accIncomeList')).indexOf(duesInfo0.disp + ' 1-4월 회비 납입') >= 0, '수입·지출 장부: [자동·회비] 배지 + 자동 수입 내역 표시');
   const dupXls = await page.evaluate(() => TG.accounting.xls(TG.today().slice(0, 7)));
   check(dupXls.indexOf('회비 납입') >= 0 && dupXls.indexOf('300,000') >= 0, '엑셀에도 자동 회비 수입·증가한 잔액 포함');
+  // 1223-14: PDF·엑셀엔 [자동·회비] 배지·자동연동 문구 0 — 실제 적힌 내역명만
+  const printDues = await page.evaluate(() => { const ym = TG.today().slice(0, 7); const list = TG.accounting.listMonth(ym), s = TG.accounting.summary(ym); return { print: TG.accounting.printHtml(ym, list, s, TG.auth.me()), xls: TG.accounting.xls(ym) }; });
+  results.printDues = { hasAutoPrint: printDues.print.indexOf('자동') >= 0, hasAutoXls: printDues.xls.indexOf('자동') >= 0 };
+  check(printDues.print.indexOf('자동') < 0 && printDues.xls.indexOf('자동') < 0 && printDues.print.indexOf('[자동·회비]') < 0 && printDues.xls.indexOf('[자동·회비]') < 0, 'PDF·엑셀 출력: [자동·회비] 배지·자동연동 문구 0건');
+  check(printDues.print.indexOf(duesInfo0.disp + ' 1-4월 회비 납입') >= 0 && printDues.xls.indexOf(duesInfo0.disp + ' 1-4월 회비 납입') >= 0, 'PDF·엑셀에는 실제 적힌 내역명("' + duesInfo0.disp + ' 1-4월 회비 납입")만 출력');
   await click('.acc-seg [data-accv="dues"]');
   await page.waitForSelector('#duesTable');
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -1643,6 +1728,18 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.waitForSelector('#duesTable');
   check(await page.evaluate(() => !document.getElementById('duesEditBtn') && !document.getElementById('duesConfigBtn') && !!document.getElementById('duesReadonly') && document.querySelectorAll('#duesTable .dues-cell-btn').length === 0), '부서원: 회비 납입 현황 열람 전용(수정·단가 설정 없음)');
   await overflow('회비 납입 현황 부서원(390)');
+  // 1223-14: 부서원(member)은 참고사항 팝업 열람 전용
+  await click('.bnav-btn[data-tab="meeting"]');
+  await page.waitForSelector('#attMainList .att-name-open');
+  const noteReadMid = await page.evaluate(() => Object.entries(TG.data.together_members).find(([, m]) => m.name === '김출석')[0]);
+  await page.evaluate((id) => TG.attendance.openMemberNote(id), noteReadMid);
+  await page.waitForSelector('#memberNoteModal');
+  const roNote = await page.evaluate(() => ({ input: !!document.getElementById('memberNoteInput'), save: !!document.getElementById('memberNoteSaveBtn'), clear: !!document.getElementById('memberNoteClearBtn'), ro: (document.getElementById('memberNoteReadonly') || {}).textContent || '' }));
+  check(!roNote.input && !roNote.save && !roNote.clear && roNote.ro.indexOf('차량지원 가능') >= 0, '부서원(member): 참고사항 팝업 열람 전용(입력·저장·지우기 없음 · 내용 열람)');
+  await click('.modal-x');
+  await page.waitForFunction(() => !document.getElementById('modalRoot').innerHTML);
+  await click('.bnav-btn[data-tab="accounting"]');
+  await page.waitForSelector('#duesTable');
   await click('.acc-seg [data-accv="ledger"]');
   await page.waitForSelector('#accLedger');
   check(await page.evaluate(() => document.querySelectorAll('#accIncomeList .acc-row, #accExpenseList .acc-row').length >= 3), '부서원: 회계 장부 열람');
@@ -1882,6 +1979,34 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(() => TG.app.fabHome());
   await page.waitForFunction(() => TG.ui.tab === 'home', { timeout: 4000 });
 
+  /* ---------- 6g-2. 1223-14: ↑ 맨 위 · ↓ 맨 아래 빠른 이동 버튼 ---------- */
+  await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('all'); });
+  await page.waitForSelector('#totalFineCard');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const fabMini = await page.evaluate(() => {
+    const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'), h = document.getElementById('fabHome'), n = document.getElementById('bnav');
+    const rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
+    return { tDisp: getComputedStyle(t).display, bDisp: getComputedStyle(b).display,
+      stack: rt.bottom <= rb.top + 1 && rb.bottom <= rh.top + 1 && rt.left >= 0 && rt.right <= window.innerWidth,
+      aboveNav: rh.bottom < rn.top && rb.bottom < rn.top, sizes: [Math.round(rt.width), Math.round(rt.height), Math.round(rb.width), Math.round(rb.height)], round: getComputedStyle(t).borderRadius.indexOf('50%') >= 0, home: Math.round(rh.width) };
+  });
+  results.fabMini = fabMini;
+  check(fabMini.tDisp !== 'none' && fabMini.bDisp !== 'none' && fabMini.stack && fabMini.aboveNav && fabMini.round && fabMini.sizes[0] < fabMini.home, '↑ 맨 위 · ↓ 맨 아래: 홈 위 세로 스택 · 하단 탭바와 안 겹침 · 홈보다 작은 원형 (' + fabMini.sizes.join('px/') + ' vs ' + fabMini.home + 'px)');
+  await page.evaluate(() => document.getElementById('fabBottom').click());
+  await page.waitForFunction(() => (window.innerHeight + window.scrollY) >= Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - 4, { timeout: 4000 });
+  const atBottomY = await page.evaluate(() => window.scrollY);
+  check(atBottomY > 0, '↓ 맨 아래 클릭 → 페이지 맨 아래까지 부드럽게 이동 (' + Math.round(atBottomY) + 'px)');
+  await page.evaluate(() => document.getElementById('fabTop').click());
+  await page.waitForFunction(() => window.scrollY <= 1, { timeout: 4000 });
+  check(true, '↑ 맨 위 클릭 → 맨 위로 이동');
+  await page.evaluate(() => TG.missions.openWeeklyStatusSheet());
+  await page.waitForSelector('#missionSheet #weeklyStatusTbl');
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('fabTop')).display === 'none' && getComputedStyle(document.getElementById('fabBottom')).display === 'none'), '시트 열림 → ↑↓ 버튼 숨김');
+  await page.evaluate(() => TG.missions.closeMission(true));
+  await sleep(200);
+  await page.evaluate(() => TG.app.go('home'));
+  await page.waitForSelector('.home-hero');
+
   /* ---------- 6h. 1223-10: 0초 즉시 반응(낙관적) — 서버 600ms 지연 중에도 50ms 내 UI 반영 ---------- */
   console.log('\n[6h] 1223-10 0초 즉시 반응(낙관적 업데이트)');
   await page.evaluate(() => {
@@ -1936,6 +2061,72 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(() => { window.__delayWritesMs = 0; window.fetch = window.__origFetch; TG.app.go('home'); });
   await page.waitForSelector('.home-hero');
 
+  /* ---------- 6i. 1223-14: 내 미션 본인 정산 입력·삭제 (0ms 낙관적) ---------- */
+  console.log('\n[6i] 1223-14 본인 정산 입력');
+  await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); TG.missions.periodKind = 'weekpick'; });
+  await page.waitForSelector('#myFineSummaryCard');
+  await page.waitForSelector('#myFineSettleBtn');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const settleBase = await page.evaluate(() => {
+    const me = TG.auth.me(), y = TG.missions.fineYear(); const sm = TG.missions.fineYearSummary(y, me.key);
+    return { y, myFine: sm.myFine, settled: sm.settled, settledTxt: document.getElementById('myFineSettled').textContent, remainTxt: document.getElementById('myFineRemain').textContent, wantRemain: TG.won(sm.remaining) };
+  });
+  results.settleBase = settleBase;
+  check(settleBase.settled === 0 && settleBase.settledTxt === '0원' && settleBase.remainTxt === settleBase.wantRemain, '정산 전 요약 카드: 정산 완료 0원 · 미정산분 = 내 벌금 (' + settleBase.remainTxt + ')');
+  await page.evaluate(() => { window.__delayWritesMs = 600; window.fetch = function (u, o) { const m = (o && o.method) || 'GET'; if (window.__delayWritesMs && String(u).indexOf('firebaseio.com') >= 0 && m !== 'GET') return new Promise((res, rej) => setTimeout(() => window.__origFetch(u, o).then(res, rej), window.__delayWritesMs)); return window.__origFetch(u, o); }; });
+  const settleMeas = await page.evaluate(() => new Promise((resolve) => {
+    document.getElementById('myFineSettleBtn').click();
+    const amt = document.getElementById('fineSettleAmount'), dt = document.getElementById('fineSettleDate');
+    const modalOpen = !!document.getElementById('fineSettleModal') && dt.value === TG.today();
+    amt.value = '10,000'; amt.dispatchEvent(new Event('input', { bubbles: true }));
+    dt.value = '2026-12-20'; dt.dispatchEvent(new Event('change', { bubbles: true }));
+    const me = TG.auth.me(), y = TG.missions.fineYear();
+    const before = TG.missions.fineSettleEntries(y, me.key).length;
+    const t0 = performance.now();
+    TG.missions.saveFineSettle();
+    const local = TG.missions.fineSettleEntries(y, me.key).length === before + 1;
+    const modalGone = !document.getElementById('modalRoot').innerHTML;
+    (function tick() {
+      const el = document.getElementById('myFineSettled');
+      const changed = el && el.textContent === TG.won(10000);
+      const ms = Math.round(performance.now() - t0);
+      if (local && changed) resolve({ ms, local, modalGone, modalOpen, changed, settledTxt: el.textContent, remainTxt: document.getElementById('myFineRemain').textContent, wantRemain: TG.won(TG.missions.fineYearSummary(y, me.key).remaining) });
+      else if (ms > 1500) resolve({ ms: -1, local, modalGone, modalOpen, changed, settledTxt: el ? el.textContent : '' });
+      else requestAnimationFrame(tick);
+    })();
+  }));
+  results.settleMeas = settleMeas;
+  check(settleMeas.modalOpen && settleMeas.modalGone && settleMeas.local, '정산 입력 팝업(날짜 기본 오늘) → 저장 → 모달 닫힘·로컬 즉시 반영');
+  check(settleMeas.ms >= 0 && settleMeas.ms < 100 && settleMeas.changed, '정산 저장: 서버 600ms 지연 중에도 카드 즉시 반영 (' + settleMeas.ms + 'ms)');
+  check(settleMeas.settledTxt === '10,000원' && settleMeas.remainTxt === settleMeas.wantRemain, '요약 카드: 정산 완료 10,000원 · 미정산분 ' + settleMeas.remainTxt);
+  await page.waitForFunction((y) => { const me = TG.auth.me(); const e = TG.missions.fineSettleEntries(y, me.key); return e.length === 1 && e[0].amount === 10000 && e[0].date === '2026-12-20'; }, { timeout: 4000 }, settleBase.y);
+  await page.waitForFunction((y) => { const f = window.__db.together_mission_config && window.__db.together_mission_config.fineSettlements; return !!(f && f[String(y)] && f[String(y)][TG.auth.me().key]); }, { timeout: 5000 }, settleBase.y);
+  await page.evaluate(() => { window.__delayWritesMs = 0; window.fetch = window.__origFetch; });
+  const listTxt = await textOf('#myFineList');
+  check(listTxt.indexOf('10,000원') >= 0 && listTxt.indexOf('12/20') >= 0 && await exists('.my-fine-del'), '내 정산 기록 목록: 날짜·금액·삭제 버튼');
+  await shot('06f-my-fine-summary');
+  await page.evaluate(() => { const b = document.querySelector('.my-fine-del'); if (b) b.click(); });
+  await page.waitForSelector('#confirmOk');
+  await page.evaluate(() => { window.__delayWritesMs = 600; window.fetch = function (u, o) { const m = (o && o.method) || 'GET'; if (window.__delayWritesMs && String(u).indexOf('firebaseio.com') >= 0 && m !== 'GET') return new Promise((res, rej) => setTimeout(() => window.__origFetch(u, o).then(res, rej), window.__delayWritesMs)); return window.__origFetch(u, o); }; });
+  const delMeas = await page.evaluate(() => new Promise((resolve) => {
+    const me = TG.auth.me(), y = TG.missions.fineYear();
+    document.getElementById('confirmOk').click();
+    const t0 = performance.now();
+    (function tick() {
+      const n = TG.missions.fineSettleEntries(y, me.key).length;
+      const txt = document.getElementById('myFineSettled').textContent;
+      const ms = Math.round(performance.now() - t0);
+      if (n === 0 && txt === TG.won(0)) resolve({ ms, n, txt });
+      else if (ms > 1500) resolve({ ms: -1, n, txt });
+      else requestAnimationFrame(tick);
+    })();
+  }));
+  results.delMeas = delMeas;
+  check(delMeas.ms >= 0 && delMeas.ms < 100 && delMeas.txt === '0원', '정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (' + delMeas.ms + 'ms)');
+  await page.waitForFunction((y) => { const f = (window.__db.together_mission_config && window.__db.together_mission_config.fineSettlements) || {}; const yy = f[String(y)] || {}; const uu = yy[TG.auth.me().key] || {}; return Object.keys(uu).length === 0; }, { timeout: 5000 }, settleBase.y);
+  await page.evaluate(() => { window.__delayWritesMs = 0; window.fetch = window.__origFetch; });
+  check(await page.evaluate(() => TG.missions.fineSettledTotal(TG.missions.fineYear(), TG.auth.me().key) === 0), '정산 기록 삭제 → fineSettlements 경로 삭제 · 합계 0원');
+
   /* ---------- 7. 360×640 작은 화면 넘침 확인 ---------- */
   console.log('\n[7] 크기별 넘침 확인');
   // 360 레이아웃은 브라우저(인터넷) 상태로 검사 — 헤더 설치 아이콘 포함
@@ -1962,7 +2153,10 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     return { wrapScroll: w.scrollWidth > w.clientWidth, fits: r.right <= window.innerWidth + 1, stickyLeft: sticky ? Math.round(sticky.getBoundingClientRect().left) : -1 };
   });
   check(dues360.wrapScroll && dues360.fits && dues360.stickyLeft >= 0 && dues360.stickyLeft < 40, '360 회비 납입 현황: 표 내부 가로 스크롤 · 이름 열 왼쪽 고정 (' + dues360.stickyLeft + 'px)');
-  await page.evaluate(() => TG.accounting.setView('ledger'));
+  // 1223-14: 360 신분 배지 잘림 없음 · 연간 벌금 요약 4칸 넘침 0 · ↑↓ 버튼 배치
+  const duesBadge360 = await page.evaluate(() => Array.from(document.querySelectorAll('#duesTable .dues-badge')).map(e => ({ t: e.textContent.trim(), clipped: e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > e.closest('th').getBoundingClientRect().right + 1 })));
+  check(duesBadge360.length > 0 && duesBadge360.every(b => (b.t === '직장인' || b.t === '비직장인') && !b.clipped), '360 회비 납입 현황: 직장인/비직장인 배지 잘림 없음');
+  await page.evaluate(() => { TG.app.go('accounting'); TG.accounting.setView('ledger'); });
   await sleep(200);
   const fab360 = await page.evaluate(() => {
     const f = document.getElementById('fabHome'), n = document.getElementById('bnav');
@@ -1970,6 +2164,17 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     return { disp: getComputedStyle(f).display, inView: rf.left >= 0 && rf.right <= window.innerWidth, gap: rn.top - rf.bottom, w: rf.width };
   });
   check(fab360.disp !== 'none' && fab360.inView && fab360.gap > 6, '360 회계 탭: 플로팅 홈 버튼 뷰포트 안·탭바 위 (간격 ' + Math.round(fab360.gap) + 'px, ' + Math.round(fab360.w) + 'px)');
+  const fabMini360 = await page.evaluate(() => {
+    const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'), h = document.getElementById('fabHome'), n = document.getElementById('bnav');
+    const rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
+    return { inView: [rt, rb].every(r => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0), stack: rt.bottom <= rb.top + 1 && rb.bottom <= rh.top + 1, aboveNav: rb.bottom < rn.top, sizes: [Math.round(rt.width), Math.round(rb.width), Math.round(rh.width)] };
+  });
+  check(fabMini360.inView && fabMini360.stack && fabMini360.aboveNav && fabMini360.sizes[0] < fabMini360.sizes[2], '360 ↑↓ 버튼: 뷰포트 안 · 홈 위 세로 스택 · 탭바 안 겹침 (' + fabMini360.sizes.join('/') + 'px)');
+  await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); });
+  await page.waitForSelector('#myFineGrid');
+  await sleep(200);
+  const grid360 = await page.evaluate(() => { const g = document.getElementById('myFineGrid'), r = g.getBoundingClientRect(); const tiles = Array.from(g.children); return { cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, fits: r.left >= 0 && r.right <= window.innerWidth + 1, noClip: tiles.every(t => { const v = t.querySelector('.mfv'); return !v || v.scrollWidth <= v.clientWidth + 1; }) }; });
+  check(grid360.cols === 4 && grid360.fits && grid360.noClip, '360 연간 벌금 요약 4칸: 가로 넘침·금액 잘림 0');
   // 360: 미션 팝업 시트도 가로 넘침 0
   await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); TG.missions.openMission('piece'); });
   await sleep(300);

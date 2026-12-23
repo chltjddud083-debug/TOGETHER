@@ -125,12 +125,37 @@
       '</section>';
   }
 
+  /* 1223-14: PDF·엑셀 내역 칸에는 [자동·회비] 배지·자동연동 문구를 절대 출력하지 않고
+     실제 적힌 내역명(title)·메모(memo)만 깔끔하게 출력한다. */
+  A.printCleanText = function (s) {
+    var raw = String(s == null ? '' : s)
+      .replace(/\[?\s*자동\s*[·ㆍ•.]?\s*회비\s*\]?/g, ' ')
+      .replace(/회비\s*납입\s*현황\s*자동\s*연동/g, ' ')
+      .replace(/자동\s*연동/g, ' ');
+    /* 메모 줄바꿈은 보존하고, 줄마다 앞뒤 공백과 연속 공백만 정리 */
+    return raw.split('\n').map(function (line) {
+      return line.replace(/[ \t]+/g, ' ').replace(/^ +| +$/g, '');
+    }).filter(function (line) { return line.length > 0; }).join('\n');
+  };
+  A.printTitleOf = function (e) {
+    if (!e) return '';
+    return A.printCleanText(e.title || '');
+  };
+  A.printMemoOf = function (e) {
+    if (!e) return '';
+    var raw = String(e.memo == null ? '' : e.memo);
+    if (!raw.trim()) return '';
+    /* 회비 자동 생성 메모('회비 납입 현황 자동 연동')는 내역이 아니라 연동 표시이므로 출력하지 않는다 */
+    if (e.source === 'dues' && /^\s*회비\s*납입\s*현황\s*자동\s*연동\s*$/.test(raw)) return '';
+    return A.printCleanText(raw);
+  };
   function printTableHtml(type, list, total) {
     var t = A.TYPE[type];
     var cap = type === 'income' ? 'Income' : 'Expense';
     var rows = list.length ? list.map(function (e) {
+      var memo = A.printMemoOf(e);
       return '<tr><td class="ap-date">' + e.date.slice(5).replace('-', '/') + '</td>' +
-        '<td class="ap-title">' + C.esc(e.title || '') + (e.memo ? '<div class="ap-memo">' + C.esc(e.memo) + '</div>' : '') + '</td>' +
+        '<td class="ap-title">' + C.esc(A.printTitleOf(e)) + (memo ? '<div class="ap-memo">' + C.esc(memo) + '</div>' : '') + '</td>' +
         '<td class="ap-amt">' + A.num(e.amount) + '</td></tr>';
     }).join('') : '<tr><td colspan="3" class="ap-none">내역 없음</td></tr>';
     return '<div class="ap-col ap-col-' + t.cls + '">' +
@@ -378,13 +403,13 @@
       var inc = list.income[i], exp = list.expense[i];
       rows += '<tr>' +
         '<td class="x-date">' + (inc ? xlsDate(inc.date) : '') + '</td>' +
-        '<td class="x-title">' + (inc ? C.esc(inc.title || '') : '') + '</td>' +
+        '<td class="x-title">' + (inc ? C.esc(A.printTitleOf(inc)) : '') + '</td>' +
         '<td class="x-amt">' + (inc ? A.num(inc.amount) : '') + '</td>' +
-        '<td class="x-memo">' + (inc ? C.esc(inc.memo || '') : '') + '</td>' +
+        '<td class="x-memo">' + (inc ? C.esc(A.printMemoOf(inc)) : '') + '</td>' +
         '<td class="x-date">' + (exp ? xlsDate(exp.date) : '') + '</td>' +
-        '<td class="x-title">' + (exp ? C.esc(exp.title || '') : '') + '</td>' +
+        '<td class="x-title">' + (exp ? C.esc(A.printTitleOf(exp)) : '') + '</td>' +
         '<td class="x-amt">' + (exp ? A.num(exp.amount) : '') + '</td>' +
-        '<td class="x-memo">' + (exp ? C.esc(exp.memo || '') : '') + '</td>' +
+        '<td class="x-memo">' + (exp ? C.esc(A.printMemoOf(exp)) : '') + '</td>' +
         '</tr>';
     }
     if (!n) rows = '<tr><td class="x-none" colspan="4">내역 없음</td><td class="x-none" colspan="4">내역 없음</td></tr>';
@@ -878,7 +903,7 @@
       }
       return '<tr data-mid="' + C.esc(m.id) + '"' + (la ? ' class="dues-row-la"' : '') + '>' +
         '<th class="dues-name-cell" scope="row"><b>' + C.esc(dn) + '</b>' +
-        ' <span class="dues-badge dues-' + curType + '" data-dues-type="' + curType + '">' + (curType === 'nonworker' ? '비' : '직') + '</span>' +
+        ' <span class="dues-badge dues-' + curType + '" data-dues-type="' + curType + '">' + C.esc(A.duesTypeLabel(curType)) + '</span>' +
         (la ? ' <span class="pill la-badge">장기결석</span>' : '') +
         '</th>' + cells + '</tr>';
     }).join('') : '<tr><td colspan="13"><div class="empty">등록된 부서원이 없습니다.</div></td></tr>';
