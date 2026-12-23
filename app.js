@@ -97,24 +97,6 @@
     root.classList.add('view-enter');
   };
 
-  /* 1223-18: 서브탭 스와이프 방향성 슬라이드+페이드 — 새로 그려진 콘텐츠에 .swipe-in-next/.swipe-in-prev */
-  G.swipeAnim = function (dir) {
-    var root = C.$('app'); if (!root || !root.classList) return '';
-    try { root.classList.remove('view-enter'); } catch (e) {}
-    var cls = (dir === 'prev' || Number(dir) < 0) ? 'swipe-in-prev' : 'swipe-in-next';
-    try {
-      var old = root.querySelectorAll('.swipe-in-next, .swipe-in-prev');
-      for (var i = 0; i < old.length; i++) old[i].classList.remove('swipe-in-next', 'swipe-in-prev');
-      root.classList.remove('swipe-in-next', 'swipe-in-prev');
-    } catch (e) {}
-    var el = (root.firstElementChild && root.firstElementChild.classList) ? root.firstElementChild : root;
-    try { void el.offsetWidth; } catch (e) {}
-    el.classList.add(cls);
-    C.lastSwipeCls = cls;
-    try { setTimeout(function () { try { el.classList.remove(cls); } catch (e) {} }, 300); } catch (e) {}
-    return cls;
-  };
-
   G.go = function (tab) {
     var changed = C.ui.tab !== tab;
     C.ui.tab = tab;

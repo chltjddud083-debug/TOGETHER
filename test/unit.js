@@ -663,10 +663,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-19', 'index.html 캐시 버전 1223-19');
+  has(idxHtml, '1223-20', 'index.html 캐시 버전 1223-20');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-19', 'sw.js CACHE 1223-19');
-  eq(C.VERSION, '1223-19', 'core VERSION 1223-19');
+  has(swJs, 'together-v1223-20', 'sw.js CACHE 1223-20');
+  eq(C.VERSION, '1223-20', 'core VERSION 1223-20');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1170,7 +1170,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-19', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-20', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1617,7 +1617,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-19', 'index.html 1223-19');
+  has(idxHtml, '1223-20', 'index.html 1223-20');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1968,7 +1968,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-19', 'index.html bible-viewer.js 로드(1223-19)');
+  has(idxHtml, 'bible-viewer.js?v=1223-20', 'index.html bible-viewer.js 로드(1223-20)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2680,7 +2680,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-19', 'sw.js CACHE 1223-19');
+  has(swCode, 'together-v1223-20', 'sw.js CACHE 1223-20');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -3809,8 +3809,8 @@ function makeFirebase() {
     ok(!!E && typeof E.viewHtml === 'function' && typeof E.openForm === 'function', '일정 모듈(TG.events) 로드');
     ok(C.PATHS.indexOf('together_events') >= 0, 'together_events 저장 경로 등록');
     has(D.RULES_SNIPPET, 'together_events', '보안 규칙 스니펫에 together_events 포함');
-    has(idxHtml, 'events.js?v=1223-19', 'index.html events.js?v=1223-19 로드');
-    ok(idxHtml.indexOf('events.js?v=1223-19') > idxHtml.indexOf('fellowship.js?v=1223-19'), 'events.js는 fellowship.js 뒤에 로드');
+    has(idxHtml, 'events.js?v=1223-20', 'index.html events.js?v=1223-20 로드');
+    ok(idxHtml.indexOf('events.js?v=1223-20') > idxHtml.indexOf('fellowship.js?v=1223-20'), 'events.js는 fellowship.js 뒤에 로드');
     has(swJs, "'events.js'", 'sw.js ASSETS에 events.js 포함');
     ok(idxHtml.indexOf('1223-15') < 0 && swJs.indexOf('1223-15') < 0 && coreTxt.indexOf('1223-15') < 0, 'index.html·sw.js·core.js에 1223-15 잔존 0');
 
@@ -4127,10 +4127,10 @@ function makeFirebase() {
     const idx17 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw17 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core17 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx17, 'styles.css?v=1223-19', 'index.html styles.css 캐시 1223-19');
-    has(idx17, 'app.js?v=1223-19', 'index.html app.js?v=1223-19');
-    has(sw17, 'together-v1223-19', 'sw.js CACHE together-v1223-19');
-    eq(C.VERSION, '1223-19', 'core VERSION 1223-19');
+    has(idx17, 'styles.css?v=1223-20', 'index.html styles.css 캐시 1223-20');
+    has(idx17, 'app.js?v=1223-20', 'index.html app.js?v=1223-20');
+    has(sw17, 'together-v1223-20', 'sw.js CACHE together-v1223-20');
+    eq(C.VERSION, '1223-20', 'core VERSION 1223-20');
     ok(idx17.indexOf('1223-16') < 0 && sw17.indexOf('1223-16') < 0 && core17.indexOf('1223-16') < 0, 'index.html·sw.js·core.js에 1223-16 잔존 0');
 
     /* --- 모바일 컴팩트: 여백·패딩·버튼 높이 --- */
@@ -4308,9 +4308,9 @@ function makeFirebase() {
     const idx18 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw18 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core18 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx18, '1223-19', 'index.html 캐시 1223-19');
-    has(sw18, 'together-v1223-19', 'sw.js CACHE 1223-19');
-    eq(C.VERSION, '1223-19', 'core VERSION 1223-19');
+    has(idx18, '1223-20', 'index.html 캐시 1223-20');
+    has(sw18, 'together-v1223-20', 'sw.js CACHE 1223-20');
+    eq(C.VERSION, '1223-20', 'core VERSION 1223-20');
     ok(idx18.indexOf('1223-17') < 0 && sw18.indexOf('1223-17') < 0 && core18.indexOf('1223-17') < 0, 'index.html·sw.js·core.js에 1223-17 잔존 0');
 
     /* --- CSS: 한 줄 요약·카드 구분감·회비 안내 숨김 --- */
@@ -4422,21 +4422,19 @@ function makeFirebase() {
     eq(doc.getElementById('attDateDow').textContent, '(일)', '날짜 변경 → 요일 (일) 갱신');
     eq(doc.getElementById('attDate').value, '2026-12-27', '날짜 변경 → input value 갱신');
 
-    /* --- 1223-18: 서브탭 스와이프 방향성 슬라이드 --- */
+    /* --- 1223-20 원복: 서브탭 스와이프 방향 슬라이드·저항감 제거 → 즉시 전환 (스와이프로 서브탭 이동 자체는 유지) --- */
     C.ui.tab = 'meeting'; C.ui.aView = 'check'; C.attendance.render(doc.getElementById('app'));
     ok(C.swipeSubtab(1) === true && C.ui.aView === 'stats', '스와이프 다음(dir=1) → 출석 통계로 이동');
-    eq(doc.getElementById('app').firstElementChild.className.indexOf('swipe-in-next') >= 0, true, '다음 이동: .swipe-in-next 클래스 부여');
-    eq(C.lastSwipeDir, 'next', 'lastSwipeDir = next');
+    eq(doc.getElementById('app').firstElementChild.className.indexOf('swipe-in-') < 0, true, '즉시 전환: 방향 슬라이드 클래스(.swipe-in-next) 없음');
+    eq(C.lastSwipeDir, undefined, 'lastSwipeDir 제거(스와이프 방향 기록 없음)');
     ok(C.swipeSubtab(-1) === true && C.ui.aView === 'check', '스와이프 이전(dir=-1) → 출석체크로 복귀');
-    eq(doc.getElementById('app').firstElementChild.className.indexOf('swipe-in-prev') >= 0, true, '이전 이동: .swipe-in-prev 클래스 부여');
-    eq(C.lastSwipeDir, 'prev', 'lastSwipeDir = prev');
-    has(css18, '@keyframes swipeInNext { from { transform: translate3d(28px, 0, 0); opacity: 0; } to { transform: translate3d(0, 0, 0); opacity: 1; } }', 'swipeInNext 키프레임 28px→0 · opacity');
-    has(css18, '@keyframes swipeInPrev { from { transform: translate3d(-28px, 0, 0); opacity: 0; } to { transform: translate3d(0, 0, 0); opacity: 1; } }', 'swipeInPrev 키프레임 -28px→0 · opacity');
-    has(css18, '.swipe-in-next { animation: swipeInNext 220ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }', '.swipe-in-next 220ms GPU 애니메이션');
-    has(css18, '.swipe-in-prev { animation: swipeInPrev 220ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }', '.swipe-in-prev 220ms GPU 애니메이션');
+    eq(doc.getElementById('app').firstElementChild.className.indexOf('swipe-in-') < 0, true, '이전 이동도 방향 슬라이드 클래스(.swipe-in-prev) 없음');
+    eq(C.lastSwipeDir, undefined, '이전 이동도 lastSwipeDir 없음');
+    ok(css18.indexOf('.swipe-in-next') < 0 && css18.indexOf('.swipe-in-prev') < 0 && css18.indexOf('@keyframes swipeInNext') < 0 && css18.indexOf('@keyframes swipeInPrev') < 0, 'CSS: 스와이프 방향 슬라이드 클래스·키프레임 제거');
     has(css18, '@media (prefers-reduced-motion: reduce)', 'prefers-reduced-motion 존중');
-    has(fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8'), "C.lastSwipeDir = dir > 0 ? 'next' : 'prev';", '스와이프 방향 기록');
-    has(fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8'), "document.addEventListener('touchmove'", 'touchmove 가로 저항감(rubber-band)');
+    ok(fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8').indexOf('lastSwipeDir') < 0, 'core.js: 스와이프 방향 기록(lastSwipeDir) 제거');
+    ok(fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8').indexOf("addEventListener('touchmove'") < 0, 'core.js: touchmove 저항감(rubber-band) 제거');
+    ok(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').indexOf('swipeAnim') < 0, 'app.js: swipeAnim 방향 슬라이드 제거');
     C.ui.aView = 'check';
 
     /* --- 1223-18: 일정 달력 주 단위 연속 막대·레인·월 경계·공휴일·주말 색 --- */
@@ -4493,16 +4491,16 @@ function makeFirebase() {
     C.attendance.state.checkDate = '2026-12-23'; C.attendance.state.checkSession = 'wed';
   }
 
-  /* ============ 27. 1223-19: 네이버 캘린더 스타일 — 빈 칸 추가·오늘·스와이프 달 이동·반복 일정·종일·D-day ============ */
-  console.log('27) 1223-19 일정 달력·반복·D-day');
+  /* ============ 27. 1223-20: 네이버 캘린더 스타일 — 빈 칸 추가·오늘·스와이프 달 이동·반복 일정·종일·D-day ============ */
+  console.log('27) 1223-20 일정 달력·반복·D-day');
   {
     const css19 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx19 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw19 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core19 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx19, '1223-19', 'index.html 캐시 1223-19');
-    has(sw19, 'together-v1223-19', 'sw.js CACHE 1223-19');
-    eq(C.VERSION, '1223-19', 'core VERSION 1223-19');
+    has(idx19, '1223-20', 'index.html 캐시 1223-20');
+    has(sw19, 'together-v1223-20', 'sw.js CACHE 1223-20');
+    eq(C.VERSION, '1223-20', 'core VERSION 1223-20');
     ok(idx19.indexOf('1223-18') < 0 && sw19.indexOf('1223-18') < 0 && core19.indexOf('1223-18') < 0, 'index.html·sw.js·core.js에 1223-18 잔존 0');
 
     const Ev19 = C.events, realToday27 = C.today;
@@ -4657,6 +4655,75 @@ function makeFirebase() {
 
     C.data.together_events = evSnap27;
     C.today = realToday27; C.ui.tab = 'home';
+  }
+
+  /* ============ 28. 1223-20: 일정 달력 통합 격자(날짜 네모칸 안에 일정 막대) · 서브탭 스와이프 원복 ============ */
+  console.log('28) 1223-20 달력 통합 격자·서브탭 스와이프 원복');
+  {
+    const css20 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const idx20 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw20 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const core20 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+    const app20 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    has(idx20, '1223-20', 'index.html 캐시 1223-20');
+    has(sw20, 'together-v1223-20', 'sw.js CACHE 1223-20');
+    eq(C.VERSION, '1223-20', 'core VERSION 1223-20');
+    ok(idx20.indexOf('1223-19') < 0 && sw20.indexOf('1223-19') < 0 && core20.indexOf('1223-19') < 0, 'index.html·sw.js·core.js에 1223-19 잔존 0');
+
+    /* --- 통합 격자 CSS --- */
+    has(css20, '.ev-cal-grid { display: block; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; }', '달력 바깥 테두리 1px #cbd5e1 · 둥근 모서리 10px · overflow hidden');
+    has(css20, '.ev-cal-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 58px; margin-bottom: 0; border-bottom: 1px solid #e2e8f0; }', '주 행 = 7열 통합 격자 · 최소 높이 58px · 행 하단 구분선 #e2e8f0');
+    has(css20, '.ev-cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; grid-column: 1 / -1; grid-row: 1; }', '날짜 칸 층이 주 행 전체(1/-1열 · 1행) 차지 · gap 0 연결 격자');
+    has(css20, '.ev-cal-lanes { grid-column: 1 / -1; grid-row: 1; z-index: 2; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px 0; margin-top: 0; padding: 18px 0 3px; align-self: start; align-content: start; pointer-events: none; box-sizing: border-box; }', '일정 막대 층이 같은 주 행 안(1/-1열 · 1행 · z-index 2)에 겹쳐 놓임');
+    has(css20, '.ev-cal-cell { display: block; min-height: 58px; min-width: 0; background: #fff; border: none; border-right: 1px solid #e2e8f0; border-radius: 0; padding: 2px 3px 4px; overflow: hidden; box-sizing: border-box; }', '날짜 칸: 개별 둥근 테두리 제거(border-radius 0 · 세로선 1px #e2e8f0만) · 최소 높이 58px');
+    has(css20, '.ev-cal-cell.today { background: #eff6ff; border: none; border-right: 1px solid #e2e8f0; border-radius: 0; box-shadow: inset 0 0 0 1.5px #2563eb; z-index: 1; }', '오늘 칸: 연한 파란 배경 #eff6ff + 안쪽 파란 테두리(막대 포함 칸 전체 강조)');
+    has(css20, '.ev-cal-cell.today .ev-cal-num { background: #2563eb; color: #fff;', '오늘 날짜 숫자 = 파란 원형 배지');
+    has(css20, '.ev-cal-week.has-holi .ev-cal-lanes { padding-top: 27px; }', '공휴일 주: 공휴일 이름 아래로 막대 시작(패딩 27px)');
+    has(css20, '.ev-cal-bar { width: auto; margin: 0 2px; pointer-events: auto; }', '막대: 칸 안쪽 여백(2px) · 오버레이 위에서 클릭 가능');
+    ok(css20.indexOf('.ev-cal-cell {') >= 0 && css20.indexOf('.ev-cal-week.has-holi .ev-cal-lanes') > css20.indexOf('.ev-cal-lanes {'), '1223-20 통합 격자 규칙이 기존 1223-18 규칙 뒤에서 덮음');
+
+    /* --- 통합 격자 구조 --- */
+    const Ev20 = C.events, realToday28 = C.today, evSnap28 = C.data.together_events, esState28 = Object.assign({}, Ev20.state);
+    C.today = () => '2026-12-23';
+    C.data.together_events = Object.assign({}, evSnap28, {
+      e_span20: { title: '겨울 수련회', typeId: 'youth', start: '2026-12-24', end: '2026-12-29', createdAt: 1 },
+      e_xmas20: { title: '성탄 예배', typeId: 'church', start: '2026-12-25', createdAt: 2 }
+    });
+    Ev20.state = { q: '', typeId: 'all', cal: true, ym: '2026-12' };
+    const tmp28 = doc.createElement('div'); tmp28.innerHTML = Ev20.calHtml();
+    const weeks28 = Array.from(tmp28.querySelectorAll('.ev-cal-grid > .ev-cal-week'));
+    ok(weeks28.length === 5 && tmp28.querySelectorAll('.ev-cal-grid .ev-cal-cell[data-date]').length === 31, '달력: 단일 .ev-cal-grid 안 5주 · 12월 31칸');
+    ok(weeks28.every(w => w.children.length >= 1 && w.children[0].classList.contains('ev-cal-days') && w.children[0].children.length === 7 && Array.from(w.children[0].children).every(c => c.classList.contains('ev-cal-cell'))), '각 주 행(.ev-cal-week) = 7칸 .ev-cal-days 자식');
+    const holiCell28 = tmp28.querySelector('.ev-cal-cell.holiday[data-date="2026-12-25"]');
+    const holiWeek28 = holiCell28 ? holiCell28.closest('.ev-cal-week') : null;
+    ok(!!holiWeek28 && holiWeek28.classList.contains('has-holi'), '공휴일(12/25 성탄절) 있는 주 행에 .has-holi 클래스');
+    ok(weeks28.filter(w => !w.classList.contains('has-holi')).every(w => !w.querySelector('.ev-cal-cell.holiday')), '공휴일 없는 주에는 .has-holi 없음');
+    const lanes28 = tmp28.querySelector('.ev-cal-week .ev-cal-lanes');
+    ok(!!lanes28 && lanes28.parentElement.classList.contains('ev-cal-week') && lanes28.closest('.ev-cal-week') === lanes28.parentElement, '.ev-cal-lanes가 주 행(.ev-cal-week) 안에 있음(칸 바깥으로 분리되지 않음)');
+    ok(!!lanes28 && lanes28.querySelectorAll('.ev-cal-bar').length >= 2 && lanes28.querySelector('.ev-cal-bar[data-eid="e_span20"]') !== null, '통합 격자 주 행 안에 일정 막대(겨울 수련회 등) 들어감');
+    const bar28 = lanes28 ? lanes28.querySelector('.ev-cal-bar[data-eid="e_span20"]') : null;
+    ok(!!bar28 && bar28.style.gridColumn.indexOf('5 / span 3') >= 0 && bar28.getAttribute('data-lane') === '0', '다중 일정 막대 12/24~26 = 5열 3칸 연속(주 행 칸 안을 가로질러 이어짐)');
+    const xmasBar28 = lanes28 ? lanes28.querySelector('.ev-cal-bar[data-eid="e_xmas20"]') : null;
+    ok(!!xmasBar28 && xmasBar28.getAttribute('data-lane') === '1' && xmasBar28.style.gridColumn.indexOf('6 / span 1') >= 0, '12/25 성탄 예배 막대는 같은 주 행 레인 1 · 6열');
+    ok(weeks28.filter(w => w.querySelector('.ev-cal-lanes')).every(w => w.querySelectorAll('.ev-cal-lanes').length === 1), '막대 있는 주마다 .ev-cal-lanes 1개(주 행당 하나)');
+    ok(!!tmp28.querySelector('.ev-cal-cell.today[data-date="2026-12-23"]'), '오늘 날짜 칸(.today) 12/23 유지');
+    ok(!!tmp28.querySelector('.ev-cal-cell.can-add[data-date="2026-12-22"]'), '빈 날짜 칸 탭 추가용 .can-add 유지');
+    ok(tmp28.querySelectorAll('.ev-cal-dow').length === 7, '요일 머리글 7개 유지');
+    const cssRule20 = (sel) => { const i = css20.lastIndexOf(sel + ' {'); return i < 0 ? '' : css20.slice(i, css20.indexOf('}', i) + 1); };
+    const barRule18 = css20.slice(css20.indexOf('.ev-cal-bar { min-width: 0;'), css20.indexOf('.ev-cal-bar { min-width: 0;') + 500);
+    ok(barRule18.indexOf('text-overflow: clip') >= 0 && barRule18.indexOf('ellipsis') < 0, '일정 막대 text-overflow: clip 유지(말줄임 없음)');
+    ok(cssRule20('.ev-cal-cell.today').indexOf('background: #eff6ff') >= 0 && cssRule20('.ev-cal-cell.today').indexOf('inset 0 0 0 1.5px #2563eb') >= 0, '오늘 칸 배경 #eff6ff·파란 내부 테두리 규칙이 최종 우선');
+    ok(css20.indexOf('.ev-cal-holi {') >= 0 && css20.indexOf('.ev-cal-holi { margin-top: 0; height: 9px; line-height: 9px; }') >= 0, '공휴일 이름 줄 높이 9px(막대 패딩 27px와 정렬)');
+    C.data.together_events = evSnap28; Ev20.state = esState28; C.today = realToday28;
+
+    /* --- 1223-20 원복: 서브탭 스와이프 방향 슬라이드·저항감 코드/CSS 제거, 달력 스와이프는 유지 --- */
+    ok(css20.indexOf('.swipe-in-next') < 0 && css20.indexOf('.swipe-in-prev') < 0 && css20.indexOf('@keyframes swipeInNext') < 0 && css20.indexOf('@keyframes swipeInPrev') < 0, 'CSS: 서브탭 스와이프 방향 슬라이드 제거');
+    ok(core20.indexOf('lastSwipeDir') < 0 && core20.indexOf('swipeAnim') < 0, 'core.js: 스와이프 방향 슬라이드 기록·호출 제거');
+    ok(app20.indexOf('swipeAnim') < 0, 'app.js: swipeAnim 제거');
+    ok(core20.indexOf("addEventListener('touchmove'") < 0, 'core.js: touchmove 저항감(rubber-band) 리스너 제거');
+    has(core20, "el.closest('input, textarea, select, [contenteditable=\"true\"], .seg, .table-wrap, .acc-ledger, .barchart, .calendar, .people-box, .chip-row, .ev-cal')", 'core.js: 서브탭 스와이프는 .ev-cal(달력) 제외 유지');
+    has(fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8'), 'E.swipeCal = function (dir)', '달력 좌우 스와이프 달 이동(1223-19) 유지');
+    has(css20, '.ev-cal-grid.ev-cal-slide-next', '달력 월 이동 방향 슬라이드 CSS 유지');
   }
 
   /* ============ 결과 ============ */

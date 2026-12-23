@@ -286,7 +286,7 @@
     },
     {
       "ok": true,
-      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 12:34 / 접속 기록 없음)"
+      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 13:39 / 접속 기록 없음)"
     },
     {
       "ok": true,
@@ -1614,7 +1614,7 @@
     },
     {
       "ok": true,
-      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (5ms)"
+      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (4ms)"
     },
     {
       "ok": true,
@@ -2170,15 +2170,15 @@
     },
     {
       "ok": true,
-      "msg": "왼쪽 스와이프 → 교제록 다음 서브탭(임원 교제록) · .swipe-in-next 방향 슬라이드"
+      "msg": "왼쪽 스와이프 → 교제록 다음 서브탭(임원 교제록) · 방향 슬라이드 없이 즉시 전환(1223-20 원복)"
     },
     {
       "ok": true,
-      "msg": "오른쪽 스와이프 → 교제록 이전 서브탭(부서 교제록) · .swipe-in-prev 방향 슬라이드"
+      "msg": "오른쪽 스와이프 → 교제록 이전 서브탭(부서 교제록) · 방향 슬라이드 없이 즉시 전환(1223-20 원복)"
     },
     {
       "ok": true,
-      "msg": "가로 touchmove 중 콘텐츠가 살짝 따라오는 저항감(translate3d) → touchend/cancel 시 초기화"
+      "msg": "가로 touchmove 저항감 없음(translate3d 끌림 0) → 원래 방식 즉시 전환(1223-20 원복)"
     },
     {
       "ok": true,
@@ -2334,11 +2334,11 @@
     },
     {
       "ok": true,
-      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (17ms)"
+      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (7ms)"
     },
     {
       "ok": true,
-      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (13ms)"
+      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (3ms)"
     },
     {
       "ok": true,
@@ -2350,7 +2350,7 @@
     },
     {
       "ok": true,
-      "msg": "정산 저장: 서버 600ms 지연 중에도 카드 즉시 반영 (7ms)"
+      "msg": "정산 저장: 서버 600ms 지연 중에도 카드 즉시 반영 (13ms)"
     },
     {
       "ok": true,
@@ -2362,7 +2362,7 @@
     },
     {
       "ok": true,
-      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (11ms)"
+      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (3ms)"
     },
     {
       "ok": true,
@@ -2903,10 +2903,10 @@
     ]
   },
   "lastSeenUi": {
-    "my": "최근 접속 오늘 12:34",
-    "title": "최근 접속: 2026.12.23 12:34",
+    "my": "최근 접속 오늘 13:39",
+    "title": "최근 접속: 2026.12.23 13:39",
     "none": "접속 기록 없음",
-    "dbSeen": 1797996869441,
+    "dbSeen": 1798000745807,
     "badges": 2,
     "cards": 2,
     "fs": 11.5
@@ -2979,7 +2979,7 @@
     "push": true
   },
   "evIdRep": "p006",
-  "evNewTypeId": "tymxzkx51yjji",
+  "evNewTypeId": "tymxzn87oyjn7",
   "myFine0": {
     "exists": true,
     "above": true,
@@ -3065,7 +3065,7 @@
   "finePaidUi": {
     "rec": {
       "paid": true,
-      "paidAt": 1797996903352,
+      "paidAt": 1798000778574,
       "by": "u_f59d189c889ce9c89432"
     },
     "btns": 0,
@@ -3234,7 +3234,7 @@
     "overflow": true
   },
   "daySync": {
-    "el": 5,
+    "el": 4,
     "pill": "출석",
     "cell": true
   },
@@ -3243,7 +3243,7 @@
     "reason": "동계 수련회",
     "date": "2026-12-16",
     "session": "wed",
-    "at": 1797996930786,
+    "at": 1798000805347,
     "by": "u_f59d189c889ce9c89432"
   },
   "expCollapsed": {
@@ -3318,8 +3318,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzkydeeid6n\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzkydeeid6n')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzkydeeid6n\" aria-label=\"주일 헌금 수정\" onclick=\"TG.accounting.openForm('income','amxzkydeeid6n')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzkydeeid6n\" aria-label=\"주일 헌금 삭제\" onclick=\"TG.accounting.confirmDelete('amxzkydeeid6n')\">🗑</button></div></div><div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzkydldyrdp\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzkydldyrdp')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzkydldyrdp\" aria-label=\"회비 수정\" onclick=\"TG.accounting.openForm('income','amxzkydldyrdp')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzkydldyrdp\" aria-label=\"회비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzkydldyrdp')\">🗑</button></div></div>",
-    "exHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzkydrgs109\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzkydrgs109')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzkydrgs109\" aria-label=\"활동비 수정\" onclick=\"TG.accounting.openForm('expense','amxzkydrgs109')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzkydrgs109\" aria-label=\"활동비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzkydrgs109')\">🗑</button></div></div>"
+    "inHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzn9eq9lsgx\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzn9eq9lsgx')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzn9eq9lsgx\" aria-label=\"주일 헌금 수정\" onclick=\"TG.accounting.openForm('income','amxzn9eq9lsgx')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzn9eq9lsgx\" aria-label=\"주일 헌금 삭제\" onclick=\"TG.accounting.confirmDelete('amxzn9eq9lsgx')\">🗑</button></div></div><div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzn9ewpexzj\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzn9ewpexzj')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzn9ewpexzj\" aria-label=\"회비 수정\" onclick=\"TG.accounting.openForm('income','amxzn9ewpexzj')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzn9ewpexzj\" aria-label=\"회비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzn9ewpexzj')\">🗑</button></div></div>",
+    "exHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzn9f29u4y6\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzn9f29u4y6')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzn9f29u4y6\" aria-label=\"활동비 수정\" onclick=\"TG.accounting.openForm('expense','amxzn9f29u4y6')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzn9f29u4y6\" aria-label=\"활동비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzn9f29u4y6')\">🗑</button></div></div>"
   },
   "apvInfo": {
     "ratio": "297:210",
@@ -3461,14 +3461,14 @@
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1797996948343
+      "paidAt": 1798000822349
     },
     "rec4": {
       "paid": true,
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1797996948343
+      "paidAt": 1798000822349
     },
     "summaryIncome": 310000,
     "cellOn": true
@@ -3526,15 +3526,13 @@
     }
   },
   "swipeNext": {
-    "cls": "page swipe-in-next",
-    "dir": "next"
+    "cls": "page"
   },
   "swipePrev": {
-    "cls": "page swipe-in-prev",
-    "dir": "prev"
+    "cls": "page"
   },
   "rubber": {
-    "tr": "translate3d(-9px, 0px, 0px)",
+    "tr": "",
     "after": ""
   },
   "attQuick": {
@@ -3597,12 +3595,12 @@
     ]
   },
   "optimisticMission": {
-    "el": 17,
+    "el": 7,
     "before": true,
     "after": false
   },
   "optimisticAttendance": {
-    "el": 13,
+    "el": 3,
     "before": false,
     "after": true
   },
@@ -3615,7 +3613,7 @@
     "wantRemain": "25,000원"
   },
   "settleMeas": {
-    "ms": 7,
+    "ms": 13,
     "local": true,
     "modalGone": true,
     "modalOpen": true,
@@ -3625,7 +3623,7 @@
     "wantRemain": "15,000원"
   },
   "delMeas": {
-    "ms": 11,
+    "ms": 3,
     "n": 0,
     "txt": "0원"
   },
@@ -4103,7 +4101,7 @@
   "modal1280": {
     "w": 600,
     "centerDiff": 0,
-    "bottomGap": 274
+    "bottomGap": 271
   },
   "sheet1280": {
     "w": 680,

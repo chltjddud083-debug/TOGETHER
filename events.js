@@ -545,6 +545,7 @@
       return '<div class="ev-cal-dow' + (i === 0 ? ' sun' : (i === 6 ? ' sat' : '')) + '">' + n + '</div>';
     }).join('');
     var weeksHtml = E.calWeeks(ym).map(function (wk, wi) {
+      var wkHoli = wk.some(function (k) { return !!k && !!E.holidayOf(k); });
       var daysHtml = wk.map(function (k) {
         if (!k) return '<div class="ev-cal-cell empty" aria-hidden="true"></div>';
         var evs = E.eventsOnDay(k, list), dow = C.dow(k), holi = E.holidayOf(k);
@@ -562,7 +563,7 @@
         return '<button type="button" class="' + cls + '" data-date="' + b.startK + '" data-eid="' + C.esc(ev.id) + '" data-start="' + b.startK + '" data-end="' + b.endK + '" data-colstart="' + b.colStart + '" data-colspan="' + b.colSpan + '" data-lane="' + b.lane + '" style="' + style + '" title="' + C.esc(t.name + ' · ' + (ev.title || '') + ' · ' + ev.start + (E.endsOn(ev) !== ev.start ? ' ~ ' + E.endsOn(ev) : '')) + '" onclick="event.stopPropagation();TG.events.openDay(\'' + b.startK + '\',\'' + E.jsq(ev.id) + '\')">' +
           C.esc(ev.title || '(제목 없음)') + '</button>';
       }).join('');
-      return '<div class="ev-cal-week" data-week="' + wi + '">' +
+      return '<div class="ev-cal-week' + (wkHoli ? ' has-holi' : '') + '" data-week="' + wi + '">' +
         '<div class="ev-cal-days">' + daysHtml + '</div>' +
         (wb.bars.length ? '<div class="ev-cal-lanes" style="grid-template-rows:repeat(' + wb.laneCount + ',auto)">' + lanesHtml + '</div>' : '') +
         '</div>';

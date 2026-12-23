@@ -2334,12 +2334,12 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   const swNext = await swipe(-120);
   await page.waitForFunction(() => TG.ui.fellowshipType === 'officer', { timeout: 4000 });
   results.swipeNext = swNext;
-  check(swNext.cls.indexOf('swipe-in-next') >= 0 && swNext.dir === 'next', '왼쪽 스와이프 → 교제록 다음 서브탭(임원 교제록) · .swipe-in-next 방향 슬라이드');
+  check(swNext.cls.indexOf('swipe-in-') < 0 && swNext.dir === undefined, '왼쪽 스와이프 → 교제록 다음 서브탭(임원 교제록) · 방향 슬라이드 없이 즉시 전환(1223-20 원복)');
   const swPrev = await swipe(120);
   await page.waitForFunction(() => TG.ui.fellowshipType === 'dept', { timeout: 4000 });
   results.swipePrev = swPrev;
-  check(swPrev.cls.indexOf('swipe-in-prev') >= 0 && swPrev.dir === 'prev', '오른쪽 스와이프 → 교제록 이전 서브탭(부서 교제록) · .swipe-in-prev 방향 슬라이드');
-  // 1223-18: touchmove 가로 저항감(rubber-band) — 가로로 끌면 살짝 따라오고 손을 떼면 초기화
+  check(swPrev.cls.indexOf('swipe-in-') < 0 && swPrev.dir === undefined, '오른쪽 스와이프 → 교제록 이전 서브탭(부서 교제록) · 방향 슬라이드 없이 즉시 전환(1223-20 원복)');
+  // 1223-20 원복: touchmove 가로 저항감(rubber-band) 제거 — 가로로 끌어도 콘텐츠가 따라오지 않음
   const rub = await page.evaluate(() => {
     const el = document.getElementById('app');
     const ts = new Event('touchstart', { bubbles: true }); Object.defineProperty(ts, 'touches', { value: [{ clientX: 260, clientY: 300 }] });
@@ -2351,7 +2351,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     return { tr, after: fc ? fc.style.transform : '' };
   });
   results.rubber = rub;
-  check(rub.tr.indexOf('translate3d(') >= 0 && rub.after === '', '가로 touchmove 중 콘텐츠가 살짝 따라오는 저항감(translate3d) → touchend/cancel 시 초기화');
+  check(rub.tr === '' && rub.after === '', '가로 touchmove 저항감 없음(translate3d 끌림 0) → 원래 방식 즉시 전환(1223-20 원복)');
   const segStay = await page.evaluate(() => {
     const seg = document.querySelector('.f-seg .seg-btn');
     const ts = new Event('touchstart', { bubbles: true }); Object.defineProperty(ts, 'touches', { value: [{ clientX: 300, clientY: 300 }] });
