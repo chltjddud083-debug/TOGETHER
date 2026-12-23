@@ -297,7 +297,7 @@
       '<button class="seg-btn' + (v === 'stats' ? ' active' : '') + '" data-av="stats" onclick="TG.attendance.setView(\'stats\')">📊 출석 통계 · 개근상</button>' +
       '</div>';
     var body = v === 'stats' ? A.renderStats() : A.renderCheck();
-    root.innerHTML = '<div class="page">' + seg + body + '</div>';
+    root.innerHTML = '<div class="page" data-av="' + v + '">' + seg + body + '</div>';
   };
 
   /* 출석체크 한 줄 (일반·장기결석 공통) — 이름 뒤 b/s 표시 */

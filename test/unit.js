@@ -662,10 +662,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-16', 'index.html 캐시 버전 1223-16');
+  has(idxHtml, '1223-17', 'index.html 캐시 버전 1223-17');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-16', 'sw.js CACHE 1223-16');
-  eq(C.VERSION, '1223-16', 'core VERSION 1223-16');
+  has(swJs, 'together-v1223-17', 'sw.js CACHE 1223-17');
+  eq(C.VERSION, '1223-17', 'core VERSION 1223-17');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1169,7 +1169,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-16', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-17', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1616,7 +1616,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-16', 'index.html 1223-16');
+  has(idxHtml, '1223-17', 'index.html 1223-17');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1967,7 +1967,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-16', 'index.html bible-viewer.js 로드(1223-16)');
+  has(idxHtml, 'bible-viewer.js?v=1223-17', 'index.html bible-viewer.js 로드(1223-17)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2679,7 +2679,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-16', 'sw.js CACHE 1223-16');
+  has(swCode, 'together-v1223-17', 'sw.js CACHE 1223-17');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -3806,8 +3806,8 @@ function makeFirebase() {
     ok(!!E && typeof E.viewHtml === 'function' && typeof E.openForm === 'function', '일정 모듈(TG.events) 로드');
     ok(C.PATHS.indexOf('together_events') >= 0, 'together_events 저장 경로 등록');
     has(D.RULES_SNIPPET, 'together_events', '보안 규칙 스니펫에 together_events 포함');
-    has(idxHtml, 'events.js?v=1223-16', 'index.html events.js?v=1223-16 로드');
-    ok(idxHtml.indexOf('events.js?v=1223-16') > idxHtml.indexOf('fellowship.js?v=1223-16'), 'events.js는 fellowship.js 뒤에 로드');
+    has(idxHtml, 'events.js?v=1223-17', 'index.html events.js?v=1223-17 로드');
+    ok(idxHtml.indexOf('events.js?v=1223-17') > idxHtml.indexOf('fellowship.js?v=1223-17'), 'events.js는 fellowship.js 뒤에 로드');
     has(swJs, "'events.js'", 'sw.js ASSETS에 events.js 포함');
     ok(idxHtml.indexOf('1223-15') < 0 && swJs.indexOf('1223-15') < 0 && coreTxt.indexOf('1223-15') < 0, 'index.html·sw.js·core.js에 1223-15 잔존 0');
 
@@ -4108,6 +4108,186 @@ function makeFirebase() {
     C.ui.tab = 'accounting'; C.ui.accView = 'dues'; Acc.state.duesYear = 2026; Acc.render(doc.getElementById('app'));
     ok(!!doc.querySelector('#duesTable .dues-name-cell') && doc.querySelectorAll('#duesTable .dues-td').length >= 12, '회비 납입 현황 표: 이름 셀 + 1~12월 칸 렌더');
     C.ui.tab = 'home';
+  }
+
+  /* ============ 24. 1223-17: 모바일 컴팩트 최적화 + 태블릿(768)·PC(1200+) 반응형 ============ */
+  console.log('24) 1223-17 컴팩트 최적화·태블릿·PC 반응형');
+  {
+    const css17 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const idx17 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw17 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const core17 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+    has(idx17, 'styles.css?v=1223-17', 'index.html styles.css 캐시 1223-17');
+    has(idx17, 'app.js?v=1223-17', 'index.html app.js?v=1223-17');
+    has(sw17, 'together-v1223-17', 'sw.js CACHE together-v1223-17');
+    eq(C.VERSION, '1223-17', 'core VERSION 1223-17');
+    ok(idx17.indexOf('1223-16') < 0 && sw17.indexOf('1223-16') < 0 && core17.indexOf('1223-16') < 0, 'index.html·sw.js·core.js에 1223-16 잔존 0');
+
+    /* --- 모바일 컴팩트: 여백·패딩·버튼 높이 --- */
+    has(css17, '.app-main { padding: 9px 10px 18px; }', '컴팩트: .app-main 패딩 축소(9px 10px)');
+    has(css17, '.card { padding: 12px; margin-bottom: 9px; border-radius: 14px; }', '컴팩트: .card 패딩 12px·하단 margin 9px');
+    has(css17, '.card-head { gap: 6px; margin-bottom: 6px; }', '컴팩트: 카드 헤더 gap·margin 축소');
+    has(css17, '.seg-btn { padding: 7px 3px; min-height: 34px; border-radius: 8px; }', '컴팩트: 세그먼트 버튼 34px 슬림');
+    has(css17, '.chip { padding: 4px 9px; min-height: 32px; font-size: 12px; }', '컴팩트: 필터 칩 32px 슬림');
+    has(css17, '.att-row { padding: 7px 0; gap: 6px; }', '컴팩트: 출석 줄 간격 축소');
+    has(css17, '.mission-sum { padding: 9px 10px; margin-bottom: 6px;', '컴팩트: 미션 요약 카드 슬림');
+    has(css17, '.home-hero { padding: 13px 14px 11px; margin-bottom: 9px;', '컴팩트: 홈 히어로 축소');
+    has(css17, '.ev-card { padding: 9px 10px; margin-bottom: 7px; }', '컴팩트: 일정 카드 슬림');
+    has(css17, '.fcard-sum { padding: 9px 10px; min-height: 46px; }', '컴팩트: 교제록 카드 요약 줄 슬림');
+    has(css17, '.acc-ledger { gap: 6px; margin-bottom: 8px; }', '컴팩트: 회계 2단 장부 간격 축소');
+    has(css17, '.dues-card { padding: 8px; }', '컴팩트: 회비 납입 현황 카드 패딩 축소');
+    has(css17, '.shell { padding-bottom: 122px; }', '컴팩트: 하단 플로팅 버튼 줄만큼 여백 확보');
+    has(css17, '--fab-r: 10px; --fab-home: 44px; --fab-mini: 36px; --fab-gap: 6px;', '플로팅 버튼 크기 변수(홈 44·미니 36·간격 6)');
+    has(css17, '#fabBottom, #fabTop { right: calc(var(--fab-r) + var(--fab-home) + var(--fab-gap));', '플로팅 ↑↓ 버튼: 홈 왼쪽 가로 한 줄 배치');
+
+    /* --- 태블릿 768 · PC 1200+ 반응형 --- */
+    has(css17, '@media screen and (min-width: 768px)', '태블릿 미디어쿼리 (min-width: 768px)');
+    has(css17, '@media screen and (min-width: 1200px)', 'PC 미디어쿼리 (min-width: 1200px)');
+    has(css17, '.app-main { max-width: var(--content-w); padding: 14px 18px 28px; }', '태블릿 본문 최대 너비 확장');
+    has(css17, '--content-w: 1180px;', 'PC 본문 최대 너비 1180px');
+    has(css17, 'grid-template-areas: "hero hero" "up up" "att mission" "fine mission" "fellow mission" "acc mission";', '홈 2열 카드 그리드(태블릿) · 다가오는 일정 up 행');
+    has(css17, 'grid-template-areas: "hero hero hero" "up up up" "att mission fine" "fellow mission acc";', '홈 3열 카드 그리드(PC) · 다가오는 일정 up 행');
+    has(css17, 'grid-template-columns: repeat(2, minmax(0, 1fr));', '2열 그리드 규칙');
+    has(css17, '.mission-page[data-mv="mine"] > #missionSums { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));', '미션 요약 카드 2×2 (태블릿)');
+    has(css17, '.mission-page[data-mv="mine"] > #missionSums { grid-template-columns: repeat(4, minmax(0, 1fr)); }', '미션 요약 카드 4열 한 줄 (PC)');
+    has(css17, '.ev-list, .f-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));', '교제록·일정 카드 320px 자동 그리드');
+    has(css17, '#attMainList, #attLongAbsent { column-count: 2; column-gap: 24px; }', '출석체크 멤버 목록 2열');
+    has(css17, '.dues-tbl { min-width: 0; width: 100%; table-layout: fixed; }', '회비 표: 넓은 화면에서 가로 스크롤 없이 1~12월');
+    has(css17, '#duesWrap { overflow-x: visible; }', '넓은 화면 회비 표 가로 스크롤 해제');
+    has(css17, '.modal-box { max-width: 600px; }', '모달 중앙 다이얼로그 max-width 600px');
+    has(css17, '.modal-box.wide { max-width: 680px; }', '넓은 모달 max-width 680px');
+    has(css17, '.sheet-box { max-width: 680px; }', '시트 중앙 다이얼로그 max-width 680px');
+    has(css17, '.bnav { left: 50%; right: auto; transform: translateX(-50%); width: min(720px, calc(100% - 24px));', '태블릿·PC 하단 탭바 중앙 정렬');
+    has(css17, '@media print', '기존 인쇄 스타일 유지');
+    ok(css17.indexOf('@media print') < css17.lastIndexOf('@media screen and (min-width: 768px)'), '인쇄 규칙과 반응형 규칙 분리(screen 전용)');
+
+    /* --- 탭별 data 속성 (반응형 셀렉터) --- */
+    C.today = () => '2026-12-23';
+    const appEl = doc.getElementById('app');
+    C.ui.tab = 'mission'; C.ui.mView = 'mine'; C.missions.render(appEl);
+    eq(appEl.querySelector('.mission-page').getAttribute('data-mv'), 'mine', '미션 페이지 data-mv="mine"');
+    C.ui.tab = 'meeting'; C.ui.aView = 'check'; C.attendance.render(appEl);
+    eq(appEl.querySelector('.page').getAttribute('data-av'), 'check', '출석부 페이지 data-av="check"');
+    C.ui.tab = 'admin'; C.ui.adView = 'me'; C.admin.render(appEl);
+    eq(appEl.querySelector('.page').getAttribute('data-ad'), 'me', '관리 페이지 data-ad="me"');
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events'; C.fellowship.render(appEl);
+    ok(!!appEl.querySelector('.ev-section') && !!appEl.querySelector('.ev-list'), '교제록 일정 섹션·목록 렌더');
+    C.ui.tab = 'accounting'; C.ui.accView = 'dues'; C.accounting.render(appEl);
+    eq(appEl.querySelector('#accPage').getAttribute('data-accview'), 'dues', '회계 페이지 data-accview="dues"');
+    C.ui.tab = 'home'; C.app.go('home');
+    eq(doc.getElementById('app').getAttribute('data-tab'), 'home', '#app data-tab="home" (홈 반응형 그리드)');
+    C.app.go('accounting');
+    eq(doc.getElementById('app').getAttribute('data-tab'), 'accounting', '#app data-tab="accounting"');
+    C.ui.tab = 'home';
+  }
+
+  /* ============ 25. 1223-17: 홈 '다가오는 일정 (2주)' 카드 ============ */
+  console.log('25) 1223-17 홈 다가오는 일정 (2주)');
+  {
+    const css17 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const Ev = C.events;
+    C.today = () => '2026-12-23'; // 수요일 고정
+    ok(!!Ev && typeof Ev.upcoming === 'function' && typeof Ev.openFromHome === 'function' && typeof C.home.toggleUpcoming === 'function', '일정 upcoming·openFromHome·toggleUpcoming 헬퍼 로드');
+    const evSnap = C.data.together_events;
+    const evTypes = [{ id: 'church', name: '교회', color: '#2563eb', bg: '#dbeafe' }, { id: 'youth', name: '청년회', color: '#16a34a', bg: '#dcfce7' }];
+    C.data.together_events = {
+      e_past: { title: '어제 끝난 일정', start: '2026-12-21', end: '2026-12-22', typeId: 'church', createdAt: 1 },
+      e_ongoing: { title: '진행 중 수련회', start: '2026-12-22', end: '2026-12-24', typeId: 'youth', createdAt: 2 },
+      e_today: { title: '오늘 모임', start: '2026-12-23', typeId: 'together', createdAt: 3 },
+      e_d3: { title: 'D-3 일정', start: '2026-12-26', typeId: 'church', createdAt: 4 },
+      e_d14: { title: 'D+14 포함', start: '2027-01-06', typeId: 'church', createdAt: 5 },
+      e_d15: { title: 'D+15 제외', start: '2027-01-07', typeId: 'church', createdAt: 6 },
+      _types: evTypes,
+      _junk: { title: '메타값', start: '2026-12-24' }
+    };
+    eq(Ev.upcoming('2026-12-23').map(e => e.id), ['e_ongoing', 'e_today', 'e_d3', 'e_d14'], '다가오는 일정(2주): 오늘~D+14 겹침 · 진행 중 맨 앞 · 시작일 순 · 어제 끝/D+15/_키 제외');
+    eq(Ev.UPCOMING_DAYS, 14, '다가오는 일정 범위 14일(2주)');
+    eq(Ev.upcoming('2026-12-23', 3).map(e => e.id), ['e_ongoing', 'e_today', 'e_d3'], '범위 3일 지정 시 D+3까지');
+    eq(Ev.statusBadge(Ev.upcoming('2026-12-23')[0], '2026-12-23').text, '진행 중', '진행 중 일정 배지 = 진행 중');
+    eq(Ev.statusBadge(Ev.upcoming('2026-12-23')[1], '2026-12-23').text, '오늘', '오늘 일정 배지 = 오늘');
+    eq(Ev.statusBadge(Ev.upcoming('2026-12-23')[2], '2026-12-23').text, 'D-3', 'D-3 일정 배지 = D-3');
+
+    /* 홈 기본: 접힘 1줄 슬림 바 */
+    C.home.upOpen = false;
+    C.ui.tab = 'home'; C.app.go('home');
+    const app25 = doc.getElementById('app');
+    const html25 = app25.innerHTML;
+    ok(!!app25.querySelector('#homeUpcomingEvents'), '홈에 #homeUpcomingEvents 카드');
+    ok(html25.indexOf('home-hero') < html25.indexOf('homeUpcomingEvents') && html25.indexOf('homeUpcomingEvents') < html25.indexOf('homeAttCard'), '다가오는 일정 카드 위치: 히어로 아래·연간 출석통계 카드 위');
+    const card25 = app25.querySelector('#homeUpcomingEvents');
+    eq(card25.getAttribute('data-open'), '0', '기본 상태: 접힘(data-open=0)');
+    ok(!!card25.querySelector('#homeUpBody') && card25.querySelector('#homeUpBody').hidden === true, '기본 상태: 본문 목록 숨김(1줄 슬림 바)');
+    const sumTxt = app25.querySelector('#homeUpSum').textContent.replace(/\s+/g, ' ').trim();
+    has(sumTxt, '📅 다가오는 일정', '접힌 요약 줄 제목');
+    has(sumTxt, '2주', '2주 범위 배지');
+    has(sumTxt, '4건', '접힌 요약 줄 건수(· 4건)');
+    has(sumTxt, '진행 중 수련회', '가장 가까운 일정 미리보기 제목');
+    has(sumTxt, '진행 중', '미리보기 D-day(진행 중)');
+    eq(app25.querySelector('#homeUpSum .up-chev').textContent, '▾', '접힘 화살표 ▾');
+    eq(app25.querySelector('#homeUpSum').getAttribute('aria-expanded'), 'false', 'aria-expanded=false');
+
+    /* 탭 → 펼침 */
+    C.home.toggleUpcoming();
+    ok(card25.getAttribute('data-open') === '1' && card25.querySelector('#homeUpBody').hidden === false && app25.querySelector('#homeUpSum .up-chev').textContent === '▴' && app25.querySelector('#homeUpSum').getAttribute('aria-expanded') === 'true', '탭 → 펼침(data-open=1 · ▴ · aria-expanded=true)');
+    const upHtml = app25.querySelector('#homeUpList').innerHTML;
+    eq(Array.from(app25.querySelectorAll('#homeUpList .up-row')).map(b => b.getAttribute('data-eid')), ['e_ongoing', 'e_today', 'e_d3'], '펼침 목록: 최대 3건까지만(진행 중→오늘→D-3)');
+    has(upHtml, '12/22(화)~12/24', '여러 날 일정 날짜 표기 ~MM/DD');
+    has(upHtml, '12/23(수)', '하루 일정 날짜 표기 MM/DD(요)');
+    has(upHtml, '12/26(토)', 'D-3 일정 날짜 표기');
+    has(upHtml, '진행 중', '진행 중 배지');
+    has(upHtml, '>오늘<', '오늘 배지');
+    has(upHtml, '>D-3<', 'D-3 배지');
+    has(upHtml, 'background:#16a34a', '종류 색 점(청년회 초록)');
+    ok(!!app25.querySelector('#homeUpMore') && app25.querySelector('#homeUpMore').textContent.indexOf('+1건 더 보기') >= 0 && app25.querySelector('#homeUpMore').textContent.indexOf('→') >= 0, '4건째 초과 → +1건 더 보기 → 링크');
+    ok(!!app25.querySelector('#homeUpAllBtn') && app25.querySelector('#homeUpAllBtn').textContent.indexOf('일정') >= 0 && app25.querySelector('#homeUpBody').contains(app25.querySelector('#homeUpAllBtn')), '펼침 안에 일정 → 링크');
+
+    /* 다시 탭 → 접힘 */
+    C.home.toggleUpcoming();
+    ok(card25.getAttribute('data-open') === '0' && card25.querySelector('#homeUpBody').hidden === true && app25.querySelector('#homeUpSum .up-chev').textContent === '▾' && app25.querySelector('#homeUpSum').getAttribute('aria-expanded') === 'false', '다시 탭 → 접힘(data-open=0 · ▾)');
+
+    /* 항목 탭 → 교제록 › 일정 탭 + 해당 카드 펼침 */
+    C.home.upOpen = false; C.app.go('home');
+    const app25x = doc.getElementById('app');
+    Ev.open = {}; Ev.state = { q: '', typeId: 'all', cal: false, ym: '' };
+    Ev.openFromHome('e_d3');
+    eq([C.ui.tab, C.ui.fellowshipType], ['fellowship', 'events'], '항목 탭 → 교제록 › 일정 탭으로 이동');
+    ok(!!Ev.open['e_d3'], '해당 일정 카드 펼침 상태');
+    ok(!!app25x.querySelector('#ev-card-e_d3.open'), '해당 일정 카드 펼쳐져 강조(open)');
+    has(app25x.innerHTML, 'ev-flash', '해당 일정 카드 깜빡임 강조(ev-flash)');
+    Ev.openFromHome('없는일정');
+    eq([C.ui.tab, C.ui.fellowshipType], ['fellowship', 'events'], '없는 일정 id여도 교제록 › 일정 탭으로 이동');
+
+    /* 일정 → 링크 */
+    C.ui.tab = 'home'; C.ui.fellowshipType = 'dept'; C.app.go('home');
+    C.home.goFellowship('events');
+    eq([C.ui.tab, C.ui.fellowshipType], ['fellowship', 'events'], '일정 → 링크: 교제록 › 일정 탭으로 이동');
+
+    /* 3건 이하: 더 보기 링크 없음 */
+    C.data.together_events = { _types: evTypes, a: { title: '하나', start: '2026-12-24', typeId: 'church' }, b: { title: '둘', start: '2026-12-25', typeId: 'church' } };
+    C.home.upOpen = false; C.ui.tab = 'home'; C.app.go('home');
+    const app25c = doc.getElementById('app');
+    has(app25c.querySelector('#homeUpSum').textContent, '2건', '3건 이하: 요약 줄 · 2건');
+    ok(!app25c.querySelector('#homeUpMore'), '3건 이하: 더 보기 링크 없음');
+
+    /* 0건: 한 줄 초슬림 */
+    C.data.together_events = { _types: [], e_old: { title: '옛 일정', start: '2026-11-01', typeId: 'church' } };
+    C.home.upOpen = false; C.ui.tab = 'home'; C.app.go('home');
+    const app25b = doc.getElementById('app');
+    const emp = app25b.querySelector('#homeUpEmpty');
+    ok(!!emp && emp.textContent.indexOf('📅 다가오는 일정') >= 0 && emp.textContent.indexOf('2주') >= 0 && emp.textContent.indexOf('없음') >= 0, '0건: 한 줄 "📅 다가오는 일정 (2주) · 없음"');
+    ok(!app25b.querySelector('#homeUpBody') && app25b.querySelectorAll('.up-row').length === 0 && !app25b.querySelector('.up-chev'), '0건: 목록·화살표 없는 초슬림 한 줄');
+
+    /* 슬림 CSS */
+    has(css17, '.home-upcoming { padding: 0; overflow: hidden; }', '다가오는 일정 카드 패딩 0(슬림 바)');
+    has(css17, '.up-sum { display: flex; align-items: center; gap: 6px; width: 100%; padding: 7px 10px;', '접힌 요약 줄 슬림 패딩 7px 10px');
+    has(css17, '.up-row { display: flex; align-items: center; gap: 5px; width: 100%; padding: 2px 1px;', '펼침 행 슬림');
+    has(css17, 'min-height: 27px;', '펼침 행 높이 ~27px');
+    has(css17, '.up-body[hidden] { display: none; }', '접힘 시 본문 숨김 CSS');
+    ok(css17.indexOf('.home-up-head') < 0, '이전 헤더형(큰 카드) 스타일 잔존 0');
+
+    C.data.together_events = evSnap;
+    C.home.upOpen = false;
+    C.ui = { tab: 'home', fellowshipType: 'events', mView: 'mine', aView: 'check', adView: 'me', accView: 'ledger' };
   }
 
   /* ============ 결과 ============ */

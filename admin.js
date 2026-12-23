@@ -43,7 +43,7 @@
       return '<button class="seg-btn' + (v === t[0] ? ' active' : '') + '" data-ad="' + t[0] + '" onclick="TG.admin.setView(\'' + t[0] + '\')">' + t[1] + '</button>';
     }).join('') + '</div>';
     var body = v === 'users' ? D.renderUsers() : (v === 'backup' ? D.renderBackup() : (v === 'rules' ? D.renderRules() : D.renderMe()));
-    root.innerHTML = '<div class="page">' + seg + body + '</div>';
+    root.innerHTML = '<div class="page" data-ad="' + v + '">' + seg + body + '</div>';
   };
 
   /* ---------------- 내 정보 ---------------- */

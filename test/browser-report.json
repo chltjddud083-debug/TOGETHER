@@ -278,7 +278,7 @@
     },
     {
       "ok": true,
-      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 11:09 / 접속 기록 없음)"
+      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 11:43 / 접속 기록 없음)"
     },
     {
       "ok": true,
@@ -1346,7 +1346,7 @@
     },
     {
       "ok": true,
-      "msg": "🚫 출석일 제외 버튼이 날짜 줄 오른쪽·수·토·일 모임 버튼 줄 위에 배치 (버튼 아래끝 274 ≤ 모임줄 위 282)"
+      "msg": "🚫 출석일 제외 버튼이 날짜 줄 오른쪽·수·토·일 모임 버튼 줄 위에 배치 (버튼 아래끝 251 ≤ 모임줄 위 257)"
     },
     {
       "ok": true,
@@ -1534,7 +1534,7 @@
     },
     {
       "ok": true,
-      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (4ms)"
+      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (5ms)"
     },
     {
       "ok": true,
@@ -2010,7 +2010,7 @@
     },
     {
       "ok": true,
-      "msg": "390 회비 이름 열 축소: 88px · 한 화면에 7개월 칸 표시(≥7) · 이름+직/비 배지 안 잘림"
+      "msg": "390 회비 이름 열 축소: 93px · 한 화면에 7개월 칸 표시(≥7) · 이름+직/비 배지 안 잘림"
     },
     {
       "ok": true,
@@ -2202,7 +2202,7 @@
     },
     {
       "ok": true,
-      "msg": "플로팅 홈 버튼: 하단 탭바 위·우측 여백 (13px / 14px)"
+      "msg": "플로팅 홈 버튼: 하단 탭바 위·우측 여백 (9px / 10px)"
     },
     {
       "ok": true,
@@ -2222,11 +2222,11 @@
     },
     {
       "ok": true,
-      "msg": "↑ 맨 위 · ↓ 맨 아래: 홈 위 세로 스택 · 하단 탭바와 안 겹침 · 홈보다 작은 원형 (38px/38px/38px/38 vs 46px)"
+      "msg": "↑ 맨 위 · ↓ 맨 아래: 탭바 위 홈 왼쪽 가로 한 줄 · 홈보다 작은 원형 (36px/36px/36px/36 vs 44px)"
     },
     {
       "ok": true,
-      "msg": "↓ 맨 아래 클릭 → 페이지 맨 아래까지 부드럽게 이동 (1768px)"
+      "msg": "↓ 맨 아래 클릭 → 페이지 맨 아래까지 부드럽게 이동 (1628px)"
     },
     {
       "ok": true,
@@ -2238,11 +2238,11 @@
     },
     {
       "ok": true,
-      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (16ms)"
+      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (15ms)"
     },
     {
       "ok": true,
-      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (6ms)"
+      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (4ms)"
     },
     {
       "ok": true,
@@ -2254,7 +2254,7 @@
     },
     {
       "ok": true,
-      "msg": "정산 저장: 서버 600ms 지연 중에도 카드 즉시 반영 (4ms)"
+      "msg": "정산 저장: 서버 600ms 지연 중에도 카드 즉시 반영 (2ms)"
     },
     {
       "ok": true,
@@ -2266,7 +2266,7 @@
     },
     {
       "ok": true,
-      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (4ms)"
+      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (6ms)"
     },
     {
       "ok": true,
@@ -2310,7 +2310,7 @@
     },
     {
       "ok": true,
-      "msg": "360 회계 2단 좌우(수입|지출) 유지 (164px)"
+      "msg": "360 회계 2단 좌우(수입|지출) 유지 (167px)"
     },
     {
       "ok": true,
@@ -2350,7 +2350,7 @@
     },
     {
       "ok": true,
-      "msg": "360 회비 납입 현황: 표 내부 가로 스크롤 · 이름 열 왼쪽 고정 (24px)"
+      "msg": "360 회비 납입 현황: 표 내부 가로 스크롤 · 이름 열 왼쪽 고정 (20px)"
     },
     {
       "ok": true,
@@ -2358,11 +2358,11 @@
     },
     {
       "ok": true,
-      "msg": "360 회계 탭: 플로팅 홈 버튼 뷰포트 안·탭바 위 (간격 13px, 42px)"
+      "msg": "360 회계 탭: 플로팅 홈 버튼 뷰포트 안·탭바 위 (간격 9px, 40px)"
     },
     {
       "ok": true,
-      "msg": "360 ↑↓ 버튼: 뷰포트 안 · 홈 위 세로 스택 · 탭바 안 겹침 (34/34/42px)"
+      "msg": "360 ↑↓🏠 버튼: 뷰포트 안 · 탭바 위 가로 한 줄 · 홈보다 작음 (32/32/40px)"
     },
     {
       "ok": true,
@@ -2402,7 +2402,191 @@
     },
     {
       "ok": true,
-      "msg": "모든 Firebase 요청이 together_* 경로 (12건, church_ 0건)"
+      "msg": "390 컴팩트: .app-main 패딩 10/9px · .card 패딩 12px·하단 margin 9px"
+    },
+    {
+      "ok": true,
+      "msg": "390 컴팩트: 홈 필터·출석체크 버튼 터치 높이 32~40px 유지 (40/32px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 홈 첫 화면(스크롤 전): 카드 5개 보임 (전체 7 · scrollHeight 1236px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 홈 다가오는 일정(2주): 히어로 아래·출석통계 위 접힌 1줄 슬림 바(38px) · 📅 다가오는 일정 2주 · 2건· 동행부 정기 모임 12/23(수) 오늘▾"
+    },
+    {
+      "ok": true,
+      "msg": "390 다가오는 일정 탭 → 펼침: 최대 3줄(12/23(수)동행부 정기 모임오늘 / 12/26(토)~12/27청년회 겨울 수련회D-3) · 일정 → 링크"
+    },
+    {
+      "ok": true,
+      "msg": "다가오는 일정 항목 탭 → 교제록 › 일정 탭 이동 · 해당 일정 카드 펼침"
+    },
+    {
+      "ok": true,
+      "msg": "390 다가오는 일정 0건: 화살표 없는 한 줄 초슬림(38px) \"📅 다가오는 일정 2주 · 없음\""
+    },
+    {
+      "ok": true,
+      "msg": "390 ↑↓🏠 플로팅 버튼: 탭바 위 가로 한 줄 · 뷰포트 안 (36/36/44px, 간격 9px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 맨 아래 스크롤: 마지막 카드 끝(698px)이 플로팅 버튼 위(732px)에서 안 가림"
+    },
+    {
+      "ok": true,
+      "msg": "768 홈 가로 넘침 없음 (768 ≤ 768)"
+    },
+    {
+      "ok": true,
+      "msg": "768 홈: 2열 카드 그리드(출석|미션 나란히) · 본문 768px 중앙"
+    },
+    {
+      "ok": true,
+      "msg": "768 홈 다가오는 일정: 전체 폭 접힌 슬림 바(42px) · 출석통계 위"
+    },
+    {
+      "ok": true,
+      "msg": "768 하단 6탭 겹침·잘림·넘침 0 (116/116/116/116/116/116px, vw 768)"
+    },
+    {
+      "ok": true,
+      "msg": "768 하단 탭바: 중앙 정렬·고른 폭 (720px, 버튼 116px, 반올림 18px)"
+    },
+    {
+      "ok": true,
+      "msg": "768 미션 내 미션 가로 넘침 없음 (768 ≤ 768)"
+    },
+    {
+      "ok": true,
+      "msg": "768 미션 요약 카드 4개: 2×2 그리드"
+    },
+    {
+      "ok": true,
+      "msg": "768 교제록 일정 가로 넘침 없음 (768 ≤ 768)"
+    },
+    {
+      "ok": true,
+      "msg": "768 일정 카드: 2열 그리드 · 한 줄에 2개 (3건)"
+    },
+    {
+      "ok": true,
+      "msg": "768 출석체크 가로 넘침 없음 (768 ≤ 768)"
+    },
+    {
+      "ok": true,
+      "msg": "768 출석체크 멤버 목록: 2열 (4명 · 왼쪽 x 33, 396)"
+    },
+    {
+      "ok": true,
+      "msg": "768 회계 장부 가로 넘침 없음 (768 ≤ 768)"
+    },
+    {
+      "ok": true,
+      "msg": "768 회계 장부: 수입(좌)|지출(우) 2단 확장 (360px)"
+    },
+    {
+      "ok": true,
+      "msg": "768 회비 납입 현황 가로 넘침 없음 (768 ≤ 768)"
+    },
+    {
+      "ok": true,
+      "msg": "768 회비 납입 현황: 가로 스크롤 없이 1~12월 전체 표시 (12개월 · 월 칸 44px · 표 710px)"
+    },
+    {
+      "ok": true,
+      "msg": "768 관리 내 정보 가로 넘침 없음 (768 ≤ 768)"
+    },
+    {
+      "ok": true,
+      "msg": "768 관리 내 정보: 카드 2열"
+    },
+    {
+      "ok": true,
+      "msg": "768 모달: 화면 끝까지 늘어나지 않는 중앙 다이얼로그 (600px)"
+    },
+    {
+      "ok": true,
+      "msg": "768 미션 시트: 중앙 다이얼로그 (680px)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 홈 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 홈: 3열 카드 그리드 · 본문 1180px 중앙 (모바일 폭에 갇히지 않음)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 홈 다가오는 일정: 전체 폭 접힌 슬림 바(42px) · 출석통계 위"
+    },
+    {
+      "ok": true,
+      "msg": "1280 하단 6탭 겹침·잘림·넘침 0 (140/140/140/140/140/140px, vw 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 하단 탭바: 중앙 정렬·고른 폭 (860px, 버튼 140px, 반올림 18px)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 미션 내 미션 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 미션 요약 카드 4개: 4열 한 줄"
+    },
+    {
+      "ok": true,
+      "msg": "1280 교제록 일정 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 카드: 3열 그리드"
+    },
+    {
+      "ok": true,
+      "msg": "1280 출석체크 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 출석체크 멤버 목록: 2열 유지"
+    },
+    {
+      "ok": true,
+      "msg": "1280 회계 장부 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 회비 납입 현황 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 회비 납입 현황: 1~12월 전체가 가로 스크롤 없이 한 화면 (12개월 · 월 칸 78px · 표 1118px)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 관리 내 정보 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 모달: 중앙 다이얼로그 (600px · 화면 끝까지 안 늘어남)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 미션 시트: 중앙 다이얼로그 (680px)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 플로팅 버튼: 본문 오른쪽 안쪽 정렬"
+    },
+    {
+      "ok": true,
+      "msg": "모든 Firebase 요청이 together_* 경로 (26건, church_ 0건)"
     },
     {
       "ok": true,
@@ -2449,7 +2633,18 @@
     "test/shots/17c-accounting-pdf-preview-rotated.png",
     "test/shots/17-accounting-print.png",
     "test/shots/16b-accounting-dues.png",
-    "test/shots/06f-my-fine-summary.png"
+    "test/shots/06f-my-fine-summary.png",
+    "test/shots/02c-home-upcoming-open.png",
+    "test/shots/18-tablet-home.png",
+    "test/shots/18b-tablet-mission-mine.png",
+    "test/shots/18c-tablet-fellowship-events.png",
+    "test/shots/18d-tablet-attendance.png",
+    "test/shots/18e-tablet-accounting-dues.png",
+    "test/shots/19-desktop-home.png",
+    "test/shots/19a2-desktop-mission-mine.png",
+    "test/shots/19a3-desktop-fellowship-events.png",
+    "test/shots/19a-desktop-accounting-ledger.png",
+    "test/shots/19b-desktop-accounting-dues.png"
   ],
   "netPaths": [
     "GET together_users",
@@ -2463,7 +2658,8 @@
     "GET together_mission_prayer",
     "GET together_attendance",
     "GET together_accounting",
-    "GET together_meta"
+    "GET together_meta",
+    "PATCH together_users"
   ],
   "sizes": {
     "today": "2026-12-23"
@@ -2521,10 +2717,10 @@
     "최성영0/10/10/1진행 중"
   ],
   "lastSeenUi": {
-    "my": "최근 접속 오늘 11:09",
-    "title": "최근 접속: 2026.12.23 11:09",
+    "my": "최근 접속 오늘 11:43",
+    "title": "최근 접속: 2026.12.23 11:43",
     "none": "접속 기록 없음",
-    "dbSeen": 1797991793962,
+    "dbSeen": 1797993781514,
     "badges": 2,
     "cards": 2,
     "fs": 11.5
@@ -2564,7 +2760,7 @@
     "items": 1,
     "push": true
   },
-  "evNewTypeId": "tymxzhwa7s67h",
+  "evNewTypeId": "tymxzj2vp56yd",
   "myFine0": {
     "exists": true,
     "above": true,
@@ -2650,7 +2846,7 @@
   "finePaidUi": {
     "rec": {
       "paid": true,
-      "paidAt": 1797991824080,
+      "paidAt": 1797993811436,
       "by": "u_f59d189c889ce9c89432"
     },
     "btns": 0,
@@ -2768,8 +2964,8 @@
     "above": true,
     "inTopArea": true,
     "rightSide": true,
-    "segTop": 282,
-    "exBottom": 274
+    "segTop": 257,
+    "exBottom": 251
   },
   "statLong": {
     "note": "장기결석 제외: 위건오b (사유: 군복무), 서주완b",
@@ -2791,7 +2987,7 @@
     "🏆 김출석"
   ],
   "daySync": {
-    "el": 4,
+    "el": 5,
     "pill": "출석",
     "cell": true
   },
@@ -2800,7 +2996,7 @@
     "reason": "동계 수련회",
     "date": "2026-12-16",
     "session": "wed",
-    "at": 1797991851011,
+    "at": 1797993838450,
     "by": "u_f59d189c889ce9c89432"
   },
   "attExportUi": {
@@ -2854,8 +3050,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzhxh8k1b5j\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzhxh8k1b5j')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzhxh8k1b5j\" aria-label=\"주일 헌금 수정\" onclick=\"TG.accounting.openForm('income','amxzhxh8k1b5j')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzhxh8k1b5j\" aria-label=\"주일 헌금 삭제\" onclick=\"TG.accounting.confirmDelete('amxzhxh8k1b5j')\">🗑</button></div></div><div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzhxhemvv54\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzhxhemvv54')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzhxhemvv54\" aria-label=\"회비 수정\" onclick=\"TG.accounting.openForm('income','amxzhxhemvv54')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzhxhemvv54\" aria-label=\"회비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzhxhemvv54')\">🗑</button></div></div>",
-    "exHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzhxhk43hng\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzhxhk43hng')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzhxhk43hng\" aria-label=\"활동비 수정\" onclick=\"TG.accounting.openForm('expense','amxzhxhk43hng')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzhxhk43hng\" aria-label=\"활동비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzhxhk43hng')\">🗑</button></div></div>"
+    "inHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzj42m1bg52\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzj42m1bg52')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzj42m1bg52\" aria-label=\"주일 헌금 수정\" onclick=\"TG.accounting.openForm('income','amxzj42m1bg52')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzj42m1bg52\" aria-label=\"주일 헌금 삭제\" onclick=\"TG.accounting.confirmDelete('amxzj42m1bg52')\">🗑</button></div></div><div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzj42r4vywc\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzj42r4vywc')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzj42r4vywc\" aria-label=\"회비 수정\" onclick=\"TG.accounting.openForm('income','amxzj42r4vywc')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzj42r4vywc\" aria-label=\"회비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzj42r4vywc')\">🗑</button></div></div>",
+    "exHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzj42wqccgh\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzj42wqccgh')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzj42wqccgh\" aria-label=\"활동비 수정\" onclick=\"TG.accounting.openForm('expense','amxzj42wqccgh')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzj42wqccgh\" aria-label=\"활동비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzj42wqccgh')\">🗑</button></div></div>"
   },
   "apvInfo": {
     "ratio": "297:210",
@@ -2951,7 +3147,7 @@
       "cls": "dues-badge dues-worker",
       "fs": 11,
       "bg": "rgb(219, 234, 254)",
-      "cellW": 88,
+      "cellW": 93,
       "clipped": false
     },
     {
@@ -2961,7 +3157,7 @@
       "cls": "dues-badge dues-worker",
       "fs": 11,
       "bg": "rgb(219, 234, 254)",
-      "cellW": 88,
+      "cellW": 93,
       "clipped": false
     },
     {
@@ -2971,7 +3167,7 @@
       "cls": "dues-badge dues-worker",
       "fs": 11,
       "bg": "rgb(219, 234, 254)",
-      "cellW": 88,
+      "cellW": 93,
       "clipped": false
     },
     {
@@ -2981,7 +3177,7 @@
       "cls": "dues-badge dues-nonworker",
       "fs": 11,
       "bg": "rgb(237, 233, 254)",
-      "cellW": 88,
+      "cellW": 93,
       "clipped": false
     }
   ],
@@ -2997,14 +3193,14 @@
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1797991867746
+      "paidAt": 1797993854916
     },
     "rec4": {
       "paid": true,
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1797991867746
+      "paidAt": 1797993854916
     },
     "summaryIncome": 310000,
     "cellOn": true
@@ -3014,11 +3210,11 @@
     "hasAutoXls": false
   },
   "dues16": {
-    "nameW": 88,
-    "nameW2": 88,
-    "cellW": 34.3,
+    "nameW": 93,
+    "nameW2": 93,
+    "cellW": 33.9,
     "visibleMonths": 7,
-    "wrapW": 344,
+    "wrapW": 352,
     "scroll": true,
     "badgeClipped": false,
     "rows": 4
@@ -3080,34 +3276,34 @@
   ],
   "fab": {
     "disp": "flex",
-    "w": 46,
-    "h": 46,
+    "w": 44,
+    "h": 44,
     "inView": true,
-    "gap": 13,
-    "rightGap": 14,
+    "gap": 9,
+    "rightGap": 10,
     "radius": "50%"
   },
   "fabMini": {
     "tDisp": "flex",
     "bDisp": "flex",
-    "stack": true,
+    "row": true,
     "aboveNav": true,
     "sizes": [
-      38,
-      38,
-      38,
-      38
+      36,
+      36,
+      36,
+      36
     ],
     "round": true,
-    "home": 46
+    "home": 44
   },
   "optimisticMission": {
-    "el": 16,
+    "el": 15,
     "before": true,
     "after": false
   },
   "optimisticAttendance": {
-    "el": 6,
+    "el": 4,
     "before": false,
     "after": true
   },
@@ -3120,7 +3316,7 @@
     "wantRemain": "25,000원"
   },
   "settleMeas": {
-    "ms": 4,
+    "ms": 2,
     "local": true,
     "modalGone": true,
     "modalOpen": true,
@@ -3130,7 +3326,7 @@
     "wantRemain": "15,000원"
   },
   "delMeas": {
-    "ms": 4,
+    "ms": 6,
     "n": 0,
     "txt": "0원"
   },
@@ -3180,10 +3376,237 @@
     ],
     "vw": 360
   },
+  "compact390": {
+    "padLeft": 10,
+    "padTop": 9,
+    "cardPad": 12,
+    "cardMb": 9,
+    "navTop": 781,
+    "visible": 5,
+    "total": 7,
+    "touch": [
+      40,
+      32
+    ],
+    "homeSh": 1236
+  },
+  "upHome390": {
+    "open": "0",
+    "above": true,
+    "height": 38,
+    "txt": "📅 다가오는 일정 2주 · 2건· 동행부 정기 모임 12/23(수) 오늘▾",
+    "hidden": true,
+    "chev": "▾",
+    "rows": 2
+  },
+  "upOpen390": {
+    "open": "1",
+    "hidden": false,
+    "chev": "▴",
+    "aria": "true",
+    "rows": [
+      {
+        "id": "p005",
+        "t": "12/23(수)동행부 정기 모임오늘",
+        "h": 27
+      },
+      {
+        "id": "p003",
+        "t": "12/26(토)~12/27청년회 겨울 수련회D-3",
+        "h": 27
+      }
+    ],
+    "more": false,
+    "moreTxt": "",
+    "all": true,
+    "bodyPad": true
+  },
+  "upJump": {
+    "open": true,
+    "flash": true
+  },
+  "upEmpty": {
+    "has": true,
+    "txt": "📅 다가오는 일정 2주 · 없음",
+    "chev": false,
+    "body": false,
+    "h": 38
+  },
+  "fabRow390": {
+    "inView": true,
+    "row": true,
+    "aboveNav": true,
+    "gap": 9,
+    "sizes": [
+      36,
+      36,
+      44
+    ]
+  },
+  "bottomClear390": {
+    "lastBottom": 698,
+    "fabTop": 732,
+    "clear": true
+  },
+  "home768": {
+    "cols": 2,
+    "side": true,
+    "w": 768,
+    "centered": true
+  },
+  "navFit_768": {
+    "count": 6,
+    "overlap": false,
+    "inView": true,
+    "clipped": false,
+    "widths": [
+      116,
+      116,
+      116,
+      116,
+      116,
+      116
+    ],
+    "labels": [
+      "홈",
+      "미션",
+      "교제록",
+      "출석부",
+      "회계",
+      "관리"
+    ],
+    "vw": 768
+  },
+  "navWide_768": {
+    "w": 720,
+    "centerDiff": 0,
+    "radius": "18px",
+    "widths": [
+      116,
+      116,
+      116,
+      116,
+      116,
+      116
+    ]
+  },
+  "sums768": {
+    "grid": "grid",
+    "cols": 2,
+    "rows": 2,
+    "count": 4
+  },
+  "ev768": {
+    "display": "grid",
+    "cols": 2,
+    "firstRow": 2,
+    "count": 3
+  },
+  "att768": {
+    "count": 4,
+    "cols": 2,
+    "lefts": [
+      33,
+      396
+    ]
+  },
+  "ledger768": {
+    "side": true,
+    "w": 360
+  },
+  "dues768": {
+    "scroll": false,
+    "tblScroll": false,
+    "months": 12,
+    "allVisible": true,
+    "cellsVisible": true,
+    "wrapW": 710,
+    "cellW": 44,
+    "pageOverflow": false
+  },
+  "modal768": {
+    "w": 600,
+    "centerDiff": 0,
+    "bottomGap": 386
+  },
+  "sheet768": {
+    "w": 680,
+    "centerDiff": 0
+  },
+  "home1280": {
+    "cols": 3,
+    "three": true,
+    "w": 1180,
+    "centered": true
+  },
+  "navFit_1280": {
+    "count": 6,
+    "overlap": false,
+    "inView": true,
+    "clipped": false,
+    "widths": [
+      140,
+      140,
+      140,
+      140,
+      140,
+      140
+    ],
+    "labels": [
+      "홈",
+      "미션",
+      "교제록",
+      "출석부",
+      "회계",
+      "관리"
+    ],
+    "vw": 1280
+  },
+  "navWide_1280": {
+    "w": 860,
+    "centerDiff": 0,
+    "radius": "18px",
+    "widths": [
+      140,
+      140,
+      140,
+      140,
+      140,
+      140
+    ]
+  },
+  "sums1280": {
+    "cols": 4,
+    "rows": 1,
+    "count": 4
+  },
+  "ev1280": {
+    "cols": 3,
+    "firstRow": 3
+  },
+  "dues1280": {
+    "scroll": false,
+    "tblScroll": false,
+    "months": 12,
+    "allVisible": true,
+    "cellsVisible": true,
+    "wrapW": 1118,
+    "cellW": 78,
+    "pageOverflow": false
+  },
+  "modal1280": {
+    "w": 600,
+    "centerDiff": 0,
+    "bottomGap": 274
+  },
+  "sheet1280": {
+    "w": 680,
+    "centerDiff": 0
+  },
   "consoleErrors": [],
   "summary": {
-    "passed": 602,
+    "passed": 648,
     "failed": 0,
-    "total": 602
+    "total": 648
   }
 }

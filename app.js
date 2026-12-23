@@ -4,7 +4,7 @@
   var C = TG;
   var G = {};
   C.app = G;
-  C.home = { attFilter: 'all' };
+  C.home = { attFilter: 'all', upOpen: false };
 
   G.boot = function () {
     try {
@@ -123,6 +123,8 @@
     var root = C.$('app');
     if (!root) return;
     var tab = C.ui.tab;
+    /* 1223-17: 반응형 레이아웃용 현재 탭 표시 */
+    root.setAttribute('data-tab', ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].indexOf(tab) >= 0 ? tab : 'home');
     if (tab === 'home') C.home.render(root);
     else if (tab === 'fellowship') C.fellowship.render(root);
     else if (tab === 'mission') C.missions.render(root);
@@ -257,13 +259,71 @@
       '<div class="home-acc-balance" id="homeAccBalance">' + C.won(st.accBalance) + '</div>' +
       '</div>';
 
+    // 0) 다가오는 일정 (2주) — 1223-17: 기본 접힘 1줄 슬림 바 · 탭하면 펼쳐짐(최대 3건 + 더 보기)
+    var Ev = C.events;
+    var UP_MAX = 3;
+    var upList = (Ev && Ev.upcoming) ? Ev.upcoming(today) : [];
+    var upOpen = !!C.home.upOpen;
+    var upRows = upList.slice(0, UP_MAX).map(function (ev) {
+      var ty = Ev.typeOf(ev);
+      var sb = Ev.statusBadge(ev, today);
+      var en = Ev.endsOn(ev);
+      var dt = (+ev.start.slice(5, 7)) + '/' + (+ev.start.slice(8, 10)) + '(' + C.DOW[C.dow(ev.start)] + ')' +
+        ((en && en !== ev.start) ? '~' + (+en.slice(5, 7)) + '/' + (+en.slice(8, 10)) : '');
+      return '<button type="button" class="up-row" id="homeUpEv_' + C.esc(ev.id) + '" data-eid="' + C.esc(ev.id) + '" onclick="TG.events.openFromHome(\'' + Ev.jsq(ev.id) + '\')">' +
+        '<i class="up-dot" style="background:' + C.esc(ty.color) + '" title="' + C.esc(ty.name) + '" aria-label="' + C.esc(ty.name) + '"></i>' +
+        '<span class="up-date">' + dt + '</span>' +
+        '<span class="up-title">' + C.esc(ev.title || '(제목 없음)') + '</span>' +
+        (sb ? '<span class="up-dd up-' + sb.cls + '">' + C.esc(sb.text) + '</span>' : '') +
+        '</button>';
+    }).join('');
+    var upMore = upList.length > UP_MAX
+      ? '<button type="button" class="up-more" id="homeUpMore" onclick="TG.home.goFellowship(\'events\')">+' + (upList.length - UP_MAX) + '건 더 보기 →</button>'
+      : '';
+    var upCard;
+    if (!upList.length) {
+      upCard = '<div class="card home-upcoming" id="homeUpcomingEvents" data-open="0">' +
+        '<div class="up-sum up-static" id="homeUpEmpty"><span class="up-sum-title">📅 다가오는 일정 <span class="up-range">2주</span> · 없음</span></div>' +
+        '</div>';
+    } else {
+      var near = upList[0];
+      var nearSb = Ev.statusBadge(near, today);
+      var nearEn = Ev.endsOn(near);
+      var nearDt = (+near.start.slice(5, 7)) + '/' + (+near.start.slice(8, 10)) + '(' + C.DOW[C.dow(near.start)] + ')' +
+        ((nearEn && nearEn !== near.start) ? '~' + (+nearEn.slice(5, 7)) + '/' + (+nearEn.slice(8, 10)) : '');
+      upCard = '<div class="card home-upcoming" id="homeUpcomingEvents" data-open="' + (upOpen ? '1' : '0') + '">' +
+        '<button type="button" class="up-sum" id="homeUpSum" aria-expanded="' + (upOpen ? 'true' : 'false') + '" aria-controls="homeUpBody" onclick="TG.home.toggleUpcoming()">' +
+          '<span class="up-sum-main">' +
+            '<span class="up-sum-title">📅 다가오는 일정 <span class="up-range">2주</span> · ' + upList.length + '건</span>' +
+            '<span class="up-preview">· ' + C.esc(near.title || '(제목 없음)') + ' ' + nearDt + (nearSb ? ' ' + C.esc(nearSb.text) : '') + '</span>' +
+          '</span>' +
+          '<span class="up-chev" aria-hidden="true">' + (upOpen ? '▴' : '▾') + '</span>' +
+        '</button>' +
+        '<div class="up-body" id="homeUpBody"' + (upOpen ? '' : ' hidden') + '>' +
+          '<div class="up-list" id="homeUpList">' + upRows + '</div>' + upMore +
+          '<div class="up-foot"><button type="button" class="up-more" id="homeUpAllBtn" onclick="TG.home.goFellowship(\'events\')">일정 →</button></div>' +
+        '</div>' +
+        '</div>';
+    }
+
     root.innerHTML =
       '<section class="home-hero">' +
       '<div class="hero-motto">동행부 <span class="verse-ref">창 6:9</span></div>' +
       '<div class="hero-greet">' + C.esc(me.name || me.id) + ' 님, 오늘도 함께 걸어요 🤝</div>' +
       '<div class="hero-date">' + C.fmtDay(today) + '</div>' +
       '</section>' +
-      attCard + missionCard + fineCard + fellowCard + accCard;
+      upCard + attCard + missionCard + fineCard + fellowCard + accCard;
+  };
+
+  /* 1223-17: 다가오는 일정(2주) 카드 접기/펼치기 */
+  C.home.toggleUpcoming = function () {
+    C.home.upOpen = !C.home.upOpen;
+    var card = document.getElementById('homeUpcomingEvents'); if (!card) return;
+    var body = document.getElementById('homeUpBody'), chev = card.querySelector('.up-chev'), sum = document.getElementById('homeUpSum');
+    if (body) body.hidden = !C.home.upOpen;
+    card.setAttribute('data-open', C.home.upOpen ? '1' : '0');
+    if (chev) chev.textContent = C.home.upOpen ? '▴' : '▾';
+    if (sum) sum.setAttribute('aria-expanded', C.home.upOpen ? 'true' : 'false');
   };
 
   C.home.setAttFilter = function (f) {

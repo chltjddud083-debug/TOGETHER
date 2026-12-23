@@ -1125,7 +1125,7 @@
       (canCfg ? '<button class="seg-btn' + (v === 'config' ? ' active' : '') + '" data-view="config" onclick="TG.missions.setView(\'config\')">미션 설정</button>' : '') +
       '</div>';
     var body = v === 'all' ? M.renderAll() : (v === 'config' ? M.renderConfig() : M.renderMine());
-    root.innerHTML = '<div class="page mission-page">' + seg + body + '</div>';
+    root.innerHTML = '<div class="page mission-page" data-mv="' + v + '">' + seg + body + '</div>';
     if (v === 'mine') {
       var s = M.prState();
       if (s.running) { M.startTicker(); M.prTick(); }

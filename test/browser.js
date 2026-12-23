@@ -2335,11 +2335,11 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'), h = document.getElementById('fabHome'), n = document.getElementById('bnav');
     const rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
     return { tDisp: getComputedStyle(t).display, bDisp: getComputedStyle(b).display,
-      stack: rt.bottom <= rb.top + 1 && rb.bottom <= rh.top + 1 && rt.left >= 0 && rt.right <= window.innerWidth,
-      aboveNav: rh.bottom < rn.top && rb.bottom < rn.top, sizes: [Math.round(rt.width), Math.round(rt.height), Math.round(rb.width), Math.round(rb.height)], round: getComputedStyle(t).borderRadius.indexOf('50%') >= 0, home: Math.round(rh.width) };
+      row: Math.abs(rt.bottom - rb.bottom) < 1 && Math.abs(((rt.top + rt.bottom) / 2) - ((rh.top + rh.bottom) / 2)) < 2 && rt.right <= rb.left + 1 && rb.right <= rh.left + 1 && rt.left >= 0 && rh.right <= window.innerWidth,
+      aboveNav: rh.bottom < rn.top && rb.bottom < rn.top && rt.bottom < rn.top, sizes: [Math.round(rt.width), Math.round(rt.height), Math.round(rb.width), Math.round(rb.height)], round: getComputedStyle(t).borderRadius.indexOf('50%') >= 0, home: Math.round(rh.width) };
   });
   results.fabMini = fabMini;
-  check(fabMini.tDisp !== 'none' && fabMini.bDisp !== 'none' && fabMini.stack && fabMini.aboveNav && fabMini.round && fabMini.sizes[0] < fabMini.home, '↑ 맨 위 · ↓ 맨 아래: 홈 위 세로 스택 · 하단 탭바와 안 겹침 · 홈보다 작은 원형 (' + fabMini.sizes.join('px/') + ' vs ' + fabMini.home + 'px)');
+  check(fabMini.tDisp !== 'none' && fabMini.bDisp !== 'none' && fabMini.row && fabMini.aboveNav && fabMini.round && fabMini.sizes[0] < fabMini.home, '↑ 맨 위 · ↓ 맨 아래: 탭바 위 홈 왼쪽 가로 한 줄 · 홈보다 작은 원형 (' + fabMini.sizes.join('px/') + ' vs ' + fabMini.home + 'px)');
   await page.evaluate(() => document.getElementById('fabBottom').click());
   await page.waitForFunction(() => (window.innerHeight + window.scrollY) >= Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - 4, { timeout: 4000 });
   const atBottomY = await page.evaluate(() => window.scrollY);
@@ -2537,9 +2537,9 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   const fabMini360 = await page.evaluate(() => {
     const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'), h = document.getElementById('fabHome'), n = document.getElementById('bnav');
     const rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
-    return { inView: [rt, rb].every(r => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0), stack: rt.bottom <= rb.top + 1 && rb.bottom <= rh.top + 1, aboveNav: rb.bottom < rn.top, sizes: [Math.round(rt.width), Math.round(rb.width), Math.round(rh.width)] };
+    return { inView: [rt, rb, rh].every(r => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0), row: Math.abs(rt.bottom - rb.bottom) < 1 && Math.abs(((rt.top + rt.bottom) / 2) - ((rh.top + rh.bottom) / 2)) < 2 && rt.right <= rb.left + 1 && rb.right <= rh.left + 1, aboveNav: rt.bottom < rn.top && rb.bottom < rn.top && rh.bottom < rn.top, sizes: [Math.round(rt.width), Math.round(rb.width), Math.round(rh.width)] };
   });
-  check(fabMini360.inView && fabMini360.stack && fabMini360.aboveNav && fabMini360.sizes[0] < fabMini360.sizes[2], '360 ↑↓ 버튼: 뷰포트 안 · 홈 위 세로 스택 · 탭바 안 겹침 (' + fabMini360.sizes.join('/') + 'px)');
+  check(fabMini360.inView && fabMini360.row && fabMini360.aboveNav && fabMini360.sizes[0] < fabMini360.sizes[2], '360 ↑↓🏠 버튼: 뷰포트 안 · 탭바 위 가로 한 줄 · 홈보다 작음 (' + fabMini360.sizes.join('/') + 'px)');
   await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); });
   await page.waitForSelector('#myFineGrid');
   await sleep(200);
@@ -2584,12 +2584,273 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
 
   /* ---------- 7b. 1223-10: 알림 딥링크 ?tab=mission&open=prayer ---------- */
   console.log('\n[7b] 1223-10 알림 클릭 딥링크');
+  const dbSnapBeforeReload = await page.evaluate(() => JSON.parse(JSON.stringify(window.__db)));
   await page.goto(base + '?tab=mission&open=prayer', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#missionSheet #prTimer', { timeout: 8000 });
   check(await page.evaluate(() => TG.ui.tab === 'mission' && TG.ui.mView === 'mine' && TG.missions.sheetKey === 'prayer' && !!document.getElementById('missionSheet')), 'URL ?tab=mission&open=prayer 진입 → 미션 탭 기도 10분 팝업 자동 열림');
   check(await page.evaluate(() => location.search === '' && history.state && history.state.tgModal === 'mission:prayer'), '딥링크 처리 후 주소창 쿼리 정리·히스토리 상태 = 기도 팝업');
   await page.evaluate(() => { TG.missions.closeMission(true); });
   await sleep(200);
+  /* 7c용: 새 문서(reload)로 초기화된 mock DB(클로저와 같은 window.__db 객체)를 딥링크 이전 스냅샷으로 되돌리고 다시 로그인 */
+  await page.evaluate((snap) => { const db = window.__db || {}; Object.keys(db).forEach((k) => delete db[k]); Object.assign(db, snap); try { localStorage.removeItem('together_cache'); } catch (e) {} }, dbSnapBeforeReload);
+  await page.waitForSelector('.gate-card', { visible: true });
+  await setVal('#loginId', 'choe'); await setVal('#loginPw', '1234'); await click('#btnLogin');
+  await page.waitForSelector('#appShell', { visible: true, timeout: 8000 });
+  await sleep(300);
+
+  /* ---------- 7c. 1223-17: 모바일 컴팩트 최적화 + 태블릿(768)·PC(1280) 반응형 ---------- */
+  console.log('\n[7c] 1223-17 컴팩트 최적화 · 태블릿·PC 반응형');
+  const prepTab = async (src) => { await page.evaluate((s) => { eval('(' + s + ')')(); }, src.toString()); await sleep(240); };
+  const duesInfo = () => page.evaluate(() => {
+    const wrap = document.getElementById('duesWrap'), tbl = document.getElementById('duesTable');
+    const wr = wrap.getBoundingClientRect();
+    const ths = Array.from(tbl.querySelectorAll('thead th')).map(t => t.getBoundingClientRect());
+    const months = ths.slice(1);
+    const allVisible = months.length === 12 && months.every(r => r.left >= wr.left - 1 && r.right <= wr.right + 1 && r.width > 24);
+    const lastRow = tbl.querySelector('tbody tr');
+    const cells = lastRow ? Array.from(lastRow.querySelectorAll('.dues-td')).map(c => c.getBoundingClientRect()) : [];
+    const cellsVisible = cells.length === 12 && cells.every(r => r.left >= wr.left - 1 && r.right <= wr.right + 1);
+    return { scroll: wrap.scrollWidth > wrap.clientWidth + 1, tblScroll: tbl.scrollWidth > wrap.clientWidth + 1, months: months.length, allVisible, cellsVisible, wrapW: Math.round(wr.width), cellW: Math.round(months[0].width), pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+  });
+  const navWide = async (label) => {
+    const info = await page.evaluate(() => { const n = document.getElementById('bnav').getBoundingClientRect(); const btns = Array.from(document.querySelectorAll('#bnav .bnav-btn')).map(b => Math.round(b.getBoundingClientRect().width)); const cs = getComputedStyle(document.getElementById('bnav')); return { w: Math.round(n.width), centerDiff: Math.round(Math.abs((n.left + n.right) / 2 - window.innerWidth / 2)), radius: cs.borderTopLeftRadius, widths: btns }; });
+    results['navWide_' + label] = info;
+    check(info.centerDiff <= 2 && info.w <= 900 && new Set(info.widths).size === 1, label + ' 하단 탭바: 중앙 정렬·고른 폭 (' + info.w + 'px, 버튼 ' + info.widths[0] + 'px, 반올림 ' + info.radius + ')');
+  };
+  const modalInfo = () => page.evaluate(() => { const b = document.querySelector('.modal-box').getBoundingClientRect(); return { w: Math.round(b.width), centerDiff: Math.round(Math.abs((b.left + b.right) / 2 - window.innerWidth / 2)), bottomGap: Math.round(window.innerHeight - b.bottom) }; });
+  const sheetInfo = () => page.evaluate(() => { const b = document.querySelector('#missionSheet .sheet-box').getBoundingClientRect(); return { w: Math.round(b.width), centerDiff: Math.round(Math.abs((b.left + b.right) / 2 - window.innerWidth / 2)) }; });
+
+  // (1) 390 모바일 컴팩트
+  await page.evaluate(() => { TG.app.go('home'); window.scrollTo(0, 0); });
+  await page.waitForSelector('.home-hero');
+  await sleep(220);
+  const compact390 = await page.evaluate(() => {
+    const cs = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e) : null; };
+    const main = cs('.app-main'), card = cs('#homeAttCard');
+    const navTop = document.getElementById('bnav').getBoundingClientRect().top;
+    const kids = Array.from(document.getElementById('app').children);
+    const vis = kids.filter((k) => (k.getBoundingClientRect().top + 24) < navTop).length;
+    const touch = ['#homeAttGo_wed', '.home-att-btn'].map((s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().height) : 0; });
+    const homeSh = document.documentElement.scrollHeight;
+    return { padLeft: parseFloat(main.paddingLeft), padTop: parseFloat(main.paddingTop), cardPad: parseFloat(card.paddingTop), cardMb: parseFloat(card.marginBottom), navTop: Math.round(navTop), visible: vis, total: kids.length, touch, homeSh };
+  });
+  results.compact390 = compact390;
+  check(compact390.padLeft <= 10 && compact390.padTop <= 10 && compact390.cardPad <= 12 && compact390.cardMb <= 10, '390 컴팩트: .app-main 패딩 ' + compact390.padLeft + '/' + compact390.padTop + 'px · .card 패딩 ' + compact390.cardPad + 'px·하단 margin ' + compact390.cardMb + 'px');
+  check(compact390.touch.every((h) => h >= 32 && h <= 40), '390 컴팩트: 홈 필터·출석체크 버튼 터치 높이 32~40px 유지 (' + compact390.touch.join('/') + 'px)');
+  check(compact390.visible >= 4, '390 홈 첫 화면(스크롤 전): 카드 ' + compact390.visible + '개 보임 (전체 ' + compact390.total + ' · scrollHeight ' + compact390.homeSh + 'px)');
+  // 1223-17: 홈 맨 위 다가오는 일정(2주) — 기본 접힘 1줄 슬림 바 · 탭하면 펼침 · 항목 탭 → 교제록 일정
+  const upHome390 = await page.evaluate(() => {
+    const card = document.getElementById('homeUpcomingEvents');
+    if (!card) return null;
+    const r = card.getBoundingClientRect(), att = document.getElementById('homeAttCard').getBoundingClientRect(), hero = document.querySelector('.home-hero').getBoundingClientRect();
+    const sum = document.getElementById('homeUpSum'), body = document.getElementById('homeUpBody');
+    return { open: card.getAttribute('data-open'), above: r.bottom <= att.top + 1 && r.top >= hero.bottom - 1, height: Math.round(r.height), txt: sum ? sum.textContent.replace(/\s+/g, ' ').trim() : '', hidden: body ? body.hidden : null, chev: (card.querySelector('.up-chev') || {}).textContent || '', rows: card.querySelectorAll('.up-row').length };
+  });
+  results.upHome390 = upHome390;
+  check(!!upHome390 && upHome390.open === '0' && upHome390.hidden === true && upHome390.above && upHome390.height <= 48 && upHome390.txt.indexOf('다가오는 일정') >= 0 && /\d+건/.test(upHome390.txt) && upHome390.chev === '▾', '390 홈 다가오는 일정(2주): 히어로 아래·출석통계 위 접힌 1줄 슬림 바(' + (upHome390 ? upHome390.height : 0) + 'px) · ' + (upHome390 ? upHome390.txt : ''));
+  await click('#homeUpSum');
+  await sleep(180);
+  const upOpen390 = await page.evaluate(() => {
+    const card = document.getElementById('homeUpcomingEvents'), body = document.getElementById('homeUpBody');
+    const rows = Array.from(card.querySelectorAll('.up-row')).map(r => ({ id: r.getAttribute('data-eid'), t: r.textContent.replace(/\s+/g, ' ').trim(), h: Math.round(r.getBoundingClientRect().height) }));
+    return { open: card.getAttribute('data-open'), hidden: body.hidden, chev: (card.querySelector('.up-chev') || {}).textContent, aria: document.getElementById('homeUpSum').getAttribute('aria-expanded'), rows, more: !!document.getElementById('homeUpMore'), moreTxt: (document.getElementById('homeUpMore') || {}).textContent || '', all: !!document.getElementById('homeUpAllBtn'), bodyPad: body.scrollWidth <= body.clientWidth + 1 };
+  });
+  results.upOpen390 = upOpen390;
+  check(upOpen390.open === '1' && upOpen390.hidden === false && upOpen390.chev === '▴' && upOpen390.aria === 'true' && upOpen390.rows.length >= 1 && upOpen390.rows.length <= 3 && upOpen390.rows[0].t.indexOf('동행부 정기 모임') >= 0 && upOpen390.rows[0].t.indexOf('오늘') >= 0 && upOpen390.all && upOpen390.bodyPad, '390 다가오는 일정 탭 → 펼침: 최대 3줄(' + upOpen390.rows.map(r => r.t).join(' / ') + ') · 일정 → 링크');
+  await shot('02c-home-upcoming-open');
+  const firstUpId = upOpen390.rows[0].id;
+  await page.evaluate((id) => document.getElementById('homeUpEv_' + id).click(), firstUpId);
+  await page.waitForFunction(() => TG.ui.tab === 'fellowship' && TG.ui.fellowshipType === 'events' && !!document.getElementById('evSection'), { timeout: 6000 });
+  await sleep(200);
+  const upJump = await page.evaluate((id) => { const c = document.getElementById('ev-card-' + id); return { open: !!c && c.classList.contains('open') && !c.querySelector('.ev-card-detail').hidden, flash: !!c && c.classList.contains('ev-flash') }; }, firstUpId);
+  results.upJump = upJump;
+  check(upJump.open, '다가오는 일정 항목 탭 → 교제록 › 일정 탭 이동 · 해당 일정 카드 펼침');
+  // 다시 홈(접힘 초기화) · 0건이면 한 줄 없음 표시 확인
+  await page.evaluate(() => { TG.home.upOpen = false; TG.app.go('home'); window.scrollTo(0, 0); });
+  await sleep(200);
+  const upEmpty = await page.evaluate(() => {
+    const backup = JSON.parse(JSON.stringify(TG.data.together_events));
+    TG.data.together_events = { _types: [] };
+    TG.app.go('home');
+    const card = document.getElementById('homeUpcomingEvents'), emp = document.getElementById('homeUpEmpty');
+    const out = { has: !!emp, txt: emp ? emp.textContent.replace(/\s+/g, ' ').trim() : '', chev: !!card.querySelector('.up-chev'), body: !!document.getElementById('homeUpBody'), h: card ? Math.round(card.getBoundingClientRect().height) : 0 };
+    TG.data.together_events = backup;
+    TG.app.go('home');
+    return out;
+  });
+  results.upEmpty = upEmpty;
+  check(upEmpty.has && upEmpty.txt.indexOf('다가오는 일정') >= 0 && upEmpty.txt.indexOf('없음') >= 0 && !upEmpty.chev && !upEmpty.body && upEmpty.h <= 46, '390 다가오는 일정 0건: 화살표 없는 한 줄 초슬림(' + upEmpty.h + 'px) "' + upEmpty.txt + '"');
+  await sleep(150);
+  // 미션 탭: ↑↓🏠 가로 한 줄 · 맨 아래 스크롤 시 마지막 카드 안 가림
+  await prepTab(() => { TG.app.go('mission'); TG.missions.setView('mine'); window.scrollTo(0, 0); });
+  await page.waitForSelector('#missionSums');
+  const fabRow390 = await page.evaluate(() => {
+    const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'), h = document.getElementById('fabHome'), n = document.getElementById('bnav');
+    const rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
+    return { inView: [rt, rb, rh].every(r => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0), row: Math.abs(rt.bottom - rb.bottom) < 1 && Math.abs(((rt.top + rt.bottom) / 2) - ((rh.top + rh.bottom) / 2)) < 2 && rt.right <= rb.left + 1 && rb.right <= rh.left + 1, aboveNav: rt.bottom < rn.top && rb.bottom < rn.top && rh.bottom < rn.top, gap: Math.round(rn.top - rh.bottom), sizes: [Math.round(rt.width), Math.round(rb.width), Math.round(rh.width)] };
+  });
+  results.fabRow390 = fabRow390;
+  check(fabRow390.inView && fabRow390.row && fabRow390.aboveNav && fabRow390.sizes[0] < fabRow390.sizes[2], '390 ↑↓🏠 플로팅 버튼: 탭바 위 가로 한 줄 · 뷰포트 안 (' + fabRow390.sizes.join('/') + 'px, 간격 ' + fabRow390.gap + 'px)');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await sleep(160);
+  const bottomClear = await page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('#app .card, #app .mission-sum'));
+    const last = cards[cards.length - 1];
+    const ft = document.getElementById('fabTop').getBoundingClientRect();
+    return { lastBottom: Math.round(last.getBoundingClientRect().bottom), fabTop: Math.round(ft.top), clear: last.getBoundingClientRect().bottom <= ft.top + 1 };
+  });
+  results.bottomClear390 = bottomClear;
+  check(bottomClear.clear, '390 맨 아래 스크롤: 마지막 카드 끝(' + bottomClear.lastBottom + 'px)이 플로팅 버튼 위(' + bottomClear.fabTop + 'px)에서 안 가림');
+  await page.evaluate(() => window.scrollTo(0, 0));
+
+  // (2) 태블릿 768×1024
+  await page.setViewport({ width: 768, height: 1024, deviceScaleFactor: 1 });
+  await page.evaluate(() => { TG.app.go('home'); window.scrollTo(0, 0); });
+  await page.waitForSelector('.home-hero');
+  await sleep(280);
+  await overflow('768 홈');
+  const home768 = await page.evaluate(() => {
+    const app = document.getElementById('app');
+    const att = document.getElementById('homeAttCard').getBoundingClientRect(), mis = document.getElementById('homeMissionCard').getBoundingClientRect();
+    const r = app.getBoundingClientRect();
+    return { cols: getComputedStyle(app).gridTemplateColumns.split(' ').length, side: mis.left >= att.right - 1 && Math.abs(att.top - mis.top) < 6, w: Math.round(r.width), centered: Math.abs((r.left + r.right) / 2 - window.innerWidth / 2) <= 2 };
+  });
+  results.home768 = home768;
+  check(home768.cols === 2 && home768.side && home768.centered, '768 홈: 2열 카드 그리드(출석|미션 나란히) · 본문 ' + home768.w + 'px 중앙');
+  const up768 = await page.evaluate(() => { const c = document.getElementById('homeUpcomingEvents').getBoundingClientRect(), app = document.getElementById('app').getBoundingClientRect(), att = document.getElementById('homeAttCard').getBoundingClientRect(); return { span: c.left <= app.left + 20 && c.right >= app.right - 20, above: c.bottom <= att.top + 1, h: Math.round(c.height), open: document.getElementById('homeUpcomingEvents').getAttribute('data-open') }; });
+  check(up768.span && up768.above && up768.open === '0' && up768.h <= 50, '768 홈 다가오는 일정: 전체 폭 접힌 슬림 바(' + up768.h + 'px) · 출석통계 위');
+  await navFit('768');
+  await navWide('768');
+  await shot('18-tablet-home');
+  await prepTab(() => { TG.app.go('mission'); TG.missions.setView('mine'); });
+  await page.waitForSelector('#missionSums');
+  await overflow('768 미션 내 미션');
+  const sums768 = await page.evaluate(() => { const g = document.getElementById('missionSums'); const cs = Array.from(g.children).map(c => c.getBoundingClientRect()); const tops = Array.from(new Set(cs.map(r => Math.round(r.top)))); return { grid: getComputedStyle(g).display, cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, rows: tops.length, count: cs.length }; });
+  results.sums768 = sums768;
+  check(sums768.grid === 'grid' && sums768.count === 4 && sums768.cols === 2 && sums768.rows === 2, '768 미션 요약 카드 4개: 2×2 그리드');
+  await shot('18b-tablet-mission-mine');
+  await prepTab(() => { TG.app.go('fellowship'); TG.fellowship.setType('events'); });
+  await page.waitForSelector('#evSection');
+  await overflow('768 교제록 일정');
+  const ev768 = await page.evaluate(() => { const l = document.getElementById('evList'); const cards = Array.from(l.querySelectorAll('.ev-card')).map(c => c.getBoundingClientRect()); const cols = getComputedStyle(l).gridTemplateColumns.split(' ').length; const firstRow = cards.filter(r => Math.abs(r.top - cards[0].top) < 4).length; return { display: getComputedStyle(l).display, cols, firstRow, count: cards.length }; });
+  results.ev768 = ev768;
+  check(ev768.display === 'grid' && ev768.cols === 2 && ev768.firstRow === 2, '768 일정 카드: 2열 그리드 · 한 줄에 2개 (' + ev768.count + '건)');
+  await shot('18c-tablet-fellowship-events');
+  await prepTab(() => { TG.app.go('meeting'); TG.attendance.setView('check'); });
+  await page.waitForSelector('#attMainList .att-row');
+  await overflow('768 출석체크');
+  const att768 = await page.evaluate(() => { const rows = Array.from(document.querySelectorAll('#attMainList .att-row')).map(r => r.getBoundingClientRect()); const lefts = Array.from(new Set(rows.map(r => Math.round(r.left)))).sort((a, b) => a - b); return { count: rows.length, cols: lefts.length, lefts }; });
+  results.att768 = att768;
+  check(att768.count >= 3 && att768.cols === 2, '768 출석체크 멤버 목록: 2열 (' + att768.count + '명 · 왼쪽 x ' + att768.lefts.join(', ') + ')');
+  await shot('18d-tablet-attendance');
+  await prepTab(() => { TG.app.go('accounting'); TG.accounting.setView('ledger'); });
+  await page.waitForSelector('#accLedger');
+  await overflow('768 회계 장부');
+  const ledger768 = await page.evaluate(() => { const a = document.getElementById('accIncomeCol').getBoundingClientRect(), b = document.getElementById('accExpenseCol').getBoundingClientRect(); return { side: b.left >= a.right - 1 && Math.abs(a.top - b.top) < 4, w: Math.round(a.width) }; });
+  results.ledger768 = ledger768;
+  check(ledger768.side && ledger768.w > 300, '768 회계 장부: 수입(좌)|지출(우) 2단 확장 (' + ledger768.w + 'px)');
+  await prepTab(() => { TG.app.go('accounting'); TG.accounting.setView('dues'); });
+  await page.waitForSelector('#duesTable');
+  await sleep(200);
+  await overflow('768 회비 납입 현황');
+  const d768 = await duesInfo();
+  results.dues768 = d768;
+  check(!d768.scroll && !d768.tblScroll && d768.allVisible && d768.cellsVisible && !d768.pageOverflow, '768 회비 납입 현황: 가로 스크롤 없이 1~12월 전체 표시 (' + d768.months + '개월 · 월 칸 ' + d768.cellW + 'px · 표 ' + d768.wrapW + 'px)');
+  await shot('18e-tablet-accounting-dues');
+  await prepTab(() => { TG.app.go('admin'); TG.admin.setView('me'); });
+  await overflow('768 관리 내 정보');
+  const admin768 = await page.evaluate(() => { const p = document.querySelector('#app .page[data-ad="me"]'); const cards = Array.from(p.querySelectorAll(':scope > .card')).map(c => c.getBoundingClientRect()); const cols = getComputedStyle(p).gridTemplateColumns.split(' ').length; const firstRow = cards.filter(r => Math.abs(r.top - cards[0].top) < 4).length; return { cols, firstRow }; });
+  check(admin768.cols === 2 && admin768.firstRow === 2, '768 관리 내 정보: 카드 2열');
+  await page.evaluate(() => TG.modal('테스트', '<div style="height:120px">내용</div>'));
+  await page.waitForSelector('.modal-box');
+  const m768 = await modalInfo();
+  results.modal768 = m768;
+  check(m768.w <= 680 && m768.centerDiff <= 2 && m768.bottomGap > 10, '768 모달: 화면 끝까지 늘어나지 않는 중앙 다이얼로그 (' + m768.w + 'px)');
+  await page.evaluate(() => TG.closeModal());
+  await page.waitForFunction(() => !document.getElementById('modalRoot').innerHTML);
+  await page.evaluate(() => TG.missions.openWeeklyStatusSheet());
+  await page.waitForSelector('#missionSheet');
+  await sleep(200);
+  const s768 = await sheetInfo();
+  results.sheet768 = s768;
+  check(s768.w <= 680 && s768.centerDiff <= 2, '768 미션 시트: 중앙 다이얼로그 (' + s768.w + 'px)');
+  await page.evaluate(() => TG.missions.closeMission(true));
+  await sleep(180);
+
+  // (3) PC 1280×800
+  await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
+  await page.evaluate(() => { TG.app.go('home'); window.scrollTo(0, 0); });
+  await page.waitForSelector('.home-hero');
+  await sleep(280);
+  await overflow('1280 홈');
+  const home1280 = await page.evaluate(() => {
+    const app = document.getElementById('app');
+    const r = app.getBoundingClientRect();
+    const att = document.getElementById('homeAttCard').getBoundingClientRect(), mis = document.getElementById('homeMissionCard').getBoundingClientRect(), fine = document.getElementById('homeFineCard').getBoundingClientRect();
+    return { cols: getComputedStyle(app).gridTemplateColumns.split(' ').length, three: att.right <= mis.left + 1 && mis.right <= fine.left + 1 && Math.abs(att.top - mis.top) < 6 && Math.abs(mis.top - fine.top) < 6, w: Math.round(r.width), centered: Math.abs((r.left + r.right) / 2 - window.innerWidth / 2) <= 2 };
+  });
+  results.home1280 = home1280;
+  check(home1280.cols === 3 && home1280.three && home1280.centered && home1280.w <= 1180 && home1280.w >= 1000, '1280 홈: 3열 카드 그리드 · 본문 ' + home1280.w + 'px 중앙 (모바일 폭에 갇히지 않음)');
+  const up1280 = await page.evaluate(() => { const c = document.getElementById('homeUpcomingEvents').getBoundingClientRect(), app = document.getElementById('app').getBoundingClientRect(), att = document.getElementById('homeAttCard').getBoundingClientRect(); return { span: c.left <= app.left + 20 && c.right >= app.right - 20, above: c.bottom <= att.top + 1, h: Math.round(c.height), open: document.getElementById('homeUpcomingEvents').getAttribute('data-open') }; });
+  check(up1280.span && up1280.above && up1280.open === '0' && up1280.h <= 50, '1280 홈 다가오는 일정: 전체 폭 접힌 슬림 바(' + up1280.h + 'px) · 출석통계 위');
+  await navFit('1280');
+  await navWide('1280');
+  await shot('19-desktop-home');
+  await prepTab(() => { TG.app.go('mission'); TG.missions.setView('mine'); });
+  await page.waitForSelector('#missionSums');
+  await overflow('1280 미션 내 미션');
+  const sums1280 = await page.evaluate(() => { const g = document.getElementById('missionSums'); const cs = Array.from(g.children).map(c => c.getBoundingClientRect()); const tops = Array.from(new Set(cs.map(r => Math.round(r.top)))); return { cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, rows: tops.length, count: cs.length }; });
+  results.sums1280 = sums1280;
+  check(sums1280.cols === 4 && sums1280.rows === 1 && sums1280.count === 4, '1280 미션 요약 카드 4개: 4열 한 줄');
+  await shot('19a2-desktop-mission-mine');
+  await prepTab(() => { TG.app.go('fellowship'); TG.fellowship.setType('events'); });
+  await page.waitForSelector('#evSection');
+  await overflow('1280 교제록 일정');
+  const ev1280 = await page.evaluate(() => { const l = document.getElementById('evList'); const cards = Array.from(l.querySelectorAll('.ev-card')).map(c => c.getBoundingClientRect()); const firstRow = cards.filter(r => Math.abs(r.top - cards[0].top) < 4).length; return { cols: getComputedStyle(l).gridTemplateColumns.split(' ').length, firstRow }; });
+  results.ev1280 = ev1280;
+  check(ev1280.cols === 3 && ev1280.firstRow === 3, '1280 일정 카드: 3열 그리드');
+  await shot('19a3-desktop-fellowship-events');
+  await prepTab(() => { TG.app.go('meeting'); TG.attendance.setView('check'); });
+  await page.waitForSelector('#attMainList .att-row');
+  await overflow('1280 출석체크');
+  const att1280 = await page.evaluate(() => Array.from(new Set(Array.from(document.querySelectorAll('#attMainList .att-row')).map(r => Math.round(r.getBoundingClientRect().left)))).length);
+  check(att1280 === 2, '1280 출석체크 멤버 목록: 2열 유지');
+  await prepTab(() => { TG.app.go('accounting'); TG.accounting.setView('ledger'); });
+  await page.waitForSelector('#accLedger');
+  await overflow('1280 회계 장부');
+  await shot('19a-desktop-accounting-ledger');
+  await prepTab(() => { TG.app.go('accounting'); TG.accounting.setView('dues'); });
+  await page.waitForSelector('#duesTable');
+  await sleep(220);
+  await overflow('1280 회비 납입 현황');
+  const d1280 = await duesInfo();
+  results.dues1280 = d1280;
+  check(!d1280.scroll && !d1280.tblScroll && d1280.allVisible && d1280.cellsVisible && !d1280.pageOverflow && d1280.cellW >= 28, '1280 회비 납입 현황: 1~12월 전체가 가로 스크롤 없이 한 화면 (' + d1280.months + '개월 · 월 칸 ' + d1280.cellW + 'px · 표 ' + d1280.wrapW + 'px)');
+  await shot('19b-desktop-accounting-dues');
+  await prepTab(() => { TG.app.go('admin'); TG.admin.setView('me'); });
+  await overflow('1280 관리 내 정보');
+  await page.evaluate(() => TG.modal('테스트', '<div style="height:120px">내용</div>'));
+  await page.waitForSelector('.modal-box');
+  const m1280 = await modalInfo();
+  results.modal1280 = m1280;
+  check(m1280.w <= 680 && m1280.centerDiff <= 2 && m1280.bottomGap > 10, '1280 모달: 중앙 다이얼로그 (' + m1280.w + 'px · 화면 끝까지 안 늘어남)');
+  await page.evaluate(() => TG.closeModal());
+  await page.waitForFunction(() => !document.getElementById('modalRoot').innerHTML);
+  await page.evaluate(() => TG.missions.openWeeklyStatusSheet());
+  await page.waitForSelector('#missionSheet');
+  await sleep(200);
+  const s1280 = await sheetInfo();
+  results.sheet1280 = s1280;
+  check(s1280.w <= 680 && s1280.centerDiff <= 2, '1280 미션 시트: 중앙 다이얼로그 (' + s1280.w + 'px)');
+  await page.evaluate(() => TG.missions.closeMission(true));
+  await sleep(180);
+  // 1280 플로팅 버튼: 본문 오른쪽 안쪽 정렬 · 가로 한 줄
+  await prepTab(() => { TG.app.go('meeting'); TG.attendance.setView('check'); window.scrollTo(0, 0); });
+  const fab1280 = await page.evaluate(() => { const h = document.getElementById('fabHome').getBoundingClientRect(), main = document.getElementById('app').getBoundingClientRect(); return { inside: h.right <= main.right && (main.right - h.right) <= 30, rowInView: h.right <= window.innerWidth && h.top > 0 }; });
+  check(fab1280.inside && fab1280.rowInView, '1280 플로팅 버튼: 본문 오른쪽 안쪽 정렬');
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+  await page.evaluate(() => { TG.app.go('home'); window.scrollTo(0, 0); });
+  await sleep(220);
 
   /* ---------- 8. 모든 요청 경로 확인 ---------- */
   const net = await page.evaluate(() => window.__net);

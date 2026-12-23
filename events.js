@@ -253,6 +253,37 @@
     });
     return up.concat(past);
   };
+  /* 1223-17: 홈 '다가오는 일정 (2주)' — 오늘 ~ 오늘+14일과 겹치는 일정(종료일 >= 오늘, 시작일 <= 오늘+14)
+     정렬: 진행 중(이미 시작해 오늘까지 이어지는) 일정 맨 앞 → 시작일 오름차순 → 생성순 */
+  E.UPCOMING_DAYS = 14;
+  E.upcoming = function (today, days) {
+    var t = today || C.today();
+    var span = (days == null) ? E.UPCOMING_DAYS : Number(days);
+    if (!isFinite(span) || span < 0) span = E.UPCOMING_DAYS;
+    var until = C.addDays(t, span);
+    var list = E.all().filter(function (ev) {
+      var en = E.endsOn(ev);
+      return !!ev.start && ev.start <= until && en >= t;
+    });
+    list.sort(function (a, b) {
+      var ao = (a.start < t && E.endsOn(a) >= t) ? 0 : 1, bo = (b.start < t && E.endsOn(b) >= t) ? 0 : 1;
+      if (ao !== bo) return ao - bo;
+      return String(a.start).localeCompare(String(b.start)) || (a.createdAt || 0) - (b.createdAt || 0) || String(a.title || '').localeCompare(String(b.title || ''), 'ko');
+    });
+    return list;
+  };
+  /* 홈의 다가오는 일정 항목 탭 → 교제록 › 일정 탭으로 이동해 해당 일정 카드 펼침·강조 */
+  E.openFromHome = function (id) {
+    C.ui.fellowshipType = 'events';
+    if (C.saveRoute) C.saveRoute();
+    if (C.app && C.app.go) C.app.go('fellowship');
+    var has = !!id && E.all().some(function (ev) { return ev.id === id; });
+    if (has) {
+      try { E.goToCard(id); } catch (e) {}
+    } else if (C.fellowship && C.fellowship.render) {
+      C.fellowship.render(C.$('app'));
+    }
+  };
   E.checklistOf = function (ev) {
     var raw = ev && ev.checklist;
     if (raw && !Array.isArray(raw) && typeof raw === 'object') raw = Object.keys(raw).sort().map(function (k) { return raw[k]; });
