@@ -1862,3 +1862,6 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 
 /* 1223-31: 조각말씀 같은 링크 순번·중복 배지 */
 .dup-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 800; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; white-space: nowrap; vertical-align: middle; }
+
+/* 1223-32: 조각말씀·감사일기 올린 순서 번호 */
+.entry-no { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 800; background: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; white-space: nowrap; vertical-align: middle; }

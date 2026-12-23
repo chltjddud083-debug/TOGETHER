@@ -1126,6 +1126,19 @@
       return true;
     });
   };
+  /* 조각말씀·감사일기 올린 순서 번호: 가장 먼저 올린 글이 1번 (목록 표시 순서·필터와 무관) */
+  M.entryOrderMap = function (kind) {
+    var list = M.allEntries(kind).slice().sort(function (a, b) {
+      return String(a.date || '').localeCompare(String(b.date || '')) ||
+        (a.createdAt || 0) - (b.createdAt || 0) || String(a.id).localeCompare(String(b.id));
+    });
+    var map = {};
+    list.forEach(function (p, i) { map[p.id] = i + 1; });
+    return map;
+  };
+  M.entryNoBadge = function (n) {
+    return n ? '<span class="entry-no">' + n + '번</span> ' : '';
+  };
   M.allListItemsHtml = function (kind) {
     var isPiece = kind === 'piece';
     var list = M.filteredAllEntries(kind);
@@ -1144,13 +1157,14 @@
           : '<div class="empty">' + (isPiece ? '아직 등록된 묵상이 없습니다.' : '아직 감사일기가 없습니다.') + '</div>') + '</div>';
     }
     var dupMap = isPiece ? M.pieceDupMap() : {};
+    var orderMap = M.entryOrderMap(kind);
     var html = '<div class="entry-list all-entries" id="' + listId + '">' + list.slice(0, shown).map(function (p) {
       var can = M.canEditEntry(p);
       var acts = can ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.missions.' + editFn + '(\'' + p.id + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.missions.' + delFn + '(\'' + p.id + '\')">🗑</button></span>' : '';
       /* 조각말씀: 메타 줄 → 링크(맨 위, 눈에 띄게) → 묵상 내용(아래, 큰 글씨) */
       var linkHtml = (isPiece && p.link) ? '<div class="entry-link-row"><button type="button" class="linklike entry-link piece-link" data-url="' + C.esc(p.link) + '" onclick="TG.missions.openLink(\'' + C.esc(p.link).replace(/'/g, '&#39;') + '\')">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</button>' + M.pieceDupBadge(dupMap[p.id]) + '</div>' : '';
       return '<div class="entry' + (isPiece ? ' entry-piece' : '') + '" data-id="' + C.esc(p.id) + '">' +
-        '<div class="entry-head"><span class="entry-who"><b>' + C.esc(M.userName(p.userKey)) + '</b> <span class="entry-date">' + C.fmtShort(p.date) + '</span>' + (M.entryLate(kind, p) ? ' <span class="late-badge">지각</span>' : '') + '</span>' + acts + '</div>' +
+        '<div class="entry-head"><span class="entry-who">' + M.entryNoBadge(orderMap[p.id]) + '<b>' + C.esc(M.userName(p.userKey)) + '</b> <span class="entry-date">' + C.fmtShort(p.date) + '</span>' + (M.entryLate(kind, p) ? ' <span class="late-badge">지각</span>' : '') + '</span>' + acts + '</div>' +
         (!isPiece && p.title ? '<div class="entry-title">' + C.esc(p.title) + '</div>' : '') +
         linkHtml +
         '<div class="' + (isPiece ? 'entry-body piece-body' : 'entry-body') + '">' + C.esc(p.text || '') + '</div>' +
@@ -2300,13 +2314,14 @@
     var inPeriod = function (d) { return d && d >= period.from && d <= period.to; };
     var items = [];
     var pieceDupMap = M.pieceDupMap();
+    var pieceOrderMap = M.entryOrderMap('piece'), thanksOrderMap = M.entryOrderMap('thanks');
     for (var id in C.data.together_mission_piece) {
       var p = C.data.together_mission_piece[id]; if (!p || !inPeriod(p.date)) continue;
-      items.push({ kind: 'piece', date: p.date, ts: p.createdAt || 0, user: M.userName(p.userKey), html: '<div class="feed-title">📖 ' + C.esc(trunc(p.text, 60)) + '</div>' + (p.link ? '<a class="feed-link" href="' + C.esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link) + '" target="_blank" rel="noopener" title="' + C.esc(p.link) + '">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</a>' + M.pieceDupBadge(pieceDupMap[id]) : '') });
+      items.push({ kind: 'piece', date: p.date, ts: p.createdAt || 0, user: M.userName(p.userKey), html: '<div class="feed-title">📖 ' + M.entryNoBadge(pieceOrderMap[id]) + C.esc(trunc(p.text, 60)) + '</div>' + (p.link ? '<a class="feed-link" href="' + C.esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link) + '" target="_blank" rel="noopener" title="' + C.esc(p.link) + '">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</a>' + M.pieceDupBadge(pieceDupMap[id]) : '') });
     }
     for (var tid in C.data.together_mission_thanks) {
       var t = C.data.together_mission_thanks[tid]; if (!t || !inPeriod(t.date)) continue;
-      items.push({ kind: 'thanks', date: t.date, ts: t.createdAt || 0, user: M.userName(t.userKey), html: (t.title ? '<div class="feed-title">🙏 ' + C.esc(trunc(t.title, 60)) + '</div>' : '<div class="feed-title">🙏 감사일기</div>') + (t.text ? '<div class="feed-body">' + C.esc(trunc(t.text, 60)) + '</div>' : '') });
+      items.push({ kind: 'thanks', date: t.date, ts: t.createdAt || 0, user: M.userName(t.userKey), html: (t.title ? '<div class="feed-title">🙏 ' + M.entryNoBadge(thanksOrderMap[tid]) + C.esc(trunc(t.title, 60)) + '</div>' : '<div class="feed-title">🙏 ' + M.entryNoBadge(thanksOrderMap[tid]) + '감사일기</div>') + (t.text ? '<div class="feed-body">' + C.esc(trunc(t.text, 60)) + '</div>' : '') });
     }
     var mcAll = C.data.together_mission_mcheyne || {};
     for (var uk in mcAll) {
