@@ -97,6 +97,24 @@
     root.classList.add('view-enter');
   };
 
+  /* 1223-18: 서브탭 스와이프 방향성 슬라이드+페이드 — 새로 그려진 콘텐츠에 .swipe-in-next/.swipe-in-prev */
+  G.swipeAnim = function (dir) {
+    var root = C.$('app'); if (!root || !root.classList) return '';
+    try { root.classList.remove('view-enter'); } catch (e) {}
+    var cls = (dir === 'prev' || Number(dir) < 0) ? 'swipe-in-prev' : 'swipe-in-next';
+    try {
+      var old = root.querySelectorAll('.swipe-in-next, .swipe-in-prev');
+      for (var i = 0; i < old.length; i++) old[i].classList.remove('swipe-in-next', 'swipe-in-prev');
+      root.classList.remove('swipe-in-next', 'swipe-in-prev');
+    } catch (e) {}
+    var el = (root.firstElementChild && root.firstElementChild.classList) ? root.firstElementChild : root;
+    try { void el.offsetWidth; } catch (e) {}
+    el.classList.add(cls);
+    C.lastSwipeCls = cls;
+    try { setTimeout(function () { try { el.classList.remove(cls); } catch (e) {} }, 300); } catch (e) {}
+    return cls;
+  };
+
   G.go = function (tab) {
     var changed = C.ui.tab !== tab;
     C.ui.tab = tab;
@@ -186,6 +204,14 @@
       return '<button type="button" class="home-att-btn' + (st.attFilter === p[0] ? ' active' : '') + '" data-sf="' + p[0] + '" onclick="event.stopPropagation();TG.home.setAttFilter(\'' + p[0] + '\')">' + C.esc(p[1]) + '</button>';
     }).join('');
     var attRateTxt = st.att.rate == null ? '—' : st.att.rate + '%';
+    // 1223-18: 퍼센트 옆 한 줄 요약 — "14명 · 12회 · 154/176" (+ 제외일 있으면 " · 제외 N", 기록 없으면 " · 기록 없음")
+    var attOv = st.att;
+    var attMembersN = (st.attRes && st.attRes.members) ? st.attRes.members.length : 0;
+    var attExclN = A.excludedList ? A.excludedList(st.attRes && st.attRes.range, st.attFilter).length : 0;
+    var attMetaTxt = attMembersN + '명';
+    if (!attOv.meetings) attMetaTxt += ' · 기록 없음';
+    else attMetaTxt += ' · ' + attOv.meetings + '회 · ' + (attOv.present + attOv.late) + '/' + (attOv.present + attOv.late + attOv.absent);
+    if (attExclN) attMetaTxt += ' · 제외 ' + attExclN;
     // 이번 주(월~일) 수·토·일 출석체크 바로가기 버튼
     var wkS = C.weekStart(today);
     var attQuick = '<div class="home-att-quick" id="homeAttQuick">' +
@@ -201,7 +227,7 @@
     var attCard = '<div class="card home-card home-att" id="homeAttCard" role="button" tabindex="0" onclick="TG.home.goAttendanceStats()">' +
       '<div class="card-head"><div><div class="card-title">📊 부서원 연간 출석통계</div></div><span class="chev">›</span></div>' +
       '<div class="home-att-filters">' + attBtns + '</div>' +
-      '<div class="home-stat-row home-att-simple"><div class="home-stat-big" id="homeAttRate">' + attRateTxt + '</div></div>' +
+      '<div class="home-stat-row home-att-simple"><div class="home-stat-big" id="homeAttRate">' + attRateTxt + '</div><span class="home-att-meta" id="homeAttMeta">' + attMetaTxt + '</span></div>' +
       attQuick +
       '</div>';
 

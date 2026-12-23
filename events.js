@@ -333,6 +333,58 @@
     if (!C.isYmd(day)) return [];
     return (list || E.filtered()).filter(function (ev) { return ev.start <= day && day <= E.endsOn(ev); });
   };
+  /* 1223-18: 대한민국 공휴일 · 대체공휴일 (2026~2027, 우주항공청 월력요항·천문연 기준) */
+  E.HOLIDAYS = {
+    '2026-01-01': '신정', '2026-02-16': '설 연휴', '2026-02-17': '설날', '2026-02-18': '설 연휴',
+    '2026-03-01': '3·1절', '2026-03-02': '대체(3·1)', '2026-05-01': '노동절',
+    '2026-05-05': '어린이날', '2026-05-24': '부처님오신날', '2026-05-25': '대체(석탄)',
+    '2026-06-06': '현충일', '2026-07-17': '제헌절', '2026-08-15': '광복절', '2026-08-17': '대체(광복)',
+    '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴',
+    '2026-10-03': '개천절', '2026-10-05': '대체(개천)', '2026-10-09': '한글날', '2026-12-25': '성탄절',
+    '2027-01-01': '신정',
+    '2027-02-06': '설 연휴', '2027-02-07': '설날', '2027-02-08': '설 연휴', '2027-02-09': '대체(설)',
+    '2027-03-01': '3·1절',
+    '2027-05-01': '노동절', '2027-05-03': '대체(노동절)',
+    '2027-05-05': '어린이날', '2027-05-13': '부처님오신날',
+    '2027-06-06': '현충일',
+    '2027-07-17': '제헌절', '2027-07-19': '대체(제헌절)',
+    '2027-08-15': '광복절', '2027-08-16': '대체(광복절)',
+    '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴',
+    '2027-10-03': '개천절', '2027-10-04': '대체(개천절)',
+    '2027-10-09': '한글날', '2027-10-11': '대체(한글날)',
+    '2027-12-25': '성탄절', '2027-12-27': '대체(성탄절)'
+  };
+  E.holidayOf = function (day) { return (day && E.HOLIDAYS[day]) ? E.HOLIDAYS[day] : ''; };
+  E.calWeeks = function (ym) {
+    var days = E.calDays(ym), out = [];
+    for (var i = 0; i < days.length; i += 7) out.push(days.slice(i, i + 7));
+    return out;
+  };
+  /* 한 주(7칸)에 겹치는 일정을 가로 막대로: colStart(1~7)·colSpan·lane(충돌 회피) · 좌우 이어짐(contL/contR) */
+  E.calWeekBars = function (weekDays, list, ym) {
+    var wk = weekDays || [], bars = [];
+    (list || []).forEach(function (ev, idx) {
+      var en = E.endsOn(ev), cols = [];
+      wk.forEach(function (k, i) { if (k && ev.start <= k && k <= en) cols.push(i); });
+      if (!cols.length) return;
+      var c0 = cols[0], c1 = cols[cols.length - 1];
+      var segFirst = wk[c0], segLast = wk[c1];
+      bars.push({ ev: ev, idx: idx, colStart: c0 + 1, colSpan: c1 - c0 + 1, startK: segFirst, endK: segLast, contL: ev.start < segFirst, contR: en > segLast });
+    });
+    bars.sort(function (a, b) { return (a.colStart - b.colStart) || (b.colSpan - a.colSpan) || (a.idx - b.idx); });
+    var lanes = [];
+    bars.forEach(function (b) {
+      var lane = 0;
+      while (true) {
+        if (!lanes[lane]) lanes[lane] = [];
+        var occ = lanes[lane], clash = false;
+        for (var c = b.colStart; c < b.colStart + b.colSpan; c++) if (occ[c]) clash = true;
+        if (!clash) { for (var c2 = b.colStart; c2 < b.colStart + b.colSpan; c2++) occ[c2] = true; b.lane = lane; break; }
+        lane++;
+      }
+    });
+    return { bars: bars, laneCount: lanes.length };
+  };
   E.toggleCal = function () {
     E.state.cal = !E.state.cal;
     if (E.state.cal) E.calYm();
@@ -378,24 +430,31 @@
     if (!E.state.cal) return '';
     var ym = E.calYm(), y = ym.slice(0, 4), m = +ym.slice(5, 7);
     var list = E.filtered(), today = C.today();
-    var head = C.DOW.map(function (n, i) {
+    var dowHead = C.DOW.map(function (n, i) {
       return '<div class="ev-cal-dow' + (i === 0 ? ' sun' : (i === 6 ? ' sat' : '')) + '">' + n + '</div>';
     }).join('');
-    var cells = E.calDays(ym).map(function (k) {
-      if (!k) return '<div class="ev-cal-cell empty" aria-hidden="true"></div>';
-      var evs = E.eventsOnDay(k, list);
-      var chips = evs.map(function (ev) {
-        var t = E.typeOf(ev); var en = E.endsOn(ev); var past = E.isPast(ev, today);
-        var cs = ev.start < k, ce = en > k;
-        var cls = 'ev-cal-chip' + (past ? ' past' : '') + (cs ? ' cs' : '') + (ce ? ' ce' : '');
-        var style = past
-          ? 'background:#e2e8f0;border-left-color:#94a3b8;color:#475569'
-          : 'background:' + C.esc(t.bg) + ';border-left-color:' + C.esc(t.color) + ';color:' + C.esc(t.color);
-        return '<button type="button" class="' + cls + '" data-date="' + k + '" data-eid="' + C.esc(ev.id) + '" style="' + style + '" title="' + C.esc(t.name + ' · ' + (ev.title || '')) + '" onclick="event.stopPropagation();TG.events.openDay(\'' + k + '\',\'' + E.jsq(ev.id) + '\')">' +
-          (cs ? '↪ ' : '') + C.esc(ev.title || '(제목 없음)') + (ce ? ' →' : '') + '</button>';
+    var weeksHtml = E.calWeeks(ym).map(function (wk, wi) {
+      var daysHtml = wk.map(function (k) {
+        if (!k) return '<div class="ev-cal-cell empty" aria-hidden="true"></div>';
+        var evs = E.eventsOnDay(k, list), dow = C.dow(k), holi = E.holidayOf(k);
+        var cls = 'ev-cal-cell' + (evs.length ? ' has-ev' : '') + (k === today ? ' today' : '') + (dow === 0 ? ' sun' : (dow === 6 ? ' sat' : '')) + (holi ? ' holiday' : '');
+        return '<div class="' + cls + '" data-date="' + k + '"' + (evs.length ? ' role="button" tabindex="0"' : '') + ' onclick="TG.events.openDay(\'' + k + '\')">' +
+          '<div class="ev-cal-num">' + (+k.slice(8, 10)) + '</div>' +
+          (holi ? '<div class="ev-cal-holi" title="' + C.esc(holi) + '">' + C.esc(holi) + '</div>' : '') +
+          '</div>';
       }).join('');
-      return '<div class="ev-cal-cell' + (evs.length ? ' has-ev' : '') + (k === today ? ' today' : '') + '" data-date="' + k + '"' + (evs.length ? ' role="button" tabindex="0"' : '') + ' onclick="TG.events.openDay(\'' + k + '\')">' +
-        '<div class="ev-cal-num">' + (+k.slice(8, 10)) + '</div>' + chips + '</div>';
+      var wb = E.calWeekBars(wk, list, ym);
+      var lanesHtml = wb.bars.map(function (b) {
+        var ev = b.ev, t = E.typeOf(ev), past = E.isPast(ev, today);
+        var cls = 'ev-cal-bar' + (past ? ' past' : '') + (b.contL ? ' cont-l' : '') + (b.contR ? ' cont-r' : '');
+        var style = 'grid-column:' + b.colStart + ' / span ' + b.colSpan + ';grid-row:' + (b.lane + 1) + ';background:' + C.esc(t.bg) + ';border-left-color:' + C.esc(t.color) + ';color:' + C.esc(t.color);
+        return '<button type="button" class="' + cls + '" data-date="' + b.startK + '" data-eid="' + C.esc(ev.id) + '" data-start="' + b.startK + '" data-end="' + b.endK + '" data-colstart="' + b.colStart + '" data-colspan="' + b.colSpan + '" data-lane="' + b.lane + '" style="' + style + '" title="' + C.esc(t.name + ' · ' + (ev.title || '') + ' · ' + ev.start + (E.endsOn(ev) !== ev.start ? ' ~ ' + E.endsOn(ev) : '')) + '" onclick="event.stopPropagation();TG.events.openDay(\'' + b.startK + '\',\'' + E.jsq(ev.id) + '\')">' +
+          C.esc(ev.title || '(제목 없음)') + '</button>';
+      }).join('');
+      return '<div class="ev-cal-week" data-week="' + wi + '">' +
+        '<div class="ev-cal-days">' + daysHtml + '</div>' +
+        (wb.bars.length ? '<div class="ev-cal-lanes" style="grid-template-rows:repeat(' + wb.laneCount + ',auto)">' + lanesHtml + '</div>' : '') +
+        '</div>';
     }).join('');
     return '<div class="card ev-cal" id="evCal">' +
       '<div class="ev-cal-head">' +
@@ -403,8 +462,9 @@
       '<b class="ev-cal-label" id="evCalLabel">' + y + '년 ' + m + '월</b>' +
       '<button type="button" class="btn ghost small ev-cal-nav" id="evCalNext" aria-label="다음 달" onclick="TG.events.moveCal(1)">▶</button>' +
       '</div>' +
-      '<div class="ev-cal-grid">' + head + cells + '</div>' +
-      '<div class="foot-note">날짜 칸이나 일정 칩을 누르면 그날 일정을 한 번에 볼 수 있습니다.</div>' +
+      '<div class="ev-cal-dows" id="evCalDows">' + dowHead + '</div>' +
+      '<div class="ev-cal-grid" id="evCalGrid">' + weeksHtml + '</div>' +
+      '<div class="foot-note">날짜 칸이나 일정 막대를 누르면 그날 일정을 한 번에 볼 수 있습니다.</div>' +
       '</div>';
   };
 
@@ -568,6 +628,7 @@
       '<div class="sheet-box ev-day-box modal-enter" role="dialog" aria-modal="true" aria-label="날짜별 일정">' +
       '<div class="sheet-head"><div class="sheet-title" id="evDayTitle">📅 ' + C.fmtDay(day) + ' 일정' + (list.length > 1 ? ' <span class="ev-day-count">' + list.length + '건</span>' : '') + '</div>' +
       '<button type="button" class="icon-btn sheet-close" id="evDayCloseBtn" aria-label="닫기" onclick="TG.events.closeDay()">✕</button></div>' +
+      (E.holidayOf(day) ? '<div class="ev-day-holi-row"><span class="ev-holi-badge" id="evDayHoliday">🎉 ' + C.esc(E.holidayOf(day)) + '</span></div>' : '') +
       '<div class="sheet-body" id="evDayBody">' + blocks + '</div>' +
       '</div></div>';
   };

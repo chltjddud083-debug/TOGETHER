@@ -262,6 +262,14 @@
     },
     {
       "ok": true,
+      "msg": "390 홈 출석 한 줄 요약: \"—  0명 · 기록 없음\" · 퍼센트 옆 같은 줄 · 카드 높이 불변(176px) · overflow 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 홈 카드 구분감: 6개 카드 또렷한 테두리 · 일정/출석 블루 좌측 포인트 · 흰색/쿨그레이 미세 구분"
+    },
+    {
+      "ok": true,
       "msg": "오너 생성 후에도 로그인 화면 Firebase 안내 없음"
     },
     {
@@ -278,7 +286,7 @@
     },
     {
       "ok": true,
-      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 11:43 / 접속 기록 없음)"
+      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 12:20 / 접속 기록 없음)"
     },
     {
       "ok": true,
@@ -458,7 +466,15 @@
     },
     {
       "ok": true,
-      "msg": "달력: 여러 날 일정이 26·27일 양쪽 칩으로 표시 · 오늘/지난 일정 칩"
+      "msg": "달력: 여러 날 일정이 주 단위 이어진 막대(26일 주 7열→다음 주 1열) · 이어짐 직각 · 말줄임 clip 9.5px"
+    },
+    {
+      "ok": true,
+      "msg": "달력: 이어지는 두 주 막대 각 레인 0 · 지난 일정 막대 흐리게(opacity .55)"
+    },
+    {
+      "ok": true,
+      "msg": "달력: 일요일 빨강·토요일 파랑 · 12/25 성탄절 빨간 날짜+이름(8px·clip)"
     },
     {
       "ok": true,
@@ -1306,6 +1322,10 @@
     },
     {
       "ok": true,
+      "msg": "390 출석체크 한 줄: ◀ 2026-12-19(토) ▶ 🚫 🚫 출석일 제외🚫 제외 · 날짜+요일 한 덩어리 · 높이 34px · 넘침 0"
+    },
+    {
+      "ok": true,
       "msg": "출석체크 날짜 옆 요일 (일) · ◀▶ 버튼 · 주일말씀 활성"
     },
     {
@@ -1346,7 +1366,7 @@
     },
     {
       "ok": true,
-      "msg": "🚫 출석일 제외 버튼이 날짜 줄 오른쪽·수·토·일 모임 버튼 줄 위에 배치 (버튼 아래끝 251 ≤ 모임줄 위 257)"
+      "msg": "🚫 출석일 제외 버튼이 날짜 줄 오른쪽·수·토·일 모임 버튼 줄 위에 배치 (버튼 아래끝 203 ≤ 모임줄 위 209)"
     },
     {
       "ok": true,
@@ -1410,15 +1430,23 @@
     },
     {
       "ok": true,
-      "msg": "개근상 연별 → 연간 개근상·연간 기간·분기 칩 숨김"
+      "msg": "연별 토글 → 🏆 연간·연간 기간·분기 칩 숨김 · 개근상 글자 없음"
     },
     {
       "ok": true,
-      "msg": "연별 개근상도 장기결석 제외 기준 유지"
+      "msg": "연별도 장기결석 제외 기준 유지 · aria-label 개근상 접근성"
     },
     {
       "ok": true,
-      "msg": "개근상 분기별 토글 복귀"
+      "msg": "분기별 토글 복귀 · 제목 🏆 분기별"
+    },
+    {
+      "ok": true,
+      "msg": "출석 통계 화면에 개근상 문구 0건"
+    },
+    {
+      "ok": true,
+      "msg": "출석 통계: 연도·월 선택 + 전체·수요·청년·주일 필터가 한 줄 (32px) · 넘침 0"
     },
     {
       "ok": true,
@@ -1534,7 +1562,7 @@
     },
     {
       "ok": true,
-      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (5ms)"
+      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (6ms)"
     },
     {
       "ok": true,
@@ -1598,7 +1626,11 @@
     },
     {
       "ok": true,
-      "msg": "출석 통계 상단: 엑셀 추출·미리보기 카드 · 기본 기간 2026-01-01 ~ 체크된 마지막 날짜(2026-12-20)"
+      "msg": "출석 통계: 상단에 통계 타일 바로 보임 · 엑셀 추출 카드는 맨 아래 기본 접힘 한 줄(▾) \"📊 엑셀 추출 · 미리보기▾\""
+    },
+    {
+      "ok": true,
+      "msg": "엑셀 추출 카드 탭 → 펼침(▴): 기간 2026-01-01 ~ 2026-12-20 · 미리보기 버튼 표시"
     },
     {
       "ok": true,
@@ -2006,6 +2038,14 @@
     },
     {
       "ok": true,
+      "msg": "회비 1줄: ◀ 2026년 ▶ + ✏️ 수정 같은 줄 (✏️ 수정)"
+    },
+    {
+      "ok": true,
+      "msg": "회비 2줄: 직장인 10,000원 · 비직장인 5,000원 + 단가 설정 같은 줄 · 2줄 초슬림 · 넘침 0"
+    },
+    {
+      "ok": true,
       "msg": "회비 납입 현황 저장 후(390) 가로 넘침 없음 (390 ≤ 390)"
     },
     {
@@ -2078,11 +2118,15 @@
     },
     {
       "ok": true,
-      "msg": "왼쪽 스와이프 → 교제록 다음 서브탭(임원 교제록)"
+      "msg": "왼쪽 스와이프 → 교제록 다음 서브탭(임원 교제록) · .swipe-in-next 방향 슬라이드"
     },
     {
       "ok": true,
-      "msg": "오른쪽 스와이프 → 교제록 이전 서브탭(부서 교제록)"
+      "msg": "오른쪽 스와이프 → 교제록 이전 서브탭(부서 교제록) · .swipe-in-prev 방향 슬라이드"
+    },
+    {
+      "ok": true,
+      "msg": "가로 touchmove 중 콘텐츠가 살짝 따라오는 저항감(translate3d) → touchend/cancel 시 초기화"
     },
     {
       "ok": true,
@@ -2094,7 +2138,7 @@
     },
     {
       "ok": true,
-      "msg": "출석부 스와이프 → 출석 통계 · 개근상"
+      "msg": "출석부 스와이프 → 출석 통계"
     },
     {
       "ok": true,
@@ -2202,7 +2246,7 @@
     },
     {
       "ok": true,
-      "msg": "플로팅 홈 버튼: 하단 탭바 위·우측 여백 (9px / 10px)"
+      "msg": "플로팅 홈 버튼: 하단 탭바 위·우측 여백 (9px / 12px)"
     },
     {
       "ok": true,
@@ -2222,11 +2266,11 @@
     },
     {
       "ok": true,
-      "msg": "↑ 맨 위 · ↓ 맨 아래: 탭바 위 홈 왼쪽 가로 한 줄 · 홈보다 작은 원형 (36px/36px/36px/36 vs 44px)"
+      "msg": "↑ 맨 위 · ↓ 맨 아래: 홈 바로 위 세로 스택 · 홈보다 작은 원형 (36px/36px/36px/36 vs 44px · 342,644,342,686,334,728)"
     },
     {
       "ok": true,
-      "msg": "↓ 맨 아래 클릭 → 페이지 맨 아래까지 부드럽게 이동 (1628px)"
+      "msg": "↓ 맨 아래 클릭 → 페이지 맨 아래까지 부드럽게 이동 (1692px)"
     },
     {
       "ok": true,
@@ -2242,7 +2286,7 @@
     },
     {
       "ok": true,
-      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (4ms)"
+      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (12ms)"
     },
     {
       "ok": true,
@@ -2266,7 +2310,7 @@
     },
     {
       "ok": true,
-      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (6ms)"
+      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (9ms)"
     },
     {
       "ok": true,
@@ -2318,6 +2362,26 @@
     },
     {
       "ok": true,
+      "msg": "360 홈(1223-18) 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 홈 출석 한 줄 요약: \"88%  4명 · 9회 · 22/25\" · 퍼센트 옆 같은 줄 · 카드 높이 불변(174px) · overflow 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 홈 카드 구분감: 6개 카드 또렷한 테두리 · 일정/출석 블루 좌측 포인트 · 흰색/쿨그레이 미세 구분"
+    },
+    {
+      "ok": true,
+      "msg": "360 출석체크(1223-18) 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 출석체크 한 줄: ◀ 2026-12-23(수) ▶ 🚫 🚫 출석일 제외🚫 제외 · 날짜+요일 한 덩어리 · 높이 34px · 넘침 0"
+    },
+    {
+      "ok": true,
       "msg": "360 일정 가로 넘침 없음 (360 ≤ 360)"
     },
     {
@@ -2358,11 +2422,11 @@
     },
     {
       "ok": true,
-      "msg": "360 회계 탭: 플로팅 홈 버튼 뷰포트 안·탭바 위 (간격 9px, 40px)"
+      "msg": "360 회계 탭: 플로팅 홈 버튼 뷰포트 안·탭바 위 (간격 9px, 44px)"
     },
     {
       "ok": true,
-      "msg": "360 ↑↓🏠 버튼: 뷰포트 안 · 탭바 위 가로 한 줄 · 홈보다 작음 (32/32/40px)"
+      "msg": "360 ↑↓🏠 버튼: 뷰포트 안 · 홈 바로 위 세로 스택 · 홈보다 작음 (36/36/44px, 간격 6px · 312,440,312,482,304,524)"
     },
     {
       "ok": true,
@@ -2410,7 +2474,7 @@
     },
     {
       "ok": true,
-      "msg": "390 홈 첫 화면(스크롤 전): 카드 5개 보임 (전체 7 · scrollHeight 1236px)"
+      "msg": "390 홈 첫 화면(스크롤 전): 카드 5개 보임 (전체 7 · scrollHeight 1300px)"
     },
     {
       "ok": true,
@@ -2430,11 +2494,11 @@
     },
     {
       "ok": true,
-      "msg": "390 ↑↓🏠 플로팅 버튼: 탭바 위 가로 한 줄 · 뷰포트 안 (36/36/44px, 간격 9px)"
+      "msg": "390 ↑↓🏠 플로팅 버튼: 홈 바로 위 세로 스택(↑36 → ↓36 → 🏠44) · 간격 6px · 우측 12px (36/36/44px)"
     },
     {
       "ok": true,
-      "msg": "390 맨 아래 스크롤: 마지막 카드 끝(698px)이 플로팅 버튼 위(732px)에서 안 가림"
+      "msg": "390 맨 아래 스크롤: 마지막 카드 끝(634px)이 플로팅 버튼 위(644px)에서 안 가림"
     },
     {
       "ok": true,
@@ -2447,6 +2511,14 @@
     {
       "ok": true,
       "msg": "768 홈 다가오는 일정: 전체 폭 접힌 슬림 바(42px) · 출석통계 위"
+    },
+    {
+      "ok": true,
+      "msg": "768 홈 출석 한 줄 요약: \"88%  4명 · 9회 · 22/25\" · 퍼센트 옆 같은 줄 · 카드 높이 불변(186px) · overflow 0"
+    },
+    {
+      "ok": true,
+      "msg": "768 홈 카드 구분감: 6개 카드 또렷한 테두리 · 일정/출석 블루 좌측 포인트 · 흰색/쿨그레이 미세 구분"
     },
     {
       "ok": true,
@@ -2523,6 +2595,14 @@
     {
       "ok": true,
       "msg": "1280 홈 다가오는 일정: 전체 폭 접힌 슬림 바(42px) · 출석통계 위"
+    },
+    {
+      "ok": true,
+      "msg": "1280 홈 출석 한 줄 요약: \"88%  4명 · 9회 · 22/25\" · 퍼센트 옆 같은 줄 · 카드 높이 불변(186px) · overflow 0"
+    },
+    {
+      "ok": true,
+      "msg": "1280 홈 카드 구분감: 6개 카드 또렷한 테두리 · 일정/출석 블루 좌측 포인트 · 흰색/쿨그레이 미세 구분"
     },
     {
       "ok": true,
@@ -2624,6 +2704,7 @@
     "test/shots/11-stats.png",
     "test/shots/11b-stats-award.png",
     "test/shots/10b-att-exclusion.png",
+    "test/shots/11e-att-export-open.png",
     "test/shots/11f-att-export-preview.png",
     "test/shots/12-dept-fellowship.png",
     "test/shots/13-admin-rules.png",
@@ -2716,11 +2797,63 @@
   "weeklyRows": [
     "최성영0/10/10/1진행 중"
   ],
+  "homeAtt_390": {
+    "txt": "0명 · 기록 없음",
+    "rate": "—",
+    "singleLine": true,
+    "sameRow": true,
+    "cardH": 176,
+    "cardHNoMeta": 176,
+    "hInvariant": true,
+    "inside": true,
+    "clipped": false,
+    "whiteSpace": "nowrap",
+    "fontSize": "12px",
+    "pageOverflow": false,
+    "cards": [
+      {
+        "id": "homeUpcomingEvents",
+        "bw": 3,
+        "bc": "rgb(59, 130, 246)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeAttCard",
+        "bw": 3,
+        "bc": "rgb(59, 130, 246)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeMissionCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      },
+      {
+        "id": "homeFineCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeFellowshipCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      },
+      {
+        "id": "homeAccCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      }
+    ]
+  },
   "lastSeenUi": {
-    "my": "최근 접속 오늘 11:43",
-    "title": "최근 접속: 2026.12.23 11:43",
+    "my": "최근 접속 오늘 12:20",
+    "title": "최근 접속: 2026.12.23 12:20",
     "none": "접속 기록 없음",
-    "dbSeen": 1797993781514,
+    "dbSeen": 1797996047095,
     "badges": 2,
     "cards": 2,
     "fs": 11.5
@@ -2753,6 +2886,38 @@
     "y": "p003",
     "past": "p004"
   },
+  "calWk": {
+    "w1": {
+      "col": "7",
+      "span": "1",
+      "contR": true,
+      "contL": false,
+      "clip": "clip",
+      "fs": "9.5px",
+      "gridCol": "7 / span 1"
+    },
+    "w2": {
+      "col": "1",
+      "span": "1",
+      "contL": true,
+      "contR": false
+    },
+    "lanes": [
+      "0",
+      "0"
+    ],
+    "past": true,
+    "sunNum": "rgb(220, 38, 38)",
+    "satNum": "rgb(37, 99, 235)",
+    "holi": "성탄절",
+    "holiCls": "ev-cal-cell holiday",
+    "holiNum": "rgb(220, 38, 38)",
+    "holiFs": "8px",
+    "holiClip": "clip",
+    "weeks": 5,
+    "dows": 7,
+    "overflow": true
+  },
   "evDay": {
     "title": "📅 2026년 12월 26일 (토) 일정",
     "body": "청년회D-3카드로 이동 ↓청년회 겨울 수련회📅 12/26 (토) ~ 12/27 (일) (2일간)⏰ 18:30📍 순천교회차량 8시 출발 · 준비물 챙기기✅ 준비 체크리스트 1/2☑ 차량 준비☐ 기도제목 나누기",
@@ -2760,7 +2925,7 @@
     "items": 1,
     "push": true
   },
-  "evNewTypeId": "tymxzj2vp56yd",
+  "evNewTypeId": "tymxzkffzoyv7",
   "myFine0": {
     "exists": true,
     "above": true,
@@ -2846,7 +3011,7 @@
   "finePaidUi": {
     "rec": {
       "paid": true,
-      "paidAt": 1797993811436,
+      "paidAt": 1797996077660,
       "by": "u_f59d189c889ce9c89432"
     },
     "btns": 0,
@@ -2960,12 +3125,33 @@
     "save": true,
     "clear": true
   },
+  "attDateRow_390": {
+    "single": true,
+    "order": [
+      21,
+      55,
+      229,
+      314
+    ],
+    "text": "2026-12-19",
+    "dow": "(토)",
+    "dateVal": "2026-12-19",
+    "dateType": "date",
+    "chunk": true,
+    "fits": true,
+    "h": 34,
+    "overflow": true,
+    "labels": [
+      "출석일 제외",
+      "🚫 출석일 제외🚫 제외"
+    ]
+  },
   "exclPos": {
     "above": true,
     "inTopArea": true,
     "rightSide": true,
-    "segTop": 257,
-    "exBottom": 251
+    "segTop": 209,
+    "exBottom": 203
   },
   "statLong": {
     "note": "장기결석 제외: 위건오b (사유: 군복무), 서주완b",
@@ -2976,7 +3162,7 @@
       "선가영s"
     ],
     "rows": 4,
-    "awardTxt": "🏆 분기별 개근상선택한 분기에 기록된 모든 출첵 날짜에 모두 출석(지각·결석 제외)한 부서원2026년분기별연별1분기2분기3분기4분기2026년 4분기 (2026-10-01 ~ 2026-12-31) · 출석 대상 4명 기준 · 장기결석 2명 제외수요말씀 개근 (2일)🏆 김출석청년회교제 개근 (3일)🏆 김출석🏆 박결석주일말씀 개근 (3일)🏆 김출석🏆 이지각전체(수+토+일) 개근 (8모임)🏆 김출석"
+    "awardTxt": "🏆 분기별선택한 분기에 기록된 모든 출첵 날짜에 모두 출석(지각·결석 제외)한 부서원2026년분기별연별1분기2분기3분기4분기2026년 4분기 (2026-10-01 ~ 2026-12-31) · 출석 대상 4명 기준 · 장기결석 2명 제외수요말씀 개근 (2일)🏆 김출석청년회교제 개근 (3일)🏆 김출석🏆 박결석주일말씀 개근 (3일)🏆 김출석🏆 이지각전체(수+토+일) 개근 (8모임)🏆 김출석"
   },
   "awardBadges": [
     "🏆 김출석",
@@ -2986,8 +3172,15 @@
     "🏆 이지각",
     "🏆 김출석"
   ],
+  "pickerLine": {
+    "same": true,
+    "count": 6,
+    "fits": true,
+    "rowH": 32,
+    "overflow": true
+  },
   "daySync": {
-    "el": 5,
+    "el": 6,
     "pill": "출석",
     "cell": true
   },
@@ -2996,8 +3189,29 @@
     "reason": "동계 수련회",
     "date": "2026-12-16",
     "session": "wed",
-    "at": 1797993838450,
+    "at": 1797996105246,
     "by": "u_f59d189c889ce9c89432"
+  },
+  "expCollapsed": {
+    "last": true,
+    "afterAward": true,
+    "open": "0",
+    "hidden": true,
+    "aria": "false",
+    "chev": "▾",
+    "txt": "📊 엑셀 추출 · 미리보기▾",
+    "statTop": 312,
+    "exportTop": 1735,
+    "overflow": false
+  },
+  "expOpened": {
+    "open": "1",
+    "aria": "true",
+    "chev": "▴",
+    "start": "2026-01-01",
+    "end": "2026-12-20",
+    "preview": true,
+    "overflow": false
   },
   "attExportUi": {
     "download": true,
@@ -3050,8 +3264,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzj42m1bg52\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzj42m1bg52')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzj42m1bg52\" aria-label=\"주일 헌금 수정\" onclick=\"TG.accounting.openForm('income','amxzj42m1bg52')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzj42m1bg52\" aria-label=\"주일 헌금 삭제\" onclick=\"TG.accounting.confirmDelete('amxzj42m1bg52')\">🗑</button></div></div><div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzj42r4vywc\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzj42r4vywc')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzj42r4vywc\" aria-label=\"회비 수정\" onclick=\"TG.accounting.openForm('income','amxzj42r4vywc')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzj42r4vywc\" aria-label=\"회비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzj42r4vywc')\">🗑</button></div></div>",
-    "exHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzj42wqccgh\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzj42wqccgh')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzj42wqccgh\" aria-label=\"활동비 수정\" onclick=\"TG.accounting.openForm('expense','amxzj42wqccgh')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzj42wqccgh\" aria-label=\"활동비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzj42wqccgh')\">🗑</button></div></div>"
+    "inHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzkgodzl0uu\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzkgodzl0uu')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzkgodzl0uu\" aria-label=\"주일 헌금 수정\" onclick=\"TG.accounting.openForm('income','amxzkgodzl0uu')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzkgodzl0uu\" aria-label=\"주일 헌금 삭제\" onclick=\"TG.accounting.confirmDelete('amxzkgodzl0uu')\">🗑</button></div></div><div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzkgojjzpu5\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzkgojjzpu5')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzkgojjzpu5\" aria-label=\"회비 수정\" onclick=\"TG.accounting.openForm('income','amxzkgojjzpu5')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzkgojjzpu5\" aria-label=\"회비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzkgojjzpu5')\">🗑</button></div></div>",
+    "exHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzkgop3d29m\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzkgop3d29m')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzkgop3d29m\" aria-label=\"활동비 수정\" onclick=\"TG.accounting.openForm('expense','amxzkgop3d29m')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzkgop3d29m\" aria-label=\"활동비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzkgop3d29m')\">🗑</button></div></div>"
   },
   "apvInfo": {
     "ratio": "297:210",
@@ -3193,14 +3407,14 @@
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1797993854916
+      "paidAt": 1797996122859
     },
     "rec4": {
       "paid": true,
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1797993854916
+      "paidAt": 1797996122859
     },
     "summaryIncome": 310000,
     "cellOn": true
@@ -3208,6 +3422,17 @@
   "printDues": {
     "hasAutoPrint": false,
     "hasAutoXls": false
+  },
+  "duesHead": {
+    "hasYear": true,
+    "hasRate": true,
+    "sameRow1": true,
+    "sameRow2": true,
+    "twoRows": true,
+    "editTxt": "✏️ 수정",
+    "cfgTxt": "단가 설정",
+    "ratesTxt": "직장인 10,000원 · 비직장인 5,000원",
+    "overflow": false
   },
   "dues16": {
     "nameW": 93,
@@ -3246,6 +3471,18 @@
       "balance": "260,000원"
     }
   },
+  "swipeNext": {
+    "cls": "page swipe-in-next",
+    "dir": "next"
+  },
+  "swipePrev": {
+    "cls": "page swipe-in-prev",
+    "dir": "prev"
+  },
+  "rubber": {
+    "tr": "translate3d(-9px, 0px, 0px)",
+    "after": ""
+  },
   "attQuick": {
     "exp": {
       "wed": "2026-12-23",
@@ -3280,13 +3517,13 @@
     "h": 44,
     "inView": true,
     "gap": 9,
-    "rightGap": 10,
+    "rightGap": 12,
     "radius": "50%"
   },
   "fabMini": {
     "tDisp": "flex",
     "bDisp": "flex",
-    "row": true,
+    "stack": true,
     "aboveNav": true,
     "sizes": [
       36,
@@ -3295,7 +3532,15 @@
       36
     ],
     "round": true,
-    "home": 44
+    "home": 44,
+    "rect": [
+      342,
+      644,
+      342,
+      686,
+      334,
+      728
+    ]
   },
   "optimisticMission": {
     "el": 15,
@@ -3303,7 +3548,7 @@
     "after": false
   },
   "optimisticAttendance": {
-    "el": 4,
+    "el": 12,
     "before": false,
     "after": true
   },
@@ -3326,7 +3571,7 @@
     "wantRemain": "15,000원"
   },
   "delMeas": {
-    "ms": 6,
+    "ms": 9,
     "n": 0,
     "txt": "0원"
   },
@@ -3353,6 +3598,79 @@
     ],
     "vw": 360
   },
+  "homeAtt_360": {
+    "txt": "4명 · 9회 · 22/25",
+    "rate": "88%",
+    "singleLine": true,
+    "sameRow": true,
+    "cardH": 174,
+    "cardHNoMeta": 174,
+    "hInvariant": true,
+    "inside": true,
+    "clipped": false,
+    "whiteSpace": "nowrap",
+    "fontSize": "12px",
+    "pageOverflow": false,
+    "cards": [
+      {
+        "id": "homeUpcomingEvents",
+        "bw": 3,
+        "bc": "rgb(59, 130, 246)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeAttCard",
+        "bw": 3,
+        "bc": "rgb(59, 130, 246)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeMissionCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      },
+      {
+        "id": "homeFineCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeFellowshipCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      },
+      {
+        "id": "homeAccCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      }
+    ]
+  },
+  "attDateRow_360": {
+    "single": true,
+    "order": [
+      21,
+      55,
+      229,
+      284
+    ],
+    "text": "2026-12-23",
+    "dow": "(수)",
+    "dateVal": "2026-12-23",
+    "dateType": "date",
+    "chunk": true,
+    "fits": true,
+    "h": 34,
+    "overflow": true,
+    "labels": [
+      "출석일 제외",
+      "🚫 출석일 제외🚫 제외"
+    ]
+  },
   "navFit_360-end": {
     "count": 6,
     "overlap": false,
@@ -3376,6 +3694,25 @@
     ],
     "vw": 360
   },
+  "fabMini360": {
+    "inView": true,
+    "stack": true,
+    "aboveNav": true,
+    "sizes": [
+      36,
+      36,
+      44
+    ],
+    "gap": 6,
+    "rect": [
+      312,
+      440,
+      312,
+      482,
+      304,
+      524
+    ]
+  },
   "compact390": {
     "padLeft": 10,
     "padTop": 9,
@@ -3388,7 +3725,7 @@
       40,
       32
     ],
-    "homeSh": 1236
+    "homeSh": 1300
   },
   "upHome390": {
     "open": "0",
@@ -3434,18 +3771,29 @@
   },
   "fabRow390": {
     "inView": true,
-    "row": true,
+    "stack": true,
     "aboveNav": true,
-    "gap": 9,
+    "gap": 6,
+    "gapHome": 6,
+    "right": 12,
+    "navGap": 9,
     "sizes": [
       36,
       36,
       44
+    ],
+    "rect": [
+      342,
+      644,
+      342,
+      686,
+      334,
+      728
     ]
   },
   "bottomClear390": {
-    "lastBottom": 698,
-    "fabTop": 732,
+    "lastBottom": 634,
+    "fabTop": 644,
     "clear": true
   },
   "home768": {
@@ -3453,6 +3801,58 @@
     "side": true,
     "w": 768,
     "centered": true
+  },
+  "homeAtt_768": {
+    "txt": "4명 · 9회 · 22/25",
+    "rate": "88%",
+    "singleLine": true,
+    "sameRow": true,
+    "cardH": 186,
+    "cardHNoMeta": 186,
+    "hInvariant": true,
+    "inside": true,
+    "clipped": false,
+    "whiteSpace": "nowrap",
+    "fontSize": "12px",
+    "pageOverflow": false,
+    "cards": [
+      {
+        "id": "homeUpcomingEvents",
+        "bw": 3,
+        "bc": "rgb(59, 130, 246)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeAttCard",
+        "bw": 3,
+        "bc": "rgb(59, 130, 246)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeMissionCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      },
+      {
+        "id": "homeFineCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeFellowshipCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      },
+      {
+        "id": "homeAccCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      }
+    ]
   },
   "navFit_768": {
     "count": 6,
@@ -3539,6 +3939,58 @@
     "w": 1180,
     "centered": true
   },
+  "homeAtt_1280": {
+    "txt": "4명 · 9회 · 22/25",
+    "rate": "88%",
+    "singleLine": true,
+    "sameRow": true,
+    "cardH": 186,
+    "cardHNoMeta": 186,
+    "hInvariant": true,
+    "inside": true,
+    "clipped": false,
+    "whiteSpace": "nowrap",
+    "fontSize": "12px",
+    "pageOverflow": false,
+    "cards": [
+      {
+        "id": "homeUpcomingEvents",
+        "bw": 3,
+        "bc": "rgb(59, 130, 246)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeAttCard",
+        "bw": 3,
+        "bc": "rgb(59, 130, 246)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeMissionCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      },
+      {
+        "id": "homeFineCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(255, 255, 255)"
+      },
+      {
+        "id": "homeFellowshipCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      },
+      {
+        "id": "homeAccCard",
+        "bw": 1,
+        "bc": "rgb(203, 213, 225)",
+        "bg": "rgb(248, 250, 252)"
+      }
+    ]
+  },
   "navFit_1280": {
     "count": 6,
     "overlap": false,
@@ -3597,7 +4049,7 @@
   "modal1280": {
     "w": 600,
     "centerDiff": 0,
-    "bottomGap": 274
+    "bottomGap": 271
   },
   "sheet1280": {
     "w": 680,
@@ -3605,8 +4057,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 648,
+    "passed": 668,
     "failed": 0,
-    "total": 648
+    "total": 668
   }
 }

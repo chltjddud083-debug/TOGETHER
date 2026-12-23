@@ -112,6 +112,52 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, bw: document.body.scrollWidth }));
     check(r.sw <= r.iw + 1 && r.bw <= r.iw + 1, label + ' 가로 넘침 없음 (' + r.sw + ' ≤ ' + r.iw + ')');
   };
+  /* 1223-18: 홈 출석 퍼센트 옆 한 줄 요약(#homeAttMeta) + 카드 높이 불변 + 홈 카드 구분감(테두리) */
+  const homeAttInfo = () => page.evaluate(() => {
+    const meta = document.getElementById('homeAttMeta'), rate = document.getElementById('homeAttRate'), card = document.getElementById('homeAttCard');
+    if (!meta || !rate || !card) return null;
+    const mr = meta.getBoundingClientRect(), rr = rate.getBoundingClientRect(), cr = card.getBoundingClientRect();
+    const cs = getComputedStyle(meta);
+    const cardH = Math.round(cr.height);
+    const prev = meta.style.display; meta.style.display = 'none';
+    const cardHNoMeta = Math.round(card.getBoundingClientRect().height);
+    meta.style.display = prev;
+    const lineH = parseFloat(cs.lineHeight) || 16;
+    const singleLine = mr.height <= Math.max(lineH + 4, 22) && mr.top >= rr.top - 4 && mr.bottom <= rr.bottom + 4;
+    const cards = ['homeUpcomingEvents', 'homeAttCard', 'homeMissionCard', 'homeFineCard', 'homeFellowshipCard', 'homeAccCard'].map((id) => {
+      const e = document.getElementById(id); if (!e) return null;
+      const c = getComputedStyle(e);
+      return { id, bw: parseFloat(c.borderLeftWidth), bc: c.borderLeftColor, bg: c.backgroundColor };
+    }).filter(Boolean);
+    return { txt: meta.textContent.trim(), rate: rate.textContent.trim(), singleLine, sameRow: mr.left >= rr.right - 1, cardH, cardHNoMeta, hInvariant: cardH === cardHNoMeta, inside: mr.left >= cr.left - 1 && mr.right <= cr.right + 1, clipped: meta.scrollWidth > meta.clientWidth + 1, whiteSpace: cs.whiteSpace, fontSize: cs.fontSize, pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 1, cards };
+  });
+  /* 1223-18: 출석체크 날짜+요일 한 덩어리 · 🚫 제외 한 줄 체크 */
+  const attDateRowInfo = () => page.evaluate(() => {
+    const row = document.getElementById('attDateRow'); if (!row) return null;
+    const els = ['#attDatePrev', '#attDatePick', '#attDateNext', '#attExclToggleBtn'].map((sel) => row.querySelector(sel));
+    if (els.some((e) => !e)) return null;
+    const rects = els.map((e) => e.getBoundingClientRect());
+    const mid = (r) => (r.top + r.bottom) / 2;
+    const centers = rects.map(mid);
+    const txt = document.getElementById('attDateText'), dow = document.getElementById('attDateDow'), inp = document.getElementById('attDate');
+    const tr = txt.getBoundingClientRect(), dr = dow.getBoundingClientRect();
+    return { single: Math.max(...centers) - Math.min(...centers) <= 3, order: rects.map((r) => Math.round(r.left)), text: txt.textContent, dow: dow.textContent, dateVal: inp.value, dateType: inp.type, chunk: dr.left >= tr.right - 2 && dr.left - tr.right <= 4, fits: row.scrollWidth <= row.clientWidth + 1, h: Math.round(row.getBoundingClientRect().height), overflow: document.documentElement.scrollWidth <= window.innerWidth + 1, labels: [els[3].getAttribute('aria-label'), els[3].textContent.replace(/\s+/g, ' ').trim()] };
+  });
+  const checkAttDateRow = async (label, expText, expDow) => {
+    const a = await attDateRowInfo();
+    results['attDateRow_' + label] = a;
+    const ordered = a && a.order[0] < a.order[1] && a.order[1] < a.order[2] && a.order[2] < a.order[3];
+    check(!!a && a.single && ordered && a.text === expText && a.dow === expDow && a.dateVal === expText && a.dateType === 'date' && a.chunk && a.fits && a.overflow && a.h <= 40 && a.labels[0] === '출석일 제외', label + ' 출석체크 한 줄: ◀ ' + (a ? a.text + a.dow : '') + ' ▶ 🚫 ' + (a ? a.labels[1] : '') + ' · 날짜+요일 한 덩어리 · 높이 ' + (a ? a.h : 0) + 'px · 넘침 0');
+    return a;
+  };
+  const checkHomeAtt = async (label) => {
+    const h = await homeAttInfo();
+    results['homeAtt_' + label] = h;
+    check(!!h && /명 · /.test(h.txt) && h.sameRow && h.singleLine && h.hInvariant && h.inside && h.whiteSpace === 'nowrap' && h.fontSize === '12px' && !h.pageOverflow, label + ' 홈 출석 한 줄 요약: "' + (h ? h.rate + '  ' + h.txt : '') + '" · 퍼센트 옆 같은 줄 · 카드 높이 불변(' + (h ? h.cardH : 0) + 'px) · overflow 0');
+    const tinted = h && h.cards && h.cards.length === 6 && h.cards.every((c) => c.bw >= 1 && c.bw <= 3) && h.cards.filter((c) => c.bc === 'rgb(59, 130, 246)').length === 2 && h.cards.filter((c) => c.bg === 'rgb(248, 250, 252)').length === 3 && h.cards.filter((c) => c.bg === 'rgb(255, 255, 255)').length === 3;
+    check(!!tinted, label + ' 홈 카드 구분감: 6개 카드 또렷한 테두리 · 일정/출석 블루 좌측 포인트 · 흰색/쿨그레이 미세 구분');
+    return h;
+  };
   /* 하단 6개 탭이 뷰포트 안에서 겹침·잘림·넘침 없이 들어가는지 */
   const navFit = async (label) => {
     const info = await page.evaluate(() => {
@@ -249,6 +295,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await wait(() => document.querySelector('#homeAttCard .home-att-btn[data-sf="all"]').classList.contains('active'));
   check(await page.evaluate(() => TG.ui.tab === 'home' && !document.getElementById('missionSheet')), '홈 필터 버튼은 탭 이동을 일으키지 않음');
   await overflow('홈(390)');
+  await checkHomeAtt('390');
   await sleep(2700);
   await shot('02-home');
 
@@ -485,7 +532,26 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.waitForSelector('#evCal');
   await sleep(200);
   check(await page.evaluate(() => document.getElementById('evCalLabel').textContent === '2026년 12월' && document.querySelectorAll('#evCal .ev-cal-cell[data-date]').length === 31 && !!document.getElementById('evCalPrev') && !!document.getElementById('evCalNext')), '📆 달력 토글 → 2026년 12월 달력(31칸 · ◀▶ 월 이동)');
-  check(await page.evaluate((o) => !!document.querySelector('.ev-cal-chip[data-date="2026-12-26"][data-eid="' + o.y + '"]') && !!document.querySelector('.ev-cal-chip[data-date="2026-12-27"][data-eid="' + o.y + '"]') && !!document.querySelector('.ev-cal-chip[data-date="2026-12-23"].ev-cal-chip') && !!document.querySelector('.ev-cal-chip[data-date="2026-12-20"].past'), results.evIds), '달력: 여러 날 일정이 26·27일 양쪽 칩으로 표시 · 오늘/지난 일정 칩');
+  const calWk = await page.evaluate((o) => {
+    const w1 = document.querySelector('.ev-cal-bar[data-eid="' + o.y + '"][data-date="2026-12-26"]');
+    const w2 = document.querySelector('.ev-cal-bar[data-eid="' + o.y + '"][data-date="2026-12-27"]');
+    const past = document.querySelector('.ev-cal-bar.past[data-eid="' + o.past + '"]');
+    const sunCell = document.querySelector('.ev-cal-cell[data-date="2026-12-20"]'), satCell = document.querySelector('.ev-cal-cell[data-date="2026-12-26"]'), holiCell = document.querySelector('.ev-cal-cell[data-date="2026-12-25"]');
+    const cs = (e) => e ? getComputedStyle(e) : null;
+    return {
+      w1: w1 ? { col: w1.getAttribute('data-colstart'), span: w1.getAttribute('data-colspan'), contR: w1.classList.contains('cont-r'), contL: w1.classList.contains('cont-l'), clip: cs(w1).textOverflow, fs: cs(w1).fontSize, gridCol: w1.style.gridColumn } : null,
+      w2: w2 ? { col: w2.getAttribute('data-colstart'), span: w2.getAttribute('data-colspan'), contL: w2.classList.contains('cont-l'), contR: w2.classList.contains('cont-r') } : null,
+      lanes: Array.from(document.querySelectorAll('.ev-cal-bar[data-eid="' + o.y + '"]')).map(b => b.getAttribute('data-lane')),
+      past: !!past && parseFloat(cs(past).opacity) <= 0.6,
+      sunNum: sunCell ? cs(sunCell.querySelector('.ev-cal-num')).color : '', satNum: satCell ? cs(satCell.querySelector('.ev-cal-num')).color : '',
+      holi: holiCell ? holiCell.querySelector('.ev-cal-holi').textContent : '', holiCls: holiCell ? holiCell.className : '', holiNum: holiCell ? cs(holiCell.querySelector('.ev-cal-num')).color : '', holiFs: holiCell ? cs(holiCell.querySelector('.ev-cal-holi')).fontSize : '', holiClip: holiCell ? cs(holiCell.querySelector('.ev-cal-holi')).textOverflow : '',
+      weeks: document.querySelectorAll('.ev-cal-week').length, dows: document.querySelectorAll('#evCal .ev-cal-dow').length, overflow: document.documentElement.scrollWidth <= window.innerWidth + 1
+    };
+  }, results.evIds);
+  results.calWk = calWk;
+  check(!!calWk.w1 && calWk.w1.col === '7' && calWk.w1.span === '1' && calWk.w1.contR && calWk.w1.clip === 'clip' && calWk.w1.fs === '9.5px' && !!calWk.w2 && calWk.w2.col === '1' && calWk.w2.span === '1' && calWk.w2.contL && calWk.weeks === 5 && calWk.dows === 7 && calWk.overflow, '달력: 여러 날 일정이 주 단위 이어진 막대(26일 주 7열→다음 주 1열) · 이어짐 직각 · 말줄임 clip 9.5px');
+  check(calWk.lanes.length === 2 && calWk.past, '달력: 이어지는 두 주 막대 각 레인 0 · 지난 일정 막대 흐리게(opacity .55)');
+  check(calWk.sunNum === 'rgb(220, 38, 38)' && calWk.satNum === 'rgb(37, 99, 235)' && calWk.holi === '성탄절' && calWk.holiCls.indexOf('holiday') >= 0 && calWk.holiNum === 'rgb(220, 38, 38)' && calWk.holiFs === '8px' && calWk.holiClip === 'clip', '달력: 일요일 빨강·토요일 파랑 · 12/25 성탄절 빨간 날짜+이름(8px·clip)');
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(280);
   await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
@@ -498,7 +564,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await wait(() => document.getElementById('evCalLabel').textContent === '2026년 12월');
   check(true, '달력 ◀▶ 월 이동');
   // 날짜 칩 탭 → #evDaySheet 팝업
-  await page.evaluate((id) => { document.querySelector('.ev-cal-chip[data-date="2026-12-26"][data-eid="' + id + '"]').scrollIntoView({ block: 'center' }); document.querySelector('.ev-cal-chip[data-date="2026-12-26"][data-eid="' + id + '"]').click(); }, evIdY);
+  await page.evaluate((id) => { const b = document.querySelector('.ev-cal-bar[data-date="2026-12-26"][data-eid="' + id + '"]'); b.scrollIntoView({ block: 'center' }); b.click(); }, evIdY);
   await page.waitForSelector('#evDaySheet');
   await sleep(250);
   const dayInfo = await page.evaluate(() => ({ title: document.getElementById('evDayTitle').textContent.replace(/\s+/g, ' ').trim(), body: document.getElementById('evDayBody').textContent, go: document.querySelectorAll('#evDayBody .ev-day-go').length, items: document.querySelectorAll('#evDayBody .ev-day-item').length, push: !!(history.state && history.state.tgModal) }));
@@ -1307,6 +1373,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await sleep(2800);
   await shot('10-attendance');
   await overflow('출석체크(390)');
+  await checkAttDateRow('390', '2026-12-19', '(토)');
   // 1223-16: 출석체크 날짜 옆 요일 표시 · ◀▶ 수·토·일 이동 · 날짜↔모임 버튼 양방향 · 🚫 출석일 제외 버튼 위치
   await page.evaluate(() => TG.attendance.setCheckDate('2026-12-20')); // 일요일
   await sleep(150);
@@ -1409,7 +1476,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   const badges = await page.evaluate(() => Array.from(document.querySelectorAll('#awardCard .award-badge')).map((e) => e.textContent.trim()));
   results.awardBadges = badges;
   check(badges.length === 6 && badges.filter((b) => b.indexOf('김출석') >= 0).length === 4, '개근상 배지 6개(김출석 4관왕) — ' + badges.join(', '));
-  const statChips = await page.evaluate(() => Array.from(document.querySelectorAll('.stat-controls .chip-row .chip')).map((c) => c.textContent.trim()));
+  const statChips = await page.evaluate(() => Array.from(document.querySelectorAll('.stat-controls .chip-row .chip')).map((c) => (c.querySelector('.sf-full') || c).textContent.trim()));
   check(JSON.stringify(statChips) === JSON.stringify(['전체', '수요말씀', '청년회교제', '주일말씀']), '통계 모임 필터 순서·명칭: 전체·수요말씀·청년회교제·주일말씀 (' + statChips.join(',') + ')');
   const statCols = await page.evaluate(() => Array.from(document.querySelectorAll('#statMembersTbl thead th')).map((t) => t.textContent.trim()));
   check(JSON.stringify(statCols) === JSON.stringify(['이름', '수 출석', '수 결석', '토 출석', '토 결석', '일 출석', '일 결석', '출석률']), '개인별 통계 컬럼 순서: 수→토→일 (' + statCols.join(',') + ')');
@@ -1418,10 +1485,20 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   // 1223-11: 개근상 분기별 / 연별 토글
   check(await page.evaluate(() => Array.from(document.querySelectorAll('#awardModeSeg .seg-btn')).map(b => b.textContent.trim()).join(',') === '분기별,연별' && !!document.querySelector('#awardModeSeg [data-am="quarter"].active')), '개근상 카드: 분기별 / 연별 미니 토글');
   await click('#awardModeSeg [data-am="year"]');
-  check((await textOf('#awardCard')).indexOf('연간 개근상') >= 0 && (await textOf('#awardInfo')).indexOf('2026년 연간 (2026-01-01 ~ 2026-12-31)') >= 0 && await page.evaluate(() => document.querySelectorAll('#awardCard [data-aq]').length === 0), '개근상 연별 → 연간 개근상·연간 기간·분기 칩 숨김');
-  check(await page.evaluate(() => document.getElementById('awardCard').textContent.indexOf('연간 개근상') >= 0 && document.getElementById('awardInfo').textContent.indexOf('출석 대상 4명 기준') >= 0 && document.getElementById('awardInfo').textContent.indexOf('장기결석 2명 제외') >= 0), '연별 개근상도 장기결석 제외 기준 유지');
+  check((await textOf('#awardCard .card-title')) === '🏆 연간' && (await textOf('#awardInfo')).indexOf('2026년 연간 (2026-01-01 ~ 2026-12-31)') >= 0 && await page.evaluate(() => document.querySelectorAll('#awardCard [data-aq]').length === 0), '연별 토글 → 🏆 연간·연간 기간·분기 칩 숨김 · 개근상 글자 없음');
+  check(await page.evaluate(() => document.getElementById('awardCard').getAttribute('aria-label') === '연간 개근상' && document.getElementById('awardInfo').textContent.indexOf('출석 대상 4명 기준') >= 0 && document.getElementById('awardInfo').textContent.indexOf('장기결석 2명 제외') >= 0), '연별도 장기결석 제외 기준 유지 · aria-label 개근상 접근성');
   await click('#awardModeSeg [data-am="quarter"]');
-  check((await textOf('#awardCard')).indexOf('분기별 개근상') >= 0 && await page.evaluate(() => document.querySelectorAll('#awardCard [data-aq]').length === 4), '개근상 분기별 토글 복귀');
+  check((await textOf('#awardCard .card-title')) === '🏆 분기별' && await page.evaluate(() => document.querySelectorAll('#awardCard [data-aq]').length === 4), '분기별 토글 복귀 · 제목 🏆 분기별');
+  const statNoAward = await page.evaluate(() => document.getElementById('app').textContent.indexOf('개근상') < 0 && !Array.from(document.querySelectorAll('#app .chip, #app .seg-btn')).some(e => e.textContent.indexOf('개근상') >= 0));
+  check(statNoAward, '출석 통계 화면에 개근상 문구 0건');
+  const pickerLine = await page.evaluate(() => {
+    const row = document.getElementById('statPickerRow'); if (!row) return null;
+    const y = Array.from(row.querySelectorAll('.stat-picker select, .stat-sf-row .chip')).map(e => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); });
+    const rs = row.getBoundingClientRect();
+    return { same: Math.max(...y) - Math.min(...y) <= 3, count: y.length, fits: row.scrollWidth <= row.clientWidth + 1, rowH: Math.round(rs.height), overflow: document.documentElement.scrollWidth <= window.innerWidth + 1 };
+  });
+  results.pickerLine = pickerLine;
+  check(!!pickerLine && pickerLine.same && pickerLine.count === 6 && pickerLine.fits && pickerLine.rowH <= 42 && pickerLine.overflow, '출석 통계: 연도·월 선택 + 전체·수요·청년·주일 필터가 한 줄 (' + (pickerLine ? pickerLine.rowH : 0) + 'px) · 넘침 0');
   // 세션 필터 · 월별 전환
   await page.evaluate(() => TG.attendance.setStat('session', 'sat'));
   await wait(() => document.querySelectorAll('.att-meet-tbl tbody tr').length === 3);
@@ -1581,7 +1658,23 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(() => { TG.attendance.setView('stats'); TG.attendance.state.stats = { periodType: 'quarter', year: 2026, quarter: 4, month: 12, half: 2, session: 'all', search: '' }; TG.attendance.render(document.getElementById('app')); });
   await wait(() => document.getElementById('statRate').textContent === '90%');
   check(await page.evaluate(() => document.getElementById('statRate').textContent === '90%' && document.getElementById('statMeetings').textContent === '7회'), '제외일은 통계 분모에서 자동 제외: 88% → 90% · 모임 8→7회');
-  check(await page.evaluate(() => !!document.getElementById('attExportCard') && document.getElementById('attExpStart').value === '2026-01-01' && document.getElementById('attExpEnd').value === '2026-12-20'), '출석 통계 상단: 엑셀 추출·미리보기 카드 · 기본 기간 2026-01-01 ~ 체크된 마지막 날짜(2026-12-20)');
+  const expCollapsed = await page.evaluate(() => {
+    const card = document.getElementById('attExportCard');
+    const cards = Array.from(document.querySelectorAll('#app .card'));
+    const body = document.getElementById('attExportBody'), tog = document.getElementById('attExportToggle');
+    const award = document.getElementById('awardCard'), sr = document.getElementById('statRate');
+    return { last: !!card && cards[cards.length - 1] === card, afterAward: !!award && award.getBoundingClientRect().bottom <= card.getBoundingClientRect().top + 1, open: card && card.getAttribute('data-open'), hidden: body && body.hidden, aria: tog && tog.getAttribute('aria-expanded'), chev: (card && card.querySelector('.att-exp-chev') || {}).textContent || '', txt: tog ? tog.textContent.replace(/\s+/g, ' ').trim() : '', statTop: sr ? Math.round(sr.getBoundingClientRect().top) : 0, exportTop: card ? Math.round(card.getBoundingClientRect().top) : 0, overflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+  });
+  results.expCollapsed = expCollapsed;
+  check(expCollapsed.last && expCollapsed.afterAward && expCollapsed.open === '0' && expCollapsed.hidden === true && expCollapsed.aria === 'false' && expCollapsed.chev === '▾' && expCollapsed.txt.indexOf('📊 엑셀 추출 · 미리보기') >= 0 && expCollapsed.statTop < expCollapsed.exportTop && !expCollapsed.overflow, '출석 통계: 상단에 통계 타일 바로 보임 · 엑셀 추출 카드는 맨 아래 기본 접힘 한 줄(▾) "' + expCollapsed.txt + '"');
+  await click('#attExportToggle');
+  await wait(() => document.getElementById('attExportBody').hidden === false);
+  const expOpened = await page.evaluate(() => { const card = document.getElementById('attExportCard'); return { open: card.getAttribute('data-open'), aria: document.getElementById('attExportToggle').getAttribute('aria-expanded'), chev: card.querySelector('.att-exp-chev').textContent, start: document.getElementById('attExpStart').value, end: document.getElementById('attExpEnd').value, preview: !!document.getElementById('attExportPreviewBtn'), overflow: document.documentElement.scrollWidth > window.innerWidth + 1 }; });
+  results.expOpened = expOpened;
+  check(expOpened.open === '1' && expOpened.aria === 'true' && expOpened.chev === '▴' && expOpened.start === '2026-01-01' && expOpened.end === '2026-12-20' && expOpened.preview && !expOpened.overflow, '엑셀 추출 카드 탭 → 펼침(▴): 기간 2026-01-01 ~ 2026-12-20 · 미리보기 버튼 표시');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await sleep(200);
+  await shot('11e-att-export-open');
   await click('#attExportPreviewBtn');
   await page.waitForSelector('#attExportPreview');
   const expUi = await page.evaluate(() => {
@@ -2014,6 +2107,15 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('.acc-seg [data-accv="dues"]');
   await page.waitForSelector('#duesTable');
   await page.evaluate(() => window.scrollTo(0, 0));
+  const duesHead = await page.evaluate(() => {
+    const yr = document.getElementById('duesYearRow'), rr = document.getElementById('duesRateRow');
+    const edit = document.getElementById('duesEditBtn'), cfg = document.getElementById('duesConfigBtn'), rates = document.getElementById('duesRates'), lbl = document.getElementById('duesYearLabel');
+    const er = edit && edit.getBoundingClientRect(), yr2 = yr && yr.getBoundingClientRect(), cr = cfg && cfg.getBoundingClientRect(), rr2 = rr && rr.getBoundingClientRect(), rt = rates && rates.getBoundingClientRect(), lr = lbl && lbl.getBoundingClientRect();
+    return { hasYear: !!yr && !!edit && yr.contains(edit) && yr.contains(lbl), hasRate: !!rr && !!cfg && rr.contains(cfg) && rr.contains(rates), sameRow1: !!er && !!lr && er.top < yr2.bottom && er.bottom > yr2.top && Math.abs((er.top + er.bottom) / 2 - (lr.top + lr.bottom) / 2) < 10, sameRow2: !!cr && !!rt && cr.top < rr2.bottom && cr.bottom > rr2.top && Math.abs((cr.top + cr.bottom) / 2 - (rt.top + rt.bottom) / 2) < 10, twoRows: yr2.bottom <= rr2.top + 1, editTxt: edit ? edit.textContent.trim() : '', cfgTxt: cfg ? cfg.textContent.trim() : '', ratesTxt: rates ? rates.textContent.replace(/\s+/g, ' ').trim() : '', overflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+  });
+  results.duesHead = duesHead;
+  check(duesHead.hasYear && duesHead.sameRow1 && duesHead.editTxt.indexOf('수정') >= 0, '회비 1줄: ◀ 2026년 ▶ + ✏️ 수정 같은 줄 (' + duesHead.editTxt + ')');
+  check(duesHead.hasRate && duesHead.sameRow2 && duesHead.twoRows && duesHead.cfgTxt === '단가 설정' && duesHead.ratesTxt.indexOf('직장인') >= 0 && duesHead.ratesTxt.indexOf('비직장인') >= 0 && !duesHead.overflow, '회비 2줄: ' + duesHead.ratesTxt + ' + 단가 설정 같은 줄 · 2줄 초슬림 · 넘침 0');
   await sleep(2700);
   await shot('16b-accounting-dues');
   await overflow('회비 납입 현황 저장 후(390)');
@@ -2069,7 +2171,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await overflow('일정 부서원(390)');
   await click('#evCalBtn'); await page.waitForSelector('#evCal');
   await click('#evFilter .ev-chip[data-tid="youth"]');
-  await page.evaluate((id) => { const chip = document.querySelector('.ev-cal-chip[data-date="2026-12-26"][data-eid="' + id + '"]'); if (chip) chip.click(); else TG.events.openDay('2026-12-26', id); }, evIdY);
+  await page.evaluate((id) => { const bar = document.querySelector('.ev-cal-bar[data-date="2026-12-26"][data-eid="' + id + '"]'); if (bar) bar.click(); else TG.events.openDay('2026-12-26', id); }, evIdY);
   await page.waitForSelector('#evDaySheet');
   check(await page.evaluate((id) => !!document.getElementById('evDaySheet') && document.getElementById('evDayBody').textContent.indexOf('청년회 겨울 수련회') >= 0 && document.querySelector('#evDayBody .ev-day-item').getAttribute('data-eid') === id, evIdY), '부서원: 달력·종류 필터·날짜 팝업 열람 가능');
   await page.evaluate(() => TG.events.closeDay());
@@ -2147,15 +2249,32 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     el.dispatchEvent(ts);
     const te = new Event('touchend', { bubbles: true }); Object.defineProperty(te, 'changedTouches', { value: [{ clientX: 300 + dx, clientY: 304 }] });
     el.dispatchEvent(te);
+    const fc = document.getElementById('app').firstElementChild;
+    return { cls: fc ? fc.className : '', dir: TG.lastSwipeDir };
   }, dx);
   await page.evaluate(() => { TG.app.go('fellowship'); TG.fellowship.setType('dept'); });
   await page.waitForSelector('.f-seg');
-  await swipe(-120);
+  const swNext = await swipe(-120);
   await page.waitForFunction(() => TG.ui.fellowshipType === 'officer', { timeout: 4000 });
-  check(true, '왼쪽 스와이프 → 교제록 다음 서브탭(임원 교제록)');
-  await swipe(120);
+  results.swipeNext = swNext;
+  check(swNext.cls.indexOf('swipe-in-next') >= 0 && swNext.dir === 'next', '왼쪽 스와이프 → 교제록 다음 서브탭(임원 교제록) · .swipe-in-next 방향 슬라이드');
+  const swPrev = await swipe(120);
   await page.waitForFunction(() => TG.ui.fellowshipType === 'dept', { timeout: 4000 });
-  check(true, '오른쪽 스와이프 → 교제록 이전 서브탭(부서 교제록)');
+  results.swipePrev = swPrev;
+  check(swPrev.cls.indexOf('swipe-in-prev') >= 0 && swPrev.dir === 'prev', '오른쪽 스와이프 → 교제록 이전 서브탭(부서 교제록) · .swipe-in-prev 방향 슬라이드');
+  // 1223-18: touchmove 가로 저항감(rubber-band) — 가로로 끌면 살짝 따라오고 손을 떼면 초기화
+  const rub = await page.evaluate(() => {
+    const el = document.getElementById('app');
+    const ts = new Event('touchstart', { bubbles: true }); Object.defineProperty(ts, 'touches', { value: [{ clientX: 260, clientY: 300 }] });
+    el.dispatchEvent(ts);
+    const tm = new Event('touchmove', { bubbles: true }); Object.defineProperty(tm, 'touches', { value: [{ clientX: 210, clientY: 304 }] });
+    el.dispatchEvent(tm);
+    const fc = el.firstElementChild; const tr = fc ? fc.style.transform : '';
+    const tc = new Event('touchcancel', { bubbles: true }); el.dispatchEvent(tc);
+    return { tr, after: fc ? fc.style.transform : '' };
+  });
+  results.rubber = rub;
+  check(rub.tr.indexOf('translate3d(') >= 0 && rub.after === '', '가로 touchmove 중 콘텐츠가 살짝 따라오는 저항감(translate3d) → touchend/cancel 시 초기화');
   const segStay = await page.evaluate(() => {
     const seg = document.querySelector('.f-seg .seg-btn');
     const ts = new Event('touchstart', { bubbles: true }); Object.defineProperty(ts, 'touches', { value: [{ clientX: 300, clientY: 300 }] });
@@ -2172,7 +2291,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(() => { TG.app.go('meeting'); TG.attendance.setView('check'); });
   await swipe(-120);
   await page.waitForFunction(() => TG.ui.aView === 'stats', { timeout: 4000 });
-  check(true, '출석부 스와이프 → 출석 통계 · 개근상');
+  check(true, '출석부 스와이프 → 출석 통계');
   await page.evaluate(() => { TG.app.go('admin'); TG.admin.setView('me'); });
   await swipe(-120);
   await page.waitForFunction(() => TG.ui.adView === 'users', { timeout: 4000 });
@@ -2335,11 +2454,11 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'), h = document.getElementById('fabHome'), n = document.getElementById('bnav');
     const rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
     return { tDisp: getComputedStyle(t).display, bDisp: getComputedStyle(b).display,
-      row: Math.abs(rt.bottom - rb.bottom) < 1 && Math.abs(((rt.top + rt.bottom) / 2) - ((rh.top + rh.bottom) / 2)) < 2 && rt.right <= rb.left + 1 && rb.right <= rh.left + 1 && rt.left >= 0 && rh.right <= window.innerWidth,
-      aboveNav: rh.bottom < rn.top && rb.bottom < rn.top && rt.bottom < rn.top, sizes: [Math.round(rt.width), Math.round(rt.height), Math.round(rb.width), Math.round(rb.height)], round: getComputedStyle(t).borderRadius.indexOf('50%') >= 0, home: Math.round(rh.width) };
+      stack: Math.round(rt.right) === Math.round(rb.right) && Math.round(rb.right) === Math.round(rh.right) && rt.bottom < rb.top && rb.bottom < rh.top && rt.left >= 0 && rh.right <= window.innerWidth,
+      aboveNav: rh.bottom < rn.top && rb.bottom < rn.top && rt.bottom < rn.top, sizes: [Math.round(rt.width), Math.round(rt.height), Math.round(rb.width), Math.round(rb.height)], round: getComputedStyle(t).borderRadius.indexOf('50%') >= 0, home: Math.round(rh.width), rect: [Math.round(rt.left), Math.round(rt.top), Math.round(rb.left), Math.round(rb.top), Math.round(rh.left), Math.round(rh.top)] };
   });
   results.fabMini = fabMini;
-  check(fabMini.tDisp !== 'none' && fabMini.bDisp !== 'none' && fabMini.row && fabMini.aboveNav && fabMini.round && fabMini.sizes[0] < fabMini.home, '↑ 맨 위 · ↓ 맨 아래: 탭바 위 홈 왼쪽 가로 한 줄 · 홈보다 작은 원형 (' + fabMini.sizes.join('px/') + ' vs ' + fabMini.home + 'px)');
+  check(fabMini.tDisp !== 'none' && fabMini.bDisp !== 'none' && fabMini.stack && fabMini.aboveNav && fabMini.round && fabMini.sizes[0] < fabMini.home, '↑ 맨 위 · ↓ 맨 아래: 홈 바로 위 세로 스택 · 홈보다 작은 원형 (' + fabMini.sizes.join('px/') + ' vs ' + fabMini.home + 'px · ' + fabMini.rect.join(',') + ')');
   await page.evaluate(() => document.getElementById('fabBottom').click());
   await page.waitForFunction(() => (window.innerHeight + window.scrollY) >= Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - 4, { timeout: 4000 });
   const atBottomY = await page.evaluate(() => window.scrollY);
@@ -2490,6 +2609,13 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
       check(!!g360 && g360.side && g360.sameRow, '360 회계 2단 좌우(수입|지출) 유지 (' + (g360 ? g360.w : 0) + 'px)');
     }
   }
+  // 1223-18: 360 홈 출석 한 줄 요약·카드 구분감
+  await page.evaluate(() => { TG.app.go('home'); window.scrollTo(0, 0); }); await sleep(220);
+  await overflow('360 홈(1223-18)');
+  await checkHomeAtt('360');
+  await page.evaluate(() => { TG.app.go('meeting'); TG.attendance.setView('check'); TG.attendance.setCheckDate('2026-12-23'); }); await page.waitForSelector('#attDateRow'); await sleep(200);
+  await overflow('360 출석체크(1223-18)');
+  await checkAttDateRow('360', '2026-12-23', '(수)');
   // 1223-16: 360 일정 화면 — 4개 서브탭 글자 잘림 0 · 목록·달력·날짜 팝업·종류 설정 넘침 0
   await page.evaluate(() => { TG.app.go('fellowship'); TG.fellowship.setType('events'); });
   await page.waitForSelector('#evSection');
@@ -2537,9 +2663,10 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   const fabMini360 = await page.evaluate(() => {
     const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'), h = document.getElementById('fabHome'), n = document.getElementById('bnav');
     const rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
-    return { inView: [rt, rb, rh].every(r => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0), row: Math.abs(rt.bottom - rb.bottom) < 1 && Math.abs(((rt.top + rt.bottom) / 2) - ((rh.top + rh.bottom) / 2)) < 2 && rt.right <= rb.left + 1 && rb.right <= rh.left + 1, aboveNav: rt.bottom < rn.top && rb.bottom < rn.top && rh.bottom < rn.top, sizes: [Math.round(rt.width), Math.round(rb.width), Math.round(rh.width)] };
+    return { inView: [rt, rb, rh].every(r => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0), stack: Math.round(rt.right) === Math.round(rb.right) && Math.round(rb.right) === Math.round(rh.right) && rt.bottom < rb.top && rb.bottom < rh.top, aboveNav: rt.bottom < rn.top && rb.bottom < rn.top && rh.bottom < rn.top, sizes: [Math.round(rt.width), Math.round(rb.width), Math.round(rh.width)], gap: Math.round(rb.top - rt.bottom), rect: [Math.round(rt.left), Math.round(rt.top), Math.round(rb.left), Math.round(rb.top), Math.round(rh.left), Math.round(rh.top)] };
   });
-  check(fabMini360.inView && fabMini360.row && fabMini360.aboveNav && fabMini360.sizes[0] < fabMini360.sizes[2], '360 ↑↓🏠 버튼: 뷰포트 안 · 탭바 위 가로 한 줄 · 홈보다 작음 (' + fabMini360.sizes.join('/') + 'px)');
+  results.fabMini360 = fabMini360;
+  check(fabMini360.inView && fabMini360.stack && fabMini360.aboveNav && fabMini360.sizes[0] < fabMini360.sizes[2], '360 ↑↓🏠 버튼: 뷰포트 안 · 홈 바로 위 세로 스택 · 홈보다 작음 (' + fabMini360.sizes.join('/') + 'px, 간격 ' + fabMini360.gap + 'px · ' + fabMini360.rect.join(',') + ')');
   await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); });
   await page.waitForSelector('#myFineGrid');
   await sleep(200);
@@ -2687,10 +2814,10 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   const fabRow390 = await page.evaluate(() => {
     const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'), h = document.getElementById('fabHome'), n = document.getElementById('bnav');
     const rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
-    return { inView: [rt, rb, rh].every(r => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0), row: Math.abs(rt.bottom - rb.bottom) < 1 && Math.abs(((rt.top + rt.bottom) / 2) - ((rh.top + rh.bottom) / 2)) < 2 && rt.right <= rb.left + 1 && rb.right <= rh.left + 1, aboveNav: rt.bottom < rn.top && rb.bottom < rn.top && rh.bottom < rn.top, gap: Math.round(rn.top - rh.bottom), sizes: [Math.round(rt.width), Math.round(rb.width), Math.round(rh.width)] };
+    return { inView: [rt, rb, rh].every(r => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0), stack: Math.round(rt.right) === Math.round(rb.right) && Math.round(rb.right) === Math.round(rh.right) && rt.bottom < rb.top && rb.bottom < rh.top, aboveNav: rt.bottom < rn.top && rb.bottom < rn.top && rh.bottom < rn.top, gap: Math.round(rb.top - rt.bottom), gapHome: Math.round(rh.top - rb.bottom), right: Math.round(window.innerWidth - rh.right), navGap: Math.round(rn.top - rh.bottom), sizes: [Math.round(rt.width), Math.round(rb.width), Math.round(rh.width)], rect: [rt.left, rt.top, rb.left, rb.top, rh.left, rh.top] };
   });
   results.fabRow390 = fabRow390;
-  check(fabRow390.inView && fabRow390.row && fabRow390.aboveNav && fabRow390.sizes[0] < fabRow390.sizes[2], '390 ↑↓🏠 플로팅 버튼: 탭바 위 가로 한 줄 · 뷰포트 안 (' + fabRow390.sizes.join('/') + 'px, 간격 ' + fabRow390.gap + 'px)');
+  check(fabRow390.inView && fabRow390.stack && fabRow390.aboveNav && fabRow390.gap === 6 && fabRow390.gapHome === 6 && fabRow390.sizes[0] === 36 && fabRow390.sizes[2] === 44 && fabRow390.right === 12, '390 ↑↓🏠 플로팅 버튼: 홈 바로 위 세로 스택(↑36 → ↓36 → 🏠44) · 간격 6px · 우측 12px (' + fabRow390.sizes.join('/') + 'px)');
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await sleep(160);
   const bottomClear = await page.evaluate(() => {
@@ -2719,6 +2846,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(home768.cols === 2 && home768.side && home768.centered, '768 홈: 2열 카드 그리드(출석|미션 나란히) · 본문 ' + home768.w + 'px 중앙');
   const up768 = await page.evaluate(() => { const c = document.getElementById('homeUpcomingEvents').getBoundingClientRect(), app = document.getElementById('app').getBoundingClientRect(), att = document.getElementById('homeAttCard').getBoundingClientRect(); return { span: c.left <= app.left + 20 && c.right >= app.right - 20, above: c.bottom <= att.top + 1, h: Math.round(c.height), open: document.getElementById('homeUpcomingEvents').getAttribute('data-open') }; });
   check(up768.span && up768.above && up768.open === '0' && up768.h <= 50, '768 홈 다가오는 일정: 전체 폭 접힌 슬림 바(' + up768.h + 'px) · 출석통계 위');
+  await checkHomeAtt('768');
   await navFit('768');
   await navWide('768');
   await shot('18-tablet-home');
@@ -2793,6 +2921,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(home1280.cols === 3 && home1280.three && home1280.centered && home1280.w <= 1180 && home1280.w >= 1000, '1280 홈: 3열 카드 그리드 · 본문 ' + home1280.w + 'px 중앙 (모바일 폭에 갇히지 않음)');
   const up1280 = await page.evaluate(() => { const c = document.getElementById('homeUpcomingEvents').getBoundingClientRect(), app = document.getElementById('app').getBoundingClientRect(), att = document.getElementById('homeAttCard').getBoundingClientRect(); return { span: c.left <= app.left + 20 && c.right >= app.right - 20, above: c.bottom <= att.top + 1, h: Math.round(c.height), open: document.getElementById('homeUpcomingEvents').getAttribute('data-open') }; });
   check(up1280.span && up1280.above && up1280.open === '0' && up1280.h <= 50, '1280 홈 다가오는 일정: 전체 폭 접힌 슬림 바(' + up1280.h + 'px) · 출석통계 위');
+  await checkHomeAtt('1280');
   await navFit('1280');
   await navWide('1280');
   await shot('19-desktop-home');

@@ -896,25 +896,30 @@
     var members = allMembers.filter(function (m) { return !(C.attendance && C.attendance.isLongAbsent && C.attendance.isLongAbsent(m)); });
     var hiddenLa = allMembers.length - members.length;
     var head = '<div class="card dues-head">' +
-      '<div class="card-head"><div><div class="card-title">💛 회비 납입 현황</div><div class="card-sub">부서원별 1~12월 납입 체크 · 체크한 달은 입금 반영 월의 수입으로 자동 반영됩니다</div></div>' +
-      (can ? '<button type="button" class="btn ghost small" id="duesConfigBtn" onclick="TG.accounting.openDuesConfig()">단가 설정</button>' : '') +
-      '</div>' +
-      '<div class="dues-rates" id="duesRates">직장인 <b>' + C.won(cfg.worker) + '</b> · 비직장인 <b>' + C.won(cfg.nonworker) + '</b></div>' +
-      '<div class="dues-year-nav">' +
-        '<button type="button" class="btn ghost small" id="duesPrevYear" aria-label="이전 해" onclick="TG.accounting.stepDuesYear(-1)">◀</button>' +
-        '<div class="dues-year-label" id="duesYearLabel">' + year + '년</div>' +
-        '<button type="button" class="btn ghost small" id="duesNextYear" aria-label="다음 해" onclick="TG.accounting.stepDuesYear(1)">▶</button>' +
-      '</div>' +
-      '<div class="dues-actions">' +
+      '<div class="card-head"><div><div class="card-title">💛 회비 납입 현황</div><div class="card-sub">부서원별 1~12월 납입 체크 · 체크한 달은 입금 반영 월의 수입으로 자동 반영됩니다</div></div></div>' +
+      /* 1223-18: 1줄 = ◀ 연도 ▶ + ✏️ 수정(편집 중 ✅ 완료) */
+      '<div class="dues-year-row" id="duesYearRow">' +
+        '<div class="dues-year-nav">' +
+          '<button type="button" class="btn ghost small" id="duesPrevYear" aria-label="이전 해" onclick="TG.accounting.stepDuesYear(-1)">◀</button>' +
+          '<div class="dues-year-label" id="duesYearLabel">' + year + '년</div>' +
+          '<button type="button" class="btn ghost small" id="duesNextYear" aria-label="다음 해" onclick="TG.accounting.stepDuesYear(1)">▶</button>' +
+        '</div>' +
         (editing
-          ? '<label class="dues-paidym-lab" for="duesPaidYm">입금 반영 월<input class="input sm" id="duesPaidYm" type="month" value="' + C.esc(A.duesEdit.paidYm) + '" onchange="TG.accounting.setDuesPaidYm(this.value)"></label>' +
-            '<button type="button" class="btn ghost small" id="duesCancelBtn" onclick="TG.accounting.cancelDuesEdit()">취소</button>' +
-            '<button type="button" class="btn primary small" id="duesSaveBtn" onclick="TG.accounting.saveDuesEdit()">저장</button>'
+          ? '<button type="button" class="btn primary small dues-top-act" id="duesSaveBtn" onclick="TG.accounting.saveDuesEdit()">✅ 완료</button>'
           : (can
-            ? '<button type="button" class="btn primary small" id="duesEditBtn" onclick="TG.accounting.startDuesEdit()">✏️ 수정</button>'
+            ? '<button type="button" class="btn primary small dues-top-act" id="duesEditBtn" onclick="TG.accounting.startDuesEdit()">✏️ 수정</button>'
             : '<span class="muted small" id="duesReadonly">🔒 열람 전용</span>')) +
       '</div>' +
-      (editing ? '<div class="dues-edit-hint">체크를 바꾸고 <b>저장</b>을 누르면 새로 체크한 달이 <b>입금 반영 월</b>의 수입으로 자동 생성·갱신됩니다. 체크를 모두 해제하면 자동 수입도 삭제됩니다.</div>' : '') +
+      (editing
+        ? '<div class="dues-actions">' +
+            '<label class="dues-paidym-lab" for="duesPaidYm">입금 반영 월<input class="input sm" id="duesPaidYm" type="month" value="' + C.esc(A.duesEdit.paidYm) + '" onchange="TG.accounting.setDuesPaidYm(this.value)"></label>' +
+            '<button type="button" class="btn ghost small" id="duesCancelBtn" onclick="TG.accounting.cancelDuesEdit()">취소</button>' +
+          '</div>'
+        : '') +
+      /* 1223-18: 2줄 = 단가 금액 + 단가 설정 버튼 */
+      '<div class="dues-rate-row" id="duesRateRow"><div class="dues-rates" id="duesRates">직장인 <b>' + C.won(cfg.worker) + '</b> · 비직장인 <b>' + C.won(cfg.nonworker) + '</b></div>' +
+      (can ? '<button type="button" class="btn ghost small" id="duesConfigBtn" onclick="TG.accounting.openDuesConfig()">단가 설정</button>' : '') + '</div>' +
+      (editing ? '<div class="dues-edit-hint">체크를 바꾸고 <b>✅ 완료</b>를 누르면 새로 체크한 달이 <b>입금 반영 월</b>의 수입으로 자동 생성·갱신됩니다. 체크를 모두 해제하면 자동 수입도 삭제됩니다.</div>' : '') +
       '</div>';
 
     var headCells = '<tr><th class="dues-name-th">이름</th>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (mo) { return '<th>' + mo + '월</th>'; }).join('') + '</tr>';
@@ -945,7 +950,7 @@
 
     var tbl = '<div class="card dues-card">' +
       '<div class="table-wrap dues-wrap" id="duesWrap"><table class="dues-tbl" id="duesTable"><thead>' + headCells + '</thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="dues-foot-note" id="duesSummary">' + year + '년 납입 완료 ' + paidCnt + '건 · ' + C.won(paidSum) + (hiddenLa ? ' · 장기결석 ' + hiddenLa + '명 숨김' : '') + ' · 표는 옆으로 밀어서 1~12월을 볼 수 있습니다</div>' +
+      '<div class="dues-foot-note" id="duesSummary">' + year + '년 납입 완료 ' + paidCnt + '건 · ' + C.won(paidSum) + (hiddenLa ? ' · 장기결석 ' + hiddenLa + '명 숨김' : '') + ' <span class="dues-scroll-hint">· 표는 옆으로 밀어서 1~12월을 볼 수 있습니다</span></div>' +
       '<div class="foot-note">보기 전용으로 열리며, 오너·관리자·임원이 <b>✏️ 수정</b>을 누르면 1~12월 체크를 바꿀 수 있습니다 · 저장 시 새로 체크한 달이 <b>입금 반영 월</b>의 <b>수입</b>으로 자동 생성·업신되고, 모두 해제하면 그 자동 수입이 삭제됩니다 · 회비 단가는 <b>단가 설정</b>에서 바꿉니다 · 직장인/비직장인 전환일이 있는 부서원은 그 달부터 달라진 단가가 적용됩니다 · 장기결석자는 표에서 숨김(해제하면 다시 표시 · 기존 납입·자동 수입은 보존)</div>' +
       '</div>';
     return head + tbl;

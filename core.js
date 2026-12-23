@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-17';
+  C.VERSION = '1223-18';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -795,12 +795,20 @@ window.TG = window.TG || {};
     else if (tab === 'meeting' && C.attendance) C.attendance.setView(next);
     else if (tab === 'admin' && C.admin) C.admin.setView(next);
     else if (tab === 'accounting' && C.accounting && C.accounting.setView) C.accounting.setView(next);
-    if (C.app && C.app.animateView) { try { C.app.animateView(); } catch (e) {} }
+    /* 1223-18: 스와이프 방향(dir>0 = 다음 → 오른쪽에서 슬라이드 인 / dir<0 = 이전 → 왼쪽에서) */
+    C.lastSwipeDir = dir > 0 ? 'next' : 'prev';
+    if (C.app && C.app.swipeAnim) { try { C.app.swipeAnim(dir); } catch (e) {} }
+    else if (C.app && C.app.animateView) { try { C.app.animateView(); } catch (e) {} }
     C.haptic('tap');
     return true;
   };
   (function () {
-    var sx = 0, sy = 0, st = 0, armed = false;
+    var sx = 0, sy = 0, st = 0, armed = false, pullEl = null;
+    function clearPull() {
+      if (!pullEl) return;
+      try { pullEl.style.transform = ''; pullEl.style.opacity = ''; pullEl.style.willChange = ''; } catch (e) {}
+      pullEl = null;
+    }
     function blocked(target) {
       try {
         if (document.body && (document.body.classList.contains('modal-open') || document.body.classList.contains('sheet-open'))) return true;
@@ -818,8 +826,28 @@ window.TG = window.TG || {};
           sx = t.clientX; sy = t.clientY; st = Date.now(); armed = !blocked(ev.target);
         } catch (e) {}
       }, { passive: true });
+      /* 1223-18: 가로 스와이프 중 살짝 따라오는 저항감(rubber-band) — 세로 스크롤·가로 표 스크롤은 건드리지 않음 */
+      document.addEventListener('touchmove', function (ev) {
+        try {
+          if (!armed) return;
+          var t = ev.touches && ev.touches[0]; if (!t) return;
+          var dx = t.clientX - sx, dy = t.clientY - sy;
+          if (Math.abs(dx) <= 10 || Math.abs(dx) <= Math.abs(dy) * 1.4) { clearPull(); return; }
+          var root = document.getElementById('app');
+          var el = (root && root.firstElementChild && root.firstElementChild.classList) ? root.firstElementChild : root;
+          if (!el || !el.style) return;
+          if (pullEl !== el) clearPull();
+          pullEl = el;
+          var shift = Math.max(-14, Math.min(14, dx * 0.18));
+          el.style.transform = 'translate3d(' + shift.toFixed(1) + 'px, 0, 0)';
+          el.style.opacity = String(1 - Math.min(0.12, Math.abs(shift) / 160));
+          el.style.willChange = 'transform, opacity';
+        } catch (e) {}
+      }, { passive: true });
+      document.addEventListener('touchcancel', clearPull, { passive: true });
       document.addEventListener('touchend', function (ev) {
         try {
+          clearPull();
           if (!armed) return; armed = false;
           var t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]); if (!t) return;
           var dx = t.clientX - sx, dy = t.clientY - sy, dt = Date.now() - st;

@@ -723,13 +723,21 @@ body.sheet-open { overflow: hidden; }
 
 .home-card { cursor: pointer; transition: transform .08s; }
 .home-card:active { transform: scale(.992); }
+/* 1223-18: 홈 카드 구분감 — 차분한 슬레이트/블루그레이 톤 (1.5px 테두리 + 초미세 배경 차이, 다채색 금지) */
+@media screen {
+  #app[data-tab="home"] > .card { border: 1.5px solid #cbd5e1; background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.05), 0 3px 10px rgba(15,23,42,.045); }
+  #app[data-tab="home"] > #homeUpcomingEvents, #app[data-tab="home"] > #homeAttCard { border-left: 3px solid #3b82f6; }
+  #app[data-tab="home"] > #homeMissionCard, #app[data-tab="home"] > #homeFellowshipCard, #app[data-tab="home"] > #homeAccCard { background: #f8fafc; }
+}
 .home-card .card-head { margin-bottom: 6px; }
 .home-att-filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 8px; }
 .home-att-btn { border: 1px solid #cbd5e1; background: #fff; border-radius: 99px; padding: 5px 9px; font-size: 11.5px; font-weight: 700; color: #475569; cursor: pointer; min-height: 30px; }
 .home-att-btn.active { background: var(--blue-d); border-color: var(--blue-d); color: #fff; }
 .home-stat-row { display: flex; align-items: baseline; gap: 10px; }
 .home-att-simple { margin: 2px 0 2px; }
+.home-stat-row.home-att-simple { display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; min-width: 0; }
 .home-att-simple .home-stat-big { font-size: 38px; line-height: 1.05; }
+#homeAttMeta, .home-att-meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .home-stat-big { font-size: 30px; font-weight: 800; color: var(--navy); letter-spacing: -0.5px; line-height: 1.15; flex: none; }
 .home-stat-desc { font-size: 12px; color: #475569; line-height: 1.45; min-width: 0; }
 .home-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
@@ -1101,7 +1109,13 @@ body.modal-open #fabHome, body.sheet-open #fabHome { display: none !important; }
 .dues-hist-note { font-size: 11.5px; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 5px 8px; margin: -6px 0 8px; line-height: 1.45; }
 .dues-head { padding: 12px; }
 .dues-rates { font-size: 12.5px; color: #334155; font-weight: 600; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; margin-top: 6px; }
+.dues-rate-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; min-width: 0; }
+.dues-rate-row .dues-rates { flex: 1; min-width: 0; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dues-rate-row .btn { flex: none; }
 .dues-rates b { color: #1d4ed8; font-weight: 800; }
+.dues-year-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; min-width: 0; }
+.dues-year-row .dues-year-nav { flex: 1; min-width: 0; margin-top: 0; }
+.dues-top-act { flex: none; white-space: nowrap; }
 .dues-year-nav { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .dues-year-nav .btn { min-height: 34px; padding: 5px 10px; }
 .dues-year-label { flex: 1; text-align: center; font-size: 16px; font-weight: 800; color: var(--navy); }
@@ -1210,7 +1224,13 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .att-day-excl-act { margin-top: 8px; }
 
 /* ===== 1223-15: 출석 통계 엑셀 추출 · 미리보기 · 개인 상세 표 ===== */
-.att-export-card { margin-top: 10px; }
+.att-export-card { margin-top: 10px; padding: 0; overflow: hidden; }
+.att-exp-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 10px 12px; border: none; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 38px; touch-action: manipulation; }
+.att-exp-sum:active { background: #f8fafc; }
+.att-exp-sum-title { font-size: 14px; font-weight: 800; color: var(--navy); }
+.att-exp-chev { flex: none; width: 16px; text-align: center; font-size: 14px; color: #94a3b8; }
+.att-exp-body { padding: 0 12px 12px; }
+.att-exp-body[hidden] { display: none; }
 .att-exp-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; margin: 6px 0; }
 .att-exp-lab { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 700; color: #475569; flex: 1 1 130px; min-width: 0; }
 .att-exp-lab .input { width: 100%; }
@@ -1382,10 +1402,10 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .dues-tbl .dues-td { padding: 4px 1px; }
 
 /* ===== 1223-17: 모바일 컴팩트 최적화(여백·버튼 배치) + 태블릿(768px)·PC(1200px+) 반응형 ===== */
-:root { --fab-r: 10px; --fab-home: 44px; --fab-mini: 36px; --fab-gap: 6px; --content-w: 640px; }
+:root { --fab-r: 12px; --fab-home: 44px; --fab-mini: 36px; --fab-gap: 6px; --content-w: 640px; }
 
 /* ---------- 모바일 컴팩트: 여백·패딩 축소(글씨 크기는 유지) ---------- */
-.shell { padding-bottom: 122px; } /* 하단 탭바 + 우하단 플로팅 버튼 줄이 끝 내용을 가리지 않도록 */
+.shell { padding-bottom: 186px; } /* 1223-18: 하단 탭바 + 우하단 세로 스택(↑↓🏠)이 끝 내용을 가리지 않도록 */
 .app-main { padding: 9px 10px 18px; }
 .card { padding: 12px; margin-bottom: 9px; border-radius: 14px; }
 .card-head { gap: 6px; margin-bottom: 6px; }
@@ -1517,15 +1537,10 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .kv { padding: 5px 0; }
 .notif-row { padding: 6px 0; }
 
-/* 우하단 플로팅 버튼: 세로 스택 → 탭바 위 가로 한 줄(↑ ↓ 🏠)로 슬림하게 — 카드 끝 내용을 덜 가림 */
+/* 1223-18: 우하단 플로팅 버튼 — 홈 버튼 바로 위 세로 스택(↑ → ↓ → 🏠), 우측 정렬 */
 #fabHome { right: var(--fab-r); bottom: calc(var(--bnav-h) + 10px + env(safe-area-inset-bottom, 0px)); width: var(--fab-home); height: var(--fab-home); font-size: 20px; }
-#fabBottom, #fabTop { right: calc(var(--fab-r) + var(--fab-home) + var(--fab-gap)); bottom: calc(var(--bnav-h) + 10px + 4px + env(safe-area-inset-bottom, 0px)); width: var(--fab-mini); height: var(--fab-mini); font-size: 16px; }
-#fabTop { right: calc(var(--fab-r) + var(--fab-home) + var(--fab-gap) + var(--fab-mini) + var(--fab-gap)); }
-@media (max-width: 370px) {
-  :root { --fab-r: 8px; --fab-home: 40px; --fab-mini: 32px; --fab-gap: 5px; }
-  #fabHome { font-size: 18px; }
-  #fabBottom, #fabTop { font-size: 14px; }
-}
+#fabBottom, #fabTop { right: var(--fab-r); bottom: calc(var(--bnav-h) + 10px + var(--fab-home) + var(--fab-gap) + env(safe-area-inset-bottom, 0px)); width: var(--fab-mini); height: var(--fab-mini); font-size: 16px; }
+#fabTop { bottom: calc(var(--bnav-h) + 10px + var(--fab-home) + var(--fab-gap) + var(--fab-mini) + var(--fab-gap) + env(safe-area-inset-bottom, 0px)); }
 
 /* ---------- 태블릿(768px~): 넓은 컬럼 + 카드 그리드 반응형 ---------- */
 @media screen and (min-width: 768px) {
@@ -1588,6 +1603,7 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
   .acc-sum-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .acc-summary { padding: 12px; }
   #duesWrap { overflow-x: visible; }
+  .dues-scroll-hint { display: none; }
   .dues-tbl { min-width: 0; width: 100%; table-layout: fixed; }
   .dues-tbl thead th.dues-name-th { width: 176px; min-width: 0; max-width: none; padding: 7px 9px; }
   .dues-name-cell { width: 176px; min-width: 0; max-width: none; padding: 7px 9px; font-size: 12.5px; }
@@ -1660,3 +1676,53 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
   .up-title { font-size: 13.5px; }
   .up-body { padding: 0 12px 8px; }
 }
+
+/* ---------- 1223-18: 출석 통계 컨트롤 한 줄 · 출석체크 날짜+출석일 제외 한 줄 ---------- */
+.stat-picker-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+.stat-picker-row .stat-picker { flex: none; display: flex; gap: 4px; margin-bottom: 0; flex-wrap: nowrap; }
+.stat-picker-row .stat-picker .input { margin-bottom: 0; width: auto; padding: 4px 6px; font-size: 12px; min-height: 32px; }
+.stat-sf-row { flex: 1; min-width: 0; display: flex; gap: 4px; flex-wrap: nowrap; overflow: hidden; margin: 0; }
+.stat-sf-row .chip { flex: 1 1 0; min-width: 0; padding: 4px 4px; min-height: 32px; font-size: 11.5px; white-space: nowrap; }
+.stat-sf-row .sf-short { display: none; }
+@media (max-width: 520px) {
+  .stat-sf-row .sf-full { display: none; }
+  .stat-sf-row .sf-short { display: inline; }
+}
+.att-date-row { gap: 4px; flex-wrap: nowrap; }
+.att-date-pick { position: relative; display: inline-flex; align-items: baseline; gap: 1px; flex: 1 1 auto; min-width: 0; max-width: 170px; padding: 4px 7px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; white-space: nowrap; overflow: hidden; cursor: pointer; min-height: 34px; }
+.att-date-txt { font-size: 13.5px; font-weight: 800; color: var(--navy); letter-spacing: -.2px; }
+.att-date-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; margin: 0; }
+.att-date-row .att-excl-row { width: auto; flex: none; justify-content: flex-end; margin: 0 0 0 auto; display: flex; gap: 4px; flex-wrap: nowrap; }
+.att-date-row .att-excl-toggle, .att-date-row .att-excl-clear { min-height: 34px; padding: 4px 7px; font-size: 11.5px; white-space: nowrap; }
+.att-excl-short { display: none; }
+@media (max-width: 520px) {
+  .att-excl-full { display: none; }
+  .att-excl-short { display: inline; }
+}
+
+/* ---------- 1223-18: 서브탭 스와이프 방향성 슬라이드+페이드 ---------- */
+@keyframes swipeInNext { from { transform: translate3d(28px, 0, 0); opacity: 0; } to { transform: translate3d(0, 0, 0); opacity: 1; } }
+@keyframes swipeInPrev { from { transform: translate3d(-28px, 0, 0); opacity: 0; } to { transform: translate3d(0, 0, 0); opacity: 1; } }
+.swipe-in-next { animation: swipeInNext 220ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.swipe-in-prev { animation: swipeInPrev 220ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+@media (prefers-reduced-motion: reduce) {
+  .swipe-in-next, .swipe-in-prev { animation: none; transform: none; opacity: 1; will-change: auto; }
+}
+
+/* ---------- 1223-18: 일정 달력 주 단위 연속 막대 · 주말/공휴일 색 ---------- */
+.ev-cal-dows { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ev-cal-grid { display: block; }
+.ev-cal-week { margin-bottom: 3px; }
+.ev-cal-week:last-child { margin-bottom: 0; }
+.ev-cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ev-cal-cell.sun .ev-cal-num { color: #dc2626; }
+.ev-cal-cell.sat .ev-cal-num { color: #2563eb; }
+.ev-cal-cell.holiday .ev-cal-num, .ev-cal-cell.holiday.sun .ev-cal-num { color: #dc2626; }
+.ev-cal-holi { font-size: 8px; color: #dc2626; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: clip; letter-spacing: -.3px; margin-top: -1px; }
+.ev-cal-lanes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 3px; margin-top: 2px; }
+.ev-cal-bar { min-width: 0; width: 100%; border: none; border-left: 3px solid #2563eb; border-radius: 4px; padding: 1px 3px; font: inherit; font-size: 9.5px; font-weight: 700; line-height: 1.35; letter-spacing: -.3px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: clip; cursor: pointer; touch-action: manipulation; }
+.ev-cal-bar.cont-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.ev-cal-bar.cont-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.ev-cal-bar.past { opacity: .55; }
+.ev-day-holi-row { padding: 0 2px 6px; }
+.ev-holi-badge { display: inline-block; font-size: 11px; font-weight: 800; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 99px; padding: 2px 8px; line-height: 1.4; }

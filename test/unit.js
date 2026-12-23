@@ -587,7 +587,8 @@ function makeFirebase() {
   eq(doc.querySelectorAll('#app .a-seg .seg-btn').length, 2, '출석부 서브탭 2개');
   ok(doc.getElementById('app').innerHTML.indexOf('data-av="dept"') < 0, '출석부에 부서 교제록 서브탭 없음');
   has(doc.getElementById('app').innerHTML, '✅ 출석체크', '출석부 출석체크 서브탭');
-  has(doc.getElementById('app').innerHTML, '출석 통계 · 개근상', '출석부 통계 서브탭');
+  has(doc.getElementById('app').innerHTML, '📊 출석 통계', '출석부 통계 서브탭');
+  ok(doc.getElementById('app').querySelector('.a-seg').textContent.indexOf('개근상') < 0, '출석부 서브탭에 개근상 문구 없음(1223-18)');
   C.ui.aView = 'check';
   C.ui.tab = 'meeting';
 
@@ -662,10 +663,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-17', 'index.html 캐시 버전 1223-17');
+  has(idxHtml, '1223-18', 'index.html 캐시 버전 1223-18');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-17', 'sw.js CACHE 1223-17');
-  eq(C.VERSION, '1223-17', 'core VERSION 1223-17');
+  has(swJs, 'together-v1223-18', 'sw.js CACHE 1223-18');
+  eq(C.VERSION, '1223-18', 'core VERSION 1223-18');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1169,7 +1170,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-17', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-18', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1616,7 +1617,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-17', 'index.html 1223-17');
+  has(idxHtml, '1223-18', 'index.html 1223-18');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1756,7 +1757,7 @@ function makeFirebase() {
   C.ui.tab = 'meeting'; C.ui.aView = 'stats';
   A.state.stats = { periodType: 'quarter', year: 2026, quarter: 4, month: 12, half: 2, session: 'all', search: '' };
   A.render(doc.getElementById('app'));
-  eq(Array.from(doc.querySelectorAll('#app .stat-controls .chip-row .chip')).map(c => c.textContent), ['전체', '수요말씀', '청년회교제', '주일말씀'], '통계 모임 필터 순서·명칭');
+  eq(Array.from(doc.querySelectorAll('#app .stat-controls .chip-row .chip')).map(c => c.querySelector('.sf-full').textContent), ['전체', '수요말씀', '청년회교제', '주일말씀'], '통계 모임 필터 순서·명칭');
   eq(Array.from(doc.querySelectorAll('#statMembersTbl thead th')).map(t => t.textContent), ['이름', '수 출석', '수 결석', '토 출석', '토 결석', '일 출석', '일 결석', '출석률'], '통계 개인표 컬럼 순서: 수→토→일');
   const awTxt = doc.getElementById('awardCard').textContent;
   ok(awTxt.indexOf('수요말씀 개근') >= 0 && awTxt.indexOf('수요말씀 개근') < awTxt.indexOf('청년회교제 개근') && awTxt.indexOf('청년회교제 개근') < awTxt.indexOf('주일말씀 개근'), '개근상 순서: 수요말씀→청년회교제→주일말씀');
@@ -1967,7 +1968,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-17', 'index.html bible-viewer.js 로드(1223-17)');
+  has(idxHtml, 'bible-viewer.js?v=1223-18', 'index.html bible-viewer.js 로드(1223-18)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2679,7 +2680,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-17', 'sw.js CACHE 1223-17');
+  has(swCode, 'together-v1223-18', 'sw.js CACHE 1223-18');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -2834,10 +2835,12 @@ function makeFirebase() {
     A.render(doc.getElementById('app'));
     has(doc.getElementById('awardCard').innerHTML, 'data-am="year"', '개근상 카드: 연별 토글 버튼');
     has(doc.getElementById('awardCard').innerHTML, 'data-am="quarter"', '개근상 카드: 분기별 토글 버튼');
-    has(doc.getElementById('awardCard').textContent, '분기별 개근상', '기본 분기별 개근상');
+    eq(doc.querySelector('#awardCard .card-title').textContent, '🏆 분기별', '기본 분기별 개근상 제목은 🏆 분기별');
+    ok(doc.getElementById('awardCard').getAttribute('aria-label') === '분기별 개근상', '개근상 뜻은 aria-label로 유지');
     A.setAwardMode('year');
     const awHtmlY = doc.getElementById('awardCard');
-    has(awHtmlY.textContent, '연간 개근상', '연별 토글 → 연간 개근상 제목');
+    eq(awHtmlY.querySelector('.card-title').textContent, '🏆 연간', '연별 토글 → 🏆 연간 제목');
+    ok(awHtmlY.getAttribute('aria-label') === '연간 개근상', '연간 개근상 aria-label 유지');
     has(awHtmlY.textContent, '2026년 연간 (2026-01-01 ~ 2026-12-31)', '연별 기간 표시');
     ok(!awHtmlY.querySelector('[data-aq]'), '연별 모드: 분기 칩 숨김');
     eq(Array.from(awHtmlY.querySelectorAll('.award-badge')).map(e => e.textContent.trim()), ['🏆 김출석b', '🏆 김출석b', '🏆 김출석b', '🏆 이지각s', '🏆 김출석b'], '연별 모드 배지: 전체·수·토 김출석b 4관왕 + 주일 이지각s (지각자 전체 제외)');
@@ -3806,8 +3809,8 @@ function makeFirebase() {
     ok(!!E && typeof E.viewHtml === 'function' && typeof E.openForm === 'function', '일정 모듈(TG.events) 로드');
     ok(C.PATHS.indexOf('together_events') >= 0, 'together_events 저장 경로 등록');
     has(D.RULES_SNIPPET, 'together_events', '보안 규칙 스니펫에 together_events 포함');
-    has(idxHtml, 'events.js?v=1223-17', 'index.html events.js?v=1223-17 로드');
-    ok(idxHtml.indexOf('events.js?v=1223-17') > idxHtml.indexOf('fellowship.js?v=1223-17'), 'events.js는 fellowship.js 뒤에 로드');
+    has(idxHtml, 'events.js?v=1223-18', 'index.html events.js?v=1223-18 로드');
+    ok(idxHtml.indexOf('events.js?v=1223-18') > idxHtml.indexOf('fellowship.js?v=1223-18'), 'events.js는 fellowship.js 뒤에 로드');
     has(swJs, "'events.js'", 'sw.js ASSETS에 events.js 포함');
     ok(idxHtml.indexOf('1223-15') < 0 && swJs.indexOf('1223-15') < 0 && coreTxt.indexOf('1223-15') < 0, 'index.html·sw.js·core.js에 1223-15 잔존 0');
 
@@ -3899,9 +3902,16 @@ function makeFirebase() {
     ok(!!doc.getElementById('evCalPrev') && !!doc.getElementById('evCalNext') && doc.querySelectorAll('#evCal .ev-cal-cell[data-date]').length === 31, '달력 월 이동 버튼 · 12월 31칸');
     eq(E.calDays('2026-12').filter(x => x === null).length, 4, '달력 셀: 12월(화요일 시작) 앞 빈칸 2 + 뒤 빈칸 2 = 7열 정렬');
     ok(E.eventsOnDay('2026-12-26').length === 2 && E.eventsOnDay('2026-12-27').map(e => e.id).join() === evId && E.eventsOnDay('2026-12-25').length === 0, '달력 날짜 매칭: 여러 날 일정이 26·27일 모두 해당');
-    ok(!!doc.querySelector('.ev-cal-chip[data-date="2026-12-26"][data-eid="' + evId + '"]') && !!doc.querySelector('.ev-cal-chip[data-date="2026-12-27"][data-eid="' + evId + '"]'), '달력: 여러 날 일정이 양쪽 날짜에 칩으로 표시');
-    ok(doc.querySelector('.ev-cal-chip[data-date="2026-12-27"][data-eid="' + evId + '"]').classList.contains('cs') && doc.querySelector('.ev-cal-chip[data-date="2026-12-26"][data-eid="' + evId + '"]').classList.contains('ce'), '달력: 여러 날 일정 연속 표시(↪ / →)');
-    ok(doc.querySelector('.ev-cal-chip[data-date="2026-12-20"]').classList.contains('past'), '달력: 지난 일정 칩 흐리게');
+    /* 1223-18: 여러 날 일정은 주 단위 연속 가로 막대(전주/다음 주 이어짐은 직각) */
+    const barW1 = doc.querySelector('.ev-cal-bar[data-eid="' + evId + '"][data-date="2026-12-26"]');
+    const barW2 = doc.querySelector('.ev-cal-bar[data-eid="' + evId + '"][data-date="2026-12-27"]');
+    ok(!!barW1 && !!barW2 && barW1.getAttribute('data-colstart') === '7' && barW1.getAttribute('data-colspan') === '1' && barW1.classList.contains('cont-r') && !barW1.classList.contains('cont-l'), '달력 막대: 12/26(토) 주 → 7열 1칸 막대 · 다음 주로 이어짐(우측 직각)');
+    ok(barW2.getAttribute('data-colstart') === '1' && barW2.getAttribute('data-colspan') === '1' && barW2.classList.contains('cont-l') && !barW2.classList.contains('cont-r'), '달력 막대: 12/27(일) 주 → 1열 1칸 막대 · 전주에서 이어짐(좌측 직각)');
+    const sameDayBars = Array.from(doc.querySelectorAll('.ev-cal-bar[data-start="2026-12-26"]'));
+    ok(sameDayBars.length === 2 && new Set(sameDayBars.map(b => b.getAttribute('data-lane'))).size === 2, '같은 주 같은 칸 겹침 일정 → 다른 세로 레인(충돌 회피)');
+    ok(doc.querySelector('.ev-cal-bar[data-eid="' + pastId + '"]').classList.contains('past'), '달력: 지난 일정 막대 흐리게');
+    ok(!!doc.querySelector('.ev-cal-cell[data-date="2026-12-25"].holiday .ev-cal-holi') && doc.querySelector('.ev-cal-cell[data-date="2026-12-25"] .ev-cal-holi').textContent === '성탄절', '달력: 12/25 성탄절 공휴일 이름 표시');
+    ok(doc.querySelector('.ev-cal-cell[data-date="2026-12-20"].sun') && doc.querySelector('.ev-cal-cell[data-date="2026-12-26"].sat'), '달력: 일요일 .sun · 토요일 .sat 클래스');
     E.moveCal(1); eq(doc.getElementById('evCalLabel').textContent, '2027년 1월', '달력 ▶ 다음 달');
     E.moveCal(-2); eq(doc.getElementById('evCalLabel').textContent, '2026년 11월', '달력 ◀ 이전 달');
     E.moveCal(1); eq(doc.getElementById('evCalLabel').textContent, '2026년 12월', '달력 12월 복귀');
@@ -4117,10 +4127,10 @@ function makeFirebase() {
     const idx17 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw17 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core17 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx17, 'styles.css?v=1223-17', 'index.html styles.css 캐시 1223-17');
-    has(idx17, 'app.js?v=1223-17', 'index.html app.js?v=1223-17');
-    has(sw17, 'together-v1223-17', 'sw.js CACHE together-v1223-17');
-    eq(C.VERSION, '1223-17', 'core VERSION 1223-17');
+    has(idx17, 'styles.css?v=1223-18', 'index.html styles.css 캐시 1223-18');
+    has(idx17, 'app.js?v=1223-18', 'index.html app.js?v=1223-18');
+    has(sw17, 'together-v1223-18', 'sw.js CACHE together-v1223-18');
+    eq(C.VERSION, '1223-18', 'core VERSION 1223-18');
     ok(idx17.indexOf('1223-16') < 0 && sw17.indexOf('1223-16') < 0 && core17.indexOf('1223-16') < 0, 'index.html·sw.js·core.js에 1223-16 잔존 0');
 
     /* --- 모바일 컴팩트: 여백·패딩·버튼 높이 --- */
@@ -4136,9 +4146,10 @@ function makeFirebase() {
     has(css17, '.fcard-sum { padding: 9px 10px; min-height: 46px; }', '컴팩트: 교제록 카드 요약 줄 슬림');
     has(css17, '.acc-ledger { gap: 6px; margin-bottom: 8px; }', '컴팩트: 회계 2단 장부 간격 축소');
     has(css17, '.dues-card { padding: 8px; }', '컴팩트: 회비 납입 현황 카드 패딩 축소');
-    has(css17, '.shell { padding-bottom: 122px; }', '컴팩트: 하단 플로팅 버튼 줄만큼 여백 확보');
-    has(css17, '--fab-r: 10px; --fab-home: 44px; --fab-mini: 36px; --fab-gap: 6px;', '플로팅 버튼 크기 변수(홈 44·미니 36·간격 6)');
-    has(css17, '#fabBottom, #fabTop { right: calc(var(--fab-r) + var(--fab-home) + var(--fab-gap));', '플로팅 ↑↓ 버튼: 홈 왼쪽 가로 한 줄 배치');
+    has(css17, '.shell { padding-bottom: 186px; }', '컴팩트: 하단 세로 스택(↑↓🏠)만큼 여백 확보');
+    has(css17, '--fab-r: 12px; --fab-home: 44px; --fab-mini: 36px; --fab-gap: 6px;', '플로팅 버튼 크기 변수(홈 44·미니 36·간격 6·우측 12)');
+    has(css17, '#fabBottom, #fabTop { right: var(--fab-r); bottom: calc(var(--bnav-h) + 10px + var(--fab-home) + var(--fab-gap) + env(safe-area-inset-bottom, 0px));', '플로팅 ↑↓ 버튼: 홈 바로 위 세로 스택(우측 정렬)');
+    has(css17, '#fabTop { bottom: calc(var(--bnav-h) + 10px + var(--fab-home) + var(--fab-gap) + var(--fab-mini) + var(--fab-gap) + env(safe-area-inset-bottom, 0px)); }', '위에서부터 ↑ → ↓ → 🏠 순서 세로 배치');
 
     /* --- 태블릿 768 · PC 1200+ 반응형 --- */
     has(css17, '@media screen and (min-width: 768px)', '태블릿 미디어쿼리 (min-width: 768px)');
@@ -4288,6 +4299,198 @@ function makeFirebase() {
     C.data.together_events = evSnap;
     C.home.upOpen = false;
     C.ui = { tab: 'home', fellowshipType: 'events', mView: 'mine', aView: 'check', adView: 'me', accView: 'ledger' };
+  }
+
+  /* ============ 26. 1223-18: 홈 출석 퍼센트 옆 한 줄 요약 + 홈 카드 구분감 + 회비 안내 숨김 ============ */
+  console.log('26) 1223-18 홈 출석 한 줄 요약·카드 구분감');
+  {
+    const css18 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const idx18 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw18 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const core18 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+    has(idx18, '1223-18', 'index.html 캐시 1223-18');
+    has(sw18, 'together-v1223-18', 'sw.js CACHE 1223-18');
+    eq(C.VERSION, '1223-18', 'core VERSION 1223-18');
+    ok(idx18.indexOf('1223-17') < 0 && sw18.indexOf('1223-17') < 0 && core18.indexOf('1223-17') < 0, 'index.html·sw.js·core.js에 1223-17 잔존 0');
+
+    /* --- CSS: 한 줄 요약·카드 구분감·회비 안내 숨김 --- */
+    has(css18, '.home-stat-row.home-att-simple { display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; min-width: 0; }', '홈 출석 행: flex nowrap 한 줄');
+    has(css18, '#homeAttMeta, .home-att-meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }', '#homeAttMeta 12px muted 한 줄 ellipsis');
+    has(css18, '#app[data-tab="home"] > .card { border: 1.5px solid #cbd5e1; background: #fff;', '홈 카드 1.5px 슬레이트 테두리');
+    has(css18, '#app[data-tab="home"] > #homeUpcomingEvents, #app[data-tab="home"] > #homeAttCard { border-left: 3px solid #3b82f6; }', '일정·출석 카드 차분한 블루 좌측 포인트');
+    has(css18, '#app[data-tab="home"] > #homeMissionCard, #app[data-tab="home"] > #homeFellowshipCard, #app[data-tab="home"] > #homeAccCard { background: #f8fafc; }', '홈 카드 초미세 쿨그레이 배경');
+    has(css18, '.dues-scroll-hint { display: none; }', '태블릿·PC 회비 가로 안내 숨김 CSS');
+    ok(css18.indexOf('.dues-scroll-hint { display: none; }') > css18.indexOf('@media screen and (min-width: 768px)'), '회비 안내 숨김 규칙은 768px 미디어쿼리 안');
+
+    /* --- 렌더: 정상 / 제외일 / 기록 없음 / 필터별 제외 카운트 --- */
+    const attSnap = C.data.together_attendance, memSnap = C.data.together_members;
+    const realToday26 = C.today;
+    C.today = () => '2026-12-23';
+    C.data.together_members = { m1: { name: '가', order: 1, active: true }, m2: { name: '나', order: 2, active: true }, m3: { name: '다', order: 3, active: true } };
+    C.data.together_attendance = {
+      '2026-03-04': { wed: { m1: true, m2: 'late', m3: 'absent' } },
+      '2026-03-08': { sun: { m1: true, m2: true, m3: 'absent' } }
+    };
+    C.home.attFilter = 'all'; C.ui.tab = 'home'; C.app.render();
+    const meta1 = doc.getElementById('homeAttMeta');
+    ok(!!meta1 && meta1.parentNode.classList.contains('home-att-simple') && meta1.parentNode.id !== 'homeAttMeta', '#homeAttMeta가 .home-att-simple 안에 위치');
+    eq(meta1.parentNode.querySelector('#homeAttRate').nextElementSibling, meta1, '#homeAttMeta는 #homeAttRate 바로 옆');
+    eq(meta1.textContent, '3명 · 2회 · 4/6', '한 줄 요약: 3명 · 2회 · 4/6 (출석+지각/전체)');
+    eq(doc.getElementById('homeAttRate').textContent, '67%', '출석률 67%');
+
+    C.data.together_attendance._excluded = { '2026-03-08_sun': { excluded: true, reason: '행사', date: '2026-03-08', session: 'sun', at: 1, by: 'x' } };
+    C.app.render();
+    eq(doc.getElementById('homeAttMeta').textContent, '3명 · 1회 · 2/3 · 제외 1', '제외일 있으면 뒤에 · 제외 1');
+    C.home.setAttFilter('wed');
+    eq(doc.getElementById('homeAttMeta').textContent, '3명 · 1회 · 2/3', '다른 모임 필터에서는 제외일 카운트 미포함');
+    C.home.setAttFilter('all');
+
+    C.data.together_attendance = { _excluded: { '2026-03-08_sun': { excluded: true, reason: '행사', date: '2026-03-08', session: 'sun', at: 1, by: 'x' } } };
+    C.app.render();
+    eq(doc.getElementById('homeAttRate').textContent, '—', '기록 없음: 출석률 —');
+    eq(doc.getElementById('homeAttMeta').textContent, '3명 · 기록 없음 · 제외 1', '기록 없음: 3명 · 기록 없음 (+ 제외 1)');
+    C.data.together_attendance = {};
+    C.app.render();
+    eq(doc.getElementById('homeAttMeta').textContent, '3명 · 기록 없음', '기록 없음·제외 0: 3명 · 기록 없음');
+
+    /* --- 회비 하단 안내 span --- */
+    C.ui.tab = 'accounting'; C.ui.accView = 'dues'; C.accounting.state.duesYear = 2026; C.accounting.render(doc.getElementById('app'));
+    const sum18 = doc.getElementById('duesSummary');
+    ok(!!sum18 && !!sum18.querySelector('.dues-scroll-hint') && sum18.querySelector('.dues-scroll-hint').textContent.indexOf('표는 옆으로 밀어서 1~12월을 볼 수 있습니다') >= 0, '회비 안내 문구는 .dues-scroll-hint span으로 감쌈');
+    has(sum18.textContent, '년 납입 완료', '회비 요약 문구 유지');
+
+    /* --- 1223-18: 출석 통계 엑셀 추출 카드 맨 아래·기본 접힘 --- */
+    C.ui.tab = 'meeting'; C.ui.aView = 'stats'; C.attendance.state.stats = { periodType: 'quarter', year: 2026, quarter: 4, month: 12, half: 2, session: 'all', search: '' };
+    C.attendance.state.exp = null;
+    C.attendance.render(doc.getElementById('app'));
+    const appStats = doc.getElementById('app');
+    const cards26 = Array.from(appStats.querySelectorAll('.card'));
+    ok(cards26.length > 0 && cards26[cards26.length - 1].id === 'attExportCard', '엑셀 추출 카드는 출석 통계 맨 아래 마지막 카드');
+    ok(!!doc.getElementById('awardCard') && appStats.innerHTML.indexOf('id="awardCard"') < appStats.innerHTML.indexOf('id="attExportCard"'), '개근상 카드 아래에 엑셀 추출 카드');
+    const expCard26 = doc.getElementById('attExportCard');
+    eq(expCard26.getAttribute('data-open'), '0', '엑셀 추출 카드 기본 접힘(data-open=0)');
+    ok(doc.getElementById('attExportBody').hidden === true && doc.getElementById('attExportToggle').getAttribute('aria-expanded') === 'false', '기본: 본문 hidden · aria-expanded=false');
+    eq(expCard26.querySelector('.att-exp-chev').textContent, '▾', '기본 화살표 ▾');
+    has(doc.getElementById('attExportToggle').textContent, '📊 엑셀 추출 · 미리보기', '접힌 한 줄 제목');
+    C.attendance.toggleExportPanel();
+    ok(doc.getElementById('attExportCard').getAttribute('data-open') === '1' && doc.getElementById('attExportBody').hidden === false && doc.getElementById('attExportToggle').getAttribute('aria-expanded') === 'true' && doc.querySelector('#attExportCard .att-exp-chev').textContent === '▴', '탭 → 펼침(data-open=1 · ▴ · aria-expanded=true)');
+    ok(!!doc.getElementById('attExpStart') && !!doc.getElementById('attExportPreviewBtn'), '펼침: 기간 입력·미리보기 버튼 표시');
+    C.attendance.toggleExportPanel();
+    eq(doc.getElementById('attExportCard').getAttribute('data-open'), '0', '다시 탭 → 접힘');
+
+    /* --- 1223-18: 회비 납입 현황 2줄 헤더(연도+수정 / 금액+단가 설정) --- */
+    C.ui.tab = 'accounting'; C.ui.accView = 'dues'; C.accounting.duesEdit = null; C.accounting.state.duesYear = 2026; C.accounting.render(doc.getElementById('app'));
+    const yrRow = doc.getElementById('duesYearRow'), rtRow = doc.getElementById('duesRateRow');
+    ok(!!yrRow && !!rtRow && (yrRow.compareDocumentPosition(rtRow) & 4), '회비 헤더: 연도 줄 다음 단가 줄');
+    ok(!!yrRow.querySelector('#duesPrevYear') && !!yrRow.querySelector('#duesYearLabel') && !!yrRow.querySelector('#duesNextYear') && !!yrRow.querySelector('#duesEditBtn'), '1줄: ◀ 연도 ▶ + ✏️ 수정 같은 줄');
+    ok(!!rtRow.querySelector('#duesRates') && !!rtRow.querySelector('#duesConfigBtn'), '2줄: 단가 금액 + 단가 설정 버튼 같은 줄');
+    ok(!doc.querySelector('.dues-head .card-head #duesConfigBtn') && !doc.querySelector('.dues-head .card-head #duesEditBtn'), '단가 설정·수정 버튼은 card-head에서 빠짐');
+    C.accounting.startDuesEdit(); await flush(2);
+    ok(!!doc.querySelector('#duesYearRow #duesSaveBtn') && doc.querySelector('#duesYearRow #duesSaveBtn').textContent.indexOf('✅ 완료') >= 0 && !doc.getElementById('duesEditBtn'), '편집 중: 연도 줄 버튼이 ✅ 완료로 변경');
+    ok(!!doc.getElementById('duesPaidYm') && !!doc.getElementById('duesCancelBtn'), '편집 중: 입금 반영 월·취소 유지');
+    C.accounting.cancelDuesEdit(); await flush(2);
+    ok(!!doc.getElementById('duesEditBtn') && !doc.getElementById('duesSaveBtn'), '취소 → ✏️ 수정 복귀');
+
+    /* --- 1223-18: 출석 통계 한 줄 컨트롤 · 개근상 글자 제거 --- */
+    C.ui.tab = 'meeting'; C.ui.aView = 'stats'; C.attendance.state.stats = { periodType: 'month', year: 2026, month: 12, quarter: 4, half: 2, session: 'all', search: '' };
+    C.attendance.render(doc.getElementById('app'));
+    const pickerRow = doc.getElementById('statPickerRow');
+    ok(!!pickerRow && !!pickerRow.querySelector('.stat-picker #statYear') && !!pickerRow.querySelector('.stat-picker #statMonth') && !!pickerRow.querySelector('.stat-sf-row'), '연도·월 선택과 전체/수/토/일 필터가 #statPickerRow 한 줄 안에');
+    eq(Array.from(pickerRow.querySelectorAll('.stat-sf-row .sf-short')).map(e => e.textContent), ['전체', '수', '토', '일'], '모바일 짧은 라벨: 전체·수·토·일');
+    eq(Array.from(pickerRow.querySelectorAll('.stat-sf-row .sf-full')).map(e => e.textContent), ['전체', '수요말씀', '청년회교제', '주일말씀'], '넓은 화면 라벨 유지');
+    has(css18, '.stat-picker-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }', '통계 연도+모임 필터 nowrap 한 줄 CSS');
+    has(css18, '.stat-sf-row .sf-full { display: none; }', '모바일 짧은 라벨 CSS');
+    ok(doc.getElementById('app').textContent.indexOf('개근상') < 0, '출석 통계 화면 텍스트에 개근상 0건');
+    eq(doc.querySelector('#awardCard .card-title').textContent, '🏆 분기별', '개근 카드 제목 🏆 분기별');
+    ok(doc.getElementById('awardCard').getAttribute('aria-label') === '분기별 개근상', 'aria-label 접근성 유지');
+    has(doc.querySelector('.a-seg .seg-btn[data-av="stats"]').textContent, '📊 출석 통계', '서브탭 이름 출석 통계');
+
+    /* --- 1223-18: 출석체크 날짜+요일 한 덩어리 · 출석일 제외 같은 한 줄 --- */
+    C.ui.tab = 'meeting'; C.ui.aView = 'check'; C.attendance.state.checkDate = '2026-12-23'; C.attendance.state.checkSession = 'wed'; C.attendance.state.exclPanel = false;
+    C.attendance.render(doc.getElementById('app'));
+    const dRow26 = doc.getElementById('attDateRow');
+    ok(!!dRow26 && !!dRow26.querySelector('#attDatePrev') && !!dRow26.querySelector('#attDatePick') && !!dRow26.querySelector('#attDateNext') && !!dRow26.querySelector('#attExclToggleBtn'), '날짜 줄: ◀ + 날짜 피커 + ▶ + 🚫 출석일 제외 모두 #attDateRow 한 줄');
+    const pick26 = doc.getElementById('attDatePick');
+    ok(!!pick26.querySelector('#attDateText') && pick26.querySelector('#attDateText').textContent === '2026-12-23' && pick26.querySelector('#attDateDow').textContent === '(수)', '날짜 텍스트 2026-12-23 바로 뒤 요일 (수) 한 덩어리');
+    eq(pick26.querySelector('#attDate').value, '2026-12-23', '#attDate input 값 호환');
+    eq(pick26.querySelector('#attDate').getAttribute('type'), 'date', '#attDate 네이티브 date 피커');
+    ok(!!doc.getElementById('attExclToggleBtn').querySelector('.att-excl-short') && doc.getElementById('attExclToggleBtn').getAttribute('aria-label') === '출석일 제외', '좁은 화면 🚫 제외 · aria-label 출석일 제외');
+    has(css18, '.att-date-row { gap: 4px; flex-wrap: nowrap; }', '날짜 줄 nowrap CSS');
+    has(css18, '.att-date-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;', '날짜 텍스트 위 네이티브 date input 오버레이');
+    C.attendance.setCheckDate('2026-12-27');
+    eq(doc.getElementById('attDateText').textContent, '2026-12-27', '날짜 변경 → 표시 텍스트 갱신');
+    eq(doc.getElementById('attDateDow').textContent, '(일)', '날짜 변경 → 요일 (일) 갱신');
+    eq(doc.getElementById('attDate').value, '2026-12-27', '날짜 변경 → input value 갱신');
+
+    /* --- 1223-18: 서브탭 스와이프 방향성 슬라이드 --- */
+    C.ui.tab = 'meeting'; C.ui.aView = 'check'; C.attendance.render(doc.getElementById('app'));
+    ok(C.swipeSubtab(1) === true && C.ui.aView === 'stats', '스와이프 다음(dir=1) → 출석 통계로 이동');
+    eq(doc.getElementById('app').firstElementChild.className.indexOf('swipe-in-next') >= 0, true, '다음 이동: .swipe-in-next 클래스 부여');
+    eq(C.lastSwipeDir, 'next', 'lastSwipeDir = next');
+    ok(C.swipeSubtab(-1) === true && C.ui.aView === 'check', '스와이프 이전(dir=-1) → 출석체크로 복귀');
+    eq(doc.getElementById('app').firstElementChild.className.indexOf('swipe-in-prev') >= 0, true, '이전 이동: .swipe-in-prev 클래스 부여');
+    eq(C.lastSwipeDir, 'prev', 'lastSwipeDir = prev');
+    has(css18, '@keyframes swipeInNext { from { transform: translate3d(28px, 0, 0); opacity: 0; } to { transform: translate3d(0, 0, 0); opacity: 1; } }', 'swipeInNext 키프레임 28px→0 · opacity');
+    has(css18, '@keyframes swipeInPrev { from { transform: translate3d(-28px, 0, 0); opacity: 0; } to { transform: translate3d(0, 0, 0); opacity: 1; } }', 'swipeInPrev 키프레임 -28px→0 · opacity');
+    has(css18, '.swipe-in-next { animation: swipeInNext 220ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }', '.swipe-in-next 220ms GPU 애니메이션');
+    has(css18, '.swipe-in-prev { animation: swipeInPrev 220ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }', '.swipe-in-prev 220ms GPU 애니메이션');
+    has(css18, '@media (prefers-reduced-motion: reduce)', 'prefers-reduced-motion 존중');
+    has(fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8'), "C.lastSwipeDir = dir > 0 ? 'next' : 'prev';", '스와이프 방향 기록');
+    has(fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8'), "document.addEventListener('touchmove'", 'touchmove 가로 저항감(rubber-band)');
+    C.ui.aView = 'check';
+
+    /* --- 1223-18: 일정 달력 주 단위 연속 막대·레인·월 경계·공휴일·주말 색 --- */
+    const E18 = C.events, evSnap26 = C.data.together_events, esState26 = Object.assign({}, E18.state);
+    eq(Object.keys(E18.HOLIDAYS).filter(k => k.slice(0, 4) === '2027').length, 24, '2027년 공휴일·대체공휴일 24일');
+    eq([E18.holidayOf('2026-12-25'), E18.holidayOf('2027-02-07'), E18.holidayOf('2027-02-09'), E18.holidayOf('2027-05-03'), E18.holidayOf('2027-07-17'), E18.holidayOf('2027-07-19'), E18.holidayOf('2027-09-15'), E18.holidayOf('2027-12-27'), E18.holidayOf('2026-12-24')], ['성탄절', '설날', '대체(설)', '대체(노동절)', '제헌절', '대체(제헌절)', '추석', '대체(성탄절)', ''], '공휴일 판별(2027 설·추석·노동절·제헌절·성탄절 및 대체공휴일)');
+    const evEdge = [{ id: 'e_edge', title: '월 경계 일정', typeId: 'church', start: '2026-11-29', end: '2026-12-02', createdAt: 1 }];
+    const wbEdge = E18.calWeekBars([null, null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'], evEdge, '2026-12');
+    eq(wbEdge.bars.length, 1, '월 경계: 앞 빈칸이 있어도 일정 막대 1개');
+    eq([wbEdge.bars[0].colStart, wbEdge.bars[0].colSpan, wbEdge.bars[0].contL, wbEdge.bars[0].contR], [3, 2, true, false], '월 경계 막대: 12/1~12/2 = 3열 2칸 · 이전 달에서 이어짐(좌측 직각) · 종료일에서 닫힘');
+    const wkFull = ['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'];
+    const wbLane = E18.calWeekBars(wkFull, [
+      { id: 'a', title: '긴 일정', typeId: 'church', start: '2026-12-07', end: '2026-12-10', createdAt: 1 },
+      { id: 'b', title: '겹침', typeId: 'church', start: '2026-12-08', end: '2026-12-09', createdAt: 2 },
+      { id: 'c', title: '안 겹침', typeId: 'church', start: '2026-12-12', createdAt: 3 }
+    ], '2026-12');
+    const laneOf = id => wbLane.bars.filter(b => b.ev.id === id)[0];
+    eq([laneOf('a').lane, laneOf('b').lane, laneOf('c').lane, wbLane.laneCount], [0, 1, 0, 2], '레인 충돌 회피: 겹치는 일정은 다음 레인 · 안 겹치면 같은 레인');
+    eq([laneOf('a').colStart, laneOf('a').colSpan], [2, 4], '긴 일정: 12/7~12/10 = 2열 4칸 한 줄 막대');
+
+    C.data.together_events = {
+      e_span: { title: '겨울 수련회', typeId: 'youth', start: '2026-12-24', end: '2026-12-29', createdAt: 1 },
+      e_xmas: { title: '성탄 예배', typeId: 'church', start: '2026-12-25', createdAt: 2 },
+      e_day: { title: '주일 모임', typeId: 'church', start: '2026-12-27', createdAt: 3 }
+    };
+    E18.state = { q: '', typeId: 'all', cal: true, ym: '2026-12' };
+    const tmp26 = doc.createElement('div'); tmp26.innerHTML = E18.calHtml();
+    const spanBar1 = tmp26.querySelector('.ev-cal-bar[data-eid="e_span"][data-date="2026-12-24"]');
+    const spanBar2 = tmp26.querySelector('.ev-cal-bar[data-eid="e_span"][data-date="2026-12-27"]');
+    ok(!!spanBar1 && spanBar1.getAttribute('data-colstart') === '5' && spanBar1.getAttribute('data-colspan') === '3' && spanBar1.classList.contains('cont-r') && !spanBar1.classList.contains('cont-l'), '12/24~29 일정: 첫 주 24·25·26 = 5열 3칸 이어진 막대(다음 주로 이어져 우측 직각)');
+    ok(!!spanBar2 && spanBar2.getAttribute('data-colstart') === '1' && spanBar2.getAttribute('data-colspan') === '3' && spanBar2.classList.contains('cont-l'), '12/24~29 일정: 다음 주 27·28·29 = 1열 3칸 이어진 막대(전주에서 이어져 좌측 직각)');
+    ok(spanBar1.style.gridColumn.indexOf('5 / span 3') >= 0 && spanBar1.style.gridRow === '1', '막대 CSS grid-column: 5 / span 3 · grid-row 1');
+    ok(tmp26.querySelector('.ev-cal-bar[data-eid="e_xmas"]').getAttribute('data-lane') === '1', '25일 성탄 예배: 같은 칸 겹침 → 레인 1');
+    ok(spanBar2.getAttribute('data-lane') === '0' && tmp26.querySelector('.ev-cal-bar[data-eid="e_day"]').getAttribute('data-lane') === '1', '새 주: 이어지는 수련회 레인 0 · 27일 주일 모임은 같은 칸 겹침 → 레인 1');
+    const xmasCell = tmp26.querySelector('.ev-cal-cell[data-date="2026-12-25"]');
+    ok(!!xmasCell && xmasCell.classList.contains('holiday') && !xmasCell.classList.contains('sat') && xmasCell.querySelector('.ev-cal-holi').textContent === '성탄절', '12/25(금) 성탄절: 공휴일 이름 + holiday 클래스');
+    ok(tmp26.querySelector('.ev-cal-cell[data-date="2026-12-20"]').classList.contains('sun') && tmp26.querySelector('.ev-cal-cell[data-date="2026-12-26"]').classList.contains('sat'), '일요일 .sun · 토요일 .sat 날짜 칸');
+    ok(tmp26.querySelectorAll('.ev-cal-week').length === 5 && tmp26.querySelectorAll('.ev-cal-cell[data-date]').length === 31, '주 단위 5주 컨테이너 · 12월 31칸');
+    has(css18, '.ev-cal-cell.sun .ev-cal-num { color: #dc2626; }', '일요일 날짜 숫자 빨강');
+    has(css18, '.ev-cal-cell.sat .ev-cal-num { color: #2563eb; }', '토요일 날짜 숫자 파랑');
+    has(css18, '.ev-cal-cell.holiday .ev-cal-num, .ev-cal-cell.holiday.sun .ev-cal-num { color: #dc2626; }', '공휴일 날짜 숫자 빨강');
+    ok(css18.indexOf('.ev-cal-bar {') >= 0 && css18.slice(css18.indexOf('.ev-cal-bar {'), css18.indexOf('.ev-cal-bar {') + 400).indexOf('text-overflow: clip') >= 0 && css18.slice(css18.indexOf('.ev-cal-bar {'), css18.indexOf('.ev-cal-bar {') + 400).indexOf('text-overflow: ellipsis') < 0, '일정 막대 말줄임(...) 없이 clip');
+    ok(css18.indexOf('.ev-cal-holi {') >= 0 && css18.slice(css18.indexOf('.ev-cal-holi {'), css18.indexOf('.ev-cal-holi {') + 250).indexOf('text-overflow: clip') >= 0 && css18.slice(css18.indexOf('.ev-cal-holi {'), css18.indexOf('.ev-cal-holi {') + 250).indexOf('font-size: 8px') >= 0, '공휴일 이름 8px · 말줄임 없이 clip');
+    E18.day = { day: '2026-12-25', focusId: '' };
+    const dsHoli = E18.daySheetHtml(); E18.day = { day: '2026-12-24', focusId: '' };
+    const dsNoHoli = E18.daySheetHtml(); E18.day = null;
+    ok(dsHoli.indexOf('id="evDayHoliday"') >= 0 && dsHoli.indexOf('성탄절') >= 0 && dsNoHoli.indexOf('evDayHoliday') < 0, '날짜 팝업 상단 공휴일 빨간 배지(성탄절) · 평일은 없음');
+    has(css18, '.ev-holi-badge {', '팝업 공휴일 배지 CSS');
+    C.data.together_events = evSnap26; E18.state = esState26;
+
+    C.data.together_attendance = attSnap; C.data.together_members = memSnap;
+    C.today = realToday26; C.ui.tab = 'home'; C.home.attFilter = 'all';
+    C.attendance.state.stats.expOpen = false;
+    C.attendance.state.checkDate = '2026-12-23'; C.attendance.state.checkSession = 'wed';
   }
 
   /* ============ 결과 ============ */

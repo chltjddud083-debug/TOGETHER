@@ -294,7 +294,7 @@
     var v = C.ui.aView === 'stats' ? 'stats' : 'check';
     var seg = '<div class="seg a-seg">' +
       '<button class="seg-btn' + (v === 'check' ? ' active' : '') + '" data-av="check" onclick="TG.attendance.setView(\'check\')">✅ 출석체크</button>' +
-      '<button class="seg-btn' + (v === 'stats' ? ' active' : '') + '" data-av="stats" onclick="TG.attendance.setView(\'stats\')">📊 출석 통계 · 개근상</button>' +
+      '<button class="seg-btn' + (v === 'stats' ? ' active' : '') + '" data-av="stats" onclick="TG.attendance.setView(\'stats\')">📊 출석 통계</button>' +
       '</div>';
     var body = v === 'stats' ? A.renderStats() : A.renderCheck();
     root.innerHTML = '<div class="page" data-av="' + v + '">' + seg + body + '</div>';
@@ -354,8 +354,8 @@
     var exclRow = '', exclPanel = '';
     if (can) {
       exclRow = '<div class="att-excl-row" id="attExclRow">' +
-        '<button type="button" class="btn ghost small att-excl-toggle' + (exclInfo ? ' on' : '') + '" id="attExclToggleBtn" aria-expanded="' + (A.state.exclPanel ? 'true' : 'false') + '" onclick="TG.attendance.toggleExclPanel()">🚫 출석일 제외</button>' +
-        (exclInfo ? '<button type="button" class="btn ghost small danger att-excl-clear" id="attExclClearBtn" onclick="TG.attendance.clearExcludedFromCheck()">제외 해제</button>' : '') +
+        '<button type="button" class="btn ghost small att-excl-toggle' + (exclInfo ? ' on' : '') + '" id="attExclToggleBtn" aria-expanded="' + (A.state.exclPanel ? 'true' : 'false') + '" aria-label="출석일 제외" onclick="TG.attendance.toggleExclPanel()"><span class="att-excl-full">🚫 출석일 제외</span><span class="att-excl-short">🚫 제외</span></button>' +
+        (exclInfo ? '<button type="button" class="btn ghost small danger att-excl-clear" id="attExclClearBtn" aria-label="제외 해제" onclick="TG.attendance.clearExcludedFromCheck()">해제</button>' : '') +
         '</div>';
       if (A.state.exclPanel) {
         var curR = exclInfo ? exclInfo.reason : (A.state.exclReasonDraft || '');
@@ -368,20 +368,24 @@
           '</div>';
       }
     }
-    /* 1223-16: 날짜 옆 요일 표시 · 모임 버튼 위에 제외 버튼 */
+    /* 1223-18: 날짜+요일 한 덩어리 피커 · ◀ ▶ · 🚫 출석일 제외를 딱 한 줄(flex nowrap)로 통합 */
     var dowW = C.dow(st.checkDate);
     var dateRow = '<div class="att-date-row" id="attDateRow">' +
       '<button type="button" class="btn ghost small att-date-nav" id="attDatePrev" aria-label="이전 수·토·일" onclick="TG.attendance.stepCheckDate(-1)">◀</button>' +
-      '<input class="input date-input att-date-input" id="attDate" type="date" value="' + st.checkDate + '" onchange="TG.attendance.setCheckDate(this.value)">' +
-      '<span class="att-dow-badge' + (dowW === 0 ? ' sun' : (dowW === 6 ? ' sat' : '')) + '" id="attDateDow">(' + C.DOW[dowW] + ')</span>' +
+      '<label class="att-date-pick" id="attDatePick" for="attDate">' +
+        '<span class="att-date-txt" id="attDateText">' + st.checkDate + '</span>' +
+        '<span class="att-dow-badge' + (dowW === 0 ? ' sun' : (dowW === 6 ? ' sat' : '')) + '" id="attDateDow">(' + C.DOW[dowW] + ')</span>' +
+        '<input class="att-date-native" id="attDate" type="date" value="' + st.checkDate + '" aria-label="출석 날짜 선택" onchange="TG.attendance.setCheckDate(this.value)">' +
+      '</label>' +
       '<button type="button" class="btn ghost small att-date-nav" id="attDateNext" aria-label="다음 수·토·일" onclick="TG.attendance.stepCheckDate(1)">▶</button>' +
+      exclRow +
       '</div>';
 
     return '<div class="card att-top">' +
       '<div class="card-head"><div><div class="card-title">✅ 출석체크</div><div class="card-sub">' + C.fmtDay(st.checkDate) + ' · ' + A.session(st.checkSession).label + '</div></div>' +
       '<button type="button" class="btn ghost small" id="openMembersBtn" onclick="TG.attendance.openMembers()">👥 부서원 관리' + (inactive ? ' (' + inactive + ' 비활성)' : '') + '</button></div>' +
       '<div class="att-controls">' +
-      dateRow + exclRow +
+      dateRow +
       '</div>' +
       '<div class="seg sess-seg">' + sessBtns + '</div>' +
       exclPanel + exclBanner +
@@ -974,9 +978,10 @@
       [['month', '월별'], ['quarter', '분기별'], ['half', '반기별'], ['year', '연별']].map(function (p) {
         return '<button type="button" class="seg-btn' + (st.periodType === p[0] ? ' active' : '') + '" data-pt="' + p[0] + '" onclick="TG.attendance.setStat(\'periodType\',\'' + p[0] + '\')">' + p[1] + '</button>';
       }).join('') + '</div>';
-    var sFilter = '<div class="chip-row">' +
-      [['all', '전체']].concat(A.SESSIONS.map(function (s) { return [s.k, s.label]; })).map(function (s) {
-        return '<button type="button" class="chip' + (st.session === s[0] ? ' active' : '') + '" data-sf="' + s[0] + '" onclick="TG.attendance.setStat(\'session\',\'' + s[0] + '\')">' + s[1] + '</button>';
+    /* 1223-18: 모바일은 짧은 라벨(전체/수/토/일), 넓은 화면은 전체 라벨 */
+    var sFilter = '<div class="chip-row stat-sf-row">' +
+      [['all', '전체', '전체']].concat(A.SESSIONS.map(function (s) { return [s.k, s.label, s.short]; })).map(function (s) {
+        return '<button type="button" class="chip' + (st.session === s[0] ? ' active' : '') + '" data-sf="' + s[0] + '" onclick="TG.attendance.setStat(\'session\',\'' + s[0] + '\')"><span class="sf-full">' + s[1] + '</span><span class="sf-short">' + s[2] + '</span></button>';
       }).join('') + '</div>';
 
     var ov = res.overall;
@@ -1037,22 +1042,24 @@
         winHtml('sat', '청년회교제 개근 (' + awards.counts.sat + '일)', 'sat') +
         winHtml('sun', '주일말씀 개근 (' + awards.counts.sun + '일)', 'sun') +
         winHtml('all', '전체(수+토+일) 개근 (' + awards.counts.all + '모임)', 'all');
-    var awardHtml = '<div class="card award-card" id="awardCard">' +
-      '<div class="card-head"><div><div class="card-title">' + (awMode === 'year' ? '🏆 연간 개근상' : '🏆 분기별 개근상') + '</div><div class="card-sub">' + (awMode === 'year' ? '선택한 연도에 기록된 모든 출첵 날짜에 <b>모두 출석</b>(지각·결석 제외)한 부서원' : '선택한 분기에 기록된 모든 출첵 날짜에 <b>모두 출석</b>(지각·결석 제외)한 부서원') + '</div></div></div>' +
+    var awardHtml = '<div class="card award-card" id="awardCard" role="region" aria-label="' + (awMode === 'year' ? '연간 개근상' : '분기별 개근상') + '">' +
+      '<div class="card-head"><div><div class="card-title">' + (awMode === 'year' ? '🏆 연간' : '🏆 분기별') + '</div><div class="card-sub">' + (awMode === 'year' ? '선택한 연도에 기록된 모든 출첵 날짜에 <b>모두 출석</b>(지각·결석 제외)한 부서원' : '선택한 분기에 기록된 모든 출첵 날짜에 <b>모두 출석</b>(지각·결석 제외)한 부서원') + '</div></div></div>' +
       '<div class="award-controls"><select class="input sm" id="awardYear" onchange="TG.attendance.setAward(\'year\',this.value)">' + awardYears.map(function (y) { return '<option value="' + y + '"' + (y === q.year ? ' selected' : '') + '>' + y + '년</option>'; }).join('') + '</select>' +
       modeSeg + qChips + '</div>' +
       '<div class="muted small" style="margin:4px 0 8px" id="awardInfo">' + awardInfo + '</div>' +
       awardRows +
       '</div>';
 
+    /* 1223-18: 엑셀 추출 카드는 통계·개근상·부서원 표 전부 아래(맨 밑)로 이동 · 기본 접힘 */
+    /* 1223-18: 연도/기간 선택과 모임 필터를 한 줄로 병합 */
     return '<div class="stat-controls card">' + pTypeSeg +
-      '<div class="stat-picker">' + yearSel + periodSel + '</div>' + sFilter + '</div>' +
-      A.exportCardHtml() +
+      '<div class="stat-picker-row" id="statPickerRow"><div class="stat-picker">' + yearSel + periodSel + '</div>' + sFilter + '</div></div>' +
       summary + A.longAbsentNoteHtml() + chartHtml +
       '<div class="card"><div class="card-head"><div><div class="card-title">👤 개인별 출석 통계</div><div class="card-sub">부서원 순서 · 이름을 누르면 날짜별 상세 이력</div></div>' +
       '<input class="input sm" id="statSearch" type="search" placeholder="🔍 이름 검색" value="' + C.esc(st.search) + '" oninput="TG.attendance.setMemberSearch(this.value)"></div>' +
       '<div id="statMembersWrap">' + A.membersTableHtml() + '</div></div>' +
-      awardHtml;
+      awardHtml +
+      A.exportCardHtml();
   };
 
   A.membersTableHtml = function () {
@@ -1116,12 +1123,24 @@
     else if (kind === 'month') { e.start = y + '-' + p2(m) + '-01'; e.end = t; }
     A.render(C.$('app'));
   };
+  /* 1223-18: 엑셀 추출 카드 기본 접힘 — 한 줄 바(▾) 탭하면 기간·모임 필터·미리보기 펼침(▴) */
+  A.toggleExportPanel = function () {
+    var st = A.state && A.state.stats; if (!st) return;
+    st.expOpen = !st.expOpen;
+    A.render(C.$('app'));
+  };
   A.exportCardHtml = function () {
     var e = A.expState();
+    var expOpen = !!(A.state && A.state.stats && A.state.stats.expOpen);
     var quick = [['year', '올해~현재 체크일'], ['quarter', '이번 분기'], ['month', '이번 달']];
     var chips = [['all', '전체']].concat(A.SESSIONS.map(function (s) { return [s.k, s.label]; }));
-    return '<div class="card att-export-card" id="attExportCard">' +
-      '<div class="card-head"><div><div class="card-title">📊 엑셀 추출 · 미리보기</div><div class="card-sub">기간과 모임을 정해 엑셀(.xls)로 내려받거나 표를 미리 봅니다</div></div></div>' +
+    return '<div class="card att-export-card" id="attExportCard" data-open="' + (expOpen ? '1' : '0') + '">' +
+      '<button type="button" class="att-exp-sum" id="attExportToggle" aria-expanded="' + (expOpen ? 'true' : 'false') + '" aria-controls="attExportBody" onclick="TG.attendance.toggleExportPanel()">' +
+        '<span class="att-exp-sum-title">📊 엑셀 추출 · 미리보기</span>' +
+        '<span class="att-exp-chev" aria-hidden="true">' + (expOpen ? '▴' : '▾') + '</span>' +
+      '</button>' +
+      '<div class="att-exp-body" id="attExportBody"' + (expOpen ? '' : ' hidden') + '>' +
+      '<div class="card-sub" style="margin-bottom:6px">기간과 모임을 정해 엑셀(.xls)로 내려받거나 표를 미리 봅니다</div>' +
       '<div class="att-exp-dates">' +
         '<label class="att-exp-lab" for="attExpStart">시작일<input class="input sm" id="attExpStart" type="date" value="' + e.start + '" onchange="TG.attendance.setExp(\'start\',this.value)"></label>' +
         '<span class="muted small">~</span>' +
@@ -1135,6 +1154,7 @@
       }).join('') + '</div>' +
       '<div class="att-exp-actions"><button type="button" class="btn primary small" id="attExportPreviewBtn" onclick="TG.attendance.openExportPreview()">📊 미리보기</button>' +
         '<span class="muted small">현재 체크된 기록까지 날짜 열로 표시 · 제외일은 분모 제외</span></div>' +
+      '</div>' +
       '</div>';
   };
   /* 엑셀·미리보기 공통 열: 범위 안의 기록된 모임(및 제외일) — 날짜순 · 수→토→일 */
