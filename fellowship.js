@@ -110,8 +110,6 @@
     var st = F.state[type] || {};
     var q = String(st.q || '').trim().toLowerCase();
     return F.entries(type).filter(function (e) {
-      if (st.from && (e.date || '') < st.from) return false;
-      if (st.to && (e.date || '') > st.to) return false;
       if (q) {
         var hay = [e.title, e.place, e.body, e.author, (e.people || []).join(' '), e.date].join(' ').toLowerCase();
         if (hay.indexOf(q) < 0) return false;
@@ -293,16 +291,12 @@
     var st = F.state[type] || (F.state[type] = { q: '', from: '', to: '' });
     var can = C.auth.isOfficer();
     var list = F.filtered(type);
-    var dateFilter = type !== 'dept';
     return '<div class="card f-section" data-ftype="' + type + '">' +
       '<div class="card-head"><div><div class="card-title">' + t.icon + ' ' + t.label + '</div><div class="card-sub">' + t.sub + ' · ' + list.length + '건</div></div>' +
       (can ? '<button type="button" class="btn primary small" id="fNew_' + type + '" onclick="TG.fellowship.openForm(\'' + type + '\')">➕ 새 기록</button>' : '<span class="muted small">🔒 열람 전용</span>') +
       '</div>' +
       '<div class="f-tools">' +
       '<input class="input f-search" id="fQ_' + type + '" type="search" placeholder="🔍 제목·참여자·장소·내용 검색" value="' + C.esc(st.q) + '" oninput="TG.fellowship.setQuery(\'' + type + '\',this.value)">' +
-      (dateFilter ?
-        '<div class="f-dates"><input class="input date-input" type="date" id="fFrom_' + type + '" value="' + C.esc(st.from) + '" onchange="TG.fellowship.setDateFilter(\'' + type + '\',\'from\',this.value)" title="시작일"><span class="muted">~</span><input class="input date-input" type="date" id="fTo_' + type + '" value="' + C.esc(st.to) + '" onchange="TG.fellowship.setDateFilter(\'' + type + '\',\'to\',this.value)" title="종료일">' +
-        ((st.from || st.to) ? '<button type="button" class="mini-btn" onclick="TG.fellowship.clearFilter(\'' + type + '\')">초기화</button>' : '') + '</div>' : '') +
       '</div>' +
       '<div class="f-list" id="fList_' + type + '">' + F.listHtml(type) + '</div>' +
       '</div>';
@@ -313,7 +307,7 @@
     var list = F.filtered(type);
     if (!list.length) {
       var st = F.state[type] || {};
-      return '<div class="empty">' + ((st.q || st.from || st.to) ? '검색·날짜 조건에 맞는 기록이 없습니다.' : '아직 기록이 없습니다. 첫 교제를 남겨 보세요.') + '</div>';
+      return '<div class="empty">' + (st.q ? '검색 조건에 맞는 기록이 없습니다.' : '아직 기록이 없습니다. 첫 교제를 남겨 보세요.') + '</div>';
     }
     var me = C.auth.me();
     var officer = C.auth.isOfficer();
@@ -368,8 +362,6 @@
     if (sec) { var sub = sec.querySelector('.card-sub'); if (sub) { var t = F.TYPES[type]; sub.textContent = t.sub + ' · ' + F.filtered(type).length + '건'; } }
   };
   F.setQuery = function (type, v) { F.state[type].q = v; F.refreshList(type); };
-  F.setDateFilter = function (type, which, v) { F.state[type][which] = v; F.renderCurrent(); };
-  F.clearFilter = function (type) { F.state[type].from = ''; F.state[type].to = ''; F.state[type].q = ''; F.renderCurrent(); };
 
   F.renderCurrent = function () {
     if (C.ui.tab === 'meeting') { if (C.attendance && C.attendance.render) C.attendance.render(C.$('app')); }
