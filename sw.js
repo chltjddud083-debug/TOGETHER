@@ -1,8 +1,8 @@
 /* 동행부 앱 서비스워커 — HTML/CSS/JS/manifest는 네트워크 우선, 이미지·데이터는 캐시 우선 (버전 관리: CACHE 이름을 올리면 갱신) */
-var CACHE = 'together-v1223-34';
+var CACHE = 'together-v1223-35';
 var ASSETS = [
   './', 'index.html', 'styles.css', 'mcheyne-data.js', 'core.js', 'bible-viewer.js', 'auth.js',
-  'fellowship.js', 'events.js', 'missions.js', 'attendance.js', 'accounting.js', 'admin.js', 'app.js',
+  'fellowship.js', 'events.js', 'missions.js', 'attendance.js', 'accounting.js', 'admin.js', 'push.js', 'app.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'
 ];
 self.addEventListener('install', function (e) {
@@ -53,6 +53,21 @@ self.addEventListener('fetch', function (e) {
         return cached || Response.error();
       });
     });
+  }));
+});
+
+/* ---------------- 폰 푸시 수신 → 상단바 알림 ----------------
+   발송 쪽(tools/send-push.mjs)이 data(title/body/tab/url)로 보낸다. */
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) {}
+  var data = d.data || d.notification || d || {};
+  var title = data.title || '동행부 알림';
+  var body = data.body || '';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: body, icon: 'icon-192.png', badge: 'icon-192.png',
+    vibrate: [120, 60, 120],
+    data: { tab: data.tab || '', subtab: data.subtab || '', open: data.open || '', date: data.date || '', session: data.session || '', url: data.url || '' }
   }));
 });
 

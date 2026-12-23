@@ -93,7 +93,9 @@
       '<label class="notif-all"><input type="checkbox" id="notif_enabled"' + (p.enabled ? ' checked' : '') + '> 전체</label></div>' +
       row('wed', '수요일') + row('sat', '토요일') + row('sun', '주일') +
       '<div class="btn-row"><button type="button" class="btn primary" id="notifPrefsSaveBtn" onclick="TG.admin.saveNotifPrefs()">알림 설정 저장</button></div>' +
-      '<div class="foot-note">브라우저/기기 알림 연동(FCM) 준비 후 설정하신 요일·시간에 출석체크 알림이 발송됩니다.</div>' +
+      '<div class="btn-row"><button type="button" class="btn" id="notifPushBtn" onclick="TG.push.enableFromCard()">' +
+        ((window.TG.push && TG.push.permission() === 'granted') ? '🔔 폰 알림 켜짐 (다시 등록)' : '🔔 폰 알림 받기') + '</button></div>' +
+      '<div class="foot-note" id="notifPushHint">요일·시간만 저장해서는 알림이 오지 않아요. 「폰 알림 받기」를 눌러 허용까지 해야 설정하신 요일·시간에 폰 상단바로 알림이 와요. 크롬으로 홈 화면에 앱을 추가한 뒤 여는 게 가장 확실해요.</div>' +
       '</div>';
   };
   D.readNotifPrefsFromInputs = function () {

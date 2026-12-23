@@ -54,6 +54,7 @@
     if (C.resetGuard) C.resetGuard();
     if (C.pushGuard) C.pushGuard(); // 뒤로가기 가드 엔트리 (탭→홈, 홈 2번→종료)
     if (C.missions && C.missions.resumeTimer) { try { C.missions.resumeTimer(); } catch (e) {} }
+    if (C.push && C.push.sync && C.auth && C.auth.me) { try { C.push.sync(C.auth.me()); } catch (e) {} }
     // 알림 클릭 딥링크 (?tab=mission&open=prayer 등) — 로그인 뒤 진입 시 해당 탭·팝업으로 바로 이동
     var dl = G.readQuery();
     if (dl) {
