@@ -32,6 +32,30 @@
       document.head.appendChild(s);
     });
   }
+  /* 앱이 켜져 있을 때(포그라운드) 온 알림은 서비스워커가 아니라 onMessage로 온다.
+     받는 코드가 없으면 상단바에 아무것도 안 뜬다 — 직접 알림으로 보여준다. */
+  var fgAttached = false;
+  function attachForeground(messaging) {
+    if (fgAttached || !messaging || typeof messaging.onMessage !== 'function') return;
+    fgAttached = true;
+    try {
+      messaging.onMessage(function (payload) {
+        var d = (payload && (payload.data || payload.notification)) || {};
+        var title = d.title || '동행부 알림';
+        var body = d.body || '';
+        var data = { tab: d.tab || 'meeting', url: d.url || './index.html?tab=meeting' };
+        if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(function (reg) {
+            return reg.showNotification(title, {
+              body: body, icon: 'icon-192.png', badge: 'icon-192.png',
+              vibrate: [120, 60, 120], data: data
+            });
+          }).catch(function () { if (C.toast) C.toast(title + (body ? ' — ' + body : ''), 'success'); });
+        } else if (C.toast) C.toast(title + (body ? ' — ' + body : ''), 'success');
+      });
+    } catch (e) { fgAttached = false; }
+  }
+  P.attachForeground = attachForeground;
   var sdkReady = null;
   function loadSdk() {
     if (!sdkReady) {
@@ -39,7 +63,9 @@
         .then(function () { return loadScript(SDK + 'firebase-messaging-compat.js'); })
         .then(function () {
           if (!window.firebase.apps.length) window.firebase.initializeApp(CFG);
-          return window.firebase.messaging();
+          var messaging = window.firebase.messaging();
+          attachForeground(messaging);
+          return messaging;
         });
       sdkReady.catch(function () { sdkReady = null; });
     }

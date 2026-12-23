@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { kstParts, pickTargets, pickTestTargets, normalizePrefs } from '../tools/send-push.mjs';
+import { kstParts, pickTargets, pickTestTargets, normalizePrefs, buildMessage, isInvalidTokenError, fcmErrorCode, tokenEntriesOf, testExclusions } from '../tools/send-push.mjs';
 
 const users = {
   a: { name: '가', fcmTokens: { t1: { token: 'tok-a' } } }, // 기본값 수 19:00
@@ -28,4 +28,18 @@ assert.equal(t[0].label, '청년회교제');
 assert.deepEqual(pickTestTargets(users).map((x) => x.key).sort(), ['a', 'c', 'f']);
 // 잘못된 시간은 기본값으로
 assert.equal(normalizePrefs({ wed: { time: '99:99' } }).wed.time, '19:00');
+// 최고 우선순위 메시지 (지연 방지)
+const msg = buildMessage('tok', '제목', '본문').message;
+assert.equal(msg.android.priority, 'high');
+assert.equal(msg.apns.headers['apns-priority'], '10');
+assert.equal(msg.webpush.headers.Urgency, 'high');
+assert.equal(msg.data.title, '제목');
+// 죽은 토큰 판정·오류 코드
+assert.equal(isInvalidTokenError(404, '{"error":{"status":"UNREGISTERED"}}'), true);
+assert.equal(isInvalidTokenError(400, '{"error":{"status":"INVALID_ARGUMENT"}}'), false);
+assert.equal(fcmErrorCode('{"error":{"status":"UNREGISTERED"}}'), 'UNREGISTERED');
+// 토큰 중복 제거 + 옛 문자열 기록
+assert.deepEqual(tokenEntriesOf({ fcmTokens: { a: { token: 'x' }, b: { token: 'x' }, c: 'y' } }).map((t) => t.token), ['x', 'y']);
+// 테스트 제외 이유 집계: b 알림 끔, d 토큰 없음, e 삭제
+assert.deepEqual(testExclusions(users), { deleted: 1, disabled: 1, noToken: 1 });
 console.log('push tests ok');

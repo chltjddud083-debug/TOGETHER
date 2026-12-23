@@ -45,6 +45,16 @@ export function normalizePrefs(p) {
   }
   return out;
 }
+/* 토큰 목록 [{key,token}] — 같은 토큰 중복 제거, 문자열로 저장된 옛 기록도 받는다 */
+export function tokenEntriesOf(u) {
+  const seen = new Set(); const out = [];
+  for (const [key, t] of Object.entries((u && u.fcmTokens) || {})) {
+    const token = typeof t === 'string' ? t : (t && t.token);
+    if (!token || seen.has(token)) continue;
+    seen.add(token); out.push({ key, token });
+  }
+  return out;
+}
 /* 지금(KST) 보낼 대상 [{key,name,dayKey,label,tokens[]}] — sentKeys에 이미 있으면 제외 */
 export function pickTargets(users, now = new Date(), sentKeys = new Set()) {
   const kst = kstParts(now);
@@ -53,7 +63,8 @@ export function pickTargets(users, now = new Date(), sentKeys = new Set()) {
     if (!u || u.deletedAt) continue;
     const prefs = normalizePrefs(u.notifPrefs);
     if (!prefs.enabled) continue;
-    const tokens = Object.values(u.fcmTokens || {}).map((t) => t && t.token).filter(Boolean);
+    const tokenEntries = tokenEntriesOf(u);
+    const tokens = tokenEntries.map((t) => t.token);
     if (!tokens.length) continue;
     for (const dayKey of ['wed', 'sat', 'sun']) {
       const d = prefs[dayKey];
@@ -62,7 +73,7 @@ export function pickTargets(users, now = new Date(), sentKeys = new Set()) {
       if (kst.minutes < at || kst.minutes > at + WINDOW_MIN) continue;
       const sentKey = key + '_' + kst.date + '_' + dayKey;
       if (sentKeys.has(sentKey)) continue;
-      out.push({ key, name: u.name || '', dayKey, label: d.label, time: d.time, date: kst.date, sentKey, tokens });
+      out.push({ key, name: u.name || '', dayKey, label: d.label, time: d.time, date: kst.date, sentKey, tokens, tokenEntries });
     }
   }
   return out;
@@ -72,8 +83,19 @@ export function pickTestTargets(users) {
   for (const [key, u] of Object.entries(users || {})) {
     if (!u || u.deletedAt) continue;
     if (!normalizePrefs(u.notifPrefs).enabled) continue;
-    const tokens = Object.values(u.fcmTokens || {}).map((t) => t && t.token).filter(Boolean);
-    if (tokens.length) out.push({ key, name: u.name || '', tokens });
+    const tokenEntries = tokenEntriesOf(u);
+    if (tokenEntries.length) out.push({ key, name: u.name || '', tokens: tokenEntries.map((t) => t.token), tokenEntries });
+  }
+  return out;
+}
+
+/* 테스트 대상에서 빠진 이유 집계 (로그용, 이름·토큰은 남기지 않는다) */
+export function testExclusions(users) {
+  const out = { deleted: 0, disabled: 0, noToken: 0 };
+  for (const u of Object.values(users || {})) {
+    if (!u || u.deletedAt) { out.deleted++; continue; }
+    if (!normalizePrefs(u.notifPrefs).enabled) { out.disabled++; continue; }
+    if (!tokenEntriesOf(u).length) out.noToken++;
   }
   return out;
 }
@@ -126,19 +148,55 @@ async function dbReq(path, tok, method, body) {
   if (!res.ok) throw new Error('DB ' + method + ' 실패 ' + path + ' ' + res.status);
   return res.json();
 }
+/* 지연 없이 닿게 모든 플랫폼 최고 우선순위로 보낸다 (교회학교와 같은 방식) */
+export function buildMessage(token, title, body) {
+  return { message: {
+    token,
+    data: { title, body, kind: 'attendance', tab: 'meeting', url: './index.html?tab=meeting' },
+    android: { priority: 'high', ttl: '86400s' },
+    apns: { headers: { 'apns-priority': '10', 'apns-push-type': 'alert' } },
+    webpush: { headers: { Urgency: 'high', TTL: '86400' } },
+  } };
+}
+/* 죽은 토큰 판정: FCM이 등록 해제로 알려준 경우만 지운다 */
+export function isInvalidTokenError(status, text) {
+  const t = String(text || '');
+  return status === 404 || /UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(t);
+}
+export function fcmErrorCode(text) {
+  const m = /"status"\s*:\s*"([A-Z_]+)"/.exec(String(text || ''));
+  return m ? m[1] : '';
+}
 async function sendOne(tok, token, title, body) {
   const res = await fetch('https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      message: {
-        token,
-        data: { title, body, kind: 'attendance', tab: 'meeting', url: './index.html?tab=meeting' },
-        webpush: { headers: { Urgency: 'high' } },
-      },
-    }),
+    body: JSON.stringify(buildMessage(token, title, body)),
   });
-  return res.ok;
+  if (res.ok) return { ok: true, status: res.status };
+  const text = await res.text().catch(() => '');
+  return { ok: false, status: res.status, code: fcmErrorCode(text), invalid: isInvalidTokenError(res.status, text) };
+}
+/* 대상 한 명에게 동시 발송. 죽은 토큰은 DB에서 지워 다음 발송을 막지 않게 한다 */
+async function sendToTarget(tok, t, title, body) {
+  const entries = t.tokenEntries && t.tokenEntries.length ? t.tokenEntries : (t.tokens || []).map((token) => ({ key: '', token }));
+  const results = await Promise.all(entries.map(async (e) => {
+    try { return { entry: e, ...(await sendOne(tok, e.token, title, body)) }; }
+    catch (err) { return { entry: e, ok: false, status: 0, code: 'NETWORK' }; }
+  }));
+  let sent = 0, failed = 0;
+  for (const r of results) {
+    if (r.ok) { sent++; continue; }
+    failed++;
+    console.log('발송 실패', t.name || t.key, '상태', r.status, r.code || '');
+    if (r.invalid && r.entry.key) {
+      try {
+        await dbReq('together_users/' + encodeURIComponent(t.key) + '/fcmTokens/' + encodeURIComponent(r.entry.key), tok, 'DELETE');
+        console.log('죽은 토큰 삭제', t.name || t.key);
+      } catch (e) { console.log('죽은 토큰 삭제 실패', t.name || t.key, e.message); }
+    }
+  }
+  return { sent, failed };
 }
 
 async function main() {
@@ -148,16 +206,18 @@ async function main() {
   const users = await dbReq('together_users', tok, 'GET');
   if (process.argv.includes('--test')) {
     const targets = pickTestTargets(users);
+    const ex = testExclusions(users);
+    console.log('테스트 제외: 알림 끔', ex.disabled, '명 · 토큰 없음', ex.noToken, '명 · 삭제 계정', ex.deleted, '명');
     let sent = 0, failed = 0;
     for (const t of targets) {
-      for (const token of t.tokens) {
-        try {
-          if (await sendOne(tok, token, '🔔 동행부 알림 테스트', '폰 알림이 켜져 있어요. 설정하신 요일·시간에 출석체크 알림이 와요.')) sent++;
-          else failed++;
-        } catch (e) { failed++; }
-      }
+      const r = await sendToTarget(tok, t, '🔔 동행부 알림 테스트', '폰 알림이 켜져 있어요. 설정하신 요일·시간에 출석체크 알림이 와요.');
+      sent += r.sent; failed += r.failed;
+      console.log('테스트 대상', t.name || t.key, '토큰', t.tokens.length, '개 성공', r.sent, '실패', r.failed);
     }
     console.log('테스트 발송 대상', targets.length, '명 성공', sent, '실패', failed);
+    /* 대상이 없거나 전부 실패했는데 워크플로가 성공으로 끝나면 안 온 이유를 알 수 없다 */
+    if (!targets.length) throw new Error('테스트 대상 0명: 알림 켜고 토큰 등록한 회원이 없습니다.');
+    if (!sent) throw new Error('테스트 발송 전부 실패: 위 발송 실패 로그를 확인하세요.');
     return;
   }
   const sent = await dbReq('together_push_sent', tok, 'GET');
@@ -165,13 +225,8 @@ async function main() {
   const targets = pickTargets(users, new Date(), sentKeys);
   if (!targets.length) { console.log('지금 보낼 출석체크 알림 없음'); return; }
   for (const t of targets) {
-    let ok = 0, failed = 0;
-    for (const token of t.tokens) {
-      try {
-        if (await sendOne(tok, token, '✅ 출석체크 알림', '오늘 ' + t.label + ' 출석체크 시간이에요. 앱에서 확인해 주세요.')) ok++;
-        else failed++;
-      } catch (e) { failed++; }
-    }
+    const r = await sendToTarget(tok, t, '✅ 출석체크 알림', '오늘 ' + t.label + ' 출석체크 시간이에요. 앱에서 확인해 주세요.');
+    const ok = r.sent, failed = r.failed;
     console.log(t.date, t.label, t.time, t.name, '성공', ok, '실패', failed);
     /* 전부 실패하면 기록을 남기지 않아 다음 실행(5분 뒤, 창 안이면) 재시도한다 */
     if (ok > 0) await dbReq('together_push_sent/' + t.sentKey, tok, 'PUT', { at: Date.now(), label: t.label });

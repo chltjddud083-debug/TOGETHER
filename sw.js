@@ -1,5 +1,5 @@
 /* 동행부 앱 서비스워커 — HTML/CSS/JS/manifest는 네트워크 우선, 이미지·데이터는 캐시 우선 (버전 관리: CACHE 이름을 올리면 갱신) */
-var CACHE = 'together-v1224-36';
+var CACHE = 'together-v1224-37';
 var ASSETS = [
   './', 'index.html', 'styles.css', 'mcheyne-data.js', 'core.js', 'bible-viewer.js', 'auth.js',
   'fellowship.js', 'events.js', 'missions.js', 'attendance.js', 'accounting.js', 'admin.js', 'push.js', 'app.js',
@@ -60,7 +60,9 @@ self.addEventListener('fetch', function (e) {
    발송 쪽(tools/send-push.mjs)이 data(title/body/tab/url)로 보낸다. */
 self.addEventListener('push', function (e) {
   var d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (err) {}
+  try { d = e.data ? e.data.json() : {}; } catch (err) {
+    try { d = { data: { body: e.data ? e.data.text() : '' } }; } catch (err2) { d = {}; }
+  }
   var data = d.data || d.notification || d || {};
   var title = data.title || '동행부 알림';
   var body = data.body || '';
