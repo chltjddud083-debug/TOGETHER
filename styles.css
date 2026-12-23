@@ -1808,3 +1808,24 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
   background: #16a34a; color: #fff; font-size: 9px; font-weight: 800; line-height: 14px; text-align: center;
   box-shadow: 0 0 0 1.5px #fff;
 }
+
+/* 성경 뷰어: 전체성경(📚)·이전/다음 장·구절 다중 선택 복사 */
+.bible-head .sheet-title { min-width: 0; }
+.bible-all-btn { font-size: 15px; line-height: 1; padding: 4px 6px; }
+.bible-nav { flex: none; display: flex; gap: 6px; padding: 6px 14px; border-bottom: 1px solid var(--line); background: #fff; }
+.bible-nav[hidden], .bible-selbar[hidden], .bible-foot [hidden] { display: none !important; }
+.bible-nav-btn { flex: 1 1 0; min-width: 0; min-height: 36px; border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer; padding: 5px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bible-nav-btn:active { transform: scale(.97); }
+.bible-nav-btn:disabled { opacity: .38; cursor: default; transform: none; }
+.bible-nav-back { flex: 1.2 1 0; color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff; }
+.bible-v.selected { background: #dbeafe; box-shadow: inset 3px 0 0 #2563eb; }
+.bible-selbar { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.bible-sel-count { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 800; color: #1d4ed8; white-space: nowrap; }
+.bible-sel-copy, .bible-sel-clear { flex: none; min-height: 38px; padding-left: 16px; padding-right: 16px; }
+.bible-picker-head { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.bible-book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.bible-book-btn { min-width: 0; min-height: 40px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer; padding: 6px 4px; word-break: keep-all; }
+.bible-book-btn:active, .bible-ch-btn:active { transform: scale(.96); }
+.bible-ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.bible-ch-btn { min-width: 0; min-height: 40px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer; padding: 6px 2px; font-variant-numeric: tabular-nums; }
+.bible-book-btn.cur, .bible-ch-btn.cur { background: #dbeafe; border-color: #2563eb; color: #1d4ed8; }

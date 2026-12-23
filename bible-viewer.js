@@ -19,6 +19,17 @@
     '베드로후서', '요한일서', '요한이서', '요한삼서', '유다서', '요한계시록'
   ];
   B.TOTAL_CHAPTERS = 1189;
+  /* 책별 장 수 (BOOKS 순서, 합계 1189) — 장 이동/전체성경 장 목록의 경계 판정용 */
+  B.CHAPTER_COUNTS = [
+    50, 40, 27, 36, 34, 24, 21, 4, 31, 24,
+    22, 25, 29, 36, 10, 13, 10, 42, 150, 31,
+    12, 8, 66, 52, 5, 48, 12, 14, 3, 9,
+    1, 4, 7, 3, 3, 3, 2, 14, 4, 28,
+    16, 24, 21, 28, 16, 16, 13, 6, 6, 4,
+    4, 5, 3, 6, 4, 3, 1, 13, 5, 5,
+    3, 5, 1, 1, 1, 22
+  ];
+  B.chapterCount = function (bi) { return B.CHAPTER_COUNTS[Number(bi) - 1] || 0; };
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -118,7 +129,13 @@
   };
 
   /* ---------------- 상태 · 열기/닫기 ---------------- */
-  B.state = { open: false, ymd: '', idx: 0, parsed: null, fontSize: 0 };
+  /* mode: 'mcheyne'(맥체인 슬롯 기준 읽음 체크) | 'all'(전체성경, 체크 숨김)
+     viewKind: 'ref'(맥체인 범위) | 'chapter'(단일 장 전체) | 'books' | 'chapters'(전체성경 선택)
+     selected/copiedKeys: "책번호:장:절" 키 — 장/책을 이동해도 유지 */
+  B.state = {
+    open: false, mode: 'mcheyne', ymd: '', idx: 0, parsed: null, fontSize: 0,
+    viewKind: 'ref', cur: null, pickerBook: 0, selected: {}, copiedKeys: {}, _returnView: null
+  };
   B.fontSize = function () {
     if (!B.state.fontSize) {
       var v = Number(C.lsGet('tg_bible_font', 16));
@@ -128,6 +145,53 @@
     return B.state.fontSize;
   };
   B.isOpen = function () { return !!B.state.open; };
+
+  /* ---------------- 팝업 골격 (맥체인/전체성경 공용) ---------------- */
+  B._ensurePopup = function () {
+    if (B.state.open && C.$('bibleViewer')) return false;
+    var old = C.$('bibleViewer');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var root = C.$('sheetRoot');
+    if (!root) { root = document.createElement('div'); root.id = 'sheetRoot'; (document.body || document.documentElement).appendChild(root); }
+    var fs = B.fontSize();
+    var html = '<div class="sheet-bg bible-bg modal-enter" id="bibleViewer" onclick="if(event.target===this)TG.bible.close()">' +
+      '<div class="sheet-box bible-box modal-enter" role="dialog" aria-modal="true" aria-label="개역한글 성경 본문">' +
+        '<div class="sheet-head bible-head">' +
+          '<div class="sheet-title" id="bibleTitle"></div>' +
+          '<div class="bible-tools">' +
+            '<button type="button" class="bible-font-btn bible-all-btn" id="bibleAllBtn" onclick="TG.bible.showBooks()" aria-label="전체성경" title="전체성경">📚</button>' +
+            '<button type="button" class="bible-font-btn" id="bibleFontDown" onclick="TG.bible.font(-1)" aria-label="글자 작게">A-</button>' +
+            '<button type="button" class="bible-font-btn" id="bibleFontUp" onclick="TG.bible.font(1)" aria-label="글자 크게">A+</button>' +
+            '<button type="button" class="icon-btn sheet-close" id="bibleCloseBtn" aria-label="닫기" onclick="TG.bible.close()">✕</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="bible-nav" id="bibleNav">' +
+          '<button type="button" class="bible-nav-btn" id="biblePrevBtn" onclick="TG.bible.goPrev()">‹ 이전 장</button>' +
+          '<button type="button" class="bible-nav-btn bible-nav-back" id="bibleBackRefBtn" onclick="TG.bible.backToRef()" hidden>↩ 맥체인 본문</button>' +
+          '<button type="button" class="bible-nav-btn" id="bibleNextBtn" onclick="TG.bible.goNext()">다음 장 ›</button>' +
+        '</div>' +
+        '<div class="sheet-body bible-body" id="bibleBody" style="font-size:' + fs + 'px"><div class="bible-loading" id="bibleLoading">개역한글 본문을 불러오는 중…</div></div>' +
+        '<div class="bible-foot">' +
+          '<div class="bible-selbar" id="bibleSelBar" hidden>' +
+            '<span class="bible-sel-count" id="bibleSelCount">선택 0개</span>' +
+            '<button type="button" class="btn primary small bible-sel-copy" id="bibleSelCopyBtn" onclick="TG.bible.copySelected()">복사</button>' +
+            '<button type="button" class="btn ghost small bible-sel-clear" id="bibleSelClearBtn" onclick="TG.bible.clearSelection()">해제</button>' +
+          '</div>' +
+          '<button type="button" class="btn primary block bible-check-btn" id="bibleCheckBtn" onclick="TG.bible.toggleRead()">✓ 이 구절 읽음 체크</button>' +
+          '<button type="button" class="btn primary block bible-check-btn" id="bibleFootCloseBtn" onclick="TG.bible.close()" hidden>닫기</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+    root.insertAdjacentHTML('beforeend', html);
+    return true;
+  };
+
+  B._pushLayer = function () {
+    C.pushLayer({
+      id: 'bible',
+      close: function () { B.close(true); }
+    });
+  };
 
   B.openFromMcheyne = function (ymd, idx) {
     var M = C.missions;
@@ -140,51 +204,276 @@
     if (!parsed) { C.toast('구절을 해석할 수 없습니다: ' + refs[idx], 'info'); return; }
     if (B.state.open) B.close(true);
     B.state.open = true;
+    B.state.mode = 'mcheyne';
     B.state.ymd = ymd;
     B.state.idx = idx;
     B.state.parsed = parsed;
-    var root = C.$('sheetRoot');
-    if (!root) { root = document.createElement('div'); root.id = 'sheetRoot'; (document.body || document.documentElement).appendChild(root); }
-    var fs = B.fontSize();
-    var html = '<div class="sheet-bg bible-bg modal-enter" id="bibleViewer" onclick="if(event.target===this)TG.bible.close()">' +
-      '<div class="sheet-box bible-box modal-enter" role="dialog" aria-modal="true" aria-label="개역한글 성경 본문">' +
-        '<div class="sheet-head bible-head">' +
-          '<div class="sheet-title" id="bibleTitle">' + C.esc(parsed.title) + '<span class="sheet-sub">개역한글 · ' + C.esc(C.fmtDay(ymd)) + '</span></div>' +
-          '<div class="bible-tools">' +
-            '<button type="button" class="bible-font-btn" id="bibleFontDown" onclick="TG.bible.font(-1)" aria-label="글자 작게">A-</button>' +
-            '<button type="button" class="bible-font-btn" id="bibleFontUp" onclick="TG.bible.font(1)" aria-label="글자 크게">A+</button>' +
-            '<button type="button" class="icon-btn sheet-close" id="bibleCloseBtn" aria-label="닫기" onclick="TG.bible.close()">✕</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="sheet-body bible-body" id="bibleBody" style="font-size:' + fs + 'px"><div class="bible-loading" id="bibleLoading">개역한글 본문을 불러오는 중…</div></div>' +
-        '<div class="bible-foot"><button type="button" class="btn primary block bible-check-btn" id="bibleCheckBtn" onclick="TG.bible.toggleRead()">✓ 이 구절 읽음 체크</button></div>' +
-      '</div>' +
-    '</div>';
-    root.insertAdjacentHTML('beforeend', html);
+    B.state.viewKind = 'ref';
+    B.state.cur = { bookIndex: parsed.bookIndex, ch: parsed.chapters[0] };
+    B.state.pickerBook = 0;
+    B.state.selected = {};
+    B.state.copiedKeys = {};
+    B.state._returnView = null;
+    var created = B._ensurePopup();
+    B.updateTitle();
+    B.updateNav();
+    B.updateSelBar();
     B.updateCheckBtn();
-    C.pushLayer({
-      id: 'bible',
-      close: function () { B.close(true); }
-    });
+    if (created) B._pushLayer();
     B.loadAndRender();
   };
 
+  /* 전체성경 모드로 열기 — 마지막 위치(없으면 창세기 1장)부터. 읽음 체크는 숨기고 닫기 버튼 표시.
+     이미 팝업이 열려 있으면 현재 위치/맥체인 슬롯을 잃지 않게 책 목록만 연다. */
+  B.openAll = function () {
+    if (B.state.open) { B.showBooks(); return; }
+    var last = C.lsGet('tg_bible_last', null);
+    var bi = 1, ch = 1;
+    if (last && B.BOOKS[Number(last.bi) - 1] && Number(last.ch) >= 1 && Number(last.ch) <= B.chapterCount(last.bi)) {
+      bi = Number(last.bi); ch = Number(last.ch);
+    }
+    B.state.open = true;
+    B.state.mode = 'all';
+    B.state.ymd = '';
+    B.state.idx = 0;
+    B.state.parsed = null;
+    B.state.viewKind = 'chapter';
+    B.state.cur = { bookIndex: bi, ch: ch };
+    B.state.pickerBook = 0;
+    B.state.selected = {};
+    B.state.copiedKeys = {};
+    B.state._returnView = null;
+    var created = B._ensurePopup();
+    B.updateSelBar();
+    B.updateCheckBtn();
+    if (created) B._pushLayer();
+    B.showChapter(bi, ch);
+  };
+
+  /* ---------------- 제목 · 장 이동 ---------------- */
+  B.chapterLabel = function (bi, ch) { return (B.BOOKS[Number(bi) - 1] || '') + ' ' + ch + '장'; };
+
+  B.updateTitle = function () {
+    var el = C.$('bibleTitle');
+    if (!el) return;
+    var st = B.state, title = '', sub = '개역한글';
+    if (st.viewKind === 'books') { title = '전체성경'; sub = '개역한글 · 책을 선택하세요'; }
+    else if (st.viewKind === 'chapters') { title = B.BOOKS[st.pickerBook - 1] || '전체성경'; sub = '개역한글 · 장을 선택하세요'; }
+    else if (st.viewKind === 'chapter' && st.cur) {
+      title = B.chapterLabel(st.cur.bookIndex, st.cur.ch);
+      sub = '개역한글 · ' + (st.mode === 'all' ? '전체성경' : C.fmtDay(st.ymd));
+    } else if (st.parsed) { title = st.parsed.title; sub = '개역한글 · ' + C.fmtDay(st.ymd); }
+    el.innerHTML = C.esc(title) + '<span class="sheet-sub">' + C.esc(sub) + '</span>';
+  };
+
+  /* 이전/다음 장 대상 {bookIndex, ch} 또는 null(성경 처음/끝).
+     맥체인 범위에서는 범위 앞뒤 장으로, 부분 절로 시작/끝나면 그 장 전체로 넘어간다. */
+  B._navTargets = function () {
+    var st = B.state;
+    function before(bi, ch) {
+      if (ch > 1) return { bookIndex: bi, ch: ch - 1 };
+      if (bi > 1) return { bookIndex: bi - 1, ch: B.chapterCount(bi - 1) };
+      return null;
+    }
+    function after(bi, ch) {
+      if (ch < B.chapterCount(bi)) return { bookIndex: bi, ch: ch + 1 };
+      if (bi < B.BOOKS.length) return { bookIndex: bi + 1, ch: 1 };
+      return null;
+    }
+    if (st.viewKind === 'chapter' && st.cur) {
+      return { prev: before(st.cur.bookIndex, st.cur.ch), next: after(st.cur.bookIndex, st.cur.ch) };
+    }
+    if (st.viewKind === 'ref' && st.parsed) {
+      var p = st.parsed, firstCh = p.chapters[0], lastCh = p.chapters[p.chapters.length - 1];
+      var firstSeg = null, lastSeg = null;
+      p.segments.forEach(function (s) {
+        if (s.ch === firstCh && (!firstSeg || (s.from != null && (firstSeg.from == null || s.from < firstSeg.from)))) firstSeg = s;
+        if (s.ch === lastCh && (!lastSeg || (s.to != null && (lastSeg.to == null || s.to > lastSeg.to)))) lastSeg = s;
+      });
+      var prev = (firstSeg && firstSeg.from != null && firstSeg.from > 1)
+        ? { bookIndex: p.bookIndex, ch: firstCh } : before(p.bookIndex, firstCh);
+      var nextFull = !!(lastSeg && lastSeg.to != null);
+      if (nextFull && lastSeg.from === 1) {
+        var cached = B._bookCache[p.bookIndex];
+        var verses = cached && cached.chapters && cached.chapters[lastCh - 1];
+        if (verses && lastSeg.to >= verses.length) nextFull = false;
+      }
+      var next = nextFull ? { bookIndex: p.bookIndex, ch: lastCh } : after(p.bookIndex, lastCh);
+      return { prev: prev, next: next };
+    }
+    return { prev: null, next: null };
+  };
+
+  B.updateNav = function () {
+    var st = B.state;
+    var nav = C.$('bibleNav');
+    if (nav) nav.hidden = (st.viewKind === 'books' || st.viewKind === 'chapters');
+    var t = B._navTargets();
+    var prevBtn = C.$('biblePrevBtn'), nextBtn = C.$('bibleNextBtn'), backBtn = C.$('bibleBackRefBtn');
+    if (prevBtn) {
+      prevBtn.disabled = !t.prev;
+      prevBtn.title = t.prev ? B.chapterLabel(t.prev.bookIndex, t.prev.ch) : '첫 장입니다';
+      try { prevBtn.setAttribute('aria-label', t.prev ? ('이전 장: ' + B.chapterLabel(t.prev.bookIndex, t.prev.ch)) : '이전 장 없음'); } catch (e) {}
+    }
+    if (nextBtn) {
+      nextBtn.disabled = !t.next;
+      nextBtn.title = t.next ? B.chapterLabel(t.next.bookIndex, t.next.ch) : '마지막 장입니다';
+      try { nextBtn.setAttribute('aria-label', t.next ? ('다음 장: ' + B.chapterLabel(t.next.bookIndex, t.next.ch)) : '다음 장 없음'); } catch (e) {}
+    }
+    if (backBtn) backBtn.hidden = !(st.mode === 'mcheyne' && st.parsed && st.viewKind !== 'ref');
+  };
+
+  B.goPrev = function () {
+    var t = B._navTargets().prev;
+    if (!t) { C.toast('첫 장입니다.', 'info'); return Promise.resolve(false); }
+    return B.showChapter(t.bookIndex, t.ch);
+  };
+  B.goNext = function () {
+    var t = B._navTargets().next;
+    if (!t) { C.toast('마지막 장입니다.', 'info'); return Promise.resolve(false); }
+    return B.showChapter(t.bookIndex, t.ch);
+  };
+  /* 이동/전체성경에서 원래 맥체인 범위로 복귀 (읽음 체크는 원래 슬롯 기준 그대로) */
+  B.backToRef = function () {
+    if (B.state.mode !== 'mcheyne' || !B.state.parsed) return;
+    B.state._returnView = null;
+    B.loadAndRender();
+  };
+
+  B._setBody = function (html) {
+    var body = C.$('bibleBody');
+    if (!body) return null;
+    body.innerHTML = html;
+    try { body.scrollTop = 0; } catch (e) {}
+    return body;
+  };
+  B._errorHtml = function (e) {
+    return '<div class="empty bible-error" id="bibleError">' + C.esc(e && e.message ? e.message : '본문을 불러오지 못했습니다.') +
+      '<br><button type="button" class="btn ghost small" id="bibleRetryBtn" onclick="TG.bible.retryLoad()">다시 시도</button></div>';
+  };
+  B.retryLoad = function () {
+    var st = B.state;
+    if (st.viewKind === 'chapter' && st.cur) return B.showChapter(st.cur.bookIndex, st.cur.ch);
+    if (st.viewKind === 'books') return B.showBooks();
+    if (st.viewKind === 'chapters') return B.showChapters(st.pickerBook);
+    return B.loadAndRender();
+  };
+
+  /* 단일 장 전체 표시 (책 경계 이동/전체성경 선택 공용) */
+  B.showChapter = function (bi, ch) {
+    bi = Number(bi); ch = Number(ch);
+    if (!B.state.open || !B.BOOKS[bi - 1] || !(ch >= 1) || ch > B.chapterCount(bi)) {
+      if (B.state.open) C.toast('해당 장을 찾을 수 없습니다.', 'info');
+      return Promise.resolve(false);
+    }
+    var st = B.state;
+    st.viewKind = 'chapter';
+    st.cur = { bookIndex: bi, ch: ch };
+    st._returnView = null;
+    C.lsSet('tg_bible_last', { bi: bi, ch: ch });
+    B.updateTitle();
+    B.updateNav();
+    var token = ++B._req || (B._req = 1);
+    if (!B._bookCache[bi]) B._setBody('<div class="bible-loading" id="bibleLoading">개역한글 본문을 불러오는 중…</div>');
+    return B.loadBook(bi).then(function (book) {
+      if (!B.state.open || B._req !== token) return false;
+      var parsed = {
+        ref: B.chapterLabel(bi, ch), book: B.BOOKS[bi - 1], bookIndex: bi,
+        segments: [{ ch: ch, from: null, to: null }], chapters: [ch]
+      };
+      B._setBody(B.versesHtml(parsed, book));
+      return true;
+    }, function (e) {
+      if (!B.state.open || B._req !== token) return false;
+      B._setBody(B._errorHtml(e));
+      return false;
+    });
+  };
+
+  /* ---------------- 전체성경 책/장 선택 ---------------- */
+  B._pickerHeadHtml = function () {
+    var st = B.state;
+    var html = '<div class="bible-picker-head">' +
+      '<button type="button" class="btn ghost small" id="biblePickerBackBtn" onclick="TG.bible.backFromPicker()">‹ 뒤로</button>';
+    if (st.mode === 'mcheyne' && st.parsed && st._returnView && st._returnView.viewKind !== 'ref') {
+      html += '<button type="button" class="btn ghost small" id="biblePickerRefBtn" onclick="TG.bible.backToRef()">↩ 맥체인 본문</button>';
+    }
+    return html + '</div>';
+  };
+
+  B.showBooks = function () {
+    var st = B.state;
+    if (!st.open) return;
+    if (st.viewKind !== 'books' && st.viewKind !== 'chapters') {
+      st._returnView = { viewKind: st.viewKind, cur: st.cur ? { bookIndex: st.cur.bookIndex, ch: st.cur.ch } : null };
+    }
+    st.viewKind = 'books';
+    ++B._req || (B._req = 1);
+    B.updateTitle();
+    B.updateNav();
+    var btns = B.BOOKS.map(function (name, i) {
+      var bi = i + 1;
+      var cur = st.cur && st.cur.bookIndex === bi && st._returnView && st._returnView.viewKind === 'chapter';
+      return '<button type="button" class="bible-book-btn' + (cur ? ' cur' : '') + '" data-book="' + bi +
+        '" onclick="TG.bible.showChapters(' + bi + ')">' + C.esc(name) + '</button>';
+    });
+    B._setBody(B._pickerHeadHtml() + '<div class="bible-book-grid" id="bibleBookGrid">' + btns.join('') + '</div>');
+  };
+
+  B.showChapters = function (bi) {
+    var st = B.state;
+    bi = Number(bi);
+    if (!st.open || !B.BOOKS[bi - 1]) return;
+    if (st.viewKind !== 'books' && st.viewKind !== 'chapters') {
+      st._returnView = { viewKind: st.viewKind, cur: st.cur ? { bookIndex: st.cur.bookIndex, ch: st.cur.ch } : null };
+    }
+    st.viewKind = 'chapters';
+    st.pickerBook = bi;
+    ++B._req || (B._req = 1);
+    B.updateTitle();
+    B.updateNav();
+    var btns = [];
+    for (var ch = 1; ch <= B.chapterCount(bi); ch++) {
+      var cur = st.cur && st.cur.bookIndex === bi && st.cur.ch === ch &&
+        st._returnView && st._returnView.viewKind === 'chapter';
+      btns.push('<button type="button" class="bible-ch-btn' + (cur ? ' cur' : '') + '" data-ch="' + ch +
+        '" onclick="TG.bible.showChapter(' + bi + ',' + ch + ')">' + ch + '</button>');
+    }
+    B._setBody(B._pickerHeadHtml() + '<div class="bible-ch-grid" id="bibleChapterGrid">' + btns.join('') + '</div>');
+  };
+
+  /* 선택 화면에서 뒤로: 장 목록 → 책 목록 → 들어오기 전 본문(범위/장) */
+  B.backFromPicker = function () {
+    var st = B.state;
+    if (st.viewKind === 'chapters') { B.showBooks(); return; }
+    var back = st._returnView;
+    st._returnView = null;
+    if (back && back.viewKind === 'chapter' && back.cur) { B.showChapter(back.cur.bookIndex, back.cur.ch); return; }
+    if (back && back.viewKind === 'ref' && st.parsed) { B.loadAndRender(); return; }
+    if (st.mode === 'mcheyne' && st.parsed) { B.loadAndRender(); return; }
+    if (st.cur) { B.showChapter(st.cur.bookIndex, st.cur.ch); return; }
+    B.close();
+  };
+
+  /* 맥체인 범위 본문 표시 (복귀/다시 시도 공용) */
   B.loadAndRender = function () {
     var p = B.state.parsed;
-    if (!p) return;
+    if (!p) return Promise.resolve(false);
+    B.state.viewKind = 'ref';
+    B.state.cur = { bookIndex: p.bookIndex, ch: p.chapters[0] };
+    B.updateTitle();
+    B.updateNav();
     var token = ++B._req || (B._req = 1);
-    B.loadBook(p.bookIndex).then(function (book) {
-      if (!B.state.open || B._req !== token) return;
-      var body = C.$('bibleBody');
-      if (!body) return;
-      body.innerHTML = B.versesHtml(p, book);
+    if (!B._bookCache[p.bookIndex]) B._setBody('<div class="bible-loading" id="bibleLoading">개역한글 본문을 불러오는 중…</div>');
+    return B.loadBook(p.bookIndex).then(function (book) {
+      if (!B.state.open || B._req !== token) return false;
+      B._setBody(B.versesHtml(p, book));
+      B.updateNav();
+      return true;
     }, function (e) {
-      if (!B.state.open || B._req !== token) return;
-      var body = C.$('bibleBody');
-      if (body) {
-        body.innerHTML = '<div class="empty bible-error" id="bibleError">' + C.esc(e && e.message ? e.message : '본문을 불러오지 못했습니다.') +
-          '<br><button type="button" class="btn ghost small" id="bibleRetryBtn" onclick="TG.bible.loadAndRender()">다시 시도</button></div>';
-      }
+      if (!B.state.open || B._req !== token) return false;
+      B._setBody(B._errorHtml(e));
+      return false;
     });
   };
 
@@ -200,7 +489,10 @@
           var inRange = segs.some(function (s) { return s.from != null && v >= s.from && v <= s.to; });
           if (!inRange) continue;
         }
-        rows.push('<div class="bible-v" data-ch="' + ch + '" data-v="' + v + '" role="button" tabindex="0" onclick="TG.bible.onVerseTap(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();TG.bible.onVerseTap(this);}"><span class="bible-vnum">' + v + '</span><span class="bible-vtext">' + C.esc(verses[v - 1]) + '</span></div>');
+        var key = B.selKey(p.bookIndex, ch, v);
+        var sel = !!B.state.selected[key];
+        var cls = 'bible-v' + (sel ? ' selected' : '') + (B.state.copiedKeys[key] ? ' copied' : '');
+        rows.push('<div class="' + cls + '" data-book="' + p.bookIndex + '" data-ch="' + ch + '" data-v="' + v + '" role="button" tabindex="0" aria-pressed="' + (sel ? 'true' : 'false') + '" onclick="TG.bible.onVerseTap(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();TG.bible.onVerseTap(this);}"><span class="bible-vnum">' + v + '</span><span class="bible-vtext">' + C.esc(verses[v - 1]) + '</span></div>');
       }
       if (!rows.length) rows.push('<div class="empty">본문을 찾을 수 없습니다.</div>');
       out.push('<section class="bible-chapter" data-ch="' + ch + '">' +
@@ -226,7 +518,11 @@
   B.updateCheckBtn = function () {
     if (!B.state.open) return;
     var btn = C.$('bibleCheckBtn');
-    if (!btn) return;
+    var closeBtn = C.$('bibleFootCloseBtn');
+    var all = B.state.mode === 'all';
+    if (btn) btn.hidden = all;
+    if (closeBtn) closeBtn.hidden = !all;
+    if (all || !btn) return;
     var me = C.auth.me();
     var done = false;
     if (me && C.missions && C.missions.mcheyneState) done = !!C.missions.mcheyneState(me.key, B.state.ymd)[B.state.idx];
@@ -235,14 +531,45 @@
     try { btn.setAttribute('aria-pressed', done ? 'true' : 'false'); } catch (e) {}
   };
 
-  /* ---------------- 구절 탭 → 복사 (개역한글 문구 없이 "책 장:절 본문") ---------------- */
-  B.verseRefLabel = function (ch, v) {
-    var p = B.state.parsed;
-    var book = p ? p.book : '';
+  /* ---------------- 구절 선택 → 여러 개 복사 ("책 장:절 본문" 한 줄에 하나씩) ---------------- */
+  B.selKey = function (bi, ch, v) { return Number(bi) + ':' + Number(ch) + ':' + Number(v); };
+  B.verseRefLabel = function (ch, v, bookName) {
+    var book = bookName || (B.state.parsed ? B.state.parsed.book : '');
     return book ? (book + ' ' + ch + ':' + v) : (ch + ':' + v);
   };
-  B.verseCopyText = function (ch, v, text) {
-    return B.verseRefLabel(ch, v) + ' ' + String(text == null ? '' : text).trim();
+  B.verseCopyText = function (ch, v, text, bookName) {
+    return B.verseRefLabel(ch, v, bookName) + ' ' + String(text == null ? '' : text).trim();
+  };
+  B.selectedList = function () {
+    return Object.keys(B.state.selected).map(function (k) { return B.state.selected[k]; })
+      .sort(function (a, b) { return a.bookIndex - b.bookIndex || a.ch - b.ch || a.v - b.v; });
+  };
+  B.updateSelBar = function () {
+    var n = Object.keys(B.state.selected).length;
+    var bar = C.$('bibleSelBar'), count = C.$('bibleSelCount');
+    if (bar) bar.hidden = n === 0;
+    if (count) count.textContent = '선택 ' + n + '개';
+    return n;
+  };
+  /* 화면에 보이는 구절 요소들의 selected/copied 표시를 상태와 맞춤 */
+  B._syncVerseEls = function () {
+    var body = C.$('bibleBody');
+    if (!body || !body.querySelectorAll) return;
+    var els;
+    try { els = body.querySelectorAll('.bible-v'); } catch (e) { return; }
+    Array.prototype.forEach.call(els, function (el) {
+      var bi = Number(el.getAttribute('data-book')) || (B.state.parsed ? B.state.parsed.bookIndex : 0);
+      var key = B.selKey(bi, el.getAttribute('data-ch'), el.getAttribute('data-v'));
+      var sel = !!B.state.selected[key];
+      el.classList.toggle('selected', sel);
+      el.classList.toggle('copied', !!B.state.copiedKeys[key]);
+      try { el.setAttribute('aria-pressed', sel ? 'true' : 'false'); } catch (e) {}
+    });
+  };
+  B.clearSelection = function () {
+    B.state.selected = {};
+    B._syncVerseEls();
+    B.updateSelBar();
   };
   B._copyFallback = function (text) {
     var ta;
@@ -275,29 +602,62 @@
       fin(B._copyFallback(text));
     });
   };
+  /* 구절 탭 = 선택/해제 토글 (복사는 하단 선택 바에서) */
   B.onVerseTap = function (el) {
     if (!el || !B.state.open) return Promise.resolve(false);
     var ch = Number(el.getAttribute('data-ch')), v = Number(el.getAttribute('data-v'));
-    if (!ch || !v) return Promise.resolve(false);
-    var vt = el.querySelector ? el.querySelector('.bible-vtext') : null;
-    var text = vt ? String(vt.textContent || '') : '';
-    var line = B.verseCopyText(ch, v, text);
-    var label = B.verseRefLabel(ch, v);
-    return B.copyText(line).then(function (ok) {
-      if (ok) {
-        el.classList.remove('selected');
-        el.classList.add('copied');
-        setTimeout(function () { try { el.classList.remove('copied'); } catch (e) {} }, 1200);
-        C.toast('복사했어요: ' + label, 'success');
-      } else {
+    var bi = Number(el.getAttribute('data-book')) ||
+      (B.state.viewKind === 'chapter' && B.state.cur ? B.state.cur.bookIndex : 0) ||
+      (B.state.parsed ? B.state.parsed.bookIndex : 0);
+    if (!bi || !ch || !v) return Promise.resolve(false);
+    var key = B.selKey(bi, ch, v);
+    var nowSel;
+    if (B.state.selected[key]) {
+      delete B.state.selected[key];
+      nowSel = false;
+    } else {
+      var vt = el.querySelector ? el.querySelector('.bible-vtext') : null;
+      B.state.selected[key] = {
+        bookIndex: bi, book: B.BOOKS[bi - 1] || '', ch: ch, v: v,
+        text: vt ? String(vt.textContent || '') : ''
+      };
+      nowSel = true;
+    }
+    delete B.state.copiedKeys[key];
+    el.classList.toggle('selected', nowSel);
+    el.classList.remove('copied');
+    try { el.setAttribute('aria-pressed', nowSel ? 'true' : 'false'); } catch (e) {}
+    B.updateSelBar();
+    return Promise.resolve(nowSel);
+  };
+  /* 선택 구절을 책·장·절 순으로 정렬해 복사. 성공하면 선택 해제 + copied 표시 잠깐 유지 */
+  B.copySelected = function () {
+    var list = B.selectedList();
+    if (!list.length) { C.toast('복사할 구절을 먼저 선택해 주세요.', 'info'); return Promise.resolve(false); }
+    var text = list.map(function (s) { return B.verseCopyText(s.ch, s.v, s.text, s.book); }).join('\n');
+    return B.copyText(text).then(function (ok) {
+      if (!ok) {
         C.toast('복사가 안 됐어요. 길게 눌러 직접 복사해 주세요.', 'info');
+        return false;
       }
+      B.state.copiedKeys = {};
+      list.forEach(function (s) { B.state.copiedKeys[B.selKey(s.bookIndex, s.ch, s.v)] = true; });
+      B.state.selected = {};
+      B._syncVerseEls();
+      B.updateSelBar();
+      setTimeout(function () {
+        B.state.copiedKeys = {};
+        if (B.state.open) B._syncVerseEls();
+      }, 1200);
+      C.toast(list.length === 1
+        ? '복사했어요: ' + B.verseRefLabel(list[0].ch, list[0].v, list[0].book)
+        : '복사했어요: ' + list.length + '개 구절', 'success');
       return true;
     });
   };
 
   B.toggleRead = function () {
-    if (!B.state.open) return Promise.resolve(false);
+    if (!B.state.open || B.state.mode !== 'mcheyne') return Promise.resolve(false);
     var me = C.auth.me(); if (!me) return Promise.resolve(false);
     var M = C.missions;
     var ymd = B.state.ymd, idx = B.state.idx;
@@ -334,6 +694,13 @@
     if (layer && C._releaseHistory) C._releaseHistory(layer);
     B.state.open = false;
     B.state.parsed = null;
+    B.state.mode = 'mcheyne';
+    B.state.viewKind = 'ref';
+    B.state.cur = null;
+    B.state.pickerBook = 0;
+    B.state.selected = {};
+    B.state.copiedKeys = {};
+    B.state._returnView = null;
     var el = C.$('bibleViewer');
     if (el && el.parentNode) {
       if (!immediate) {

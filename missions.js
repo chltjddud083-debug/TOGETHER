@@ -127,8 +127,33 @@
     }
     M._map = map; return map;
   };
-  M.dayIndex = function (ymd) { if (!C.isYmd(ymd)) return undefined; var d = C.parseYmd(ymd); if (C.ymd(d) !== ymd) return undefined; return M.buildMap()[(d.getMonth() + 1) + '-' + d.getDate()]; };
-  M.refsOf = function (ymd) { var i = M.dayIndex(ymd); return (i === undefined || i === null) ? null : window.MCHEYNE.days[i]; };
+  function validYmd(s) { return C.isYmd(s) && C.ymd(C.parseYmd(s)) === s; }
+  /* 개인별 1독 기간: together_mission_mcheyne/<key>/_period = {start,end} (365일).
+     설정하면 시작일이 Day1, 미설정이면 기존 1월 1일 매핑 그대로. ukey 생략 시 로그인한 본인. */
+  M.mcPeriod = function (ukey) {
+    var key = ukey || ((C.auth.me() || {}).key);
+    if (!key) return null;
+    var raw = ((C.data.together_mission_mcheyne || {})[key] || {})._period;
+    if (!raw || typeof raw !== 'object') return null;
+    if (validYmd(raw.start)) return { start: raw.start, end: C.addDays(raw.start, 364) };
+    if (validYmd(raw.end)) return { start: C.addDays(raw.end, -364), end: raw.end };
+    return null;
+  };
+  M.dayIndex = function (ymd, ukey) {
+    if (!validYmd(ymd)) return undefined;
+    var period = M.mcPeriod(ukey);
+    if (period) {
+      var i = C.diffDays(period.start, ymd);
+      return (i >= 0 && i < 365) ? i : undefined;
+    }
+    var d = C.parseYmd(ymd);
+    return M.buildMap()[(d.getMonth() + 1) + '-' + d.getDate()];
+  };
+  M.refsOf = function (ymd, ukey) {
+    var i = M.dayIndex(ymd, ukey);
+    var days = (window.MCHEYNE && window.MCHEYNE.days) || [];
+    return (i === undefined || i === null || !days[i]) ? null : days[i];
+  };
   M.todayRefs = M.refsOf;
   /* 맥체인 구절 표시용: 숫자 끝에 '장'을 붙인다 ("요한복음 13" → "요한복음 13장", "역대하 27-28" → "역대하 27–28장") · 절 범위 구절은 그대로 절 표기 */
   M.refLabel = function (ref) {
@@ -182,7 +207,7 @@
   };
   M.toggleMcheyne = async function (ymd, i) {
     var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
-    if (!M.refsOf(ymd)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
+    if (!M.refsOf(ymd, me.key)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
     var cur = M.mcheyneState(me.key, ymd)[i];
     var base = 'together_mission_mcheyne/' + me.key + '/' + ymd;
     if (cur) {
@@ -206,10 +231,12 @@
     var m = (C.data.together_mission_mcheyne || {})[ukey] || {};
     var done = 0, read = 0;
     for (var k in m) {
+      if (k === '_period') continue;
+      if (!M.refsOf(k, ukey)) continue;
       var day = m[k] || {}; var c = 0;
       for (var i = 0; i < 4; i++) if (day[i]) c++;
       read += c;
-      if (c === 4 && M.refsOf(k)) done++;
+      if (c === 4) done++;
     }
     return { done: done, total: 365, pct: Math.round(done / 365 * 100), readings: read };
   };
@@ -1382,7 +1409,7 @@
     var set = {};
     var m = (C.data.together_mission_mcheyne || {})[ukey] || {};
     for (var ymd in m) {
-      var refs = M.refsOf(ymd); if (!refs) continue;
+      var refs = M.refsOf(ymd, ukey); if (!refs) continue;
       var s = M.mcheyneState(ukey, ymd);
       for (var i = 0; i < 4; i++) {
         if (!s[i]) continue;
@@ -1421,11 +1448,32 @@
     '</div>';
   };
 
+  /* 1독 기간 설정 UI (개인별) — 기간은 365일, 시작일이 Day1 */
+  M.mcPeriodHtml = function (me) {
+    var period = M.mcPeriod(me.key);
+    var nowTxt = period
+      ? '현재 1독 기간: <b>' + C.fmtDay(period.start) + ' ~ ' + C.fmtDay(period.end) + '</b> (365일 · 시작일이 Day 1)'
+      : '현재: <b>1월 1일 기준</b> (매년 1월 1일이 Day 1)';
+    return '<div class="card" id="mcPeriodCard">' +
+      '<div class="sub-title">🗓️ 1독 기간 설정</div>' +
+      '<div class="muted small" id="mcPeriodNow">' + nowTxt + '</div>' +
+      '<div class="form-grid">' +
+        '<label class="cfg-lab">시작일<input class="input" id="mcPeriodStart" type="date" value="' + (period ? period.start : '') + '" onchange="TG.missions.mcPeriodInput(\'start\')"></label>' +
+        '<label class="cfg-lab">종료일<input class="input" id="mcPeriodEnd" type="date" value="' + (period ? period.end : '') + '" onchange="TG.missions.mcPeriodInput(\'end\')"></label>' +
+      '</div>' +
+      '<div class="foot-note">맥체인 분량은 365일이라 기간도 365일로 맞춰집니다. 시작일을 바꾸면 종료일이 시작+364일로, 종료일만 바꾸면 시작일이 종료-364일로 맞춰지고, 둘 다 입력한 상태에서는 시작일 기준으로 저장됩니다.</div>' +
+      '<div class="btn-row">' +
+        '<button type="button" class="btn primary small" id="mcPeriodSaveBtn" onclick="TG.missions.saveMcPeriod()">기간 저장</button>' +
+        '<button type="button" class="btn ghost small" id="mcPeriodResetBtn" onclick="TG.missions.resetMcPeriod()">초기화 (1월 1일 기준)</button>' +
+      '</div></div>';
+  };
+
   M.sheetMcheyneHtml = function (me) {
     var today = C.today();
     if (!M.mcDate || !C.isYmd(M.mcDate)) M.mcDate = today;
     var sel = M.mcDate;
-    var refs = M.refsOf(sel);
+    var period = M.mcPeriod(me.key);
+    var refs = M.refsOf(sel, me.key);
     var st = M.mcheyneState(me.key, sel);
     var cnt = st.filter(Boolean).length;
     var prog = M.mcProgress(me.key);
@@ -1438,7 +1486,9 @@
           '<span class="mc-row-txt"><span class="mc-full">' + C.esc(rLabel) + '</span>' + (info.late ? '<span class="late-badge">지각</span>' : '') + '</span>' +
         '</button>' +
         '<button type="button" class="mc-read-btn mc-open" id="mcOpen' + i + '" data-idx="' + i + '" onclick="event.stopPropagation();TG.bible.openFromMcheyne(\'' + sel + '\',' + i + ')" title="' + C.esc(rLabel) + ' 개역한글 말씀 보기" aria-label="' + C.esc(rLabel) + ' 말씀 보기"><span aria-hidden="true">📖</span> 말씀</button></div>';
-    }).join('') : '<div class="empty">이 날짜는 맥체인 읽기표(1월 1일~12월 31일)에 없는 날입니다.</div>';
+    }).join('') : '<div class="empty">' + (period
+      ? '이 날짜는 설정한 1독 기간(' + period.start + ' ~ ' + period.end + ') 밖의 날입니다.'
+      : '이 날짜는 맥체인 읽기표(1월 1일~12월 31일)에 없는 날입니다.') + '</div>';
     var allRead = !!(refs && st[0] && st[1] && st[2] && st[3]);
     var allBtn = refs ? '<div class="mc-all-row">' +
       '<button type="button" class="btn ghost small mc-all-btn' + (allRead ? ' done' : '') + '" id="mcCheckAllBtn" onclick="TG.missions.mcSetAll(' + (allRead ? 'false' : 'true') + ')">' + (allRead ? '↺ 전체 해제' : '✓ 전체 체크') + '</button>' +
@@ -1459,7 +1509,9 @@
       '<div class="mc-reads">' + mcBtns + '</div>' +
       '<div class="bar" style="margin:10px 0 4px"><div class="bar-fill" style="width:' + (cnt * 25) + '%"></div></div>' +
       '<div class="foot-note">이 날 <b>' + cnt + '/4</b> 본문 · 전체 진도 <b>' + prog.done + '일</b> / 365일 (' + prog.pct + '%) · 읽은 본문 ' + prog.readings + '/1460</div>' +
-      '<div class="btn-row"><button type="button" class="btn ghost small" id="mcCalBtn" onclick="TG.missions.toggleCal()">📅 월별 달력 ' + (M.mcCalOpen ? '접기' : '보기') + '</button></div>' +
+      M.mcPeriodHtml(me) +
+      '<div class="btn-row"><button type="button" class="btn ghost small" id="mcCalBtn" onclick="TG.missions.toggleCal()">📅 월별 달력 ' + (M.mcCalOpen ? '접기' : '보기') + '</button>' +
+      '<button type="button" class="btn ghost small" id="mcBibleAllBtn" onclick="TG.bible.openAll()">📚 전체성경</button></div>' +
       calHtml;
   };
 
@@ -1685,14 +1737,27 @@
       '<div class="mission-sums" id="missionSums">' + M.DEFS.map(function (d) { return M.summaryCardHtml(d, me, today); }).join('') + '</div>';
   };
 
-  M.mcStep = function (n) { M.mcDate = C.addDays(M.mcDate || C.today(), n); M.mcMonth = M.mcDate.slice(0, 7); M.renderSheetBody(); };
+  /* 시트 전체를 다시 그려도 달력이 보이던 스크롤 위치를 잃지 않게 하는 도우미 */
+  M._sheetScrollTop = function () { var b = C.$('sheetBody'); return b ? (b.scrollTop || 0) : 0; };
+  M._restoreSheetScroll = function (top) { var b = C.$('sheetBody'); if (b) { try { b.scrollTop = top; } catch (e) {} } };
+  M._scrollMcTo = function (id, block) {
+    try { var el = C.$(id); if (el && el.scrollIntoView) el.scrollIntoView({ block: block || 'start', behavior: 'smooth' }); } catch (e) {}
+  };
+  M.mcStep = function (n) {
+    var top = M.mcCalOpen ? M._sheetScrollTop() : null;
+    M.mcDate = C.addDays(M.mcDate || C.today(), n); M.mcMonth = M.mcDate.slice(0, 7);
+    M.renderSheetBody();
+    if (top !== null) M._restoreSheetScroll(top);
+  };
   M.setMcDate = function (d) {
     if (!C.isYmd(d)) return;
     var t = C.today();
     if (d < '2020-01-01') d = '2020-01-01';
     if (d > t) { C.toast('아직 오지 않은 날짜입니다.', 'info'); d = t; }
+    var top = (M.sheetKey === 'mcheyne' && M.mcCalOpen) ? M._sheetScrollTop() : null;
     M.mcDate = d; M.mcMonth = d.slice(0, 7);
-    if (M.sheetKey === 'mcheyne') M.renderSheetBody(); else M.render(C.$('app'));
+    if (M.sheetKey === 'mcheyne') { M.renderSheetBody(); if (top !== null) M._restoreSheetScroll(top); }
+    else M.render(C.$('app'));
   };
   var LATE_TOAST = '읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)';
   M.LATE_TOAST = LATE_TOAST;
@@ -1719,7 +1784,7 @@
     try {
       var me = C.auth.me(); if (!me) return false;
       var ymd = M.mcDate || C.today();
-      if (!M.refsOf(ymd)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
+      if (!M.refsOf(ymd, me.key)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
       var sub = 'together_mission_mcheyne/' + me.key + '/' + ymd;
       var late = on ? M.isLateFor('mcheyne', ymd) : false;
       if (on) {
@@ -1733,10 +1798,59 @@
       return true;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
   };
-  M.toggleCal = function () { M.mcCalOpen = !M.mcCalOpen; M.renderSheetBody(); };
+  /* 기간 입력: 한쪽을 바꾸면 반대쪽을 365일 기간에 맞게 채운다 */
+  M.mcPeriodInput = function (which) {
+    var startEl = C.$('mcPeriodStart'), endEl = C.$('mcPeriodEnd');
+    if (!startEl || !endEl) return;
+    if (which === 'start' && validYmd(startEl.value)) endEl.value = C.addDays(startEl.value, 364);
+    else if (which === 'end' && validYmd(endEl.value)) startEl.value = C.addDays(endEl.value, -364);
+  };
+  M.saveMcPeriod = async function () {
+    try {
+      var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
+      var start = C.val('mcPeriodStart'), end = C.val('mcPeriodEnd');
+      if (start && !validYmd(start)) throw new Error('시작일을 올바르게 입력하세요.');
+      if (end && !validYmd(end)) throw new Error('종료일을 올바르게 입력하세요.');
+      if (!start && !end) throw new Error('시작일 또는 종료일을 입력하세요.');
+      var cur = M.mcPeriod(me.key);
+      if (cur && start === cur.start && end && end !== cur.end) {
+        /* 종료일만 바꾼 경우: 종료 기준으로 시작일을 맞춘다 */
+        start = C.addDays(end, -364);
+      } else if (start) {
+        /* 시작일 입력(둘 다 입력 포함): 시작일 기준 */
+        end = C.addDays(start, 364);
+      } else {
+        start = C.addDays(end, -364);
+      }
+      await C.db.set('together_mission_mcheyne/' + me.key + '/_period', { start: start, end: end });
+      C.toast('1독 기간을 ' + start + ' ~ ' + end + ' (365일)로 저장했습니다.', 'success');
+      if (M.refreshViews) M.refreshViews(); else M.renderSheetBody();
+      return true;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
+  };
+  M.resetMcPeriod = async function () {
+    try {
+      var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
+      await C.db.del('together_mission_mcheyne/' + me.key + '/_period');
+      C.toast('1독 기간을 초기화했습니다. (1월 1일 기준)', 'success');
+      if (M.refreshViews) M.refreshViews(); else M.renderSheetBody();
+      return true;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
+  };
+  M.toggleCal = function () {
+    M.mcCalOpen = !M.mcCalOpen;
+    M.renderSheetBody();
+    /* 다시 그리면 스크롤이 맨 위로 가므로, 열 때는 달력으로·닫을 때는 버튼 위치로 이동 */
+    if (M.mcCalOpen) M._scrollMcTo('mcCalWrap', 'start');
+    else M._scrollMcTo('mcCalBtn', 'center');
+  };
   M.calMove = function (n) {
+    if (!M.mcMonth) M.mcMonth = (M.mcDate || C.today()).slice(0, 7);
+    var top = M._sheetScrollTop();
     var p = M.mcMonth.split('-'); var d = new Date(+p[0], +p[1] - 1 + n, 1);
-    M.mcMonth = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); M.renderSheetBody();
+    M.mcMonth = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+    M.renderSheetBody();
+    M._restoreSheetScroll(top);
   };
   M.calHtml = function (ukey, sel, monthStr) {
     var first = monthStr + '-01', last = C.monthEnd(first);
@@ -1745,7 +1859,7 @@
     for (var i = 0; i < startDow; i++) cells.push('<div class="cal-cell dim"></div>');
     var today = C.today();
     C.rangeDays(first, last).forEach(function (dt) {
-      var refs = M.refsOf(dt); var st = refs ? M.mcheyneState(ukey, dt) : [false, false, false, false];
+      var refs = M.refsOf(dt, ukey); var st = refs ? M.mcheyneState(ukey, dt) : [false, false, false, false];
       var c = st.filter(Boolean).length;
       var lateAll = c === 4 && !M.mcheyneDayOnTime(ukey, dt);
       var cls = 'cal-cell' + (dt === sel ? ' sel' : '') + (dt === today ? ' today' : '') + (c === 4 ? ' done' : '') + (lateAll ? ' late' : '') + (!refs ? ' noref' : '') + (dt > today ? ' future' : '');
@@ -1753,7 +1867,7 @@
       cells.push('<button type="button" class="' + cls + '"' + (dt > today ? ' disabled' : '') + ' onclick="TG.missions.setMcDate(\'' + dt + '\')"><span class="cal-d">' + C.parseYmd(dt).getDate() + '</span>' + dots + '</button>');
     });
     var pm = monthStr.split('-');
-    return '<div class="calendar">' +
+    return '<div class="calendar" id="mcCalWrap">' +
       '<div class="cal-head"><button type="button" class="icon-btn" onclick="TG.missions.calMove(-1)" aria-label="이전 달">◀</button><b>' + pm[0] + '년 ' + (+pm[1]) + '월</b><button type="button" class="icon-btn" onclick="TG.missions.calMove(1)" aria-label="다음 달">▶</button></div>' +
       '<div class="cal-grid">' + ['일', '월', '화', '수', '목', '금', '토'].map(function (w, ix) { return '<div class="cal-w' + (ix === 0 ? ' sun' : (ix === 6 ? ' sat' : '')) + '">' + w + '</div>'; }).join('') + cells.join('') + '</div>' +
       '<div class="foot-note">점 4개 = 그날 4본문 · 모두 채워지면 완료(초록)</div>' +
@@ -2121,7 +2235,7 @@
       var daysMap = mcAll[uk] || {};
       for (var dt in daysMap) {
         if (!inPeriod(dt) || !M.mcheyneDayDone(uk, dt)) continue;
-        var refs = M.refsOf(dt) || [];
+        var refs = M.refsOf(dt, uk); if (!refs) continue;
         items.push({ kind: 'mcheyne', date: dt, ts: C.parseYmd(dt).getTime(), user: M.userName(uk), html: '<div class="feed-body">📚 ' + refs.map(function (r) { return C.esc(C.abbrRef(M.refLabel(r))); }).join(' · ') + '</div>' });
       }
     }
