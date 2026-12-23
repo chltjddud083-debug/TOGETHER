@@ -642,13 +642,17 @@
     var labels = { dept: '부서 교제록', officer: '임원 교제록', visit: '심방 교제록' };
     return (f.date || '') + ' · ' + (labels[f.type] || '교제록') + ' · ' + (f.title || '(제목 없음)');
   };
-  /* 카드 상세 버튼: 연결 있으면 누구나 바로 보기(열람 전용 포함), 없으면 임원 이상만 등록/기존 교제록 선택 */
-  E.fellowshipBtnHtml = function (ev, can) {
+  /* 카드 상세 버튼: 연결 있으면 누구나 바로 보기(열람 전용 포함), 없으면 임원 이상만 등록/기존 교제록 선택.
+     fromDay=true면 달력 날짜 팝업용 — 누르면 팝업을 먼저 닫고 이동/등록/선택한다 */
+  E.fellowshipBtnHtml = function (ev, can, fromDay) {
     var linked = E.linkedFellowship(ev);
     if (!linked && !can) return '';
-    var btn = '<button type="button" class="mini-btn" id="evFellowshipBtn_' + C.esc(ev.id) + '" onclick="TG.events.openFellowship(\'' + E.jsq(ev.id) + '\')">' +
+    var openFn = fromDay ? 'openFellowshipFromDay' : 'openFellowship';
+    var pickFn = fromDay ? 'pickFellowshipFromDay' : 'pickFellowship';
+    var idSuffix = (fromDay ? 'Day_' : '_') + C.esc(ev.id);
+    var btn = '<button type="button" class="mini-btn" id="evFellowshipBtn' + idSuffix + '" onclick="TG.events.' + openFn + '(\'' + E.jsq(ev.id) + '\')">' +
       (linked ? '📖 교제록 보기' : '📖 교제록 등록') + '</button>';
-    if (!linked) btn += '<button type="button" class="mini-btn" id="evFellowshipPick_' + C.esc(ev.id) + '" onclick="TG.events.pickFellowship(\'' + E.jsq(ev.id) + '\')">📖 기존 교제록 선택</button>';
+    if (!linked) btn += '<button type="button" class="mini-btn" id="evFellowshipPick' + idSuffix + '" onclick="TG.events.' + pickFn + '(\'' + E.jsq(ev.id) + '\')">📖 기존 교제록 선택</button>';
     return btn;
   };
   /* 일정 상세에서 등록된 교제록을 골라 연결 */
@@ -699,6 +703,9 @@
     if (!C.fellowship || !C.fellowship.openForm) { C.toast('교제록 모듈을 불러오지 못했습니다.', 'error'); return; }
     C.fellowship.openForm('dept', null, { title: ev.title || '', date: ev.start || '', place: ev.place || '', body: ev.note || '', eventId: id });
   };
+  /* 달력 날짜 팝업에서 바로 교제록으로 — 팝업이 교제록 화면/폼을 가리지 않게 먼저 닫는다 */
+  E.openFellowshipFromDay = function (id) { E.closeDay(); E.openFellowship(id); };
+  E.pickFellowshipFromDay = function (id) { E.closeDay(); E.pickFellowship(id); };
 
   E.cardHtml = function (ev, today, can) {
     var t = E.typeOf(ev);
@@ -866,6 +873,7 @@
         (ev.place ? '<div class="ev-day-line">📍 ' + C.esc(ev.place) + '</div>' : '') +
         (ev.note ? '<div class="ev-day-note">' + C.esc(ev.note) + '</div>' : '') +
         chkHtml +
+        (function () { var fb = E.fellowshipBtnHtml(ev, can, true); return fb ? '<div class="ev-card-foot-row"><span class="entry-acts ev-card-acts">' + fb + '</span></div>' : ''; })() +
         '</div>';
     }).join('');
     return '<div class="sheet-bg ev-day-bg modal-enter" id="evDaySheet" onclick="if(event.target===this)TG.events.closeDay()">' +
