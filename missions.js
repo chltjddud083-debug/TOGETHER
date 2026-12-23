@@ -767,7 +767,82 @@
     var me = C.auth.me(); if (!me || !e) return false;
     return e.userKey === me.key || C.auth.isOwner();
   };
+  /* 조각말씀 같은 링크 판정: 유튜브 형태 차이·추적 파라미터·끝 슬래시는 같은 링크로 본다 */
+  M.pieceLinkKey = function (u) {
+    var s = String(u || '').trim(); if (!s) return '';
+    var yt = M.youtubeWatchUrl ? M.youtubeWatchUrl(s) : '';
+    if (yt) return yt;
+    try {
+      var url = new URL(M.normUrl(s));
+      var host = String(url.hostname || '').toLowerCase().replace(/^www\./, '');
+      var path = String(url.pathname || '/').replace(/\/+$/, '') || '/';
+      var params = [];
+      if (url.searchParams) {
+        url.searchParams.forEach(function (v, k) {
+          if (/^(utm_|fbclid$|gclid$|si$|feature$)/i.test(k)) return;
+          params.push(k + '=' + v);
+        });
+      }
+      params.sort();
+      return url.protocol + '//' + host + (url.port ? ':' + url.port : '') + path + (params.length ? '?' + params.join('&') : '') + (url.hash || '');
+    } catch (e) { return M.normUrl(s).replace(/\/+$/, ''); }
+  };
+  /* 기존 글들 중 같은 링크가 몇 건인지, 본인이 이미 올린 적이 있는지 */
+  M.pieceDupInfoFor = function (link, userKey, excludeId) {
+    var key = M.pieceLinkKey(link);
+    var info = { count: 0, ordinal: 1, sameUser: false };
+    if (!key) return info;
+    var col = C.data.together_mission_piece || {};
+    for (var id in col) {
+      if (excludeId && id === excludeId) continue;
+      var e = col[id]; if (!e || !e.link) continue;
+      if (M.pieceLinkKey(e.link) !== key) continue;
+      info.count++;
+      if (userKey && e.userKey === userKey) info.sameUser = true;
+    }
+    info.ordinal = info.count + 1;
+    return info;
+  };
+  /* 글별 같은 링크 순번(오래된 글부터 1·2·3…)과 본인 중복 여부 */
+  M.pieceDupMap = function () {
+    var col = C.data.together_mission_piece || {}, list = [];
+    for (var id in col) { var e = col[id]; if (e && e.link) list.push(Object.assign({ id: id }, e)); }
+    list.sort(function (a, b) {
+      return String(a.date || '').localeCompare(String(b.date || '')) ||
+        (a.createdAt || 0) - (b.createdAt || 0) || String(a.id).localeCompare(String(b.id));
+    });
+    var seen = {}, map = {};
+    list.forEach(function (p) {
+      var key = M.pieceLinkKey(p.link); if (!key) return;
+      var g = seen[key] || (seen[key] = { n: 0, users: {} });
+      g.n++;
+      map[p.id] = { n: g.n, sameUser: !!g.users[p.userKey] };
+      g.users[p.userKey] = 1;
+    });
+    return map;
+  };
+  M.pieceDupBadge = function (info) {
+    if (!info || info.n < 2) return '';
+    var label = (info.sameUser ? '중복 · ' : '') + '같은 링크 ' + info.n + '번째';
+    return ' <span class="dup-badge">' + label + '</span>';
+  };
   M.savePiece = async function () {
+    try {
+      var me = C.auth.me(); if (!me) return;
+      var text = C.val('pieceText'), link = C.val('pieceLink');
+      if (!text) throw new Error('묵상글을 입력하세요.');
+      var dup = link ? M.pieceDupInfoFor(link, me.key, M.editingPiece) : null;
+      var oldP0 = M.editingPiece ? (C.data.together_mission_piece || {})[M.editingPiece] : null;
+      var sameAsOld = !!(oldP0 && link && M.pieceLinkKey(oldP0.link) === M.pieceLinkKey(link));
+      /* 본인이 이미 올린 링크면 등록 전에 알려 주고, 그래도 올릴지 확인한다 */
+      if (dup && dup.sameUser && !sameAsOld) {
+        C.confirmBox('중복이에요. 이미 올린 링크와 같아요. 이번이 같은 링크 ' + dup.ordinal + '번째예요. 그래도 등록할까요?', function () { M._doSavePiece(dup); });
+        return;
+      }
+      await M._doSavePiece(dup);
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+  };
+  M._doSavePiece = async function (dup) {
     try {
       var me = C.auth.me(); if (!me) return;
       var text = C.val('pieceText'), link = C.val('pieceLink'), linkTitle = C.val('pieceLinkTitle');
@@ -781,7 +856,9 @@
         M.editingPiece = null; C.toast('묵상이 수정되었습니다.', 'success');
       } else {
         await C.db.post('together_mission_piece', { userKey: me.key, date: C.today(), link: link, linkTitle: linkTitle, text: text, createdAt: Date.now() });
-        C.toast('묵상이 등록되었습니다 — 오늘의 조각말씀 성공 ✓', 'success');
+        C.toast(dup && dup.count > 0
+          ? '묵상이 등록되었습니다 — ' + (dup.sameUser ? '중복 · ' : '') + '같은 링크 ' + dup.ordinal + '번째예요 ✓'
+          : '묵상이 등록되었습니다 — 오늘의 조각말씀 성공 ✓', 'success');
       }
       afterWrite();
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
@@ -1066,11 +1143,12 @@
         (filtering ? '<div class="empty">조건에 맞는 글이 없습니다.<br><button type="button" class="btn ghost small all-filter-reset" id="allReset' + (isPiece ? 'Piece' : 'Thanks') + '" onclick="TG.missions.resetAllFilter(\'' + kind + '\')">필터 초기화</button></div>'
           : '<div class="empty">' + (isPiece ? '아직 등록된 묵상이 없습니다.' : '아직 감사일기가 없습니다.') + '</div>') + '</div>';
     }
+    var dupMap = isPiece ? M.pieceDupMap() : {};
     var html = '<div class="entry-list all-entries" id="' + listId + '">' + list.slice(0, shown).map(function (p) {
       var can = M.canEditEntry(p);
       var acts = can ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.missions.' + editFn + '(\'' + p.id + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.missions.' + delFn + '(\'' + p.id + '\')">🗑</button></span>' : '';
       /* 조각말씀: 메타 줄 → 링크(맨 위, 눈에 띄게) → 묵상 내용(아래, 큰 글씨) */
-      var linkHtml = (isPiece && p.link) ? '<div class="entry-link-row"><button type="button" class="linklike entry-link piece-link" data-url="' + C.esc(p.link) + '" onclick="TG.missions.openLink(\'' + C.esc(p.link).replace(/'/g, '&#39;') + '\')">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</button></div>' : '';
+      var linkHtml = (isPiece && p.link) ? '<div class="entry-link-row"><button type="button" class="linklike entry-link piece-link" data-url="' + C.esc(p.link) + '" onclick="TG.missions.openLink(\'' + C.esc(p.link).replace(/'/g, '&#39;') + '\')">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</button>' + M.pieceDupBadge(dupMap[p.id]) + '</div>' : '';
       return '<div class="entry' + (isPiece ? ' entry-piece' : '') + '" data-id="' + C.esc(p.id) + '">' +
         '<div class="entry-head"><span class="entry-who"><b>' + C.esc(M.userName(p.userKey)) + '</b> <span class="entry-date">' + C.fmtShort(p.date) + '</span>' + (M.entryLate(kind, p) ? ' <span class="late-badge">지각</span>' : '') + '</span>' + acts + '</div>' +
         (!isPiece && p.title ? '<div class="entry-title">' + C.esc(p.title) + '</div>' : '') +
@@ -2221,9 +2299,10 @@
     }).join('') + '</div>';
     var inPeriod = function (d) { return d && d >= period.from && d <= period.to; };
     var items = [];
+    var pieceDupMap = M.pieceDupMap();
     for (var id in C.data.together_mission_piece) {
       var p = C.data.together_mission_piece[id]; if (!p || !inPeriod(p.date)) continue;
-      items.push({ kind: 'piece', date: p.date, ts: p.createdAt || 0, user: M.userName(p.userKey), html: '<div class="feed-title">📖 ' + C.esc(trunc(p.text, 60)) + '</div>' + (p.link ? '<a class="feed-link" href="' + C.esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link) + '" target="_blank" rel="noopener" title="' + C.esc(p.link) + '">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</a>' : '') });
+      items.push({ kind: 'piece', date: p.date, ts: p.createdAt || 0, user: M.userName(p.userKey), html: '<div class="feed-title">📖 ' + C.esc(trunc(p.text, 60)) + '</div>' + (p.link ? '<a class="feed-link" href="' + C.esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link) + '" target="_blank" rel="noopener" title="' + C.esc(p.link) + '">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</a>' + M.pieceDupBadge(pieceDupMap[id]) : '') });
     }
     for (var tid in C.data.together_mission_thanks) {
       var t = C.data.together_mission_thanks[tid]; if (!t || !inPeriod(t.date)) continue;
