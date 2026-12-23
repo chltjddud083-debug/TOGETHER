@@ -295,14 +295,14 @@
   };
   C.home.goAccounting = function () { G.go('accounting'); };
 
-  /* 홈의 내 미션 항목 클릭 → 미션(내 미션) 탭으로 이동하면서 해당 미션 팝업 시트를 바로 연다 */
+  /* 1223-15: 홈의 미션 항목 클릭 → 미션 탭으로 전환하지 않고 홈 화면 위에 미션 팝업 시트만 연다.
+     뒤로가기/닫기 시 팝업만 닫히고 홈 그대로 (홈 진행률은 낙관적 데이터 갱신으로 즉시 반영).
+     홈이 아닌 다른 화면에서 호출된 경우에만 미션 탭으로 이동한 뒤 팝업을 연다. */
   C.home.goMission = function (k) {
-    C.ui.mView = 'mine';
-    G.go('mission');
-    if (k && C.missions && C.missions.openMission) {
-      if (k === 'mcheyne' && C.missions) C.missions.mcDate = C.today();
-      C.missions.openMission(k);
-    }
+    if (!k || !C.missions || !C.missions.openMission) { C.ui.mView = 'mine'; G.go('mission'); return; }
+    if (C.ui.tab !== 'home') { C.ui.mView = 'mine'; G.go('mission'); }
+    if (k === 'mcheyne' && C.missions) C.missions.mcDate = C.today();
+    C.missions.openMission(k);
   };
   /* 우하단 플로팅 홈 버튼 — 어느 탭에서든 가벼운 햅틱과 함께 홈으로 이동 */
   G.fabHome = function () {

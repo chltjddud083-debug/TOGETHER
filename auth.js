@@ -246,6 +246,8 @@
   A.logout = function () {
     A.clearSession();
     A._seenSaveMeta(null);
+    /* 1223-15: 회계 장부 편집 모드는 로그아웃 시 해제 */
+    if (C.accounting && C.accounting.state) { C.accounting.state.ledgerEdit = false; C.accounting.state.ledgerEditBy = ''; }
     C.closeModal();
     C.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check' };
     if (C.clearRoute) C.clearRoute();

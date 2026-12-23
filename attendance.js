@@ -24,7 +24,9 @@
       checkDate: t,
       checkSession: A.defaultSessionFor(t) || 'wed',
       stats: { periodType: 'month', year: d.getFullYear(), month: d.getMonth() + 1, quarter: Math.floor(d.getMonth() / 3) + 1, half: d.getMonth() < 6 ? 1 : 2, session: 'all', search: '' },
-      award: { year: d.getFullYear(), quarter: Math.floor(d.getMonth() / 3) + 1, mode: 'quarter' }
+      award: { year: d.getFullYear(), quarter: Math.floor(d.getMonth() / 3) + 1, mode: 'quarter' },
+      exclPanel: false,
+      exp: null
     };
   };
 
@@ -186,9 +188,92 @@
     return rec && typeof rec === 'object' ? rec : {};
   };
   A.hasMarks = function (date, session) {
+    if (!A.isDateKey(date)) return false;
     var rec = A.sessionRecord(date, session);
     for (var k in rec) { var v = rec[k]; if (v === true || v === 'late' || v === 'absent' || v === 'present') return true; }
     return false;
+  };
+
+  /* ---------------- 1223-15: 출석일 제외 (_excluded/<date>_<session>) ----------------
+     together_attendance/_excluded/<date>_<session> = { excluded:true, reason, date, session, at, by }
+     기존 together_attendance 하위 노드만 사용(새 Firebase 루트 없음).
+     날짜 키(/^\d{4}-\d{2}-\d{2}$/)만 실제 출석 날짜로 취급해 _excluded 키를 오인하지 않는다. */
+  A.EXCL_QUICK = ['동계 수련회', '추석 연휴', '교회 행사'];
+  A.isDateKey = function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')); };
+  A.isSessionKey = function (k) { return k === 'wed' || k === 'sat' || k === 'sun'; };
+  A.exclKey = function (date, session) { return String(date) + '_' + String(session); };
+  A.exclPath = function (date, session) { return 'together_attendance/_excluded/' + A.exclKey(date, session); };
+  A.excludedRoot = function () {
+    var r = (C.data.together_attendance || {})._excluded;
+    return (r && typeof r === 'object') ? r : {};
+  };
+  A.excludedInfo = function (date, session) {
+    if (!A.isDateKey(date) || !A.isSessionKey(session)) return null;
+    var rec = A.excludedRoot()[A.exclKey(date, session)];
+    if (!rec || typeof rec !== 'object' || rec.excluded === false) return null;
+    return { date: date, session: session, reason: String(rec.reason || ''), at: Number(rec.at) || 0, by: String(rec.by || '') };
+  };
+  A.isExcluded = function (date, session) { return !!A.excludedInfo(date, session); };
+  A.excludedList = function (range, sessionFilter) {
+    var root = A.excludedRoot(), out = [], order = A.SESSIONS.map(function (s) { return s.k; });
+    for (var k in root) {
+      var rec = root[k]; if (!rec || typeof rec !== 'object' || rec.excluded === false) continue;
+      var date = A.isDateKey(rec.date) ? rec.date : (A.isDateKey(String(k).slice(0, 10)) ? String(k).slice(0, 10) : '');
+      var sess = A.isSessionKey(rec.session) ? rec.session : String(k).split('_')[1];
+      if (!A.isDateKey(date) || !A.isSessionKey(sess)) continue;
+      if (range && (date < range.from || date > range.to)) continue;
+      if (sessionFilter && sessionFilter !== 'all' && sess !== sessionFilter) continue;
+      out.push({ date: date, session: sess, reason: String(rec.reason || ''), at: Number(rec.at) || 0, by: String(rec.by || '') });
+    }
+    out.sort(function (a, b) { return a.date.localeCompare(b.date) || (order.indexOf(a.session) - order.indexOf(b.session)); });
+    return out;
+  };
+  A.setExcluded = async function (date, session, reason) {
+    if (!C.auth.isOfficer()) { C.toast('출석일 제외 설정은 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    if (!A.isDateKey(date) || !A.isSessionKey(session)) return false;
+    var r = String(reason == null ? '' : reason).trim().slice(0, 60);
+    var me = C.auth.me() || {};
+    try {
+      await C.db.set(A.exclPath(date, session), { excluded: true, reason: r, date: date, session: session, at: Date.now(), by: me.key || '' });
+      if (A.state) A.state.exclPanel = false;
+      C.toast('출석일에서 제외했습니다.' + (r ? ' (사유: ' + r + ')' : ''), 'success');
+      if (C.ui.tab === 'meeting' && C.ui.aView !== 'stats') A.render(C.$('app'));
+      return true;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
+  };
+  A.clearExcluded = async function (date, session) {
+    if (!C.auth.isOfficer()) { C.toast('출석일 제외 해제는 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    if (!A.isDateKey(date) || !A.isSessionKey(session)) return false;
+    try {
+      await C.db.del(A.exclPath(date, session));
+      /* 마지막 제외일이면 빈 _excluded 노드도 함께 정리 */
+      var root = (C.data.together_attendance || {})._excluded;
+      if (root && typeof root === 'object' && Object.keys(root).length === 0) await C.db.del('together_attendance/_excluded');
+      C.toast('출석일 제외를 해제했습니다.', 'success');
+      if (C.ui.tab === 'meeting' && C.ui.aView !== 'stats' && !(A.detail && A.detail.day)) A.render(C.$('app'));
+      return true;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
+  };
+  A.toggleExclPanel = function () {
+    if (!C.auth.isOfficer()) { C.toast('출석일 제외 설정은 임원 이상만 할 수 있습니다.', 'info'); return; }
+    A.state.exclPanel = !A.state.exclPanel;
+    A.render(C.$('app'));
+  };
+  A.pickExclReason = function (q) {
+    var el = C.$('attExclReason'); if (el) el.value = String(q || '');
+    try {
+      var chips = document.querySelectorAll('#attExclPanel [data-exclq]');
+      for (var i = 0; i < chips.length; i++) chips[i].classList.toggle('active', chips[i].getAttribute('data-exclq') === String(q || ''));
+    } catch (e) {}
+  };
+  A.saveExclFromCheck = function () {
+    var el = C.$('attExclReason');
+    return A.setExcluded(A.state.checkDate, A.state.checkSession, el ? el.value : '');
+  };
+  A.clearExcludedFromCheck = function () { return A.clearExcluded(A.state.checkDate, A.state.checkSession); };
+  A.dayClearExcluded = function () {
+    if (!A.detail || !A.detail.day) return false;
+    return A.clearExcluded(A.detail.day.date, A.detail.day.session);
   };
 
   /* 지각·결석 사유 — 같은 세션 노드의 _reasons/<memberId> 에 저장 (출석 값과 충돌 없음) */
@@ -261,6 +346,29 @@
       longList.map(function (m) { return A.attRowHtml(m, true); }).join('') +
       '</div>' : '';
 
+    /* 1223-15: 출석일 제외 배너·토글·사유 입력칸 */
+    var exclInfo = A.excludedInfo(st.checkDate, st.checkSession);
+    var exclBanner = exclInfo ? '<div class="att-excl-banner" id="attExclBanner">🚫 출석일 제외됨' +
+      (exclInfo.reason ? ' (사유: ' + C.esc(exclInfo.reason) + ')' : ' (사유 없음)') +
+      '<span class="muted small"> · 출석률·개근상 계산에서 제외</span></div>' : '';
+    var exclUi = '';
+    if (can) {
+      exclUi = '<div class="att-excl-row" id="attExclRow">' +
+        '<button type="button" class="btn ghost small att-excl-toggle' + (exclInfo ? ' on' : '') + '" id="attExclToggleBtn" aria-expanded="' + (A.state.exclPanel ? 'true' : 'false') + '" onclick="TG.attendance.toggleExclPanel()">🚫 출석일 제외</button>' +
+        (exclInfo ? '<button type="button" class="btn ghost small danger att-excl-clear" id="attExclClearBtn" onclick="TG.attendance.clearExcludedFromCheck()">제외 해제</button>' : '') +
+        '</div>';
+      if (A.state.exclPanel) {
+        var curR = exclInfo ? exclInfo.reason : (A.state.exclReasonDraft || '');
+        exclUi += '<div class="att-excl-panel" id="attExclPanel">' +
+          '<div class="chip-row att-excl-chips">' + A.EXCL_QUICK.map(function (q) {
+            return '<button type="button" class="chip' + (curR === q ? ' active' : '') + '" data-exclq="' + C.esc(q) + '" onclick="TG.attendance.pickExclReason(\'' + C.esc(q) + '\')">' + C.esc(q) + '</button>';
+          }).join('') + '</div>' +
+          '<div class="field-with-btn"><input class="input" id="attExclReason" type="text" maxlength="60" placeholder="제외 사유 (예: 동계 수련회, 추석 연휴, 교회 행사)" value="' + C.esc(exclInfo ? exclInfo.reason : '') + '"><button type="button" class="btn primary small" id="attExclSaveBtn" onclick="TG.attendance.saveExclFromCheck()">저장</button></div>' +
+          '<div class="muted small">제외한 날짜·모임은 출석률·개근상·통계 분모에서 빠집니다.</div>' +
+          '</div>';
+      }
+    }
+
     return '<div class="card att-top">' +
       '<div class="card-head"><div><div class="card-title">✅ 출석체크</div><div class="card-sub">' + C.fmtDay(st.checkDate) + ' · ' + A.session(st.checkSession).label + '</div></div>' +
       '<button type="button" class="btn ghost small" id="openMembersBtn" onclick="TG.attendance.openMembers()">👥 부서원 관리' + (inactive ? ' (' + inactive + ' 비활성)' : '') + '</button></div>' +
@@ -268,13 +376,14 @@
       '<input class="input date-input" id="attDate" type="date" value="' + st.checkDate + '" onchange="TG.attendance.setCheckDate(this.value)">' +
       '<div class="seg sess-seg">' + sessBtns + '</div>' +
       '</div>' +
+      exclUi + exclBanner +
       '<div class="att-summary"><span class="pill ok">출석 ' + counts.present + '</span><span class="pill late">지각 ' + counts.late + '</span><span class="pill absent">결석 ' + counts.absent + '</span><span class="pill todo">미체크 ' + counts.none + '</span>' +
       (can ? '<div class="att-summary-acts"><button type="button" class="btn ghost small" id="allPresentBtn" onclick="TG.attendance.allPresent()">전체 출석</button>' +
         '<button type="button" class="btn ghost small" id="resetAttBtn" onclick="TG.attendance.resetSession()">초기화</button></div>' : '<span class="muted small">🔒 임원 이상 체크 가능</span>') +
       '</div>' +
       '</div>' +
       '<div class="card att-list" id="attMainList">' + rows + '</div>' + longHtml +
-      '<div class="foot-note">이름을 누르면 <b>참고사항(메모)</b> 팝업이 열립니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다</div>';
+      '<div class="foot-note">이름을 누르면 <b>참고사항(메모)</b> 팝업이 열립니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다 · 임원 이상은 <b>🚫 출석일 제외</b>로 수련회·연휴 등을 출석률 계산에서 뺄 수 있습니다</div>';
   };
 
   A.setCheckDate = function (v) {
@@ -661,7 +770,7 @@
     var set = {}, t = C.today();
     set[+t.slice(0, 4)] = 1;
     var att = C.data.together_attendance || {};
-    for (var d in att) { var y = +String(d).slice(0, 4); if (y) set[y] = 1; }
+    for (var d in att) { if (!A.isDateKey(d)) continue; var y = +String(d).slice(0, 4); if (y) set[y] = 1; }
     return Object.keys(set).map(Number).sort(function (a, b) { return b - a; });
   };
 
@@ -691,8 +800,9 @@
     var sessions = A.SESSIONS.filter(function (s) { return sessionFilter === 'all' || sessionFilter === s.k; });
     var att = C.data.together_attendance || {};
     var meetings = [];
-    Object.keys(att).filter(function (d) { return d >= range.from && d <= range.to; }).sort().forEach(function (date) {
+    Object.keys(att).filter(function (d) { return A.isDateKey(d) && d >= range.from && d <= range.to; }).sort().forEach(function (date) {
       sessions.forEach(function (s) {
+        if (A.isExcluded(date, s.k)) return; /* 1223-15: 제외일은 통계 분모에서 제외 */
         if (!A.hasMarks(date, s.k)) return;
         var rec = A.sessionRecord(date, s.k);
         var c = { present: 0, late: 0, absent: 0 };
@@ -747,8 +857,9 @@
     var members = A.rosterMembers();
     var recDates = { sat: [], sun: [], wed: [] }, allKeys = [];
     var att = C.data.together_attendance || {};
-    Object.keys(att).filter(function (d) { return d >= from && d <= to; }).sort().forEach(function (date) {
+    Object.keys(att).filter(function (d) { return A.isDateKey(d) && d >= from && d <= to; }).sort().forEach(function (date) {
       A.SESSIONS.forEach(function (s) {
+        if (A.isExcluded(date, s.k)) return; /* 1223-15: 제외일은 개근상 분모에서 제외 */
         if (!A.hasMarks(date, s.k)) return;
         recDates[s.k].push(date);
         allKeys.push({ date: date, session: s.k });
@@ -902,6 +1013,7 @@
 
     return '<div class="stat-controls card">' + pTypeSeg +
       '<div class="stat-picker">' + yearSel + periodSel + '</div>' + sFilter + '</div>' +
+      A.exportCardHtml() +
       summary + A.longAbsentNoteHtml() + chartHtml +
       '<div class="card"><div class="card-head"><div><div class="card-title">👤 개인별 출석 통계</div><div class="card-sub">부서원 순서 · 이름을 누르면 날짜별 상세 이력</div></div>' +
       '<input class="input sm" id="statSearch" type="search" placeholder="🔍 이름 검색" value="' + C.esc(st.search) + '" oninput="TG.attendance.setMemberSearch(this.value)"></div>' +
@@ -933,6 +1045,225 @@
       '<div class="foot-note">표는 옆으로 밀어서 볼 수 있습니다 · 출석 칸의 작은 숫자(+)는 지각 횟수 · 결석에는 미체크 포함</div>';
   };
 
+  /* ---------------- 1223-15: 출석 통계 엑셀(.xls) 추출 · 기간 선택 · 미리보기 · 개인 상세 동일 표 ---------------- */
+  A.lastCheckedDate = function () {
+    var att = C.data.together_attendance || {}, last = '';
+    Object.keys(att).filter(A.isDateKey).forEach(function (d) {
+      if (d <= last) return;
+      for (var i = 0; i < A.SESSIONS.length; i++) { if (A.hasMarks(d, A.SESSIONS[i].k)) { last = d; return; } }
+    });
+    return last;
+  };
+  A.defaultExpRange = function () {
+    var year = C.today().slice(0, 4);
+    var start = year + '-01-01';
+    var last = A.lastCheckedDate();
+    var end = (last && last >= start) ? last : C.today();
+    return { start: start, end: end };
+  };
+  A.expState = function () {
+    if (!A.state.exp || typeof A.state.exp !== 'object') { var d = A.defaultExpRange(); A.state.exp = { start: d.start, end: d.end, session: 'all' }; }
+    var e = A.state.exp;
+    if (!A.isDateKey(e.start)) e.start = A.defaultExpRange().start;
+    if (!A.isDateKey(e.end)) e.end = A.defaultExpRange().end;
+    if (!A.isSessionKey(e.session) && e.session !== 'all') e.session = 'all';
+    return e;
+  };
+  A.setExp = function (k, v) {
+    var e = A.expState();
+    if (k === 'start' || k === 'end') { if (A.isDateKey(v)) e[k] = v; }
+    else if (k === 'session') e.session = (v === 'wed' || v === 'sat' || v === 'sun') ? v : 'all';
+    A.render(C.$('app'));
+  };
+  A.setExpQuick = function (kind) {
+    var t = C.today(), y = t.slice(0, 4), m = +t.slice(5, 7), e = A.expState();
+    if (kind === 'year') { e.start = y + '-01-01'; e.end = A.defaultExpRange().end; }
+    else if (kind === 'quarter') { var sm = Math.floor((m - 1) / 3) * 3 + 1; e.start = y + '-' + p2(sm) + '-01'; e.end = t; }
+    else if (kind === 'month') { e.start = y + '-' + p2(m) + '-01'; e.end = t; }
+    A.render(C.$('app'));
+  };
+  A.exportCardHtml = function () {
+    var e = A.expState();
+    var quick = [['year', '올해~현재 체크일'], ['quarter', '이번 분기'], ['month', '이번 달']];
+    var chips = [['all', '전체']].concat(A.SESSIONS.map(function (s) { return [s.k, s.label]; }));
+    return '<div class="card att-export-card" id="attExportCard">' +
+      '<div class="card-head"><div><div class="card-title">📊 엑셀 추출 · 미리보기</div><div class="card-sub">기간과 모임을 정해 엑셀(.xls)로 내려받거나 표를 미리 봅니다</div></div></div>' +
+      '<div class="att-exp-dates">' +
+        '<label class="att-exp-lab" for="attExpStart">시작일<input class="input sm" id="attExpStart" type="date" value="' + e.start + '" onchange="TG.attendance.setExp(\'start\',this.value)"></label>' +
+        '<span class="muted small">~</span>' +
+        '<label class="att-exp-lab" for="attExpEnd">종료일<input class="input sm" id="attExpEnd" type="date" value="' + e.end + '" onchange="TG.attendance.setExp(\'end\',this.value)"></label>' +
+      '</div>' +
+      '<div class="chip-row att-exp-quick">' + quick.map(function (q) {
+        return '<button type="button" class="chip" id="attExpQuick_' + q[0] + '" data-eq="' + q[0] + '" onclick="TG.attendance.setExpQuick(\'' + q[0] + '\')">' + q[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="chip-row att-exp-sessions">' + chips.map(function (c) {
+        return '<button type="button" class="chip' + (e.session === c[0] ? ' active' : '') + '" data-exs="' + c[0] + '" onclick="TG.attendance.setExp(\'session\',\'' + c[0] + '\')">' + c[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="att-exp-actions"><button type="button" class="btn primary small" id="attExportPreviewBtn" onclick="TG.attendance.openExportPreview()">📊 미리보기</button>' +
+        '<span class="muted small">현재 체크된 기록까지 날짜 열로 표시 · 제외일은 분모 제외</span></div>' +
+      '</div>';
+  };
+  /* 엑셀·미리보기 공통 열: 범위 안의 기록된 모임(및 제외일) — 날짜순 · 수→토→일 */
+  A.exportColumns = function (range, sessionFilter) {
+    var att = C.data.together_attendance || {};
+    var flt = (sessionFilter === 'wed' || sessionFilter === 'sat' || sessionFilter === 'sun') ? sessionFilter : 'all';
+    var sessions = A.SESSIONS.filter(function (s) { return flt === 'all' || flt === s.k; });
+    var cols = [];
+    if (!range || !A.isDateKey(range.from) || !A.isDateKey(range.to)) return cols;
+    Object.keys(att).filter(A.isDateKey).filter(function (d) { return d >= range.from && d <= range.to; }).sort().forEach(function (date) {
+      sessions.forEach(function (s) {
+        var ex = A.excludedInfo(date, s.k);
+        if (!ex && !A.hasMarks(date, s.k)) return;
+        cols.push({
+          date: date, session: s.k, excluded: !!ex, reason: ex ? ex.reason : '',
+          label: date.slice(5, 7) + '/' + date.slice(8, 10) + '(' + C.DOW[C.dow(date)] + ')'
+        });
+      });
+    });
+    return cols;
+  };
+  A.exportData = function (range, sessionFilter, opts) {
+    opts = opts || {};
+    var cols = A.exportColumns(range, sessionFilter);
+    var all = C.data.together_members || {};
+    var members;
+    if (opts.memberIds && opts.memberIds.length) {
+      members = opts.memberIds.filter(function (id) { return !!all[id]; }).map(function (id) { return Object.assign({ id: id }, all[id]); });
+    } else {
+      members = A.sortByOrder(A.rosterMembers()).concat(A.sortByOrder(A.longAbsentMembers()));
+    }
+    var rows = members.map(function (m) {
+      var la = A.isLongAbsent(m);
+      var attended = 0, total = 0, cells = [];
+      cols.forEach(function (c) {
+        if (c.excluded) { cells.push({ text: '제외', cls: 'excl' }); return; }
+        var v = A.attVal(c.date, c.session, m.id);
+        if (v === 'present' || v === 'late') { attended++; total++; cells.push({ text: 'O', cls: 'o' }); }
+        else if (v === 'absent') { total++; cells.push({ text: 'X', cls: 'x' }); }
+        else { total++; cells.push({ text: '-', cls: 'none' }); }
+      });
+      var rate = total ? Math.round(attended / total * 100) : null;
+      return { id: m.id, name: A.displayName(m), longAbsent: la, attended: la ? null : attended, total: la ? null : total, rate: la ? null : rate, rawAttended: attended, rawTotal: total, cells: cells };
+    });
+    var exclCols = cols.filter(function (c) { return c.excluded; });
+    return { range: range, sessionFilter: (sessionFilter === 'wed' || sessionFilter === 'sat' || sessionFilter === 'sun') ? sessionFilter : 'all', columns: cols, exclColumns: exclCols, rows: rows };
+  };
+  A.exportSessionLabel = function (f) { return (!f || f === 'all') ? '전체 모임' : A.session(f).label; };
+  A.exportTableHtml = function (data, opts) {
+    opts = opts || {};
+    var tid = opts.id || 'attExportTbl';
+    var head = '<tr><th class="att-x-name">이름</th><th class="att-x-count">출석/전체</th><th class="att-x-rate">출석률</th>' +
+      data.columns.map(function (c) {
+        return '<th class="att-x-date' + (c.excluded ? ' att-x-excl-th' : '') + '" title="' + C.esc(c.date + ' ' + A.session(c.session).label + (c.excluded ? ' · 제외' + (c.reason ? ': ' + c.reason : '') : '')) + '">' +
+          C.esc(c.label) + (c.excluded ? ' <span class="att-x-excl-tag">제외</span>' : '') + '</th>';
+      }).join('') + '</tr>';
+    var body = data.rows.map(function (r) {
+      return '<tr data-mid="' + C.esc(r.id) + '"' + (r.longAbsent ? ' class="att-x-la-row"' : '') + '>' +
+        '<th class="att-x-name" scope="row"><span class="att-x-nm">' + C.esc(r.name) + '</span>' + (r.longAbsent ? ' <span class="att-x-la">장기결석</span>' : '') + '</th>' +
+        '<td class="att-x-count">' + (r.longAbsent ? '제외' : r.attended + '/' + r.total) + '</td>' +
+        '<td class="att-x-rate">' + (r.longAbsent ? '제외' : (r.rate == null ? '—' : r.rate + '%')) + '</td>' +
+        r.cells.map(function (c, i) {
+          return '<td class="att-x-cell att-x-' + c.cls + (data.columns[i] && data.columns[i].excluded ? ' att-x-excl-cell' : '') + '">' + c.text + '</td>';
+        }).join('') + '</tr>';
+    }).join('');
+    if (!data.rows.length) body = '<tr><td class="att-x-empty" colspan="' + (3 + data.columns.length) + '">출석 대상 부서원이 없습니다.</td></tr>';
+    return '<table class="att-x-tbl' + (opts.cls ? ' ' + opts.cls : '') + '" id="' + tid + '"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+  };
+  A.exportExclTableHtml = function (data, opts) {
+    opts = opts || {};
+    var ex = data.exclColumns || [];
+    var tid = opts.id || 'attExportExclTbl';
+    if (!ex.length) return '<div class="att-x-noexcl muted small" id="' + tid + 'Empty">이 기간에 제외된 출석일이 없습니다.</div>';
+    return '<div class="att-x-excl-wrap"><div class="sub-title">🚫 제외일 · 사유</div>' +
+      '<table class="att-x-excl-tbl" id="' + tid + '"><thead><tr><th>날짜</th><th>모임</th><th>사유</th></tr></thead><tbody>' +
+      ex.map(function (c) {
+        return '<tr><td>' + c.date + ' (' + C.DOW[C.dow(c.date)] + ')</td><td>' + A.session(c.session).label + '</td><td>' + (c.reason ? C.esc(c.reason) : '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  };
+  A.exportSummaryText = function (data) {
+    var cols = data.columns || [], exN = cols.filter(function (c) { return c.excluded; }).length;
+    return '기간 ' + data.range.from + ' ~ ' + data.range.to + ' · ' + A.exportSessionLabel(data.sessionFilter) +
+      ' · 기록된 모임 ' + (cols.length - exN) + '회' + (exN ? ' (제외 ' + exN + '회)' : '') + ' · 출석 대상 ' + data.rows.filter(function (r) { return !r.longAbsent; }).length + '명';
+  };
+  A.exportXlsName = function (start, end) { return '동행부_출석통계_' + start + '_' + end + '.xls'; };
+  A.exportXls = function (range, sessionFilter, opts) {
+    var data = A.exportData(range, sessionFilter, opts);
+    var outDate = C.today().replace(/-/g, '.');
+    var style = '' +
+      'body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;font-size:10.5pt;color:#111;}' +
+      'table{border-collapse:collapse;}' +
+      '.att-x-doc-title{font-size:16pt;font-weight:bold;text-align:center;padding:4px 0 2px;}' +
+      '.att-x-meta{font-size:9pt;color:#333;text-align:right;padding:0 0 6px;}' +
+      '.att-x-tbl td,.att-x-tbl th,.att-x-excl-tbl td,.att-x-excl-tbl th{border:1px solid #999;padding:3px 5px;vertical-align:middle;font-size:10pt;}' +
+      '.att-x-tbl thead th,.att-x-excl-tbl thead th{background:#e5e7eb;font-weight:bold;text-align:center;}' +
+      '.att-x-tbl th.att-x-name{background:#f3f4f6;font-weight:bold;text-align:left;white-space:nowrap;}' +
+      '.att-x-count,.att-x-rate{text-align:center;white-space:nowrap;font-weight:bold;}' +
+      '.att-x-date{text-align:center;white-space:nowrap;font-size:9pt;}' +
+      '.att-x-o{color:#15803d;font-weight:bold;text-align:center;}' +
+      '.att-x-x{color:#dc2626;font-weight:bold;text-align:center;}' +
+      '.att-x-none{color:#64748b;text-align:center;}' +
+      '.att-x-excl-cell,.att-x-excl-th{background:#f1f5f9;color:#64748b;text-align:center;font-size:8.5pt;}' +
+      '.att-x-excl-tag{font-size:8pt;color:#64748b;}' +
+      '.att-x-la{font-size:8pt;color:#64748b;}' +
+      '.att-x-excl-tbl{width:100%;margin-top:8px;}' +
+      '.att-x-noexcl{padding:6px 0;color:#666;font-size:9pt;}' +
+      '@page{size:A4 landscape;margin:8mm 10mm;}';
+    var pageSetup = '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>출석통계</x:Name>' +
+      '<x:WorksheetOptions><x:PageSetup><x:Layout x:Orientation="Landscape"/><x:PageMargins x:Bottom="0.3" x:Left="0.3" x:Right="0.3" x:Top="0.3"/></x:PageSetup>' +
+      '<x:Print><x:ValidPrinterInfo/><x:PaperSizeIndex>9</x:PaperSizeIndex><x:FitWidth>1</x:FitWidth><x:FitHeight>0</x:FitHeight></x:Print>' +
+      '<x:FitToPage/><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->';
+    var title = '광양교회 청년회 동행부 출석통계 · ' + range.from + ' ~ ' + range.to;
+    return '\uFEFF<!DOCTYPE html><html lang="ko" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head>' +
+      '<meta charset="utf-8"><meta http-equiv="Content-Type" content="application/vnd.ms-excel; charset=utf-8">' +
+      '<title>' + C.esc(title) + '</title>' + pageSetup + '<style>' + style + '</style></head><body>' +
+      '<div class="att-x-doc-title">' + C.esc(title) + '</div>' +
+      '<div class="att-x-meta">' + C.esc(A.exportSummaryText(data)) + ' · 출력일: ' + outDate + '</div>' +
+      A.exportTableHtml(data, { id: 'attExportXlsTbl' }) +
+      A.exportExclTableHtml(data, { id: 'attExportXlsExclTbl' }) +
+      '</body></html>';
+  };
+  A.downloadExport = function () {
+    var e = A.expState();
+    var range = { from: e.start, to: e.end };
+    var html = A.exportXls(range, e.session);
+    var name = A.exportXlsName(e.start, e.end);
+    try {
+      var blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      var U = window.URL || window.webkitURL;
+      var url = U.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name; a.style.display = 'none';
+      (document.body || document.documentElement).appendChild(a);
+      a.click();
+      if (a.parentNode) a.parentNode.removeChild(a);
+      setTimeout(function () { try { U.revokeObjectURL(url); } catch (e2) {} }, 2000);
+      A.lastExport = { name: name, xls: html, mime: 'application/vnd.ms-excel;charset=utf-8', start: e.start, end: e.end, session: e.session };
+      C.toast('출석 통계 엑셀(XLS)을 저장했어요. (' + e.start + ' ~ ' + e.end + ')', 'success');
+      return true;
+    } catch (err) {
+      C.toast('엑셀 저장을 준비하지 못했습니다.', 'error');
+      return false;
+    }
+  };
+  A.openExportPreview = function () {
+    var e = A.expState();
+    var range = { from: e.start, to: e.end };
+    var data = A.exportData(range, e.session);
+    var body = '<div id="attExportPreview">' +
+      '<div class="att-x-bar">' +
+        '<button type="button" class="btn primary small" id="attExportDownloadBtn" onclick="TG.attendance.downloadExport()">📥 엑셀(.xls) 다운로드</button>' +
+        '<button type="button" class="btn ghost small" id="attExportCloseBtn" onclick="TG.closeModal()">✕ 닫기</button>' +
+      '</div>' +
+      '<div class="att-x-summary" id="attExportSummary">' + C.esc(A.exportSummaryText(data)) + '</div>' +
+      (e.start > e.end ? '<div class="notice att-x-warn">시작일이 종료일보다 늦습니다. 기간을 다시 선택해 주세요.</div>' : '') +
+      '<div class="table-wrap att-x-wrap" id="attExportWrap">' + A.exportTableHtml(data) + '</div>' +
+      '<div class="foot-note">표는 옆으로 밀어서 날짜별로 볼 수 있습니다 · O = 출석(지각 포함) · X = 결석 · - = 미체크(분모 포함) · 제외 = 출석률·개근상 분모에서 제외</div>' +
+      A.exportExclTableHtml(data) +
+      '</div>';
+    C.modal('📊 출석 통계 미리보기', body, { wide: true });
+    return data;
+  };
+
   /* ---------------- 개인 출석 달력 · 날짜 확인/수정 팝업 ---------------- */
   A.detail = null; /* { memberId, year, month, filter:'all|wed|sat|sun', view:'year|month', day:{ date, session }|null } */
 
@@ -950,8 +1281,10 @@
       A.SESSIONS.forEach(function (s) {
         if (flt !== 'all' && flt !== s.k) return;
         var v = A.attVal(date, s.k, memberId);
-        if (!A.hasMarks(date, s.k) && !v) return;
-        marks.push({ session: s.k, label: s.label, short: s.short, status: v || 'none' });
+        var ex = A.excludedInfo(date, s.k);
+        if (!ex && !A.hasMarks(date, s.k) && !v) return;
+        if (ex) marks.push({ session: s.k, label: s.label, short: s.short, status: 'excluded', reason: ex.reason });
+        else marks.push({ session: s.k, label: s.label, short: s.short, status: v || 'none' });
       });
       cells.push({ pad: false, date: date, day: d, dow: (startDow + d - 1) % 7, marks: marks });
     }
@@ -973,8 +1306,10 @@
         A.SESSIONS.forEach(function (s) {
           if (flt !== 'all' && flt !== s.k) return;
           var v = A.attVal(date, s.k, memberId);
-          if (!v && !A.hasMarks(date, s.k) && dow !== s.dow) return;
-          marks.push({ session: s.k, label: s.label, short: s.short, status: v || 'none' });
+          var ex = A.excludedInfo(date, s.k);
+          if (!ex && !v && !A.hasMarks(date, s.k) && dow !== s.dow) return;
+          if (ex) marks.push({ session: s.k, label: s.label, short: s.short, status: 'excluded', reason: ex.reason });
+          else marks.push({ session: s.k, label: s.label, short: s.short, status: v || 'none' });
         });
         if (marks.length) dates.push({ date: date, day: d, dow: dow, marks: marks });
       }
@@ -986,7 +1321,7 @@
   /* 그 날짜에 가능한 모임: 기록/상태가 있는 모임 + 요일 자동 매칭(수·토·일) — 수→토→일 순 */
   A.daySessions = function (date, memberId) {
     var found = [];
-    A.SESSIONS.forEach(function (s) { if (A.hasMarks(date, s.k) || A.attVal(date, s.k, memberId)) found.push(s.k); });
+    A.SESSIONS.forEach(function (s) { if (A.hasMarks(date, s.k) || A.attVal(date, s.k, memberId) || A.isExcluded(date, s.k)) found.push(s.k); });
     var def = A.defaultSessionFor(date);
     if (def && found.indexOf(def) < 0) found.push(def);
     return A.SESSIONS.map(function (s) { return s.k; }).filter(function (k) { return found.indexOf(k) >= 0; });
@@ -1013,15 +1348,16 @@
         return '<button type="button" class="seg-btn' + (view === x[0] ? ' active' : '') + '" data-dm="' + x[0] + '" aria-pressed="' + (view === x[0]) + '" onclick="TG.attendance.detailSetMode(\'' + x[0] + '\')">' + x[1] + '</button>';
       }).join('') + '</div>';
     var today = C.today();
-    var symOf = function (st) { return st === 'present' ? '○' : (st === 'late' ? '△' : (st === 'absent' ? '✕' : '–')); };
-    var statusLbl = function (st) { return st === 'none' ? '미체크' : A.STATUS_LABEL[st]; };
+    var symOf = function (st) { return st === 'present' ? '○' : (st === 'late' ? '△' : (st === 'absent' ? '✕' : (st === 'excluded' ? '제외' : '–'))); };
+    var statusLbl = function (st) { return st === 'none' ? '미체크' : (st === 'excluded' ? '제외' : A.STATUS_LABEL[st]); };
     var marksHtml = function (marks, multi) {
       return marks.map(function (mk) {
-        var one = '<span class="att-cal-mark ' + mk.status + '" data-sess="' + mk.session + '" title="' + C.esc(mk.label + ' · ' + statusLbl(mk.status)) + '">' + symOf(mk.status) + '</span>';
+        var tip = mk.label + ' · ' + statusLbl(mk.status) + (mk.status === 'excluded' && mk.reason ? ' (사유: ' + mk.reason + ')' : '');
+        var one = '<span class="att-cal-mark ' + mk.status + '" data-sess="' + mk.session + '" title="' + C.esc(tip) + '">' + symOf(mk.status) + '</span>';
         return multi ? '<span class="att-y-m"><span class="att-y-ms">' + mk.short + '</span>' + one + '</span>' : one;
       }).join('');
     };
-    var legend = '<div class="att-cal-legend"><span class="att-cal-mark present">○</span> 출석 <span class="att-cal-mark late">△</span> 지각 <span class="att-cal-mark absent">✕</span> 결석 <span class="att-cal-mark none">–</span> 미체크</div>';
+    var legend = '<div class="att-cal-legend"><span class="att-cal-mark present">○</span> 출석 <span class="att-cal-mark late">△</span> 지각 <span class="att-cal-mark absent">✕</span> 결석 <span class="att-cal-mark none">–</span> 미체크 <span class="att-cal-mark excluded">제외</span> 제외</div>';
     var calBody;
     if (view === 'month') {
       var cells = A.monthCells(memberId, de.year, de.month, flt);
@@ -1088,9 +1424,17 @@
       '<div class="stat-tile"><div class="stat-l">결석(미체크 포함)</div><div class="stat-v">' + (me ? me.total.absent : 0) + '</div></div>' +
       '<div class="stat-tile"><div class="stat-l">출석률</div><div class="stat-v">' + (me && me.total.rate != null ? me.total.rate + '%' : '—') + '</div></div>' +
       '</div></div>';
+    var dRange = { from: de.year + '-01-01', to: de.year + '-12-31' };
+    var dData = A.exportData(dRange, flt, { memberIds: [memberId] });
+    var detailExportHtml = '<div class="att-detail-export" id="attDetailExport">' +
+      '<div class="sub-title">📊 ' + de.year + '년 출석 표 <span class="muted small">' + flabel + ' · O 출석(지각 포함) / X 결석 / - 미체크 / 제외</span></div>' +
+      '<div class="table-wrap att-x-wrap">' + A.exportTableHtml(dData, { id: 'attDetailExportTbl' }) + '</div>' +
+      '<div class="foot-note">개인별 출석 통계와 같은 형식의 표입니다 · 종이 옆으로 밀어 날짜별로 볼 수 있습니다</div>' +
+      A.exportExclTableHtml(dData, { id: 'attDetailExportExclTbl' }) +
+      '</div>';
     return tiles +
       '<div class="muted small" style="margin:8px 0">' + C.esc(A.displayName(m)) + ' · ' + range.label + ' · 기록된 모임 ' + res.meetings.length + '회</div>' +
-      calHtml + histHtml;
+      detailExportHtml + calHtml + histHtml;
   };
 
   A.refreshDetail = function (sub) {
@@ -1228,12 +1572,18 @@
     }
     var v = A.attVal(date, sess, memberId);
     var can = C.auth.isOfficer();
-    var statusLbl = v ? A.STATUS_LABEL[v] : '미체크';
-    var cls = v === 'present' ? 'ok' : (v === 'late' ? 'late' : (v === 'absent' ? 'absent' : 'todo'));
-    var cur = '<div class="att-day-current" id="attDayCurrent"><span class="muted small">현재 상태</span> <span class="pill ' + cls + '" id="attDayStatusPill">' + statusLbl + '</span></div>';
+    var exclInfo = A.excludedInfo(date, sess);
+    var statusLbl = exclInfo ? '제외' : (v ? A.STATUS_LABEL[v] : '미체크');
+    var cls = exclInfo ? 'excluded' : (v === 'present' ? 'ok' : (v === 'late' ? 'late' : (v === 'absent' ? 'absent' : 'todo')));
+    var cur = '<div class="att-day-current" id="attDayCurrent"><span class="muted small">' + (exclInfo ? '이 날짜·모임' : '현재 상태') + '</span> <span class="pill ' + cls + '" id="attDayStatusPill">' + statusLbl + '</span></div>';
     var reason = (v === 'late' || v === 'absent') ? A.attReason(date, sess, memberId) : '';
     var editHtml;
-    if (can) {
+    if (exclInfo) {
+      editHtml = '<div class="att-day-excl" id="attDayExcl">🚫 출석일 제외됨' + (exclInfo.reason ? ' (사유: ' + C.esc(exclInfo.reason) + ')' : ' (사유 없음)') + '<span class="muted small"> · 출석률·개근상 분모에서 빠짐</span></div>' +
+        (can
+          ? '<div class="att-day-excl-act"><button type="button" class="btn ghost small danger" id="attDayExclClearBtn" onclick="TG.attendance.dayClearExcluded()">제외 해제</button></div>'
+          : '<div class="muted small">🔒 제외 해제는 임원 이상만 할 수 있습니다.</div>');
+    } else if (can) {
       var btn = function (st, label) {
         return '<button type="button" class="att-btn ' + st + ((v === st || (st === 'none' && !v)) ? ' on' : '') + '" data-dstatus="' + st + '" onclick="TG.attendance.daySetStatus(\'' + st + '\')">' + label + '</button>';
       };

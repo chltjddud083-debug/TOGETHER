@@ -9,7 +9,7 @@
     income: { label: '수입', cls: 'income', sign: '+' },
     expense: { label: '지출', cls: 'expense', sign: '−' }
   };
-  A.state = { month: '', duesYear: 0 };
+  A.state = { month: '', duesYear: 0, ledgerEdit: false, ledgerEditBy: '' };
   A.form = null;
   A.duesEdit = null;
 
@@ -88,6 +88,25 @@
   };
 
   A.canEdit = function () { return C.auth.isOfficer(); };
+  /* 1223-15: 수입·지출 장부는 기본 보기 전용 — 오너·관리자·임원이 ✏️ 수정을 눌렀을 때만 편집 모드 */
+  A.isLedgerEditing = function () {
+    var me = C.auth.me ? C.auth.me() : null;
+    return !!A.state.ledgerEdit && A.canEdit() && !!me && A.state.ledgerEditBy === me.key;
+  };
+  A.startLedgerEdit = function () {
+    if (!A.canEdit()) { C.toast('수입·지출 수정은 오너·관리자·임원만 할 수 있습니다.', 'info'); return false; }
+    var me = C.auth.me() || {};
+    A.state.ledgerEdit = true;
+    A.state.ledgerEditBy = me.key || '';
+    A.render(C.$('app'));
+    return true;
+  };
+  A.endLedgerEdit = function () {
+    A.state.ledgerEdit = false;
+    A.state.ledgerEditBy = '';
+    A.render(C.$('app'));
+    return true;
+  };
   A.num = function (n) { return (Number(n) || 0).toLocaleString('ko-KR'); };
 
   /* ---------------- 월 이동 · 렌더 ---------------- */
@@ -104,20 +123,26 @@
     A.render(C.$('app'));
   };
 
-  function rowHtml(e) {
+  function rowHtml(e, editing) {
     var t = A.TYPE[e.type] || A.TYPE.income;
     var d = e.date.slice(5, 7) + '/' + e.date.slice(8, 10);
-    return '<button type="button" class="acc-row acc-row-' + t.cls + '" data-id="' + C.esc(e.id) + '" data-type="' + t.cls + '" onclick="TG.accounting.rowClick(\'' + C.esc(e.id) + '\')" title="' + C.esc(e.title || '') + '">' +
+    var row = '<button type="button" class="acc-row acc-row-' + t.cls + '" data-id="' + C.esc(e.id) + '" data-type="' + t.cls + '" onclick="TG.accounting.rowClick(\'' + C.esc(e.id) + '\')" title="' + C.esc(e.title || '') + '">' +
       '<span class="acc-row-date">' + d + '</span>' +
       '<span class="acc-row-amt">' + t.sign + A.num(e.amount) + '원</span>' +
       '<span class="acc-row-title">' + (e.source === 'dues' ? '<span class="acc-auto-badge">자동·회비</span> ' : '') + C.esc(e.title || '(내역 없음)') + (e.memo ? ' <span class="acc-memo-ico" aria-label="메모 있음">📝</span>' : '') + '</span>' +
       '</button>';
+    if (!editing) return row;
+    return '<div class="acc-row-wrap">' + row +
+      '<div class="acc-row-acts">' +
+        '<button type="button" class="mini-btn acc-row-edit" data-edit="' + C.esc(e.id) + '" aria-label="' + C.esc((e.title || '내역') + ' 수정') + '" onclick="TG.accounting.openForm(\'' + t.cls + '\',\'' + C.esc(e.id) + '\')">✏️</button>' +
+        '<button type="button" class="mini-btn danger acc-row-del" data-del="' + C.esc(e.id) + '" aria-label="' + C.esc((e.title || '내역') + ' 삭제') + '" onclick="TG.accounting.confirmDelete(\'' + C.esc(e.id) + '\')">🗑</button>' +
+      '</div></div>';
   }
 
-  function colHtml(type, list, total) {
+  function colHtml(type, list, total, editing) {
     var t = A.TYPE[type];
     var cap = type === 'income' ? 'Income' : 'Expense';
-    var rows = list.length ? list.map(rowHtml).join('') : '<div class="acc-empty">내역이 없습니다</div>';
+    var rows = list.length ? list.map(function (e) { return rowHtml(e, editing); }).join('') : '<div class="acc-empty">내역이 없습니다</div>';
     return '<section class="acc-col acc-col-' + t.cls + '" id="acc' + cap + 'Col">' +
       '<div class="acc-col-head"><span class="acc-col-dot"></span>' + t.label + ' <span class="acc-col-count">' + list.length + '건</span></div>' +
       '<div class="acc-list" id="acc' + cap + 'List">' + rows + '</div>' +
@@ -216,10 +241,11 @@
     var list = A.listMonth(ym);
     var s = A.summary(ym);
     var can = A.canEdit();
+    var editing = A.isLedgerEditing();
     var me = C.auth.me();
     var label = A.monthLabel(ym);
     var today = C.today();
-    root.innerHTML = '<div class="page acc-page" id="accPage" data-month="' + ym + '" data-accview="ledger">' +
+    root.innerHTML = '<div class="page acc-page" id="accPage" data-month="' + ym + '" data-accview="ledger" data-editmode="' + (editing ? '1' : '0') + '">' +
       A.subtabSeg(view) +
       '<div class="acc-screen">' +
         '<div class="card acc-head">' +
@@ -234,15 +260,19 @@
           '<div class="acc-toolbar">' +
             '<button type="button" class="btn ghost small acc-print-btn" id="accPrintBtn" onclick="TG.accounting.print()">📄 PDF 뽑기</button>' +
             '<button type="button" class="btn ghost small acc-excel-btn" id="acctExcelBtn" onclick="TG.accounting.exportExcel()">📊 엑셀</button>' +
-            (can ?
-              '<button type="button" class="btn primary small acc-add-btn acc-add-in" id="accAddIncome" onclick="TG.accounting.openForm(\'income\')">＋ 수입</button>' +
-              '<button type="button" class="btn primary small acc-add-btn acc-add-ex" id="accAddExpense" onclick="TG.accounting.openForm(\'expense\')">＋ 지출</button>'
+            (can
+              ? (editing
+                ? '<button type="button" class="btn ghost small acc-edit-done" id="accEditDoneBtn" onclick="TG.accounting.endLedgerEdit()">✅ 완료(보기 모드)</button>' +
+                  '<button type="button" class="btn primary small acc-add-btn acc-add-in" id="accAddIncome" onclick="TG.accounting.openForm(\'income\')">＋ 수입 추가</button>' +
+                  '<button type="button" class="btn primary small acc-add-btn acc-add-ex" id="accAddExpense" onclick="TG.accounting.openForm(\'expense\')">＋ 지출 추가</button>'
+                : '<button type="button" class="btn primary small acc-edit-btn" id="accEditBtn" onclick="TG.accounting.startLedgerEdit()">✏️ 수정</button>')
               : '<span class="muted small acc-readonly" id="accReadonly">🔒 열람 전용</span>') +
           '</div>' +
+          (can && editing ? '<div class="acc-edit-hint" id="accEditHint">편집 모드입니다 · 내역을 누르면 수정 창이 열리고 각 줄의 ✏️·🗑 버튼으로 바로 수정·삭제할 수 있습니다. 완료 후 <b>✅ 완료(보기 모드)</b>를 누르세요.</div>' : (!can ? '' : '<div class="acc-view-hint muted small" id="accViewHint">보기 전용입니다 · 오너·관리자·임원이 <b>✏️ 수정</b>을 누르면 내역을 추가·수정·삭제할 수 있습니다</div>')) +
         '</div>' +
         '<div class="acc-ledger" id="accLedger">' +
-          colHtml('income', list.income, s.monthIncome) +
-          colHtml('expense', list.expense, s.monthExpense) +
+          colHtml('income', list.income, s.monthIncome, editing) +
+          colHtml('expense', list.expense, s.monthExpense, editing) +
         '</div>' +
         '<div class="card acc-summary" id="accSummary">' +
           '<div class="card-head"><div class="card-title">💰 ' + C.esc(label) + ' 정산 요약</div><span class="muted small">' + C.esc(C.fmtDay(today)) + ' 기준</span></div>' +
@@ -265,7 +295,7 @@
   /* ---------------- 내역 보기 · 입력/수정/삭제 ---------------- */
   A.rowClick = function (id) {
     var e = (C.data.together_accounting || {})[id]; if (!e) return;
-    if (A.canEdit()) { A.openForm(e.type === 'expense' ? 'expense' : 'income', id); return; }
+    if (A.canEdit() && A.isLedgerEditing()) { A.openForm(e.type === 'expense' ? 'expense' : 'income', id); return; }
     A.openView(id);
   };
 
@@ -617,6 +647,8 @@
     return (member && member.duesType === 'nonworker') ? 'nonworker' : 'worker';
   };
   A.duesTypeLabel = function (t) { return t === 'nonworker' ? '비직장인' : '직장인'; };
+  /* 1223-15: 회비 납입 현황 이름 옆 배지는 짧게 직/비 — 전체 이름은 title·aria-label에 유지 */
+  A.duesTypeShort = function (t) { return t === 'nonworker' ? '비' : '직'; };
   A.duesRateAt = function (member, year, month, config) {
     var cfg = config || A.duesConfig();
     var type = A.duesTypeAt(member, year, month);
@@ -859,7 +891,10 @@
     var cfg = A.duesConfig();
     if (A.duesEdit && A.duesEdit.year !== year) A.duesEdit = null;
     var editing = !!A.duesEdit && can;
-    var members = A.duesMembers();
+    var allMembers = A.duesMembers();
+    /* 1223-15: 장기결석자는 회비 납입 현황 표에서 숨김 — 해제하면 다시 자동으로 표시(과거 납입·자동 수입 데이터는 보존) */
+    var members = allMembers.filter(function (m) { return !(C.attendance && C.attendance.isLongAbsent && C.attendance.isLongAbsent(m)); });
+    var hiddenLa = allMembers.length - members.length;
     var head = '<div class="card dues-head">' +
       '<div class="card-head"><div><div class="card-title">💛 회비 납입 현황</div><div class="card-sub">부서원별 1~12월 납입 체크 · 체크한 달은 입금 반영 월의 수입으로 자동 반영됩니다</div></div>' +
       (can ? '<button type="button" class="btn ghost small" id="duesConfigBtn" onclick="TG.accounting.openDuesConfig()">단가 설정</button>' : '') +
@@ -903,15 +938,15 @@
       }
       return '<tr data-mid="' + C.esc(m.id) + '"' + (la ? ' class="dues-row-la"' : '') + '>' +
         '<th class="dues-name-cell" scope="row"><b>' + C.esc(dn) + '</b>' +
-        ' <span class="dues-badge dues-' + curType + '" data-dues-type="' + curType + '">' + C.esc(A.duesTypeLabel(curType)) + '</span>' +
+        ' <span class="dues-badge dues-' + curType + '" data-dues-type="' + curType + '" title="' + C.esc(A.duesTypeLabel(curType)) + '" aria-label="' + C.esc(A.duesTypeLabel(curType)) + '">' + C.esc(A.duesTypeShort(curType)) + '</span>' +
         (la ? ' <span class="pill la-badge">장기결석</span>' : '') +
         '</th>' + cells + '</tr>';
     }).join('') : '<tr><td colspan="13"><div class="empty">등록된 부서원이 없습니다.</div></td></tr>';
 
     var tbl = '<div class="card dues-card">' +
       '<div class="table-wrap dues-wrap" id="duesWrap"><table class="dues-tbl" id="duesTable"><thead>' + headCells + '</thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="dues-foot-note" id="duesSummary">' + year + '년 납입 완료 ' + paidCnt + '건 · ' + C.won(paidSum) + ' · 표는 옆으로 밀어서 1~12월을 볼 수 있습니다</div>' +
-      '<div class="foot-note">보기 전용으로 열리며, 오너·관리자·임원이 <b>✏️ 수정</b>을 누르면 1~12월 체크를 바꿀 수 있습니다 · 저장 시 새로 체크한 달이 <b>입금 반영 월</b>의 <b>수입</b>으로 자동 생성·업신되고, 모두 해제하면 그 자동 수입이 삭제됩니다 · 회비 단가는 <b>단가 설정</b>에서 바꿉니다 · 직장인/비직장인 전환일이 있는 부서원은 그 달부터 달라진 단가가 적용됩니다</div>' +
+      '<div class="dues-foot-note" id="duesSummary">' + year + '년 납입 완료 ' + paidCnt + '건 · ' + C.won(paidSum) + (hiddenLa ? ' · 장기결석 ' + hiddenLa + '명 숨김' : '') + ' · 표는 옆으로 밀어서 1~12월을 볼 수 있습니다</div>' +
+      '<div class="foot-note">보기 전용으로 열리며, 오너·관리자·임원이 <b>✏️ 수정</b>을 누르면 1~12월 체크를 바꿀 수 있습니다 · 저장 시 새로 체크한 달이 <b>입금 반영 월</b>의 <b>수입</b>으로 자동 생성·업신되고, 모두 해제하면 그 자동 수입이 삭제됩니다 · 회비 단가는 <b>단가 설정</b>에서 바꿉니다 · 직장인/비직장인 전환일이 있는 부서원은 그 달부터 달라진 단가가 적용됩니다 · 장기결석자는 표에서 숨김(해제하면 다시 표시 · 기존 납입·자동 수입은 보존)</div>' +
       '</div>';
     return head + tbl;
   };

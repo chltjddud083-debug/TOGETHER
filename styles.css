@@ -1193,3 +1193,63 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .fine-settle-row b.paid { color: #15803d; }
 .fine-settle-row b.rem { color: #b45309; }
 .fine-settle-row .muted.small { font-size: 10px; }
+
+/* ===== 1223-15: 출석일 제외 ===== */
+.att-excl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.att-excl-toggle.on { background: #f1f5f9; border-color: #94a3b8; color: #334155; }
+.att-excl-banner { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; font-size: 12.5px; font-weight: 800; }
+.att-excl-panel { margin-top: 8px; padding: 9px 10px; border: 1px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; display: grid; gap: 6px; }
+.att-excl-chips { margin: 0; }
+.att-excl-panel .field-with-btn { margin: 0; }
+.att-cal-mark.excluded { color: #64748b; font-size: 9px; font-weight: 800; white-space: nowrap; }
+.att-cal-day.st-excluded { background: #f1f5f9; border-color: #cbd5e1; }
+.att-y-chip.st-excluded { background: #f1f5f9; border-color: #cbd5e1; }
+.att-y-chip .att-cal-mark.excluded { font-size: 8.5px; }
+.pill.excluded { background: #f1f5f9; color: #475569; }
+.att-day-excl { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: #f1f5f9; border: 1px solid #cbd5e1; font-size: 12.5px; font-weight: 800; color: #334155; }
+.att-day-excl-act { margin-top: 8px; }
+
+/* ===== 1223-15: 출석 통계 엑셀 추출 · 미리보기 · 개인 상세 표 ===== */
+.att-export-card { margin-top: 10px; }
+.att-exp-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; margin: 6px 0; }
+.att-exp-lab { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 700; color: #475569; flex: 1 1 130px; min-width: 0; }
+.att-exp-lab .input { width: 100%; }
+.att-exp-quick, .att-exp-sessions { margin: 4px 0; }
+.att-exp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.att-x-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.att-x-summary { font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+.att-x-warn { margin: 6px 0; }
+.att-x-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; }
+.att-x-tbl { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 11.5px; }
+.att-x-tbl th, .att-x-tbl td { border: 1px solid #e2e8f0; padding: 4px 5px; text-align: center; white-space: nowrap; }
+.att-x-tbl thead th { background: #f1f5f9; font-weight: 800; color: #334155; font-size: 10.5px; }
+.att-x-tbl th.att-x-name { position: sticky; left: 0; z-index: 2; background: #f8fafc; text-align: left; min-width: 78px; font-weight: 800; color: var(--navy); }
+.att-x-tbl thead th.att-x-name { z-index: 3; background: #e2e8f0; color: #334155; }
+.att-x-la { font-size: 9px; color: #64748b; font-weight: 700; }
+.att-x-cell.att-x-o { color: #15803d; font-weight: 800; }
+.att-x-cell.att-x-x { color: #dc2626; font-weight: 800; }
+.att-x-cell.att-x-none { color: #94a3b8; }
+.att-x-cell.att-x-excl, .att-x-excl-cell { background: #f1f5f9; color: #64748b; font-size: 10px; font-weight: 700; }
+.att-x-tbl thead th.att-x-excl-th { background: #f1f5f9; color: #64748b; }
+.att-x-excl-tag { display: inline-block; font-size: 8.5px; font-weight: 800; color: #475569; background: #e2e8f0; border-radius: 4px; padding: 0 3px; margin-left: 2px; }
+.att-x-la-row th, .att-x-la-row td { background: #fafafa; color: #94a3b8; }
+.att-x-la-row th.att-x-name { background: #f1f5f9; }
+.att-x-excl-wrap { margin-top: 10px; }
+.att-x-excl-tbl { border-collapse: collapse; width: 100%; font-size: 11.5px; margin-top: 4px; }
+.att-x-excl-tbl th, .att-x-excl-tbl td { border: 1px solid #e2e8f0; padding: 4px 6px; text-align: left; }
+.att-x-excl-tbl thead th { background: #f1f5f9; font-weight: 800; }
+.att-detail-export { margin: 8px 0 10px; }
+
+/* ===== 1223-15: 회계 장부 보기 전용 → ✏️ 수정 편집 모드 ===== */
+.acc-row-wrap { display: flex; align-items: stretch; gap: 4px; border-bottom: 1px dashed var(--line); }
+.acc-row-wrap:last-child { border-bottom: none; }
+.acc-row-wrap .acc-row { border-bottom: none; flex: 1 1 auto; min-width: 0; }
+.acc-row-acts { display: flex; align-items: center; gap: 2px; flex: none; }
+.acc-row-acts .mini-btn { min-height: 30px; padding: 2px 5px; font-size: 12px; }
+.acc-edit-hint, .acc-view-hint { margin-top: 6px; font-size: 11.5px; }
+.acc-edit-hint { padding: 6px 8px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-weight: 700; }
+.acc-edit-btn { background: #eff6ff; border: 1px solid #93c5fd; color: #1d4ed8; }
+.acc-edit-done { background: #ecfdf5; border: 1px solid #86efac; color: #15803d; }
+
+/* 1223-15: 회비 납입 현황 신분 배지 축약(직/비) */
+.dues-badge { min-width: 18px; text-align: center; }

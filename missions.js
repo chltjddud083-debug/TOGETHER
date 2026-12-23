@@ -1931,23 +1931,10 @@
     var fineY = M.fineYear();
     var period = isYear ? M.fineYearRange(fineY) : M.periodRange('weekpick', M.periodWeek);
     var rep = M.report(period);
-    var pay = M.finePaidReport(rep, isYear ? 'year' : 'weekpick');
-    var canPay = C.auth.isOfficer();
-    var payBadgeHtml = function (u) {
-      if (!(u.totalFine > 0)) return '';
-      var p = pay.byUser[u.key] || { paid: 0, unpaid: u.totalFine, full: false, any: false };
-      if (pay.kind === 'week') {
-        if (canPay) {
-          return '<button type="button" class="fine-pay-btn' + (p.full ? ' paid' : ' unpaid') + '" data-fine-pay="' + C.esc(u.key) + '" data-week="' + C.esc(pay.weekKey) + '" aria-pressed="' + (p.full ? 'true' : 'false') + '" onclick="TG.missions.toggleFinePaid(\'' + C.esc(pay.weekKey) + '\',\'' + C.esc(u.key) + '\')">' + (p.full ? '✓ 입금 완료' : '미납') + '</button>';
-        }
-        return '<span class="fine-pay-badge' + (p.full ? ' paid' : ' unpaid') + '" data-fine-pay="' + C.esc(u.key) + '">' + (p.full ? '✓ 입금 완료' : '미납') + '</span>';
-      }
-      var label = p.full ? '✓ 입금 완료' : (p.any ? ('일부 입금 · ' + C.won(p.unpaid) + ' 미납') : '미납');
-      return '<span class="fine-pay-badge' + (p.full ? ' paid' : (p.any ? ' partial' : ' unpaid')) + '" data-fine-pay="' + C.esc(u.key) + '">' + label + '</span>';
-    };
     var cfg = rep.cfg;
     var isThis = !isYear && period.weekStart === curWs;
-    /* 1223-14: 전체 현황에서도 각 참여자의 연간 본인 정산 완료 합계 / 미정산분을 함께 표시 */
+    /* 1223-15: 주차별 입금 완료/미납 토글 제거 — 본인 정산(fineSettlements)으로 일원화.
+       총 정산금 카드와 참여자 행·카드에는 본인 정산 완료 / 미정산분 요약만 표시한다. */
     var settleYear = Number(String(isYear ? period.year : period.from).slice(0, 4));
     var yearTotals = M.fineYearUserTotals(settleYear);
     var settleTotals = M.fineSettleTotalsByUser(settleYear);
@@ -1957,6 +1944,12 @@
       var remain = Math.max(0, annual - settled);
       return '<div class="fine-settle-row" data-settle-user="' + C.esc(u.key) + '">본인 정산 완료 <b class="paid">' + C.won(settled) + '</b> · 미정산분 <b class="rem">' + C.won(remain) + '</b> <span class="muted small">(' + settleYear + '년)</span></div>';
     };
+    var settleTotalAll = 0, settleRemainAll = 0;
+    rep.users.forEach(function (u) {
+      var settledU = settleTotals[u.key] || 0;
+      settleTotalAll += settledU;
+      settleRemainAll += Math.max(0, (yearTotals.byUser[u.key] || 0) - settledU);
+    });
 
     var periodBtns = [['weekpick', '주차 정산'], ['year', '연별']].map(function (p) {
       return '<button type="button" class="seg-btn' + (kind === p[0] ? ' active' : '') + '" data-period="' + p[0] + '" onclick="TG.missions.setPeriod(\'' + p[0] + '\')">' + p[1] + '</button>';
@@ -2001,7 +1994,7 @@
       var isn = me && me.key === u.key;
       return '<tr data-user="' + C.esc(u.key) + '">' +
         '<td><b>' + C.esc(u.name || u.id) + '</b>' + (isn ? ' <span class="pill doing">나</span>' : '') +
-        (u.totalFine > 0 ? '<div class="week-pay-row">' + payBadgeHtml(u) + '</div>' : '') + settleRowHtml(u) + '</td>' +
+        settleRowHtml(u) + '</td>' +
         '<td>' + C.won(s.daily) + '<div class="muted small">' + s.dailyFail + '회 실패</div></td>' +
         '<td>' + C.won(s.weekly) + '<div class="muted small">' + s.weeklyFail + '주 실패</div></td>' +
         '<td class="week-user-total">' + C.won(s.total) + (s.inProg ? '<div class="muted small">진행 중</div>' : '') + '</td></tr>';
@@ -2014,7 +2007,7 @@
       '<tbody>' + settleRows + '</tbody>' +
       (rep.users.length ? '<tfoot><tr><td><b>전체 합계</b></td><td id="weekDailyTotal"><b>' + C.won(totDaily) + '</b></td><td id="weekWeeklyTotal"><b>' + C.won(totWeekly) + '</b></td><td id="weekTotalFine" class="week-user-total"><b>' + C.won(totDaily + totWeekly) + '</b></td></tr></tfoot>' : '') +
       '</table></div>' +
-      '<div class="foot-note">일별 미션 = 지난 날 실패 일수 × 벌금(오늘은 진행 중, 미부과) · 주별 미션 = 그 주(월~일) 미완료 시 × 벌금(이번 주는 진행 중, 미부과) · 시작 기준일(' + C.esc(rep.startDate) + ') 이전은 미부과<br><b class="late-note-strong">⏰ 자정(23:59) 마감 · 지난 날 뒤늦은 체크는 진도만 반영, 벌금은 부과</b></div>' +
+      '<div class="foot-note">일별 미션 = 지난 날 실패 일수 × 벌금(오늘은 진행 중, 미부과) · 주별 미션 = 그 주(월~일) 미완료 시 × 벌금(이번 주는 진행 중, 미부과) · 시작 기준일(' + C.esc(rep.startDate) + ') 이전은 미부과<br>본인 정산은 <b>내 미션</b>의 정산 입력에서 각자 기록하며, 이 화면에는 참여자별 <b>본인 정산 완료 · 미정산분</b>이 표시됩니다<br><b class="late-note-strong">⏰ 자정(23:59) 마감 · 지난 날 뒤늦은 체크는 진도만 반영, 벌금은 부과</b></div>' +
       '</div>';
 
     var totalHtml = '<div class="card total-fine-card" id="totalFineCard">' +
@@ -2022,8 +2015,8 @@
       '<div class="total-fine" id="totalFine">' + C.won(rep.totalFine) + '</div>' +
       '<div class="total-fine-sub">참여자 ' + rep.users.length + '명 · 성공 ' + rep.totalOk + '회 · 실패 ' + rep.totalFail + '회 · 기준일 ' + rep.startDate + '</div>' +
       '<div class="tf-pay-grid" id="totalFinePay">' +
-        '<div class="tf-pay-item"><div class="tf-pay-l">입금 완료</div><div class="tf-pay-v tf-paid" id="totalFinePaid">' + C.won(pay.totalPaid) + '</div></div>' +
-        '<div class="tf-pay-item"><div class="tf-pay-l">남은 미납금</div><div class="tf-pay-v tf-unpaid" id="totalFineUnpaid">' + C.won(pay.totalUnpaid) + '</div></div>' +
+        '<div class="tf-pay-item"><div class="tf-pay-l">본인 정산 완료 (' + settleYear + '년)</div><div class="tf-pay-v tf-paid" id="totalFineSettled">' + C.won(settleTotalAll) + '</div></div>' +
+        '<div class="tf-pay-item"><div class="tf-pay-l">미정산분 (' + settleYear + '년)</div><div class="tf-pay-v tf-unpaid" id="totalFineRemain">' + C.won(settleRemainAll) + '</div></div>' +
       '</div>' +
       '</div>';
 
@@ -2039,7 +2032,6 @@
       return '<div class="card fine-card" data-user="' + C.esc(u.key) + '">' +
         '<div class="card-head"><div class="fine-name"><b>' + C.esc(u.name || u.id) + '</b> ' + C.roleBadge(u.role) + '<div class="muted small">맥체인 ' + prog.done + '/365일 (' + prog.pct + '%)</div></div>' +
         '<div class="fine-total">' + C.won(u.totalFine) + '</div></div>' +
-        (u.totalFine > 0 ? '<div class="fine-pay-row">' + payBadgeHtml(u) + '</div>' : '') +
         settleRowHtml(u) +
         rows +
         '<div class="foot-note">총 성공 ' + u.totalOk + ' · 총 실패 ' + u.totalFail + '</div>' +
