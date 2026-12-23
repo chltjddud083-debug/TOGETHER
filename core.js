@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1224-37';
+  C.VERSION = '1224-38';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',

@@ -3,6 +3,8 @@
    - together_users의 notifPrefs(수/토/일 요일·시간, KST)와 fcmTokens를 보고
      설정 시각이 지난 뒤 WINDOW_MIN 분 안에 한 번만 보낸다.
    - 중복 발송 방지 기록: together_push_sent/<userKey>_<날짜>_<요일키>
+   - 매일 오후 9시(KST) 이후 오늘의 매일 미션이 남은 참여자에게도 한 번 보낸다
+     (GitHub 예약이 밀리면 자정 전까지 첫 실행에서 보내고, 완료했으면 보내지 않는다).
    - --test: 시각과 상관없이 알림 켠 토큰 보유 전원에게 테스트 발송 */
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -78,6 +80,90 @@ export function pickTargets(users, now = new Date(), sentKeys = new Set()) {
   }
   return out;
 }
+/* ---------------- 오늘의 미션 오후 9시 알림 ----------------
+   앱 missions.js의 판정을 그대로 옮겼다: 매일 미션만 보고(주 1회 미션은 매일
+   재촉하지 않는다), 참여자·빈도·시작일은 together_mission_config를 따른다. */
+export const MISSION_DEFS = [
+  { k: 'mcheyne', name: '성경읽기' },
+  { k: 'prayer', name: '기도 10분' },
+  { k: 'piece', name: '조각말씀' },
+  { k: 'thanks', name: '감사일기' },
+];
+export const MISSION_AT_MIN = 21 * 60;
+function isYmd(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
+function ymdToUtc(v) { const a = String(v).split('-').map(Number); return Date.UTC(a[0], a[1] - 1, a[2]); }
+function slotDone(v) {
+  if (v && typeof v === 'object') return v.done === undefined ? true : !!v.done;
+  return !!v && v !== false;
+}
+export function missionFreq(config, k) {
+  const r = (config && config[k]) || {};
+  if (r.freq === 'weekly' || r.freq === 'daily') return r.freq;
+  return k === 'thanks' ? 'weekly' : 'daily';
+}
+export function isMissionParticipant(userKey, user, config) {
+  if (!user || user.deletedAt) return false;
+  if (user.status === 'pending' || user.status === 'rejected') return false;
+  if (config && config.participants && typeof config.participants === 'object') {
+    return config.participants[userKey] === true;
+  }
+  return user.role === 'owner' || user.role === 'admin' || user.role === 'officer';
+}
+function mcheyneApplicable(config, date) {
+  const raw = config && config.mcheynePeriod;
+  if (raw && typeof raw === 'object' && (isYmd(raw.start) || isYmd(raw.end))) {
+    const start = isYmd(raw.start) ? raw.start : new Date(ymdToUtc(raw.end) - 364 * 86400000).toISOString().slice(0, 10);
+    const i = Math.round((ymdToUtc(date) - ymdToUtc(start)) / 86400000);
+    return i >= 0 && i < 365;
+  }
+  return !date.endsWith('-02-29'); // 앱 맥체인 표는 365일이라 2/29 본문이 없다
+}
+export function missionDoneOn(kind, userKey, data, date) {
+  const d = data || {};
+  if (kind === 'piece' || kind === 'thanks') {
+    const col = kind === 'piece' ? d.together_mission_piece : d.together_mission_thanks;
+    return Object.values(col || {}).some((e) => e && e.userKey === userKey && e.date === date);
+  }
+  if (kind === 'mcheyne') {
+    const day = (((d.together_mission_mcheyne || {})[userKey] || {})[date]) || {};
+    return [0, 1, 2, 3].every((i) => slotDone(day[i]));
+  }
+  if (kind === 'prayer') {
+    const day = (((d.together_mission_prayer || {})[userKey] || {})[date]) || {};
+    return Object.values(day).some(Boolean);
+  }
+  return true;
+}
+export function incompleteDailyMissions(userKey, data, date) {
+  const config = (data && data.together_mission_config) || {};
+  if (isYmd(config.startDate) && date < config.startDate) return [];
+  return MISSION_DEFS.filter((def) => {
+    if (missionFreq(config, def.k) !== 'daily') return false;
+    if (def.k === 'mcheyne' && !mcheyneApplicable(config, date)) return false;
+    return !missionDoneOn(def.k, userKey, data, date);
+  });
+}
+/* 오후 9시~자정 사이, 오늘 매일 미션이 남은 참여자 [{key,name,missing[],tokens[],sentKey}] */
+export function pickMissionTargets(users, data, now = new Date(), sentKeys = new Set()) {
+  const kst = kstParts(now);
+  if (kst.minutes < MISSION_AT_MIN) return [];
+  const config = (data && data.together_mission_config) || {};
+  const out = [];
+  for (const [key, u] of Object.entries(users || {})) {
+    if (!isMissionParticipant(key, u, config)) continue;
+    if (!normalizePrefs(u.notifPrefs).enabled) continue;
+    const tokenEntries = tokenEntriesOf(u);
+    if (!tokenEntries.length) continue;
+    const sentKey = key + '_' + kst.date + '_mission';
+    if (sentKeys.has(sentKey)) continue;
+    const missing = incompleteDailyMissions(key, data, kst.date);
+    if (!missing.length) continue;
+    out.push({ key, name: u.name || '', date: kst.date, missing: missing.map((m) => m.name),
+      sentKey, tokens: tokenEntries.map((t) => t.token), tokenEntries });
+  }
+  return out;
+}
+
 export function pickTestTargets(users) {
   const out = [];
   for (const [key, u] of Object.entries(users || {})) {
@@ -149,10 +235,11 @@ async function dbReq(path, tok, method, body) {
   return res.json();
 }
 /* 지연 없이 닿게 모든 플랫폼 최고 우선순위로 보낸다 (교회학교와 같은 방식) */
-export function buildMessage(token, title, body) {
+export function buildMessage(token, title, body, opts = {}) {
+  const tab = opts.tab || 'meeting';
   return { message: {
     token,
-    data: { title, body, kind: 'attendance', tab: 'meeting', url: './index.html?tab=meeting' },
+    data: { title, body, kind: opts.kind || 'attendance', tab, url: opts.url || ('./index.html?tab=' + tab) },
     android: { priority: 'high', ttl: '86400s' },
     apns: { headers: { 'apns-priority': '10', 'apns-push-type': 'alert' } },
     webpush: { headers: { Urgency: 'high', TTL: '86400' } },
@@ -167,21 +254,21 @@ export function fcmErrorCode(text) {
   const m = /"status"\s*:\s*"([A-Z_]+)"/.exec(String(text || ''));
   return m ? m[1] : '';
 }
-async function sendOne(tok, token, title, body) {
+async function sendOne(tok, token, title, body, opts) {
   const res = await fetch('https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
-    body: JSON.stringify(buildMessage(token, title, body)),
+    body: JSON.stringify(buildMessage(token, title, body, opts)),
   });
   if (res.ok) return { ok: true, status: res.status };
   const text = await res.text().catch(() => '');
   return { ok: false, status: res.status, code: fcmErrorCode(text), invalid: isInvalidTokenError(res.status, text) };
 }
 /* 대상 한 명에게 동시 발송. 죽은 토큰은 DB에서 지워 다음 발송을 막지 않게 한다 */
-async function sendToTarget(tok, t, title, body) {
+async function sendToTarget(tok, t, title, body, opts) {
   const entries = t.tokenEntries && t.tokenEntries.length ? t.tokenEntries : (t.tokens || []).map((token) => ({ key: '', token }));
   const results = await Promise.all(entries.map(async (e) => {
-    try { return { entry: e, ...(await sendOne(tok, e.token, title, body)) }; }
+    try { return { entry: e, ...(await sendOne(tok, e.token, title, body, opts)) }; }
     catch (err) { return { entry: e, ok: false, status: 0, code: 'NETWORK' }; }
   }));
   let sent = 0, failed = 0;
@@ -222,14 +309,33 @@ async function main() {
   }
   const sent = await dbReq('together_push_sent', tok, 'GET');
   const sentKeys = new Set(Object.keys(sent || {}));
-  const targets = pickTargets(users, new Date(), sentKeys);
-  if (!targets.length) { console.log('지금 보낼 출석체크 알림 없음'); return; }
+  const now = new Date();
+  const targets = pickTargets(users, now, sentKeys);
+  if (!targets.length) console.log('지금 보낼 출석체크 알림 없음');
   for (const t of targets) {
     const r = await sendToTarget(tok, t, '✅ 출석체크 알림', '오늘 ' + t.label + ' 출석체크 시간이에요. 앱에서 확인해 주세요.');
     const ok = r.sent, failed = r.failed;
     console.log(t.date, t.label, t.time, t.name, '성공', ok, '실패', failed);
     /* 전부 실패하면 기록을 남기지 않아 다음 실행(5분 뒤, 창 안이면) 재시도한다 */
     if (ok > 0) await dbReq('together_push_sent/' + t.sentKey, tok, 'PUT', { at: Date.now(), label: t.label });
+  }
+  /* 오후 9시 미션 알림: 그때까지 완료 못 한 매일 미션이 남은 참여자에게만 */
+  if (kstParts(now).minutes >= MISSION_AT_MIN) {
+    const paths = ['together_mission_config', 'together_mission_piece', 'together_mission_thanks',
+      'together_mission_mcheyne', 'together_mission_prayer'];
+    const vals = await Promise.all(paths.map((path) => dbReq(path, tok, 'GET')));
+    const data = {};
+    paths.forEach((path, i) => { data[path] = vals[i] || {}; });
+    const missionTargets = pickMissionTargets(users, data, now, sentKeys);
+    if (!missionTargets.length) console.log('지금 보낼 미션 알림 없음');
+    for (const t of missionTargets) {
+      const body = '오늘 미션이 아직 남아 있어요: ' + t.missing.join(', ') + '. 자정 전에 완료해 주세요.';
+      const r = await sendToTarget(tok, t, '🎯 오늘의 미션 알림', body,
+        { kind: 'mission', tab: 'mission', url: './index.html?tab=mission' });
+      console.log(t.date, '미션', t.name, '남은 미션', t.missing.join(','), '성공', r.sent, '실패', r.failed);
+      /* 전부 실패하면 기록을 남기지 않아 자정 전 다음 실행에서 재시도한다 */
+      if (r.sent > 0) await dbReq('together_push_sent/' + t.sentKey, tok, 'PUT', { at: Date.now(), label: 'mission', missing: t.missing });
+    }
   }
 }
 

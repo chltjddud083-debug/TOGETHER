@@ -43,3 +43,41 @@ assert.deepEqual(tokenEntriesOf({ fcmTokens: { a: { token: 'x' }, b: { token: 'x
 // 테스트 제외 이유 집계: b 알림 끔, d 토큰 없음, e 삭제
 assert.deepEqual(testExclusions(users), { deleted: 1, disabled: 1, noToken: 1 });
 console.log('push tests ok');
+
+// 오후 9시 미션 알림: 매일 미션 미완료 참여자에게만, 완료/주간/비참여자 제외
+import { pickMissionTargets, incompleteDailyMissions } from '../tools/send-push.mjs';
+const missionUsers = {
+  a: { name: '가', role: 'officer', fcmTokens: { t1: { token: 'tok-a' } } },
+  b: { name: '나', role: 'officer', fcmTokens: { t1: { token: 'tok-b' } } },
+  c: { name: '다', role: 'member', fcmTokens: { t1: { token: 'tok-c' } } },
+  d: { name: '라', role: 'officer', notifPrefs: { enabled: false }, fcmTokens: { t1: { token: 'tok-d' } } },
+};
+const missionData = {
+  together_mission_config: { startDate: '2026-12-01' },
+  together_mission_piece: { p1: { userKey: 'a', date: '2026-12-24' }, p2: { userKey: 'b', date: '2026-12-24' } },
+  together_mission_thanks: {},
+  together_mission_mcheyne: { b: { '2026-12-24': { 0: true, 1: true, 2: true, 3: true } } },
+  together_mission_prayer: { b: { '2026-12-24': { x: { sec: 600 } } } },
+};
+// a는 조각말씀만 완료 -> 성경읽기·기도 남음 (감사일기는 주 1회라 제외), b 전부 완료
+assert.deepEqual(incompleteDailyMissions('a', missionData, '2026-12-24').map((m) => m.name), ['성경읽기', '기도 10분']);
+assert.deepEqual(incompleteDailyMissions('b', missionData, '2026-12-24'), []);
+// 2026-12-24 21:00 KST = 12:00 UTC
+let mt = pickMissionTargets(missionUsers, missionData, new Date('2026-12-24T12:00:00Z'), new Set());
+assert.deepEqual(mt.map((x) => x.key), ['a']);
+assert.equal(mt[0].sentKey, 'a_2026-12-24_mission');
+// 20:59에는 안 보내고, 이미 보냈으면 제외, 예약이 밀려 23:30이어도 보낸다
+assert.equal(pickMissionTargets(missionUsers, missionData, new Date('2026-12-24T11:59:00Z'), new Set()).length, 0);
+assert.equal(pickMissionTargets(missionUsers, missionData, new Date('2026-12-24T12:00:00Z'), new Set(['a_2026-12-24_mission'])).length, 0);
+assert.equal(pickMissionTargets(missionUsers, missionData, new Date('2026-12-24T14:30:00Z'), new Set()).length, 1);
+// 참여자 명단이 지정되면 그 명단만, 감사일기를 매일로 바꾸면 미완료에 포함
+const cfg2 = { together_mission_config: { startDate: '2026-12-01', participants: { c: true }, thanks: { freq: 'daily' } },
+  together_mission_piece: {}, together_mission_thanks: {}, together_mission_mcheyne: {}, together_mission_prayer: {} };
+mt = pickMissionTargets(missionUsers, cfg2, new Date('2026-12-24T12:00:00Z'), new Set());
+assert.deepEqual(mt.map((x) => x.key), ['c']);
+assert.deepEqual(mt[0].missing, ['성경읽기', '기도 10분', '조각말씀', '감사일기']);
+// 미션 메시지 딥링크
+const mmsg = buildMessage('tok', '제목', '본문', { kind: 'mission', tab: 'mission', url: './index.html?tab=mission' }).message;
+assert.equal(mmsg.data.kind, 'mission');
+assert.equal(mmsg.data.tab, 'mission');
+console.log('mission push tests ok');

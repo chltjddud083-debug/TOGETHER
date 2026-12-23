@@ -708,7 +708,7 @@
     try {
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
       var title = '🙏 기도 10분 완료!';
-      var opts = { body: '오늘의 기도 10분 미션이 자동 기록되었습니다.', vibrate: [600, 150, 600, 150, 800], requireInteraction: true, tag: 'together-prayer-done', icon: 'icon-192.png', data: { tab: 'mission', subtab: 'mine', open: 'prayer' } };
+      var opts = { body: '오늘의 기도 10분 미션이 자동 기록되었습니다.', vibrate: [600, 150, 600, 150, 800], requireInteraction: true, tag: 'together-prayer-done', icon: new URL('icon-512.png', window.location.href).href, badge: new URL('badge.svg', window.location.href).href, data: { tab: 'mission', subtab: 'mine', open: 'prayer' } };
       var fallback = function () { try { new Notification(title, opts); } catch (e) {} };
       if (navigator.serviceWorker && navigator.serviceWorker.ready && navigator.serviceWorker.ready.then) {
         navigator.serviceWorker.ready.then(function (reg) {
