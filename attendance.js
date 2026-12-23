@@ -405,6 +405,7 @@
     if (!C.isYmd(v)) return;
     A.state.checkDate = v;
     var def = A.defaultSessionFor(v); if (def) A.state.checkSession = def;
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
   A.SESSION_OFFSET = { wed: 2, sat: 5, sun: 6 };
@@ -418,6 +419,7 @@
     var target = A.sessionDateInWeek(A.state.checkDate, k);
     if (target) A.state.checkDate = target;
     A.state.checkSession = k;
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
   /* ◀ ▶ : 직전/다음 수·토·일 날짜로 이동 + 요일에 맞는 모임 자동 전환 */
@@ -429,6 +431,7 @@
       var k = A.defaultSessionFor(d);
       if (k) { A.state.checkDate = d; A.state.checkSession = k; break; }
     }
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
   /* 홈 등 외부에서 특정 날짜·모임(수/토/일) 출석체크로 바로 이동 */
@@ -938,17 +941,57 @@
     else if (k === 'half') st.half = +v;
     else if (k === 'periodType') st.periodType = v;
     else if (k === 'session') st.session = v;
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
   A.setAward = function (k, v) {
     if (k === 'mode') A.state.award.mode = v === 'year' ? 'year' : 'quarter';
     else A.state.award[k] = +v;
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
   A.setAwardMode = function (m) { A.setAward('mode', m === 'year' ? 'year' : 'quarter'); };
   A.setMemberSearch = function (v) {
     A.state.stats.search = v;
+    if (C.saveRoute) C.saveRoute();
     var wrap = C.$('statMembersWrap'); if (wrap) wrap.innerHTML = A.membersTableHtml();
+  };
+  /* 1223-22: 출석부 화면 상태 — 출석 날짜·모임 + 통계 기간/연도/세부기간/모임 필터·검색 + 개근상·엑셀 기간 */
+  A.viewState = function () {
+    if (!A.state) A.initState();
+    var st = A.state, ss = st.stats || {}, aw = st.award || {}, ex = st.exp || null;
+    return {
+      date: st.checkDate, session: st.checkSession,
+      mode: ss.periodType, year: ss.year, month: ss.month, quarter: ss.quarter, half: ss.half,
+      sessionFilter: ss.session, search: ss.search || '', expOpen: !!ss.expOpen,
+      awardYear: aw.year, awardQuarter: aw.quarter, awardMode: aw.mode,
+      exp: (ex && typeof ex === 'object') ? { start: ex.start, end: ex.end, session: ex.session } : null
+    };
+  };
+  A.restoreViewState = function (v) {
+    if (!v || typeof v !== 'object') return false;
+    A.initState();
+    var st = A.state, ss = st.stats, aw = st.award;
+    if (C.isYmd(v.date)) st.checkDate = v.date;
+    if (v.session === 'wed' || v.session === 'sat' || v.session === 'sun') st.checkSession = v.session;
+    if (['month', 'quarter', 'half', 'year'].indexOf(v.mode) >= 0) ss.periodType = v.mode;
+    var y = Number(v.year); if (isFinite(y) && y >= 2000 && y <= 2100) ss.year = y;
+    var mo = Number(v.month); if (isFinite(mo) && mo >= 1 && mo <= 12) ss.month = mo;
+    var qu = Number(v.quarter); if (isFinite(qu) && qu >= 1 && qu <= 4) ss.quarter = qu;
+    var ha = Number(v.half); if (ha === 1 || ha === 2) ss.half = ha;
+    if (v.sessionFilter === 'all' || v.sessionFilter === 'wed' || v.sessionFilter === 'sat' || v.sessionFilter === 'sun') ss.session = v.sessionFilter;
+    if (typeof v.search === 'string') ss.search = v.search.slice(0, 60);
+    if (v.expOpen !== undefined) ss.expOpen = !!v.expOpen;
+    var ay = Number(v.awardYear); if (isFinite(ay) && ay >= 2000 && ay <= 2100) aw.year = ay;
+    var aq = Number(v.awardQuarter); if (isFinite(aq) && aq >= 1 && aq <= 4) aw.quarter = aq;
+    if (v.awardMode === 'year' || v.awardMode === 'quarter') aw.mode = v.awardMode;
+    if (v.exp && typeof v.exp === 'object') {
+      var e = A.expState();
+      if (A.isDateKey(v.exp.start)) e.start = v.exp.start;
+      if (A.isDateKey(v.exp.end)) e.end = v.exp.end;
+      if (v.exp.session === 'all' || v.exp.session === 'wed' || v.exp.session === 'sat' || v.exp.session === 'sun') e.session = v.exp.session;
+    }
+    return true;
   };
   /* 장기결석 제외 안내 한 줄 (통계 하단) */
   A.longAbsentNoteHtml = function () {
@@ -1114,6 +1157,7 @@
     var e = A.expState();
     if (k === 'start' || k === 'end') { if (A.isDateKey(v)) e[k] = v; }
     else if (k === 'session') e.session = (v === 'wed' || v === 'sat' || v === 'sun') ? v : 'all';
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
   A.setExpQuick = function (kind) {
@@ -1121,12 +1165,14 @@
     if (kind === 'year') { e.start = y + '-01-01'; e.end = A.defaultExpRange().end; }
     else if (kind === 'quarter') { var sm = Math.floor((m - 1) / 3) * 3 + 1; e.start = y + '-' + p2(sm) + '-01'; e.end = t; }
     else if (kind === 'month') { e.start = y + '-' + p2(m) + '-01'; e.end = t; }
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
   /* 1223-18: 엑셀 추출 카드 기본 접힘 — 한 줄 바(▾) 탭하면 기간·모임 필터·미리보기 펼침(▴) */
   A.toggleExportPanel = function () {
     var st = A.state && A.state.stats; if (!st) return;
     st.expOpen = !st.expOpen;
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
   A.exportCardHtml = function () {

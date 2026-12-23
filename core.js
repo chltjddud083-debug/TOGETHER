@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-21';
+  C.VERSION = '1223-22';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -28,6 +28,10 @@ window.TG = window.TG || {};
   C.lsGet = function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   C.lsSet = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   C.lsDel = function (k) { try { localStorage.removeItem(k); } catch (e) {} };
+  /* 1223-22: 같은 탭(새로고침) 한정 상태 — sessionStorage 안전 JSON */
+  C.ssGet = function (k, d) { try { var v = sessionStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  C.ssSet = function (k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  C.ssDel = function (k) { try { sessionStorage.removeItem(k); } catch (e) {} };
 
   /* ---------------- 햅틱(진동) 피드백 ---------------- */
   C.HAPTIC = { tap: 8, toggle: 14, check: 14, success: [18, 30, 22], warn: [30, 40, 30], error: [30, 40, 30], alarm: [600, 150, 600, 150, 800, 200, 600, 150, 800] };
@@ -55,13 +59,40 @@ window.TG = window.TG || {};
     return C._vibrate(type || 'tap');
   };
 
-  /* ---------------- 마지막 화면(탭·서브탭) 저장/복원 ---------------- */
+  /* ---------------- 마지막 화면(탭·서브탭·세부 상태) 저장/복원 (1223-22 확장) ---------------- */
   C.ROUTE_KEY = 'tg_last_route';
+  /* 1223-22: 열려 있던 안전한 조회 팝업(미션 시트·일정 날짜 팝업) — 같은 탭 새로고침 한정(sessionStorage) */
+  C.SHEET_KEY = 'tg_open_sheet';
+  C.SAFE_SHEETS = ['mcheyne', 'prayer', 'piece', 'thanks', 'weekly'];
+  C.saveOpenSheet = function (v) { if (v && typeof v === 'object') C.ssSet(C.SHEET_KEY, v); else C.ssDel(C.SHEET_KEY); };
+  C.clearOpenSheet = function () { C.ssDel(C.SHEET_KEY); };
+  C.loadOpenSheet = function () { var s = C.ssGet(C.SHEET_KEY, null); return (s && typeof s === 'object') ? s : null; };
+
+  /* 1223-22: 화면별 세부 상태 수집/복원 — 각 모듈의 viewState()/restoreViewState()가 안전 검증을 담당 */
+  C.collectViewStates = function () {
+    var v = {};
+    try { if (C.events && C.events.viewState) v.events = C.events.viewState(); } catch (e) {}
+    try { if (C.attendance && C.attendance.viewState) v.attendance = C.attendance.viewState(); } catch (e) {}
+    try { if (C.accounting && C.accounting.viewState) v.accounting = C.accounting.viewState(); } catch (e) {}
+    try { if (C.missions && C.missions.viewState) v.missions = C.missions.viewState(); } catch (e) {}
+    try { if (C.home && C.home.viewState) v.home = C.home.viewState(); } catch (e) {}
+    return v;
+  };
+  C.applyViewStates = function (v) {
+    if (!v || typeof v !== 'object') return false;
+    try { if (C.events && C.events.restoreViewState && v.events) C.events.restoreViewState(v.events); } catch (e) {}
+    try { if (C.attendance && C.attendance.restoreViewState && v.attendance) C.attendance.restoreViewState(v.attendance); } catch (e) {}
+    try { if (C.accounting && C.accounting.restoreViewState && v.accounting) C.accounting.restoreViewState(v.accounting); } catch (e) {}
+    try { if (C.missions && C.missions.restoreViewState && v.missions) C.missions.restoreViewState(v.missions); } catch (e) {}
+    try { if (C.home && C.home.restoreViewState && v.home) C.home.restoreViewState(v.home); } catch (e) {}
+    return true;
+  };
   C.saveRoute = function () {
     try {
       C.lsSet(C.ROUTE_KEY, {
         tab: C.ui.tab || 'home', mView: C.ui.mView || 'mine', fellowshipType: C.ui.fellowshipType || 'events',
-        aView: C.ui.aView || 'check', adView: C.ui.adView || 'me', accView: C.ui.accView || 'ledger'
+        aView: C.ui.aView || 'check', adView: C.ui.adView || 'me', accView: C.ui.accView || 'ledger',
+        view: C.collectViewStates(), savedAt: Date.now()
       });
     } catch (e) {}
   };
@@ -78,9 +109,72 @@ window.TG = window.TG || {};
     var admin = !!(C.auth && C.auth.isAdmin && C.auth.isAdmin());
     if (C.ui.mView === 'config' && !admin) C.ui.mView = 'mine';
     if (C.ui.adView === 'rules' && !admin) C.ui.adView = 'me';
+    if (r.view && typeof r.view === 'object') C.applyViewStates(r.view);
     return true;
   };
-  C.clearRoute = function () { C.lsDel(C.ROUTE_KEY); };
+  C.clearRoute = function () {
+    C.lsDel(C.ROUTE_KEY);
+    C.ssDel(C.SHEET_KEY);
+    C.ssDel(C.SCROLL_KEY);
+    C._scrollPending = false; C._scrollTargetY = 0; C._scrollRestored = true;
+  };
+
+  /* ---------------- 1223-22: 스크롤 위치 저장/복원 (sessionStorage · 새로고침 한정) ---------------- */
+  C.SCROLL_KEY = 'tg_scroll_pos';
+  C._scrollTimer = 0;
+  C._scrollMemInit = false;
+  C._scrollPending = false;   /* 복원 대기: 이 동안에는 스크롤 저장을 잠시 멈춰 목표 위치를 덮어쓰지 않는다 */
+  C._scrollRestored = false;  /* 한 번 복원했는지 */
+  C._scrollTargetY = 0;
+  C._scrollSig = function () { return (C.ui && C.ui.tab ? C.ui.tab : 'home') + '|' + (C.currentSubtab ? C.currentSubtab() : ''); };
+  C.saveScrollNow = function () {
+    if (C._scrollPending) return;
+    try {
+      var y = Math.round((window.scrollY != null ? window.scrollY : (window.pageYOffset || 0)) || 0);
+      C.ssSet(C.SCROLL_KEY, { sig: C._scrollSig(), y: y });
+    } catch (e) {}
+  };
+  C.applyScrollRestore = function () {
+    if (!C._scrollPending) return false;
+    var y = Math.round(Number(C._scrollTargetY) || 0);
+    if (!(y > 0)) return false;
+    try { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); }
+    catch (e) { try { window.scrollTo(0, y); } catch (e2) {} }
+    return true;
+  };
+  C.restoreScroll = function () {
+    if (C._scrollRestored) return false;
+    C._scrollRestored = true;
+    var s = C.ssGet(C.SCROLL_KEY, null);
+    if (!s || typeof s !== 'object') return false;
+    var y = Math.round(Number(s.y) || 0);
+    if (!(y > 0)) return false;
+    if (s.sig && s.sig !== C._scrollSig()) return false;
+    C._scrollTargetY = y; C._scrollPending = true;
+    return C.applyScrollRestore();
+  };
+  /* 첫 데이터 동기화·재렌더 뒤 한 번 더 위치 보정 후 저장 재개 (캐시가 없어 첫 렌더가 짧았던 경우 대비) */
+  C.finishScrollRestore = function () {
+    if (!C._scrollPending) return false;
+    var ok = C.applyScrollRestore();
+    C._scrollPending = false;
+    return ok;
+  };
+  C.cancelScrollRestore = function () { C._scrollPending = false; C._scrollTargetY = 0; C._scrollRestored = true; };
+  C.clearScroll = function () { C.ssDel(C.SCROLL_KEY); };
+  C.initScrollMemory = function () {
+    if (C._scrollMemInit) return;
+    C._scrollMemInit = true;
+    try {
+      window.addEventListener('scroll', function () {
+        if (C._scrollTimer) return;
+        C._scrollTimer = setTimeout(function () { C._scrollTimer = 0; C.saveScrollNow(); }, 150);
+      }, { passive: true });
+      window.addEventListener('beforeunload', function () { C.saveScrollNow(); });
+      window.addEventListener('pagehide', function () { C.saveScrollNow(); });
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') C.saveScrollNow(); });
+    } catch (e) {}
+  };
 
   /* ---------------- 개인별 출석체크 알림 설정 (together_users/<userKey>/notifPrefs) ---------------- */
   C.NOTIF_DEFAULTS = {

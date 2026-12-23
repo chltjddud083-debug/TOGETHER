@@ -307,6 +307,8 @@
     // 서버에서 받아온 최신 데이터로 현재 화면을 조용히 갱신
     A.recordLastSeen(false);
     if (C.app && C.app.refresh) C.app.refresh();
+    /* 1223-22: 첫 데이터 렌더까지 끝난 뒤 복원 대기 중이던 스크롤 위치를 한 번 더 보정하고 저장 재개 */
+    if (C.finishScrollRestore) { try { C.finishScrollRestore(); } catch (e) {} }
   };
 
   /* 화면을 다시 열 때(백그라운드 → 앞으로)도 최근 접속 갱신 — 15분 가드로 중복 쓰기 생략 */

@@ -385,6 +385,7 @@
     y = Number(y);
     if (!isFinite(y) || y < M.FINE_YEAR_MIN || y > M.FINE_YEAR_MAX) return;
     M.periodYear = y;
+    if (C.saveRoute) C.saveRoute();
     if (C.$('app') && C.ui.tab === 'mission') M.render(C.$('app'));
   };
   M.stepFineYear = function (n) { M.setFineYear(M.fineYear() + (Number(n) || 0)); };
@@ -1084,12 +1085,42 @@
     field = field === 'who' ? 'who' : 'q';
     M.allFilter[kind][field] = String(value == null ? '' : value);
     M.allPieceShown = M.ALL_STEP; M.allThanksShown = M.ALL_STEP;
+    if (C.saveRoute) C.saveRoute();
     M.refreshAllList(kind);
   };
   M.resetAllFilter = function (kind) {
     M.allFilter[kind] = { q: '', who: '' };
     M.allPieceShown = M.ALL_STEP; M.allThanksShown = M.ALL_STEP;
+    if (C.saveRoute) C.saveRoute();
     if (M.sheetKey) M.renderSheetBody();
+  };
+  /* 1223-22: 미션 화면 상태 — 주차 정산 선택 주·기간 모드 · 연별 벌금 연도 · 모아보기 작성자/검색어 · 피드 필터 */
+  M.viewState = function () {
+    var f = M.allFilter || {};
+    var cp = function (x) { return { q: String((x && x.q) || ''), who: String((x && x.who) || '') }; };
+    var fy = Number(M.periodYear);
+    return {
+      periodKind: M.periodKind === 'year' ? 'year' : 'weekpick',
+      periodWeek: C.isYmd(M.periodWeek) ? M.periodWeek : '',
+      fineYear: (isFinite(fy) && fy >= M.FINE_YEAR_MIN && fy <= M.FINE_YEAR_MAX) ? fy : 0,
+      feedKind: ['all', 'piece', 'mcheyne', 'thanks', 'prayer'].indexOf(M.feedKind) >= 0 ? M.feedKind : 'all',
+      allFilter: { piece: cp(f.piece), thanks: cp(f.thanks) }
+    };
+  };
+  M.restoreViewState = function (v) {
+    if (!v || typeof v !== 'object') return false;
+    if (v.periodKind === 'year' || v.periodKind === 'weekpick') M.periodKind = v.periodKind;
+    if (C.isYmd(v.periodWeek)) M.periodWeek = C.weekStart(v.periodWeek);
+    var y = Number(v.fineYear);
+    if (isFinite(y) && y >= M.FINE_YEAR_MIN && y <= M.FINE_YEAR_MAX) M.periodYear = y;
+    if (['all', 'piece', 'mcheyne', 'thanks', 'prayer'].indexOf(v.feedKind) >= 0) M.feedKind = v.feedKind;
+    if (v.allFilter && typeof v.allFilter === 'object') {
+      ['piece', 'thanks'].forEach(function (k) {
+        var s = v.allFilter[k];
+        if (s && typeof s === 'object') M.allFilter[k] = { q: typeof s.q === 'string' ? s.q.slice(0, 100) : '', who: typeof s.who === 'string' ? s.who : '' };
+      });
+    }
+    return true;
   };
 
   /* ---------------- 화면 ---------------- */
@@ -1210,6 +1241,7 @@
       '</div></div>';
     try { document.body.classList.add('sheet-open'); } catch (e) {}
     M.renderSheetBody();
+    if (C.saveOpenSheet) C.saveOpenSheet({ kind: 'mission', key: 'weekly' });
     C.pushLayer({ id: 'mission:weekly', close: function () { M.closeMission(true); } });
   };
   M.viewAllFromWeekly = function () {
@@ -1233,6 +1265,12 @@
     if (k === 'piece') M.editingPiece = null;
     if (k === 'thanks') M.editingThanks = null;
     M.sheetKey = k;
+    /* 1223-22: 같은 탭 새로고침 시 이 팝업을 그대로 복원하도록 기록 (안전한 조회 팝업만) */
+    if (C.saveOpenSheet) {
+      var rec = { kind: 'mission', key: k };
+      if (k === 'mcheyne') { rec.date = M.mcDate; rec.month = M.mcMonth; }
+      C.saveOpenSheet(rec);
+    }
     var root = M.sheetRoot(true);
     root.innerHTML = '<div class="sheet-bg modal-enter" id="missionSheet" onclick="if(event.target===this)TG.missions.requestCloseSheet()">' +
       '<div class="sheet-box modal-enter" role="dialog" aria-modal="true" aria-label="' + C.esc(SHEET_TITLES[k].title) + ' 미션">' +
@@ -1292,6 +1330,7 @@
     var bg = C.$('missionSheet');
     M.sheetKey = null; M.editingPiece = null; M.editingThanks = null;
     M._pieceBase = null; M._thanksBase = null;
+    if (C.saveOpenSheet) { try { C.saveOpenSheet(null); } catch (e0) {} }
     M.hideSheetConfirm();
     try { document.body.classList.remove('sheet-open'); } catch (e) {}
     var reduce = false;
@@ -1893,12 +1932,14 @@
     kind = (kind === 'year' || kind === 'all') ? 'year' : 'weekpick'; // 1223-14: 주차 정산 · 연별
     M.periodKind = kind;
     if (kind === 'weekpick' && !C.isYmd(M.periodWeek)) M.periodWeek = C.weekStart(C.today());
+    if (C.saveRoute) C.saveRoute();
     M.render(C.$('app'));
   };
   M.setWeek = function (val) {
     if (!C.isYmd(val)) return;
     M.periodWeek = C.weekStart(val);
     M.periodKind = 'weekpick';
+    if (C.saveRoute) C.saveRoute();
     M.render(C.$('app'));
   };
   M.stepWeek = function (n) {
@@ -1910,10 +1951,11 @@
     if (next < lo) next = lo;
     if (next > hi) next = hi;
     M.periodWeek = next; M.periodKind = 'weekpick';
+    if (C.saveRoute) C.saveRoute();
     M.render(C.$('app'));
   };
   M.setPeriodMonth = function (v) { M.periodMonth = v; M.render(C.$('app')); };
-  M.setFeed = function (kind) { M.feedKind = kind || 'all'; C.ui.mView = 'all'; M.render(C.$('app')); };
+  M.setFeed = function (kind) { M.feedKind = kind || 'all'; C.ui.mView = 'all'; if (C.saveRoute) C.saveRoute(); M.render(C.$('app')); };
 
   M.renderAll = function () {
     var me = C.auth.me();

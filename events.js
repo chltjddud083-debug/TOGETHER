@@ -469,6 +469,7 @@
   E.toggleCal = function () {
     E.state.cal = !E.state.cal;
     if (E.state.cal) E.calYm();
+    if (C.saveRoute) C.saveRoute();
     E.refreshList();
   };
   E.moveCal = function (d) {
@@ -478,6 +479,7 @@
     while (m > 12) { m -= 12; y++; }
     E.state.ym = y + '-' + pad(m);
     E._calAnim = d > 0 ? 'next' : (d < 0 ? 'prev' : '');
+    if (C.saveRoute) C.saveRoute();
     E.refreshList();
   };
   /* 1223-19: 달력 좌우 스와이프 — 왼쪽 밀기 = 다음 달, 오른쪽 밀기 = 이전 달 */
@@ -492,6 +494,7 @@
     var t = C.today(), ym = t.slice(0, 7), cur = E.calYm();
     E._calAnim = ym === cur ? '' : (ym > cur ? 'next' : 'prev');
     E.state.ym = ym;
+    if (C.saveRoute) C.saveRoute();
     E.refreshList();
     try {
       var cell = document.querySelector('#evCal .ev-cal-cell.today');
@@ -695,12 +698,30 @@
       if (C.fellowship && C.fellowship.render) C.fellowship.render(C.$('app'));
     } else if (C.app && C.app.render) C.app.render();
   };
-  E.setQuery = function (v) { E.state.q = String(v == null ? '' : v); E.refreshList(); };
+  E.setQuery = function (v) { E.state.q = String(v == null ? '' : v); if (C.saveRoute) C.saveRoute(); E.refreshList(); };
   E.setTypeFilter = function (id) {
     var v = String(id == null ? 'all' : id);
     if (v !== 'all' && v !== '' && !E.typeById(v)) v = 'all';
     E.state.typeId = v;
+    if (C.saveRoute) C.saveRoute();
     E.refreshList();
+  };
+  /* 1223-22: 일정 화면 상태 — 달력/목록 보기·달력 연월·종류 필터·검색어 */
+  E.viewState = function () {
+    return {
+      view: E.state.cal ? 'cal' : 'list',
+      calYm: /^\d{4}-(0[1-9]|1[0-2])$/.test(String(E.state.ym || '')) ? String(E.state.ym) : '',
+      typeFilter: String(E.state.typeId == null ? 'all' : E.state.typeId),
+      q: String(E.state.q || '')
+    };
+  };
+  E.restoreViewState = function (s) {
+    if (!s || typeof s !== 'object') return false;
+    E.state.cal = s.view === 'cal';
+    E.state.ym = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(s.calYm || '')) ? String(s.calYm) : '';
+    E.state.typeId = (typeof s.typeFilter === 'string' && s.typeFilter !== '') ? s.typeFilter : 'all';
+    E.state.q = typeof s.q === 'string' ? s.q.slice(0, 120) : '';
+    return true;
   };
 
   /* ---------------- 날짜 팝업 (#evDaySheet) ---------------- */
@@ -779,6 +800,7 @@
     if (!root) { root = document.createElement('div'); root.id = 'evDayRoot'; (document.body || document.documentElement).appendChild(root); }
     root.innerHTML = E.daySheetHtml();
     try { document.body.classList.add('sheet-open'); } catch (e) {}
+    if (C.saveOpenSheet) C.saveOpenSheet({ kind: 'evDay', day: day, focusId: focusId || '' });
     if (!wasOpen && !(C._hasLayer && C._hasLayer('ev:day'))) C.pushLayer({ id: 'ev:day', close: function () { E._closeDayNow(); } });
   };
   E.closeDay = function () {
@@ -791,6 +813,7 @@
     var root = C.$('evDayRoot'); if (root) root.innerHTML = '';
     E.day = null;
     try { document.body.classList.remove('sheet-open'); } catch (e) {}
+    if (C.saveOpenSheet) C.saveOpenSheet(null);
   };
   E.goToCard = function (id) {
     var exists = E.all().some(function (ev) { return ev.id === id; });

@@ -286,7 +286,7 @@
     },
     {
       "ok": true,
-      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 13:49 / 접속 기록 없음)"
+      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 14:21 / 접속 기록 없음)"
     },
     {
       "ok": true,
@@ -2334,11 +2334,11 @@
     },
     {
       "ok": true,
-      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (8ms)"
+      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (6ms)"
     },
     {
       "ok": true,
-      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (3ms)"
+      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (14ms)"
     },
     {
       "ok": true,
@@ -2350,7 +2350,7 @@
     },
     {
       "ok": true,
-      "msg": "정산 저장: 서버 600ms 지연 중에도 카드 즉시 반영 (5ms)"
+      "msg": "정산 저장: 서버 600ms 지연 중에도 카드 즉시 반영 (6ms)"
     },
     {
       "ok": true,
@@ -2362,7 +2362,7 @@
     },
     {
       "ok": true,
-      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (12ms)"
+      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (5ms)"
     },
     {
       "ok": true,
@@ -2526,7 +2526,7 @@
     },
     {
       "ok": true,
-      "msg": "390 홈 첫 화면(스크롤 전): 카드 5개 보임 (전체 7 · scrollHeight 1300px)"
+      "msg": "390 홈 첫 화면(스크롤 전): 카드 5개 보임 (전체 7 · scrollHeight 1342px)"
     },
     {
       "ok": true,
@@ -2718,7 +2718,67 @@
     },
     {
       "ok": true,
-      "msg": "모든 Firebase 요청이 together_* 경로 (26건, church_ 0건)"
+      "msg": "리로드 전: 일정 달력 보기·2027년 1월·tg_last_route.view.events 저장"
+    },
+    {
+      "ok": true,
+      "msg": "달력 화면 스크롤 내림 (300px / 최대 530px)"
+    },
+    {
+      "ok": true,
+      "msg": "page.reload() 후 교제록→일정·달력 보기·2027년 1월 그대로 유지"
+    },
+    {
+      "ok": true,
+      "msg": "page.reload() 후 스크롤 위치 유지 (300px ≈ 300px)"
+    },
+    {
+      "ok": true,
+      "msg": "page.reload() 후 일정 목록 보기·종류 필터(교회)·검색어(예배) 유지"
+    },
+    {
+      "ok": true,
+      "msg": "page.reload() 후 일정 날짜 팝업(evDaySheet) 복원 — 2026-12-26 청년회 겨울 수련회"
+    },
+    {
+      "ok": true,
+      "msg": "기도 10분(prayer) 팝업 연 상태 → sessionStorage 기록"
+    },
+    {
+      "ok": true,
+      "msg": "page.reload() 후 미션→내 미션·기도 10분(prayer) 팝업·타이머 유지"
+    },
+    {
+      "ok": true,
+      "msg": "팝업 닫기 → 저장된 팝업 기록 삭제"
+    },
+    {
+      "ok": true,
+      "msg": "딥링크 ?tab=meeting&subtab=stats → 저장된 기도 팝업보다 딥링크 우선 · 주소 정리 · 최상단"
+    },
+    {
+      "ok": true,
+      "msg": "다른 탭으로 직접 이동 → 최상단(scrollY 0)·복원 대기 해제"
+    },
+    {
+      "ok": true,
+      "msg": "홈 미션 진행률 4개 항목: 미션별 컬러 포인트 바 4px·매칭 테두리·연한 틴트 (mcheyne rgb(239, 246, 255) / prayer rgb(238, 242, 255) / piece rgb(240, 253, 250) / thanks rgb(255, 251, 235))"
+    },
+    {
+      "ok": true,
+      "msg": "홈 완료 미션: 초록 체크 배지(✓)·연한 완료 표시 유지 (2개)"
+    },
+    {
+      "ok": true,
+      "msg": "미션→내 미션 4개 요약 카드: 미션별 컬러 포인트 바 4px·매칭 테두리·연한 틴트 + 완료 카드 초록 테두리 (mcheyne 미완료 / prayer 미완료 / piece 완료 / thanks 완료)"
+    },
+    {
+      "ok": true,
+      "msg": "내 미션 완료 카드: 초록 체크 배지(✓)·완료 아이콘 틴트 (2개)"
+    },
+    {
+      "ok": true,
+      "msg": "모든 Firebase 요청이 together_* 경로 (12건, church_ 0건)"
     },
     {
       "ok": true,
@@ -2778,7 +2838,9 @@
     "test/shots/19a2-desktop-mission-mine.png",
     "test/shots/19a3-desktop-fellowship-events.png",
     "test/shots/19a-desktop-accounting-ledger.png",
-    "test/shots/19b-desktop-accounting-dues.png"
+    "test/shots/19b-desktop-accounting-dues.png",
+    "test/shots/20-mission-mine-color-cards.png",
+    "test/shots/20a-home-mission-color-rows.png"
   ],
   "netPaths": [
     "GET together_users",
@@ -2792,8 +2854,7 @@
     "GET together_mission_prayer",
     "GET together_attendance",
     "GET together_accounting",
-    "GET together_meta",
-    "PATCH together_users"
+    "GET together_meta"
   ],
   "sizes": {
     "today": "2026-12-23"
@@ -2903,10 +2964,10 @@
     ]
   },
   "lastSeenUi": {
-    "my": "최근 접속 오늘 13:49",
-    "title": "최근 접속: 2026.12.23 13:49",
+    "my": "최근 접속 오늘 14:21",
+    "title": "최근 접속: 2026.12.23 14:21",
     "none": "접속 기록 없음",
-    "dbSeen": 1798001372792,
+    "dbSeen": 1798003303280,
     "badges": 2,
     "cards": 2,
     "fs": 11.5
@@ -2979,7 +3040,7 @@
     "push": true
   },
   "evIdRep": "p006",
-  "evNewTypeId": "tymxznlnblz86",
+  "evNewTypeId": "tymxzor175t8p",
   "myFine0": {
     "exists": true,
     "above": true,
@@ -3065,7 +3126,7 @@
   "finePaidUi": {
     "rec": {
       "paid": true,
-      "paidAt": 1798001405208,
+      "paidAt": 1798003336751,
       "by": "u_f59d189c889ce9c89432"
     },
     "btns": 0,
@@ -3243,7 +3304,7 @@
     "reason": "동계 수련회",
     "date": "2026-12-16",
     "session": "wed",
-    "at": 1798001431850,
+    "at": 1798003364240,
     "by": "u_f59d189c889ce9c89432"
   },
   "expCollapsed": {
@@ -3318,8 +3379,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxznmu5p5u1y\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxznmu5p5u1y')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxznmu5p5u1y\" aria-label=\"주일 헌금 수정\" onclick=\"TG.accounting.openForm('income','amxznmu5p5u1y')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxznmu5p5u1y\" aria-label=\"주일 헌금 삭제\" onclick=\"TG.accounting.confirmDelete('amxznmu5p5u1y')\">🗑</button></div></div><div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxznmub99ext\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxznmub99ext')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxznmub99ext\" aria-label=\"회비 수정\" onclick=\"TG.accounting.openForm('income','amxznmub99ext')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxznmub99ext\" aria-label=\"회비 삭제\" onclick=\"TG.accounting.confirmDelete('amxznmub99ext')\">🗑</button></div></div>",
-    "exHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxznmuguyk4u\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxznmuguyk4u')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxznmuguyk4u\" aria-label=\"활동비 수정\" onclick=\"TG.accounting.openForm('expense','amxznmuguyk4u')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxznmuguyk4u\" aria-label=\"활동비 삭제\" onclick=\"TG.accounting.confirmDelete('amxznmuguyk4u')\">🗑</button></div></div>"
+    "inHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzos9cm4483\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzos9cm4483')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzos9cm4483\" aria-label=\"주일 헌금 수정\" onclick=\"TG.accounting.openForm('income','amxzos9cm4483')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzos9cm4483\" aria-label=\"주일 헌금 삭제\" onclick=\"TG.accounting.confirmDelete('amxzos9cm4483')\">🗑</button></div></div><div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzos9i4h0lw\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzos9i4h0lw')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzos9i4h0lw\" aria-label=\"회비 수정\" onclick=\"TG.accounting.openForm('income','amxzos9i4h0lw')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzos9i4h0lw\" aria-label=\"회비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzos9i4h0lw')\">🗑</button></div></div>",
+    "exHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzos9nod8rj\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzos9nod8rj')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzos9nod8rj\" aria-label=\"활동비 수정\" onclick=\"TG.accounting.openForm('expense','amxzos9nod8rj')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzos9nod8rj\" aria-label=\"활동비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzos9nod8rj')\">🗑</button></div></div>"
   },
   "apvInfo": {
     "ratio": "297:210",
@@ -3461,14 +3522,14 @@
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1798001448875
+      "paidAt": 1798003381468
     },
     "rec4": {
       "paid": true,
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1798001448875
+      "paidAt": 1798003381468
     },
     "summaryIncome": 310000,
     "cellOn": true
@@ -3595,12 +3656,12 @@
     ]
   },
   "optimisticMission": {
-    "el": 8,
+    "el": 6,
     "before": true,
     "after": false
   },
   "optimisticAttendance": {
-    "el": 3,
+    "el": 14,
     "before": false,
     "after": true
   },
@@ -3613,7 +3674,7 @@
     "wantRemain": "25,000원"
   },
   "settleMeas": {
-    "ms": 5,
+    "ms": 6,
     "local": true,
     "modalGone": true,
     "modalOpen": true,
@@ -3623,7 +3684,7 @@
     "wantRemain": "15,000원"
   },
   "delMeas": {
-    "ms": 12,
+    "ms": 5,
     "n": 0,
     "txt": "0원"
   },
@@ -3777,7 +3838,7 @@
       40,
       32
     ],
-    "homeSh": 1300
+    "homeSh": 1342
   },
   "upHome390": {
     "open": "0",
@@ -4101,16 +4162,241 @@
   "modal1280": {
     "w": 600,
     "centerDiff": 0,
-    "bottomGap": 274
+    "bottomGap": 271
   },
   "sheet1280": {
     "w": 680,
     "centerDiff": 0
   },
+  "evScrollSetup": {
+    "maxY": 530,
+    "targetY": 300,
+    "calLabel": "2027년 1월",
+    "route": {
+      "tab": "fellowship",
+      "mView": "mine",
+      "fellowshipType": "events",
+      "aView": "check",
+      "adView": "me",
+      "accView": "dues",
+      "view": {
+        "events": {
+          "view": "cal",
+          "calYm": "2027-01",
+          "typeFilter": "all",
+          "q": ""
+        },
+        "attendance": {
+          "date": "2026-12-23",
+          "session": "wed",
+          "mode": "quarter",
+          "year": 2026,
+          "month": 12,
+          "quarter": 4,
+          "half": 2,
+          "sessionFilter": "all",
+          "search": "",
+          "expOpen": false,
+          "awardYear": 2026,
+          "awardQuarter": 4,
+          "awardMode": "quarter",
+          "exp": {
+            "start": "2026-01-01",
+            "end": "2026-12-20",
+            "session": "all"
+          }
+        },
+        "accounting": {
+          "ym": "2026-12",
+          "duesYear": 2026
+        },
+        "missions": {
+          "periodKind": "weekpick",
+          "periodWeek": "2026-12-21",
+          "fineYear": 2026,
+          "feedKind": "all",
+          "allFilter": {
+            "piece": {
+              "q": "",
+              "who": ""
+            },
+            "thanks": {
+              "q": "",
+              "who": ""
+            }
+          }
+        },
+        "home": {
+          "attFilter": "all",
+          "upOpen": false
+        }
+      },
+      "savedAt": 1798003414893
+    }
+  },
+  "evAfterReload": {
+    "tab": "fellowship",
+    "ft": "events",
+    "cal": true,
+    "ym": "2027-01",
+    "label": "2027년 1월",
+    "scrollY": 300,
+    "pending": false,
+    "shell": true,
+    "me": "choe"
+  },
+  "evFilterAfter": {
+    "tab": "fellowship",
+    "ft": "events",
+    "cal": false,
+    "typeId": "church",
+    "qState": "예배",
+    "qVal": "예배",
+    "active": "church",
+    "listCount": 1
+  },
+  "evDayAfter": {
+    "tab": "fellowship",
+    "ft": "events",
+    "day": "2026-12-26",
+    "focus": "p003",
+    "title": "📅 2026년 12월 26일 (토) 일정",
+    "body": "청년회D-3카드로 이동 ↓청년회 겨울 수련회📅 12/26 (토) ~ 12/27 (일) (2일간)⏰ 18:30📍 순천교회차량 8시 출발 · 준비물 챙기기✅ 준비 체크리스트 1/2☑ 차량 준비☐ 기도제목 나누기"
+  },
+  "prayerAfterReload": {
+    "key": "prayer",
+    "tab": "mission",
+    "mv": "mine",
+    "sheet": true,
+    "timer": true,
+    "open": true
+  },
+  "dlPriority": {
+    "tab": "meeting",
+    "av": "stats",
+    "sheet": false,
+    "search": "",
+    "scrollY": 0,
+    "ss": null
+  },
+  "homeMissionStyle22": {
+    "n": 4,
+    "info": [
+      {
+        "k": "mcheyne",
+        "blw": 4,
+        "blc": "rgb(59, 130, 246)",
+        "bw": 1,
+        "bc": "rgb(147, 197, 253)",
+        "bdb": "rgb(147, 197, 253)",
+        "bg": "rgb(239, 246, 255)",
+        "rad": 11,
+        "ok": false,
+        "iconBg": "rgb(219, 234, 254)",
+        "badge": "none"
+      },
+      {
+        "k": "prayer",
+        "blw": 4,
+        "blc": "rgb(99, 102, 241)",
+        "bw": 1,
+        "bc": "rgb(165, 180, 252)",
+        "bdb": "rgb(165, 180, 252)",
+        "bg": "rgb(238, 242, 255)",
+        "rad": 11,
+        "ok": false,
+        "iconBg": "rgb(224, 231, 255)",
+        "badge": "none"
+      },
+      {
+        "k": "piece",
+        "blw": 4,
+        "blc": "rgb(13, 148, 136)",
+        "bw": 1,
+        "bc": "rgb(94, 234, 212)",
+        "bdb": "rgb(94, 234, 212)",
+        "bg": "rgb(240, 253, 250)",
+        "rad": 11,
+        "ok": true,
+        "iconBg": "rgb(220, 252, 231)",
+        "badge": "\"✓\""
+      },
+      {
+        "k": "thanks",
+        "blw": 4,
+        "blc": "rgb(217, 119, 6)",
+        "bw": 1,
+        "bc": "rgb(252, 211, 77)",
+        "bdb": "rgb(252, 211, 77)",
+        "bg": "rgb(255, 251, 235)",
+        "rad": 11,
+        "ok": true,
+        "iconBg": "rgb(220, 252, 231)",
+        "badge": "\"✓\""
+      }
+    ],
+    "distinct": 4,
+    "overflow": false
+  },
+  "missionSumsStyle22": {
+    "n": 4,
+    "info": [
+      {
+        "k": "mcheyne",
+        "blw": 4,
+        "blc": "rgb(59, 130, 246)",
+        "bw": 1,
+        "bc": "rgb(147, 197, 253)",
+        "bg": "rgb(239, 246, 255)",
+        "rad": 13,
+        "done": false,
+        "iconBg": "rgb(219, 234, 254)",
+        "badge": "none"
+      },
+      {
+        "k": "prayer",
+        "blw": 4,
+        "blc": "rgb(99, 102, 241)",
+        "bw": 1,
+        "bc": "rgb(165, 180, 252)",
+        "bg": "rgb(238, 242, 255)",
+        "rad": 13,
+        "done": false,
+        "iconBg": "rgb(224, 231, 255)",
+        "badge": "none"
+      },
+      {
+        "k": "piece",
+        "blw": 4,
+        "blc": "rgb(13, 148, 136)",
+        "bw": 1,
+        "bc": "rgb(134, 239, 172)",
+        "bg": "rgb(240, 253, 250)",
+        "rad": 13,
+        "done": true,
+        "iconBg": "rgb(220, 252, 231)",
+        "badge": "\"✓\""
+      },
+      {
+        "k": "thanks",
+        "blw": 4,
+        "blc": "rgb(217, 119, 6)",
+        "bw": 1,
+        "bc": "rgb(134, 239, 172)",
+        "bg": "rgb(255, 251, 235)",
+        "rad": 13,
+        "done": true,
+        "iconBg": "rgb(220, 252, 231)",
+        "badge": "\"✓\""
+      }
+    ],
+    "distinct": 4,
+    "overflow": false
+  },
   "consoleErrors": [],
   "summary": {
-    "passed": 681,
+    "passed": 696,
     "failed": 0,
-    "total": 681
+    "total": 696
   }
 }

@@ -40,6 +40,7 @@
     } catch (e) {}
     C.auth.boot();
     if (C.install && C.install.applyVisibility) C.install.applyVisibility();
+    if (C.initScrollMemory) { try { C.initScrollMemory(); } catch (e) {} }
   };
 
   G.start = function () {
@@ -55,7 +56,53 @@
     if (C.missions && C.missions.resumeTimer) { try { C.missions.resumeTimer(); } catch (e) {} }
     // 알림 클릭 딥링크 (?tab=mission&open=prayer 등) — 로그인 뒤 진입 시 해당 탭·팝업으로 바로 이동
     var dl = G.readQuery();
-    if (dl) { try { G.deepLink(dl); } catch (e) {} }
+    if (dl) {
+      /* 1223-22: 딥링크가 저장된 화면·팝업·스크롤보다 우선 — 옛 상태는 지우고 딥링크만 적용 */
+      if (C.clearOpenSheet) C.clearOpenSheet();
+      if (C.clearScroll) C.clearScroll();
+      if (C.cancelScrollRestore) C.cancelScrollRestore();
+      try { G.deepLink(dl); } catch (e) {}
+    } else {
+      /* 1223-22: 새로고침 전 열려 있던 안전한 조회 팝업 + 스크롤 위치 복원 */
+      try { G.restoreOpenSheet(); } catch (e) {}
+      if (C.restoreScroll) { try { C.restoreScroll(); } catch (e) {} }
+      try {
+        if (window.requestAnimationFrame) window.requestAnimationFrame(function () { if (C.applyScrollRestore) { try { C.applyScrollRestore(); } catch (e) {} } });
+        setTimeout(function () { if (C.finishScrollRestore) { try { C.finishScrollRestore(); } catch (e) {} } }, 1500);
+      } catch (e) {}
+    }
+  };
+
+  /* 1223-22: 같은 탭 새로고침 직후 열려 있던 안전한 조회 팝업 복원
+     (미션 시트 mcheyne/prayer/piece/thanks/weekly · 일정 날짜 팝업 evDaySheet) — 편집·추가 폼·확인창은 제외 */
+  G.restoreOpenSheet = function () {
+    var s = (C.loadOpenSheet ? C.loadOpenSheet() : null);
+    if (!s || typeof s !== 'object') return false;
+    if (s.kind === 'mission' && C.missions) {
+      var k = String(s.key || '');
+      if (C.SAFE_SHEETS.indexOf(k) < 0) return false;
+      if (C.missions.sheetKey || C.$('missionSheet')) return false;
+      if (k === 'weekly') { C.missions.openWeeklyStatusSheet(); return true; }
+      if (k === 'mcheyne') {
+        if (C.isYmd(s.date)) C.missions.mcDate = s.date;
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(String(s.month || ''))) C.missions.mcMonth = s.month;
+      }
+      C.missions.openMission(k);
+      return true;
+    }
+    if (s.kind === 'evDay' && C.events) {
+      if (C.ui.tab !== 'fellowship' || C.ui.fellowshipType !== 'events') return false;
+      var day = String(s.day || '');
+      if (!C.isYmd(day)) return false;
+      var focusId = String(s.focusId || '');
+      if (C.$('evDaySheet') && C.events.day) return false;
+      /* 일정이 사라졌으면 빈 날짜 추가 폼이 열리지 않도록 목록이 있을 때만 복원 */
+      var list = C.events._dayList ? C.events._dayList(day, focusId) : [];
+      if (!list || !list.length) return false;
+      C.events.openDay(day, focusId);
+      return true;
+    }
+    return false;
   };
 
   /* ---------------- 알림 딥링크: ?tab=…&subtab=…&open=…&date=…&session=… ---------------- */
@@ -82,6 +129,9 @@
     data = data || {};
     var me = C.auth && C.auth.me && C.auth.me();
     if (!me) return false;
+    /* 1223-22: 딥링크 쿼리를 먼저 정리 — 이후 pushState로 쌓이는 가드·팝업 히스토리에도 쿼리 URL이 남지 않아
+       팝업을 닫고 뒤로가기 했을 때 쿼리 URL로 돌아가 새로고침 시 딥링크가 재적용되는 문제를 막는다 */
+    G.clearQuery();
     var tab = data.tab;
     var tabs = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'];
     if (tabs.indexOf(tab) < 0) tab = null;
@@ -103,7 +153,6 @@
       G.go(tab);
     }
     if (tab === 'meeting' && data.open === 'members' && C.attendance && C.attendance.openMembers) C.attendance.openMembers();
-    G.clearQuery();
     return true;
   };
 
@@ -124,7 +173,10 @@
     G.render();
     if (changed) G.animateView();
     if (!C._layers || !C._layers.length) { if (C.ensureGuard) C.ensureGuard(); }
+    /* 1223-22: 다른 탭으로 직접 이동 → 이전 스크롤 복원 취소·최상단 이동(새 탭 위치 0 저장) */
+    if (C.cancelScrollRestore) C.cancelScrollRestore();
     try { window.scrollTo(0, 0); } catch (e) {}
+    if (C.saveScrollNow) { try { C.saveScrollNow(); } catch (e) {} }
   };
 
   G.render = function () {
@@ -236,7 +288,7 @@
       var ok = st.cy.status[d.k] === 'done';
       var weekly = M.cfg()[d.k].freq === 'weekly';
       var pillTxt = weekly ? (ok ? '이번 주 완료 ✓' : '이번 주 진행 중') : (ok ? '오늘 완료 ✓' : '오늘 미완료');
-      return '<button type="button" class="mprog-row' + (ok ? ' ok' : '') + '" id="homeMission_' + d.k + '" onclick="TG.home.goMission(\'' + d.k + '\')">' +
+      return '<button type="button" class="mprog-row' + (ok ? ' ok' : '') + '" id="homeMission_' + d.k + '" data-mk="' + C.esc(d.k) + '" onclick="TG.home.goMission(\'' + d.k + '\')">' +
         '<span class="mprog-ico">' + d.icon + '</span>' +
         '<span class="mprog-name">' + d.name + ' <span class="muted small">' + (weekly ? '주 1회(월~일)' : '매일') + '</span></span>' +
         '<span class="pill ' + (ok ? 'ok' : 'todo') + '">' + pillTxt + '</span>' +
@@ -346,6 +398,7 @@
   /* 1223-17: 다가오는 일정(2주) 카드 접기/펼치기 */
   C.home.toggleUpcoming = function () {
     C.home.upOpen = !C.home.upOpen;
+    if (C.saveRoute) C.saveRoute();
     var card = document.getElementById('homeUpcomingEvents'); if (!card) return;
     var body = document.getElementById('homeUpBody'), chev = card.querySelector('.up-chev'), sum = document.getElementById('homeUpSum');
     if (body) body.hidden = !C.home.upOpen;
@@ -357,7 +410,15 @@
   C.home.setAttFilter = function (f) {
     if (['all', 'wed', 'sat', 'sun'].indexOf(f) < 0) f = 'all';
     C.home.attFilter = f;
+    if (C.saveRoute) C.saveRoute();
     if (C.ui.tab === 'home' && C.$('app')) C.home.render(C.$('app'));
+  };
+  C.home.viewState = function () { return { attFilter: C.home.attFilter || 'all', upOpen: !!C.home.upOpen }; };
+  C.home.restoreViewState = function (v) {
+    if (!v || typeof v !== 'object') return false;
+    if (['all', 'wed', 'sat', 'sun'].indexOf(v.attFilter) >= 0) C.home.attFilter = v.attFilter;
+    C.home.upOpen = !!v.upOpen;
+    return true;
   };
   C.home.goAttendanceStats = function () {
     C.ui.aView = 'stats';

@@ -663,10 +663,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-21', 'index.html 캐시 버전 1223-21');
+  has(idxHtml, '1223-22', 'index.html 캐시 버전 1223-22');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-21', 'sw.js CACHE 1223-21');
-  eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
+  has(swJs, 'together-v1223-22', 'sw.js CACHE 1223-22');
+  eq(C.VERSION, '1223-22', 'core VERSION 1223-22');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1170,7 +1170,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-21', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-22', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1617,7 +1617,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-21', 'index.html 1223-21');
+  has(idxHtml, '1223-22', 'index.html 1223-22');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1968,7 +1968,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-21', 'index.html bible-viewer.js 로드(1223-21)');
+  has(idxHtml, 'bible-viewer.js?v=1223-22', 'index.html bible-viewer.js 로드(1223-22)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2680,7 +2680,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-21', 'sw.js CACHE 1223-21');
+  has(swCode, 'together-v1223-22', 'sw.js CACHE 1223-22');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -3809,8 +3809,8 @@ function makeFirebase() {
     ok(!!E && typeof E.viewHtml === 'function' && typeof E.openForm === 'function', '일정 모듈(TG.events) 로드');
     ok(C.PATHS.indexOf('together_events') >= 0, 'together_events 저장 경로 등록');
     has(D.RULES_SNIPPET, 'together_events', '보안 규칙 스니펫에 together_events 포함');
-    has(idxHtml, 'events.js?v=1223-21', 'index.html events.js?v=1223-21 로드');
-    ok(idxHtml.indexOf('events.js?v=1223-21') > idxHtml.indexOf('fellowship.js?v=1223-21'), 'events.js는 fellowship.js 뒤에 로드');
+    has(idxHtml, 'events.js?v=1223-22', 'index.html events.js?v=1223-22 로드');
+    ok(idxHtml.indexOf('events.js?v=1223-22') > idxHtml.indexOf('fellowship.js?v=1223-22'), 'events.js는 fellowship.js 뒤에 로드');
     has(swJs, "'events.js'", 'sw.js ASSETS에 events.js 포함');
     ok(idxHtml.indexOf('1223-15') < 0 && swJs.indexOf('1223-15') < 0 && coreTxt.indexOf('1223-15') < 0, 'index.html·sw.js·core.js에 1223-15 잔존 0');
 
@@ -4127,10 +4127,10 @@ function makeFirebase() {
     const idx17 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw17 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core17 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx17, 'styles.css?v=1223-21', 'index.html styles.css 캐시 1223-21');
-    has(idx17, 'app.js?v=1223-21', 'index.html app.js?v=1223-21');
-    has(sw17, 'together-v1223-21', 'sw.js CACHE together-v1223-21');
-    eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
+    has(idx17, 'styles.css?v=1223-22', 'index.html styles.css 캐시 1223-22');
+    has(idx17, 'app.js?v=1223-22', 'index.html app.js?v=1223-22');
+    has(sw17, 'together-v1223-22', 'sw.js CACHE together-v1223-22');
+    eq(C.VERSION, '1223-22', 'core VERSION 1223-22');
     ok(idx17.indexOf('1223-16') < 0 && sw17.indexOf('1223-16') < 0 && core17.indexOf('1223-16') < 0, 'index.html·sw.js·core.js에 1223-16 잔존 0');
 
     /* --- 모바일 컴팩트: 여백·패딩·버튼 높이 --- */
@@ -4308,9 +4308,9 @@ function makeFirebase() {
     const idx18 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw18 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core18 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx18, '1223-21', 'index.html 캐시 1223-21');
-    has(sw18, 'together-v1223-21', 'sw.js CACHE 1223-21');
-    eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
+    has(idx18, '1223-22', 'index.html 캐시 1223-22');
+    has(sw18, 'together-v1223-22', 'sw.js CACHE 1223-22');
+    eq(C.VERSION, '1223-22', 'core VERSION 1223-22');
     ok(idx18.indexOf('1223-17') < 0 && sw18.indexOf('1223-17') < 0 && core18.indexOf('1223-17') < 0, 'index.html·sw.js·core.js에 1223-17 잔존 0');
 
     /* --- CSS: 한 줄 요약·카드 구분감·회비 안내 숨김 --- */
@@ -4498,9 +4498,9 @@ function makeFirebase() {
     const idx19 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw19 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core19 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
-    has(idx19, '1223-21', 'index.html 캐시 1223-21');
-    has(sw19, 'together-v1223-21', 'sw.js CACHE 1223-21');
-    eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
+    has(idx19, '1223-22', 'index.html 캐시 1223-22');
+    has(sw19, 'together-v1223-22', 'sw.js CACHE 1223-22');
+    eq(C.VERSION, '1223-22', 'core VERSION 1223-22');
     ok(idx19.indexOf('1223-18') < 0 && sw19.indexOf('1223-18') < 0 && core19.indexOf('1223-18') < 0, 'index.html·sw.js·core.js에 1223-18 잔존 0');
 
     const Ev19 = C.events, realToday27 = C.today;
@@ -4665,9 +4665,9 @@ function makeFirebase() {
     const sw20 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core20 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     const app20 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-    has(idx20, '1223-21', 'index.html 캐시 1223-21');
-    has(sw20, 'together-v1223-21', 'sw.js CACHE 1223-21');
-    eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
+    has(idx20, '1223-22', 'index.html 캐시 1223-22');
+    has(sw20, 'together-v1223-22', 'sw.js CACHE 1223-22');
+    eq(C.VERSION, '1223-22', 'core VERSION 1223-22');
     ok(idx20.indexOf('1223-19') < 0 && sw20.indexOf('1223-19') < 0 && core20.indexOf('1223-19') < 0, 'index.html·sw.js·core.js에 1223-19 잔존 0');
 
     /* --- 통합 격자 CSS --- */
@@ -4680,7 +4680,7 @@ function makeFirebase() {
     has(css20, '.ev-cal-cell.today .ev-cal-num { background: #2563eb; color: #fff;', '오늘 날짜 숫자 = 파란 원형 배지');
     has(css20, '.ev-cal-week.has-holi .ev-cal-lanes { padding-top: 27px; }', '공휴일 주: 공휴일 이름 아래로 막대 시작(패딩 27px)');
     has(css20, '.ev-cal-bar { width: auto; margin: 0 2px; pointer-events: auto; }', '막대: 칸 안쪽 여백(2px) · 오버레이 위에서 클릭 가능');
-    ok(css20.indexOf('.ev-cal-cell {') >= 0 && css20.indexOf('.ev-cal-week.has-holi .ev-cal-lanes') > css20.indexOf('.ev-cal-lanes {'), '1223-21 통합 격자 규칙이 기존 1223-18 규칙 뒤에서 덮음');
+    ok(css20.indexOf('.ev-cal-cell {') >= 0 && css20.indexOf('.ev-cal-week.has-holi .ev-cal-lanes') > css20.indexOf('.ev-cal-lanes {'), '1223-22 통합 격자 규칙이 기존 1223-18 규칙 뒤에서 덮음');
 
     /* --- 통합 격자 구조 --- */
     const Ev20 = C.events, realToday28 = C.today, evSnap28 = C.data.together_events, esState28 = Object.assign({}, Ev20.state);
@@ -4733,9 +4733,9 @@ function makeFirebase() {
     const sw21 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core21 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     const app21 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-    has(idx21, '1223-21', 'index.html 캐시 1223-21');
-    has(sw21, 'together-v1223-21', 'sw.js CACHE 1223-21');
-    eq(C.VERSION, '1223-21', 'core VERSION 1223-21');
+    has(idx21, '1223-22', 'index.html 캐시 1223-22');
+    has(sw21, 'together-v1223-22', 'sw.js CACHE 1223-22');
+    eq(C.VERSION, '1223-22', 'core VERSION 1223-22');
     ok(idx21.indexOf('1223-20') < 0 && sw21.indexOf('1223-20') < 0 && core21.indexOf('1223-20') < 0, 'index.html·sw.js·core.js에 1223-20 잔존 0');
 
     /* --- 가짜 CacheStorage·fetch로 sw.js fetch 핸들러 실행 --- */
@@ -4760,7 +4760,7 @@ function makeFirebase() {
     };
     const fakeCaches = {
       open: async () => fakeCache,
-      keys: async () => ['together-v1200-01', 'together-v1223-21', 'other-cache'],
+      keys: async () => ['together-v1200-01', 'together-v1223-21', 'together-v1223-22', 'other-cache'],
       delete: async (k) => { deletedCaches.push(k); return true; }
     };
     const fakeFetch = async (req, opt) => {
@@ -4789,17 +4789,17 @@ function makeFirebase() {
     /* (1) 온라인 JS: 네트워크 우선(no-store) → 최신 응답 반환 + 캐시 갱신 */
     store['https://example.test/TOGETHER/core.js'] = { body: 'OLD-CORE', ok: true, status: 200 };
     netDown = false; netLog.length = 0;
-    const r1 = await runFetch('https://example.test/TOGETHER/core.js?v=1223-21');
+    const r1 = await runFetch('https://example.test/TOGETHER/core.js?v=1223-22');
     ok(r1 && String(r1.body).indexOf('NET:') === 0, '온라인 JS: 옛 캐시가 아니라 네트워크 최신 응답 반환');
     ok(netLog.length === 1 && netLog[0].cache === 'no-store', 'JS 요청은 fetch(request, { cache: "no-store" })로 HTTP 캐시 우회');
-    eq(store['https://example.test/TOGETHER/core.js'].body, 'NET:https://example.test/TOGETHER/core.js?v=1223-21', '온라인 응답 res.ok → 캐시 갱신 저장');
+    eq(store['https://example.test/TOGETHER/core.js'].body, 'NET:https://example.test/TOGETHER/core.js?v=1223-22', '온라인 응답 res.ok → 캐시 갱신 저장');
 
     /* (2) 오프라인 JS·CSS: 캐시 폴백(ignoreSearch로 버전 쿼리 무시) */
     netDown = true;
     store['https://example.test/TOGETHER/styles.css'] = { body: 'CACHED-CSS', ok: true, status: 200 };
-    const r2 = await runFetch('https://example.test/TOGETHER/styles.css?v=1223-21');
+    const r2 = await runFetch('https://example.test/TOGETHER/styles.css?v=1223-22');
     eq(r2 && r2.body, 'CACHED-CSS', '오프라인 CSS: 캐시 폴백 반환');
-    const r2b = await runFetch('https://example.test/TOGETHER/core.js?v=1223-21');
+    const r2b = await runFetch('https://example.test/TOGETHER/core.js?v=1223-22');
     ok(r2b && String(r2b.body).indexOf('NET:') === 0, '오프라인 JS: 직전 온라인 응답 캐시로 폴백');
     const r2c = await runFetch('https://example.test/TOGETHER/nope.js');
     ok(r2c && r2c.error === true, '오프라인 + 캐시 없음 → Response.error()');
@@ -4807,7 +4807,7 @@ function makeFirebase() {
     /* (3) navigate(HTML) 네트워크 우선 → 오프라인 캐시 폴백 */
     netDown = false;
     store['https://example.test/TOGETHER/index.html'] = { body: 'OLD-HTML', ok: true, status: 200 };
-    const r3 = await runFetch('https://example.test/TOGETHER/index.html?v=1223-21', { mode: 'navigate' });
+    const r3 = await runFetch('https://example.test/TOGETHER/index.html?v=1223-22', { mode: 'navigate' });
     ok(r3 && String(r3.body).indexOf('NET:') === 0 && store['https://example.test/TOGETHER/index.html'].body.indexOf('NET:') === 0, 'HTML(navigate): 네트워크 우선 응답 + 캐시 갱신');
     netDown = true;
     store['https://example.test/TOGETHER/'] = { body: 'CACHED-ROOT', ok: true, status: 200 };
@@ -4817,7 +4817,7 @@ function makeFirebase() {
     /* (4) manifest도 네트워크 우선 */
     netDown = false; netLog.length = 0;
     store['https://example.test/TOGETHER/manifest.webmanifest'] = { body: 'OLD-MANIFEST', ok: true, status: 200 };
-    const r5 = await runFetch('https://example.test/TOGETHER/manifest.webmanifest?v=1223-21');
+    const r5 = await runFetch('https://example.test/TOGETHER/manifest.webmanifest?v=1223-22');
     ok(r5 && String(r5.body).indexOf('NET:') === 0 && netLog.length === 1 && netLog[0].cache === 'no-store', 'manifest.webmanifest: 네트워크 우선');
 
     /* (5) 이미지·아이콘은 캐시 우선 유지 (캐시 있으면 네트워크 안 탐) */
@@ -4844,7 +4844,7 @@ function makeFirebase() {
     let actWait = null;
     swL.activate({ waitUntil: (p) => { actWait = p; } });
     await actWait; await flush(2);
-    eq(deletedCaches, ['together-v1200-01'], 'activate: 현재 버전 외 옛 together-* 캐시만 삭제');
+    eq(deletedCaches, ['together-v1200-01', 'together-v1223-21'], 'activate: 현재 버전(1223-22) 외 옛 together-* 캐시만 삭제');
     ok(swClaim === 1, 'activate: clients.claim() 호출');
 
     /* (8) 알림 클릭 notificationclick 핸들러 유지 */
@@ -4863,6 +4863,245 @@ function makeFirebase() {
     has(app21, 'reg.update()', 'app.js: 서비스워커 update() 호출');
     has(app21, "sw.register('sw.js', { updateViaCache: 'none' })", 'app.js: sw.js를 updateViaCache: none으로 등록(GitHub Pages max-age=600 무시)');
     ok(app21.indexOf('if (!hadController || swReloading) return;') >= 0, 'app.js: 첫 설치(hadController=false)·이미 리로드한 경우는 리로드 안 함');
+  }
+
+  /* ============ 30. 1223-22: 새로고침 시 화면 상태 전체 유지 + 미션 진행률 4개 구분 색감 ============ */
+  console.log('30) 1223-22 새로고침 화면 상태 전체 유지 · 미션 4개 카드 구분');
+  {
+    const AC = C.accounting;
+    const idx22 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw22 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const core22 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+    const app22 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    const css22 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    has(idx22, '1223-22', 'index.html 캐시 1223-22');
+    has(sw22, 'together-v1223-22', 'sw.js CACHE 1223-22');
+    eq(C.VERSION, '1223-22', 'core VERSION 1223-22');
+    ok(idx22.indexOf('1223-21') < 0 && sw22.indexOf('1223-21') < 0 && core22.indexOf('1223-21') < 0, 'index.html·sw.js·core.js에 1223-21 잔존 0');
+
+    /* (1) 일정: 달력 보기·달력 연월·종류 필터·검색어 저장/복원 */
+    const Ev22 = C.events;
+    Ev22.state = { q: '', typeId: 'all', cal: false, ym: '' };
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events';
+    Ev22.toggleCal();
+    Ev22.moveCal(1);
+    eq(Ev22.calYm(), '2027-01', '달력 다음 달 이동 → 2027-01');
+    Ev22.setTypeFilter('church'); Ev22.setQuery('예배');
+    let r30 = C.lsGet(C.ROUTE_KEY, null);
+    ok(!!r30 && !!r30.view && !!r30.view.events, 'tg_last_route.view.events 저장');
+    eq([r30.view.events.view, r30.view.events.calYm, r30.view.events.typeFilter, r30.view.events.q], ['cal', '2027-01', 'church', '예배'], '일정 상태 저장: 달력 보기·2027-01·교회 필터·검색어');
+    Ev22.state = { q: '', typeId: 'all', cal: false, ym: '' };
+    C.ui = { tab: 'home', fellowshipType: 'dept', mView: 'mine', aView: 'check', adView: 'me', accView: 'ledger' };
+    ok(C.restoreRoute(), '저장 경로 복원(일정)');
+    eq([C.ui.tab, C.ui.fellowshipType], ['fellowship', 'events'], '탭·교제록 서브탭 복원');
+    eq([Ev22.state.cal, Ev22.calYm(), Ev22.state.typeId, Ev22.state.q], [true, '2027-01', 'church', '예배'], '새로고침 후 일정: 달력 보기·2027년 1월·종류 필터·검색어 유지');
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events'; C.app.render();
+    eq(doc.getElementById('evCalLabel').textContent, '2027년 1월', '복원 렌더 달력 라벨 2027년 1월');
+    eq(doc.getElementById('evQ').value, '예배', '복원 렌더 검색어 입력칸 값');
+    ok(!!doc.querySelector('#evFilter .ev-chip.active[data-tid="church"]'), '복원 렌더 종류 필터 칩 활성');
+    /* 안전 검증: 잘못된 값은 기본값으로 */
+    Ev22.restoreViewState({ view: 'nope', calYm: '9999-99', typeFilter: 123, q: { x: 1 } });
+    eq([Ev22.state.cal, Ev22.state.ym, Ev22.state.typeId, Ev22.state.q], [false, '', 'all', ''], '일정 잘못된 저장값 → 안전 기본값');
+
+    /* (2) 출석부: 날짜·모임·통계 기간/연도/세부기간/모임 필터·검색·개근상·엑셀 범위 */
+    A.state = null; A.initState();
+    C.ui.tab = 'meeting'; C.ui.aView = 'stats';
+    A.setCheckSession('sat');
+    eq([A.state.checkDate, A.state.checkSession], ['2026-12-26', 'sat'], '출석 모임 토 → 그 주 토요일 날짜(2026-12-26)');
+    A.setStat('periodType', 'quarter'); A.setStat('year', 2025); A.setStat('quarter', 2); A.setStat('session', 'wed');
+    A.setMemberSearch('김'); A.setAward('mode', 'year'); A.setAward('year', 2024); A.setAward('quarter', 3);
+    A.setExp('start', '2026-01-01'); A.setExp('end', '2026-06-30'); A.setExp('session', 'sun');
+    r30 = C.lsGet(C.ROUTE_KEY, null);
+    eq([r30.view.attendance.date, r30.view.attendance.session, r30.view.attendance.mode, r30.view.attendance.year, r30.view.attendance.quarter, r30.view.attendance.sessionFilter, r30.view.attendance.search], ['2026-12-26', 'sat', 'quarter', 2025, 2, 'wed', '김'], '출석 상태 저장: 날짜·모임·분기 모드·연도·분기·모임 필터·검색어');
+    eq([r30.view.attendance.awardMode, r30.view.attendance.awardYear, r30.view.attendance.awardQuarter], ['year', 2024, 3], '개근상 모드·연도·분기 저장');
+    eq([r30.view.attendance.exp.start, r30.view.attendance.exp.end, r30.view.attendance.exp.session], ['2026-01-01', '2026-06-30', 'sun'], '엑셀 추출 기간·모임 저장');
+    A.state = null; C.ui = { tab: 'home', fellowshipType: 'dept', mView: 'mine', aView: 'check', adView: 'me', accView: 'ledger' };
+    C.restoreRoute();
+    eq([C.ui.tab, C.ui.aView], ['meeting', 'stats'], '출석부 탭·통계 서브탭 복원');
+    eq([A.state.checkDate, A.state.checkSession], ['2026-12-26', 'sat'], '출석 날짜·모임 복원');
+    eq([A.state.stats.periodType, A.state.stats.year, A.state.stats.quarter, A.state.stats.half, A.state.stats.session, A.state.stats.search], ['quarter', 2025, 2, 2, 'wed', '김'], '통계 기간 모드·연도·세부 기간·모임 필터·검색어 복원');
+    eq([A.state.award.mode, A.state.award.year, A.state.award.quarter], ['year', 2024, 3], '개근상 상태 복원');
+    eq([A.state.exp.start, A.state.exp.end, A.state.exp.session], ['2026-01-01', '2026-06-30', 'sun'], '엑셀 범위 복원');
+    A.render(doc.getElementById('app'));
+    ok(!!doc.getElementById('statQuarter') && doc.getElementById('statQuarter').value === '2' && !!doc.getElementById('statYear') && doc.getElementById('statSearch').value === '김', '출석 통계 복원 렌더: 분기 선택·연도·검색칸 값');
+    A.restoreViewState({ date: 'nope', session: 'x', mode: 'decade', year: 'x', month: 99, quarter: 0, half: 5, sessionFilter: 'zz', search: 3, awardMode: 'x', exp: { start: 'x', end: 'y', session: 'z' } });
+    ok(C.isYmd(A.state.checkDate) && A.state.checkSession === 'sat' && A.state.stats.periodType === 'quarter' && A.state.stats.year === 2025 && A.state.stats.month === 12 && A.state.stats.session === 'wed', '출석 잘못된 저장값 → 안전 무시');
+
+    /* (3) 회계: 장부 선택 월·회비 납입 현황 연도 */
+    C.ui.tab = 'accounting'; AC.setView('dues', true); AC.setMonth('2025-03'); AC.setDuesYear(2025);
+    r30 = C.lsGet(C.ROUTE_KEY, null);
+    eq([r30.view.accounting.ym, r30.view.accounting.duesYear], ['2025-03', 2025], '회계 상태 저장: 장부 월 2025-03·회비 연도 2025');
+    AC.state.month = ''; AC.state.duesYear = 0; C.ui.accView = 'ledger';
+    C.restoreRoute();
+    eq([C.ui.tab, C.ui.accView, AC.state.month, AC.state.duesYear], ['accounting', 'dues', '2025-03', 2025], '회계 탭·서브탭·장부 월·회비 연도 복원');
+    AC.restoreViewState({ ym: 'bad', duesYear: 1999 });
+    eq([AC.state.month, AC.state.duesYear], ['2025-03', 2025], '회계 잘못된 저장값 → 안전 무시');
+
+    /* (4) 미션: 주차 정산 선택 주·기간 모드·연별 벌금 연도·모아보기 작성자/검색어·피드 필터 */
+    C.ui.tab = 'mission'; C.ui.mView = 'all';
+    M.setWeek('2026-12-07'); M.setFineYear(2024);
+    M.setAllFilter('piece', 'who', 'u_tester'); M.setAllFilter('piece', 'q', '묵상'); M.setAllFilter('thanks', 'q', '감사'); M.setFeed('piece');
+    r30 = C.lsGet(C.ROUTE_KEY, null);
+    eq([r30.view.missions.periodKind, r30.view.missions.periodWeek, r30.view.missions.fineYear, r30.view.missions.feedKind], ['weekpick', '2026-12-07', 2024, 'piece'], '미션 상태 저장: 주차·기간 모드·연별 연도·피드 필터');
+    eq([r30.view.missions.allFilter.piece.who, r30.view.missions.allFilter.piece.q, r30.view.missions.allFilter.thanks.q], ['u_tester', '묵상', '감사'], '모아보기 작성자 필터·검색어 저장');
+    M.periodKind = undefined; M.periodWeek = ''; M.periodYear = 0; M.feedKind = 'all'; M.allFilter = { piece: { q: '', who: '' }, thanks: { q: '', who: '' } };
+    C.ui = { tab: 'home', fellowshipType: 'dept', mView: 'mine', aView: 'check', adView: 'me', accView: 'ledger' };
+    C.restoreRoute();
+    eq([C.ui.tab, C.ui.mView], ['mission', 'all'], '미션 탭·전체 현황 서브탭 복원');
+    eq([M.periodKind, M.periodWeek, M.fineYear(), r30.view.missions.feedKind === 'piece' && M.feedKind === 'piece'], ['weekpick', '2026-12-07', 2024, true], '주차 정산 선택 주·연별 벌금 연도·피드 필터 복원');
+    eq([M.allFilter.piece.who, M.allFilter.piece.q, M.allFilter.thanks.q], ['u_tester', '묵상', '감사'], '모아보기 작성자 필터·검색어 복원');
+    M.setPeriod('year'); M.render(doc.getElementById('app'));
+    ok(doc.getElementById('app').innerHTML.indexOf('연간 총 정산금') >= 0 && doc.getElementById('fineYearLabel').textContent.indexOf('2024년') >= 0, '연별 모드 복원 렌더(연간 총 정산금·2024년)');
+    M.restoreViewState({ periodKind: 'x', periodWeek: 'nope', fineYear: 'x', feedKind: 'zz', allFilter: { piece: { q: 3, who: {} } } });
+    eq([M.periodKind, M.periodWeek, M.feedKind], ['year', '2026-12-07', 'piece'], '미션 잘못된 저장값 → 안전 무시(기존 값 유지)');
+
+    /* (5) 홈: 출석 필터·다가오는 일정 펼침 */
+    C.ui.tab = 'home'; C.home.setAttFilter('sun'); C.home.upOpen = false; C.home.toggleUpcoming();
+    r30 = C.lsGet(C.ROUTE_KEY, null);
+    eq([r30.view.home.attFilter, r30.view.home.upOpen], ['sun', true], '홈 상태 저장: 출석 기간 필터·다가오는 일정 펼침');
+    C.home.attFilter = 'all'; C.home.upOpen = false;
+    C.restoreRoute();
+    eq([C.home.attFilter, C.home.upOpen], ['sun', true], '홈 상태 복원: 출석 필터·일정 펼침');
+    C.home.attFilter = 'all'; C.home.upOpen = false;
+
+    /* (6) 열려 있던 안전한 조회 팝업 복원 (sessionStorage · 새로고침/같은 탭 한정) */
+    C.ui.tab = 'mission'; C.ui.mView = 'mine'; C.ui.aView = 'check'; M.render(doc.getElementById('app'));
+    M.openMission('prayer');
+    let os30 = C.loadOpenSheet();
+    ok(M.sheetKey === 'prayer' && !!doc.getElementById('missionSheet'), '기도 팝업 열림');
+    eq([os30 && os30.kind, os30 && os30.key], ['mission', 'prayer'], '열린 미션 팝업 sessionStorage 기록(tg_open_sheet)');
+    /* 새로고침 시뮬레이션: 메모리 상태만 비우고 sessionStorage 는 유지 */
+    M.sheetKey = null; M._pieceBase = null; M._thanksBase = null; const sr30 = doc.getElementById('sheetRoot'); if (sr30) sr30.innerHTML = ''; C._layers = [];
+    try { doc.body.classList.remove('sheet-open'); } catch (e) {}
+    ok(C.app.restoreOpenSheet() && M.sheetKey === 'prayer' && !!doc.getElementById('missionSheet') && !!doc.getElementById('prTimer'), '새로고침 후 기도 팝업·타이머 그대로 복원');
+    M.closeMission(true);
+    eq(C.loadOpenSheet(), null, '팝업 닫으면 저장 기록 삭제');
+    /* 주간 현황 팝업 */
+    M.openWeeklyStatusSheet();
+    os30 = C.loadOpenSheet(); eq([os30.kind, os30.key], ['mission', 'weekly'], '주간 현황 팝업도 기록');
+    M.sheetKey = null; if (sr30) sr30.innerHTML = ''; C._layers = [];
+    ok(C.app.restoreOpenSheet() && M.sheetKey === 'weekly' && !!doc.getElementById('weeklyStatusTbl'), '새로고침 후 주간 현황 팝업 복원');
+    M.closeMission(true);
+    /* 맥체인 팝업: 보던 날짜·달도 함께 복원 */
+    M.mcDate = '2026-12-20'; M.mcMonth = '2026-12';
+    M.openMission('mcheyne');
+    os30 = C.loadOpenSheet(); eq([os30.key, os30.date, os30.month], ['mcheyne', '2026-12-20', '2026-12'], '맥체인 팝업은 보던 날짜·달도 기록');
+    M.sheetKey = null; M.mcDate = ''; M.mcMonth = ''; if (sr30) sr30.innerHTML = ''; C._layers = [];
+    ok(C.app.restoreOpenSheet() && M.sheetKey === 'mcheyne' && M.mcDate === '2026-12-20' && M.mcMonth === '2026-12' && !!doc.getElementById('missionSheet'), '새로고침 후 맥체인 팝업·보던 날짜 복원');
+    M.closeMission(true);
+    /* 조각말씀 팝업: 빈 추가 폼 내용 없이 조회 팝업만 */
+    M.openMission('piece');
+    M.sheetKey = null; if (sr30) sr30.innerHTML = ''; C._layers = [];
+    ok(C.app.restoreOpenSheet() && M.sheetKey === 'piece' && !!doc.getElementById('missionSheet') && M.editingPiece === null, '새로고침 후 조각말씀 팝업 복원(수정 모드·빈 입력 없음)');
+    M.closeMission(true);
+    /* 안전하지 않은 값·확인창은 복원하지 않음 */
+    C.saveOpenSheet({ kind: 'mission', key: 'evil' });
+    ok(!C.app.restoreOpenSheet() && M.sheetKey === null, '알 수 없는 팝업 키는 복원하지 않음');
+    C.clearOpenSheet();
+    C.saveOpenSheet({ kind: 'modal', key: 'confirm' });
+    ok(!C.app.restoreOpenSheet(), '삭제·편집 확인창 종류는 복원하지 않음');
+    C.clearOpenSheet();
+    C.modal('테스트 확인', '<div>x</div>');
+    eq(C.loadOpenSheet(), null, '일반 모달은 팝업 기록을 만들지 않음');
+    C.closeModal();
+    /* 일정 날짜 팝업 */
+    const ev22Id = 'ev22test';
+    C.data.together_events = Object.assign({}, C.data.together_events, { [ev22Id]: { title: '1223-22 테스트 일정', typeId: 'church', start: '2026-12-26', end: '2026-12-26', createdAt: 1 } });
+    Ev22.restoreViewState({ view: 'list', calYm: '', typeFilter: 'all', q: '' });
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events'; C.app.render();
+    Ev22.openDay('2026-12-26');
+    os30 = C.loadOpenSheet();
+    ok(!!doc.getElementById('evDaySheet') && os30 && os30.kind === 'evDay' && os30.day === '2026-12-26', '일정 날짜 팝업 열림 → sessionStorage 기록');
+    /* 새로고침 시뮬레이션 */
+    Ev22.closeDay();
+    C.clearOpenSheet();
+    C.saveOpenSheet({ kind: 'evDay', day: '2026-12-26', focusId: '' });
+    Ev22.day = null; const edr30 = doc.getElementById('evDayRoot'); if (edr30) edr30.innerHTML = ''; C._layers = [];
+    ok(C.app.restoreOpenSheet() && Ev22.day && Ev22.day.day === '2026-12-26' && !!doc.getElementById('evDaySheet') && doc.getElementById('evDayBody').textContent.indexOf('1223-22 테스트 일정') >= 0, '새로고침 후 일정 날짜 팝업 복원');
+    Ev22.closeDay();
+    eq(C.loadOpenSheet(), null, '날짜 팝업 닫으면 저장 기록 삭제');
+    /* 일정이 사라진 날짜는 빈 날짜 추가 폼을 열지 않고 복원 포기 */
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events'; C.ui.aView = 'check'; C.app.render();
+    C.saveOpenSheet({ kind: 'evDay', day: '2026-12-31', focusId: '' });
+    ok(!C.app.restoreOpenSheet() && !doc.getElementById('evFormModal'), '일정 없는 날짜 팝업 복원 → 빈 추가 폼 열지 않고 포기');
+    C.clearOpenSheet();
+    delete C.data.together_events[ev22Id];
+
+    /* (7) 스크롤 위치 저장/복원 (sessionStorage · 같은 탭 새로고침 한정) */
+    const origScrollTo30 = win.scrollTo;
+    const sc30 = [];
+    win.scrollTo = function (a, b) { sc30.push(typeof a === 'object' ? a : { top: a, behavior: b }); };
+    try {
+      C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events'; C.ui.aView = 'check';
+      C._scrollRestored = false; C._scrollPending = false; C._scrollTargetY = 0;
+      C.ssSet(C.SCROLL_KEY, { sig: 'fellowship|events', y: 420 });
+      ok(C.restoreScroll(), '스크롤 위치 복원 호출');
+      eq(sc30[0], { top: 420, left: 0, behavior: 'instant' }, '스크롤 복원: window.scrollTo({top:420, left:0, behavior:"instant"})');
+      ok(C._scrollPending === true, '복원 직후 저장 일시 정지(목표 위치 보호)');
+      C._scrollPending = true;
+      ok(C._scrollPending === true && (C.saveScrollNow(), C.ssGet(C.SCROLL_KEY, null).y === 420), '복원 대기 중에는 스크롤 저장이 목표 위치를 덮어쓰지 않음');
+      C.finishScrollRestore();
+      ok(C._scrollPending === false, '데이터 렌더 후 finishScrollRestore → 저장 재개');
+      const scLen30 = sc30.length;
+      ok(C.restoreScroll() === false && sc30.length === scLen30, '스크롤 복원은 한 번만');
+      /* 다른 탭 시그니처의 저장값은 복원하지 않음 */
+      C.ssSet(C.SCROLL_KEY, { sig: 'mission|mine', y: 500 });
+      C.ui.tab = 'home'; C._scrollRestored = false; sc30.length = 0;
+      ok(C.restoreScroll() === false && sc30.length === 0, '다른 탭의 스크롤 저장값은 복원하지 않음');
+      /* 저장 시 현재 탭·서브탭 시그니처 포함 */
+      C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events'; C._scrollPending = false;
+      C.saveScrollNow();
+      const scSaved = C.ssGet(C.SCROLL_KEY, null);
+      eq(scSaved && scSaved.sig, 'fellowship|events', 'saveScrollNow: 현재 탭·서브탭 시그니처 저장');
+      /* pagehide·beforeunload 시 저장 리스너 */
+      C._scrollMemInit = false; C.initScrollMemory();
+      C.ssDel(C.SCROLL_KEY);
+      win.dispatchEvent(new win.Event('pagehide'));
+      ok(!!C.ssGet(C.SCROLL_KEY, null), 'pagehide → 스크롤 위치 저장');
+      /* 다른 탭으로 직접 이동 → 복원 취소·최상단으로 */
+      C.ssSet(C.SCROLL_KEY, { sig: 'fellowship|events', y: 300 });
+      C._scrollRestored = false; sc30.length = 0;
+      C.app.go('home');
+      ok(C._scrollPending === false, '탭 이동 → 스크롤 복원 대기 취소');
+      ok(sc30.some(c => c.top === 0), '탭 이동 → 최상단으로 이동');
+      ok(C.restoreScroll() === false && !sc30.some(c => c.top === 300), '탭 이동 뒤에는 옛 스크롤 위치를 되돌리지 않음');
+    } finally { win.scrollTo = origScrollTo30; C.cancelScrollRestore(); C._scrollPending = false; }
+
+    /* (8) 딥링크(?tab=…)가 저장된 화면·팝업·스크롤보다 우선 */
+    C.saveOpenSheet({ kind: 'mission', key: 'prayer' });
+    C.ssSet(C.SCROLL_KEY, { sig: 'fellowship|events', y: 333 });
+    C._scrollRestored = false; C._scrollPending = false;
+    C.ui = { tab: 'home', fellowshipType: 'events', mView: 'mine', aView: 'check', adView: 'me', accView: 'ledger' };
+    win.history.replaceState(null, '', '?tab=meeting&subtab=stats');
+    C.app.start();
+    ok(C.ui.tab === 'meeting' && C.ui.aView === 'stats', '딥링크 ?tab=meeting&subtab=stats 우선 적용');
+    ok(M.sheetKey === null && !doc.getElementById('missionSheet'), '딥링크 진입 시 옛 팝업은 복원하지 않음');
+    eq(C.loadOpenSheet(), null, '딥링크 진입 시 옛 팝업 기록 삭제');
+    const scAfterDl = C.ssGet(C.SCROLL_KEY, null);
+    ok(!scAfterDl || (scAfterDl.sig === 'meeting|stats' && scAfterDl.y === 0), '딥링크 진입 시 옛 스크롤 기록 삭제(새 탭은 최상단 0)');
+    eq(win.location.search, '', '딥링크 처리 후 주소창 쿼리 정리');
+    win.history.replaceState(null, '', win.location.pathname);
+    C.ui.tab = 'home'; C.saveRoute(); C.resetGuard();
+
+    /* (9) 미션 진행률 4개 항목/카드 — 미션별 구분 색감(테두리·포인트 바·틴트) 구조 */
+    const styleColors = ['mcheyne', 'prayer', 'piece', 'thanks'];
+    ok(styleColors.every(k => css22.indexOf('#homeMissionCard .mprog-row[data-mk="' + k + '"],') >= 0 && css22.indexOf('#missionSums .mission-sum[data-k="' + k + '"]') >= 0), '미션 4종별 data-mk/data-k 컬러 변수 규칙(성경·기도·조각말씀·감사일기)');
+    has(css22, '--mk: #3b82f6; --mk-bd: #93c5fd; --mk-bg: #dbeafe; --mk-tint: #eff6ff;', '성경읽기=블루 계열 차분한 파스텔');
+    has(css22, '--mk: #6366f1; --mk-bd: #a5b4fc; --mk-bg: #e0e7ff; --mk-tint: #eef2ff;', '기도 10분=인디고 계열');
+    has(css22, '--mk: #0d9488; --mk-bd: #5eead4; --mk-bg: #ccfbf1; --mk-tint: #f0fdfa;', '조각말씀=틸 계열');
+    has(css22, '--mk: #d97706; --mk-bd: #fcd34d; --mk-bg: #fef3c7; --mk-tint: #fffbeb;', '감사일기=앰버 계열');
+    has(css22, 'border: 1.5px solid var(--mk-bd, #cbd5e1);\n  border-left: 4px solid var(--mk, #3b82f6);', '홈 미션 항목: 1.5px 매칭 테두리 + 좌측 4px 컬러 포인트 바');
+    has(css22, 'background: var(--mk-tint, #f8fafc);', '홈 미션 항목: 아주 연한 미션별 틴트 배경');
+    has(css22, 'border: 1.5px solid var(--mk-bd, var(--line));\n  border-left: 4px solid var(--mk, #3b82f6);\n  background: var(--mk-tint, #fff);', '내 미션 요약 카드: 1.5px 매칭 테두리 + 좌측 4px 컬러 바 + 틴트');
+    has(css22, '#missionSums .mission-sum.sum-done { border-color: #86efac; border-left-color: var(--mk, #3b82f6); }', '완료 카드: 연한 초록 테두리 유지 + 미션 컬러 포인트 바');
+    has(css22, '#homeMissionCard .mprog-row.ok .mprog-ico::after,\n#missionSums .mission-sum.sum-done .msum-ico::after', '완료 미션 체크 배지(✓) — 홈 진행률·내 미션 요약 카드 공통');
+    has(app22, 'data-mk="\' + C.esc(d.k) + \'"', 'app.js 홈 미션 4개 항목에 data-mk 부여');
+    /* 렌더 결과에도 4개 data-mk·data-k 구분 */
+    C.ui.tab = 'home'; C.app.render();
+    eq(Array.from(doc.querySelectorAll('#homeMissionCard .mprog-row[data-mk]')).map(b => b.getAttribute('data-mk')).sort(), ['mcheyne', 'piece', 'prayer', 'thanks'], '홈 미션 항목 4개 모두 data-mk 보유');
+    C.ui.tab = 'mission'; C.ui.mView = 'mine'; M.render(doc.getElementById('app'));
+    eq(Array.from(doc.querySelectorAll('#missionSums .mission-sum[data-k]')).map(b => b.getAttribute('data-k')), ['mcheyne', 'prayer', 'piece', 'thanks'], '내 미션 요약 카드 4개 모두 data-k 보유');
+    C.ui.tab = 'home'; C.app.render();
   }
 
   /* ============ 결과 ============ */

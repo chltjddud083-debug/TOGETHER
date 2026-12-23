@@ -3058,6 +3058,162 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(() => { TG.app.go('home'); window.scrollTo(0, 0); });
   await sleep(220);
 
+  /* ---------- 7d. 1223-22: 실제 page.reload() 후 화면 상태 전체 유지 + 미션 4개 카드 구분 색감 ---------- */
+  console.log('\n[7d] 1223-22 새로고침 화면 상태 전체 유지 · 미션 4개 카드');
+  /* reload 때 대체되는 mock DB(window.__db)를 localStorage 스냅샷으로 되돌려 이어서 검증 */
+  await page.evaluate(() => { try { localStorage.setItem('__tg_test_db_snap', JSON.stringify(window.__db)); } catch (e) {} });
+  await page.evaluateOnNewDocument(() => {
+    try {
+      const s = localStorage.getItem('__tg_test_db_snap');
+      if (s && window.__db) {
+        const o = JSON.parse(s);
+        Object.keys(window.__db).forEach((k) => delete window.__db[k]);
+        Object.assign(window.__db, o);
+      }
+    } catch (e) {}
+  });
+
+  // (1) 교제록 → 일정 → 달력 보기 → 다음 달(2027년 1월) 이동 → 스크롤 내려둔 뒤 page.reload()
+  await page.evaluate(() => { TG.app.go('fellowship'); TG.fellowship.setType('events'); });
+  await page.waitForSelector('#evSection');
+  await click('#evCalBtn');
+  await page.waitForSelector('#evCal');
+  await click('#evCalNext');
+  await page.waitForFunction(() => (document.getElementById('evCalLabel') || {}).textContent === '2027년 1월', { timeout: 5000 });
+  const evScrollSetup = await page.evaluate(() => {
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const targetY = Math.min(300, maxY);
+    window.scrollTo(0, targetY);
+    const route = JSON.parse(localStorage.getItem('tg_last_route') || 'null');
+    return { maxY, targetY: Math.round(window.scrollY), calLabel: (document.getElementById('evCalLabel') || {}).textContent, route };
+  });
+  results.evScrollSetup = evScrollSetup;
+  check(evScrollSetup.calLabel === '2027년 1월' && evScrollSetup.route && evScrollSetup.route.tab === 'fellowship' && evScrollSetup.route.fellowshipType === 'events' && evScrollSetup.route.view.events.view === 'cal' && evScrollSetup.route.view.events.calYm === '2027-01', '리로드 전: 일정 달력 보기·2027년 1월·tg_last_route.view.events 저장');
+  check(evScrollSetup.targetY >= 120, '달력 화면 스크롤 내림 (' + evScrollSetup.targetY + 'px / 최대 ' + evScrollSetup.maxY + 'px)');
+  await sleep(260);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#evCal', { timeout: 8000 });
+  await sleep(520);
+  const evAfterReload = await page.evaluate(() => ({
+    tab: TG.ui.tab, ft: TG.ui.fellowshipType, cal: TG.events.state.cal, ym: TG.events.calYm(),
+    label: (document.getElementById('evCalLabel') || {}).textContent || '',
+    scrollY: Math.round(window.scrollY), pending: TG._scrollPending,
+    shell: document.getElementById('appShell').style.display !== 'none', me: (TG.auth.me() || {}).id || ''
+  }));
+  results.evAfterReload = evAfterReload;
+  check(evAfterReload.shell && evAfterReload.tab === 'fellowship' && evAfterReload.ft === 'events' && evAfterReload.cal === true && evAfterReload.ym === '2027-01' && evAfterReload.label === '2027년 1월', 'page.reload() 후 교제록→일정·달력 보기·2027년 1월 그대로 유지');
+  check(Math.abs(evAfterReload.scrollY - evScrollSetup.targetY) <= 2, 'page.reload() 후 스크롤 위치 유지 (' + evAfterReload.scrollY + 'px ≈ ' + evScrollSetup.targetY + 'px)');
+
+  // (2) 일정 목록 보기 + 종류 필터(교회) + 검색어(예배) 새로고침 유지
+  await page.evaluate(() => { TG.events.toggleCal(); TG.events.setTypeFilter('church'); TG.events.setQuery('예배'); window.scrollTo(0, 0); });
+  await sleep(200);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#evSection', { timeout: 8000 });
+  await sleep(480);
+  const evFilterAfter = await page.evaluate(() => ({
+    tab: TG.ui.tab, ft: TG.ui.fellowshipType, cal: TG.events.state.cal, typeId: TG.events.state.typeId, qState: TG.events.state.q,
+    qVal: (document.getElementById('evQ') || {}).value || '', active: (document.querySelector('#evFilter .ev-chip.active') || {}).getAttribute('data-tid') || '',
+    listCount: document.querySelectorAll('#evList .ev-card').length
+  }));
+  results.evFilterAfter = evFilterAfter;
+  check(evFilterAfter.tab === 'fellowship' && evFilterAfter.ft === 'events' && evFilterAfter.cal === false && evFilterAfter.typeId === 'church' && evFilterAfter.qVal === '예배' && evFilterAfter.active === 'church', 'page.reload() 후 일정 목록 보기·종류 필터(교회)·검색어(예배) 유지');
+  await page.evaluate(() => { TG.events.setTypeFilter('all'); TG.events.setQuery(''); });
+  await sleep(150);
+
+  // (3) 일정 날짜 팝업(evDaySheet) 새로고침 복원
+  await page.evaluate((id) => { TG.events.openDay('2026-12-26', id); }, evIdY);
+  await page.waitForSelector('#evDaySheet', { timeout: 6000 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#evDaySheet', { timeout: 8000 });
+  await sleep(400);
+  const evDayAfter = await page.evaluate((id) => ({
+    tab: TG.ui.tab, ft: TG.ui.fellowshipType, day: TG.events.day && TG.events.day.day, focus: TG.events.day && TG.events.day.focusId,
+    title: (document.getElementById('evDayTitle') || {}).textContent || '', body: (document.getElementById('evDayBody') || {}).textContent || ''
+  }), evIdY);
+  results.evDayAfter = evDayAfter;
+  check(evDayAfter.tab === 'fellowship' && evDayAfter.ft === 'events' && evDayAfter.day === '2026-12-26' && evDayAfter.title.indexOf('2026년 12월 26일') >= 0 && evDayAfter.body.indexOf('청년회 겨울 수련회') >= 0, 'page.reload() 후 일정 날짜 팝업(evDaySheet) 복원 — 2026-12-26 청년회 겨울 수련회');
+  await page.evaluate(() => TG.events.closeDay());
+  await sleep(220);
+
+  // (4) 미션 → prayer 팝업 연 상태에서 page.reload() 후 팝업 유지
+  await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); });
+  await page.waitForSelector('#prayerCard');
+  await click('#prayerCard');
+  await page.waitForSelector('#missionSheet #prTimer', { timeout: 6000 });
+  const prayerBefore = await page.evaluate(() => ({ key: TG.missions.sheetKey, tab: TG.ui.tab, mv: TG.ui.mView, ss: JSON.parse(sessionStorage.getItem('tg_open_sheet') || 'null') }));
+  check(prayerBefore.key === 'prayer' && prayerBefore.tab === 'mission' && prayerBefore.mv === 'mine' && prayerBefore.ss && prayerBefore.ss.key === 'prayer', '기도 10분(prayer) 팝업 연 상태 → sessionStorage 기록');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#missionSheet #prTimer', { timeout: 8000 });
+  await sleep(450);
+  const prayerAfter = await page.evaluate(() => ({ key: TG.missions.sheetKey, tab: TG.ui.tab, mv: TG.ui.mView, sheet: !!document.getElementById('missionSheet'), timer: !!document.getElementById('prTimer'), open: document.body.classList.contains('sheet-open') }));
+  results.prayerAfterReload = prayerAfter;
+  check(prayerAfter.tab === 'mission' && prayerAfter.mv === 'mine' && prayerAfter.key === 'prayer' && prayerAfter.sheet && prayerAfter.timer && prayerAfter.open, 'page.reload() 후 미션→내 미션·기도 10분(prayer) 팝업·타이머 유지');
+  await page.evaluate(() => TG.missions.closeMission(true));
+  await sleep(220);
+  check(await page.evaluate(() => sessionStorage.getItem('tg_open_sheet') === null), '팝업 닫기 → 저장된 팝업 기록 삭제');
+
+  // (5) 딥링크(?tab=meeting&subtab=stats)가 저장된 팝업보다 우선
+  await page.evaluate(() => { TG.missions.openMission('prayer'); });
+  await page.waitForSelector('#missionSheet', { timeout: 6000 });
+  await page.goto(base + '?tab=meeting&subtab=stats', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#statRate', { timeout: 8000 });
+  await sleep(400);
+  const dlPriority = await page.evaluate(() => ({ tab: TG.ui.tab, av: TG.ui.aView, key: TG.missions.sheetKey, sheet: !!document.getElementById('missionSheet'), search: location.search, scrollY: Math.round(window.scrollY), ss: sessionStorage.getItem('tg_open_sheet') }));
+  results.dlPriority = dlPriority;
+  check(dlPriority.tab === 'meeting' && dlPriority.av === 'stats' && dlPriority.key == null && !dlPriority.sheet && dlPriority.search === '' && dlPriority.scrollY === 0, '딥링크 ?tab=meeting&subtab=stats → 저장된 기도 팝업보다 딥링크 우선 · 주소 정리 · 최상단');
+
+  // (6) 다른 탭으로 직접 이동하면 최상단으로
+  await page.evaluate(() => { window.scrollTo(0, 180); });
+  await sleep(200);
+  await click('.bnav-btn[data-tab="home"]');
+  await page.waitForSelector('.home-hero', { timeout: 6000 });
+  await sleep(260);
+  const tabToTop = await page.evaluate(() => ({ tab: TG.ui.tab, scrollY: Math.round(window.scrollY), pending: TG._scrollPending }));
+  check(tabToTop.tab === 'home' && tabToTop.scrollY === 0 && tabToTop.pending === false, '다른 탭으로 직접 이동 → 최상단(scrollY 0)·복원 대기 해제');
+
+  // (7) 미션 진행률 4개 항목/카드 — 미션별 차별화된 테두리·포인트 색감 (홈 + 미션→내 미션)
+  const amStyle = await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll('#homeMissionCard .mprog-row'));
+    const info = rows.map((r) => {
+      const c = getComputedStyle(r), ic = r.querySelector('.mprog-ico'), icc = ic ? getComputedStyle(ic) : null;
+      return { k: r.getAttribute('data-mk'), blw: parseFloat(c.borderLeftWidth), blc: c.borderLeftColor, bw: parseFloat(c.borderTopWidth), bc: c.borderTopColor, bdb: c.borderBottomColor, bg: c.backgroundColor, rad: parseFloat(c.borderTopLeftRadius), ok: r.classList.contains('ok'), iconBg: icc ? icc.backgroundColor : '', badge: ic ? getComputedStyle(ic, '::after').content : '' };
+    });
+    return { n: rows.length, info, distinct: new Set(info.map((x) => x.blc)).size, overflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+  });
+  results.homeMissionStyle22 = amStyle;
+  const wantMk = {
+    mcheyne: { mk: 'rgb(59, 130, 246)', bd: 'rgb(147, 197, 253)', bg: 'rgb(239, 246, 255)' },
+    prayer: { mk: 'rgb(99, 102, 241)', bd: 'rgb(165, 180, 252)', bg: 'rgb(238, 242, 255)' },
+    piece: { mk: 'rgb(13, 148, 136)', bd: 'rgb(94, 234, 212)', bg: 'rgb(240, 253, 250)' },
+    thanks: { mk: 'rgb(217, 119, 6)', bd: 'rgb(252, 211, 77)', bg: 'rgb(255, 251, 235)' }
+  };
+  const homeMkOk = amStyle.n === 4 && amStyle.distinct === 4 && !amStyle.overflow && amStyle.info.every((x) => wantMk[x.k] && x.blc === wantMk[x.k].mk && x.bg === wantMk[x.k].bg && x.blw === 4 && x.bw >= 1 && x.bw <= 2 && x.rad >= 8);
+  check(homeMkOk, '홈 미션 진행률 4개 항목: 미션별 컬러 포인트 바 4px·매칭 테두리·연한 틴트 (' + amStyle.info.map((x) => x.k + ' ' + x.bg).join(' / ') + ')');
+  const homeDoneRows = amStyle.info.filter((x) => x.ok);
+  check(homeDoneRows.length >= 1 && homeDoneRows.every((x) => x.badge.indexOf('✓') >= 0 && x.iconBg === 'rgb(220, 252, 231)'), '홈 완료 미션: 초록 체크 배지(✓)·연한 완료 표시 유지 (' + homeDoneRows.length + '개)');
+
+  await page.evaluate(() => { TG.app.go('mission'); TG.missions.setView('mine'); window.scrollTo(0, 0); });
+  await page.waitForSelector('#missionSums .mission-sum');
+  await sleep(180);
+  const msStyle = await page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('#missionSums .mission-sum'));
+    const info = cards.map((c) => {
+      const cs = getComputedStyle(c), ic = c.querySelector('.msum-ico'), icc = ic ? getComputedStyle(ic) : null;
+      return { k: c.getAttribute('data-k'), blw: parseFloat(cs.borderLeftWidth), blc: cs.borderLeftColor, bw: parseFloat(cs.borderTopWidth), bc: cs.borderTopColor, bg: cs.backgroundColor, rad: parseFloat(cs.borderTopLeftRadius), done: c.classList.contains('sum-done'), iconBg: icc ? icc.backgroundColor : '', badge: ic ? getComputedStyle(ic, '::after').content : '' };
+    });
+    return { n: cards.length, info, distinct: new Set(info.map((x) => x.blc)).size, overflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+  });
+  results.missionSumsStyle22 = msStyle;
+  const msOk = msStyle.n === 4 && msStyle.distinct === 4 && !msStyle.overflow && msStyle.info.every((x) => wantMk[x.k] && x.blc === wantMk[x.k].mk && x.bg === wantMk[x.k].bg && x.blw === 4 && x.bw >= 1 && x.bw <= 2 && x.rad >= 10 && (!x.done || x.bc === 'rgb(134, 239, 172)'));
+  check(msOk, '미션→내 미션 4개 요약 카드: 미션별 컬러 포인트 바 4px·매칭 테두리·연한 틴트 + 완료 카드 초록 테두리 (' + msStyle.info.map((x) => x.k + ' ' + (x.done ? '완료' : '미완료')).join(' / ') + ')');
+  const msDoneCards = msStyle.info.filter((x) => x.done);
+  check(msDoneCards.length >= 1 && msDoneCards.every((x) => x.badge.indexOf('✓') >= 0 && x.iconBg === 'rgb(220, 252, 231)'), '내 미션 완료 카드: 초록 체크 배지(✓)·완료 아이콘 틴트 (' + msDoneCards.length + '개)');
+  await shot('20-mission-mine-color-cards');
+  await page.evaluate(() => { TG.app.go('home'); window.scrollTo(0, 0); });
+  await sleep(220);
+  await shot('20a-home-mission-color-rows');
+  await page.evaluate(() => { try { localStorage.removeItem('__tg_test_db_snap'); } catch (e) {} });
+
   /* ---------- 8. 모든 요청 경로 확인 ---------- */
   const net = await page.evaluate(() => window.__net);
   const bad = net.filter((x) => x.p.indexOf('together_') !== 0);

@@ -1757,3 +1757,54 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .ev-cal-lanes { grid-column: 1 / -1; grid-row: 1; z-index: 2; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px 0; margin-top: 0; padding: 18px 0 3px; align-self: start; align-content: start; pointer-events: none; box-sizing: border-box; }
 .ev-cal-week.has-holi .ev-cal-lanes { padding-top: 27px; }
 .ev-cal-bar { width: auto; margin: 0 2px; pointer-events: auto; }
+
+/* ---------- 1223-22: 미션 진행률 4개 항목/카드 — 미션별 차분한 컬러 테두리·포인트·틴트 ----------
+   성경읽기=블루 · 기도 10분=인디고 · 조각말씀=틸 · 감사일기=앰버 (좌측 4px 포인트 바 + 1.5px 매칭 테두리 + 아주 연한 틴트) */
+#homeMissionCard .mprog-row[data-mk="mcheyne"],
+#missionSums .mission-sum[data-k="mcheyne"] { --mk: #3b82f6; --mk-bd: #93c5fd; --mk-bg: #dbeafe; --mk-tint: #eff6ff; }
+#homeMissionCard .mprog-row[data-mk="prayer"],
+#missionSums .mission-sum[data-k="prayer"] { --mk: #6366f1; --mk-bd: #a5b4fc; --mk-bg: #e0e7ff; --mk-tint: #eef2ff; }
+#homeMissionCard .mprog-row[data-mk="piece"],
+#missionSums .mission-sum[data-k="piece"] { --mk: #0d9488; --mk-bd: #5eead4; --mk-bg: #ccfbf1; --mk-tint: #f0fdfa; }
+#homeMissionCard .mprog-row[data-mk="thanks"],
+#missionSums .mission-sum[data-k="thanks"] { --mk: #d97706; --mk-bd: #fcd34d; --mk-bg: #fef3c7; --mk-tint: #fffbeb; }
+
+/* 홈: 미션 진행률 4개 항목 (행을 작은 카드로 구분) */
+#homeMissionCard .mprog-row {
+  margin-top: 6px;
+  padding: 7px 9px 7px 10px;
+  border: 1.5px solid var(--mk-bd, #cbd5e1);
+  border-left: 4px solid var(--mk, #3b82f6);
+  border-radius: 11px;
+  background: var(--mk-tint, #f8fafc);
+  box-shadow: 0 1px 2px rgba(15,23,42,.04);
+}
+#homeMissionCard .mprog-row:last-of-type { border-bottom: 1.5px solid var(--mk-bd, #cbd5e1); }
+#homeMissionCard .mprog-row .mprog-ico {
+  position: relative; flex: none;
+  width: 28px; height: 28px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 16px; background: var(--mk-bg, #eff6ff);
+}
+#homeMissionCard .mprog-row .mprog-name { color: #0f172a; }
+#homeMissionCard .mprog-row.ok .mprog-ico { background: #dcfce7; }
+
+/* 미션 → 내 미션: 4개 미션 요약 카드 */
+#missionSums .mission-sum {
+  border: 1.5px solid var(--mk-bd, var(--line));
+  border-left: 4px solid var(--mk, #3b82f6);
+  background: var(--mk-tint, #fff);
+  box-shadow: 0 1px 2px rgba(15,23,42,.05), 0 3px 10px rgba(15,23,42,.04);
+}
+#missionSums .mission-sum .msum-ico { position: relative; background: var(--mk-bg, #eff6ff); }
+#missionSums .mission-sum.sum-done { border-color: #86efac; border-left-color: var(--mk, #3b82f6); }
+#missionSums .mission-sum.sum-done .msum-ico { background: #dcfce7; }
+
+/* 완료 체크 배지 (홈 진행률 항목·내 미션 요약 카드 공통) */
+#homeMissionCard .mprog-row.ok .mprog-ico::after,
+#missionSums .mission-sum.sum-done .msum-ico::after {
+  content: '✓'; position: absolute; right: -4px; bottom: -4px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #16a34a; color: #fff; font-size: 9px; font-weight: 800; line-height: 14px; text-align: center;
+  box-shadow: 0 0 0 1.5px #fff;
+}

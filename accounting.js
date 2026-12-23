@@ -113,6 +113,7 @@
   A.setMonth = function (ym) {
     if (!validYm(ym)) { A.render(C.$('app')); return; }
     A.state.month = ym;
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
 
@@ -120,7 +121,19 @@
     var cur = A.ensureMonth().split('-');
     var d = new Date(+cur[0], +cur[1] - 1 + (Number(n) || 0), 1);
     A.state.month = d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
+  };
+  /* 1223-22: 회계 화면 상태 — 장부 선택 월·회비 납입 현황 연도 */
+  A.viewState = function () {
+    return { ym: A.ensureMonth(), duesYear: A.duesYear() };
+  };
+  A.restoreViewState = function (v) {
+    if (!v || typeof v !== 'object') return false;
+    if (validYm(v.ym)) A.state.month = v.ym;
+    var y = Number(v.duesYear);
+    if (isFinite(y) && y >= 2000 && y <= 2100) A.state.duesYear = y;
+    return true;
   };
 
   function rowHtml(e, editing) {
@@ -392,6 +405,7 @@
         C.toast(type === 'expense' ? '지출이 저장되었습니다.' : '수입이 저장되었습니다.', 'success');
       }
       A.state.month = date.slice(0, 7);
+      if (C.saveRoute) C.saveRoute();
       A.form = null;
       C.closeModal();
       A.render(C.$('app'));
@@ -707,6 +721,7 @@
     if (!isFinite(y) || y < 2000 || y > 2100) return;
     A.state.duesYear = y;
     A.duesEdit = null;
+    if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
   A.stepDuesYear = function (n) { A.setDuesYear(A.duesYear() + (Number(n) || 0)); };
@@ -849,6 +864,7 @@
       }
       await A.syncDuesIncome(year, affected, cfg, me);
       A.state.month = paidYm;
+      if (C.saveRoute) C.saveRoute();
       A.duesEdit = null;
       C.toast('회비 납입 현황을 저장했습니다. (' + added + '개월 추가' + (removed ? ' · ' + removed + '개월 취소' : '') + ')', 'success');
       A.render(C.$('app'));
