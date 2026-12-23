@@ -661,10 +661,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-11', 'index.html 캐시 버전 1223-11');
+  has(idxHtml, '1223-12', 'index.html 캐시 버전 1223-12');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-11', 'sw.js CACHE 1223-11');
-  eq(C.VERSION, '1223-11', 'core VERSION 1223-11');
+  has(swJs, 'together-v1223-12', 'sw.js CACHE 1223-12');
+  eq(C.VERSION, '1223-12', 'core VERSION 1223-12');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1168,7 +1168,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-11', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-12', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1608,7 +1608,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-11', 'index.html 1223-11');
+  has(idxHtml, '1223-12', 'index.html 1223-12');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1958,7 +1958,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-11', 'index.html bible-viewer.js 로드(1223-11)');
+  has(idxHtml, 'bible-viewer.js?v=1223-12', 'index.html bible-viewer.js 로드(1223-12)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2670,7 +2670,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-11', 'sw.js CACHE 1223-11');
+  has(swCode, 'together-v1223-12', 'sw.js CACHE 1223-12');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -2852,11 +2852,12 @@ function makeFirebase() {
     has(doc.getElementById('awardCard').textContent, '아직 기록이 없습니다', '연별 기록 0건 → 아직 기록이 없습니다');
     A.setAward('year', 2026); A.setAwardMode('quarter');
 
-    // (2) 개인 출석 달력 · 필터 · 월 이동
+    // (2) 개인 출석 달력 · 필터 · 월 이동 (1223-12: 기본 연간 → 월별 전환 후 1223-11 월별 달력 검증)
     A.openMemberDetail('m2');
-    ok(!!doc.getElementById('attDetailBody') && !!doc.getElementById('attCalGrid'), '개인 출석 상세: 달력 표시');
+    ok(!!doc.getElementById('attDetailBody') && !!doc.getElementById('attYearGrid') && !doc.getElementById('attCalGrid'), '개인 출석 상세: 기본 연간 달력 표시');
     eq(Array.from(doc.querySelectorAll('#attCalFilter .seg-btn')).map(b => b.getAttribute('data-df')), ['all', 'wed', 'sat', 'sun'], '달력 필터: 전체·수·토·일');
     eq(Array.from(doc.querySelectorAll('#attCalFilter .seg-btn')).map(b => b.textContent), ['전체', '수', '토', '일'], '달력 필터 라벨');
+    A.detailSetMode('month');
     has(doc.getElementById('attCalLabel').textContent, '2026년 12월', '달력 초기 월 = 2026년 12월');
     const cell = (d) => doc.querySelector('#attCalGrid .att-cal-day[data-date="' + d + '"]');
     eq(cell('2026-12-12').querySelectorAll('.att-cal-mark').length, 1, '12/12 토요일 셀: 기록 1개');
@@ -3031,6 +3032,128 @@ function makeFirebase() {
     const xlsMany = Acc.xls('2026-12');
     has(xlsMany, '<x:FitWidth>1</x:FitWidth><x:FitHeight>1</x:FitHeight>', 'XLS 35줄도 1×1 페이지 맞춤');
     has(xlsMany, '>12/05<', 'XLS 날짜 MM/DD 표기');
+  }
+
+  /* ============ 18. 1223-12: 햅틱 1회 보장 · 개인 출석 연간 달력 ============ */
+  console.log('18) 1223-12 햅틱 1회 · 연간 달력');
+  {
+    // (1) 한 번 누르면 딱 1번: pointerdown tap 뒤 120ms 뒤 click 핸들러가 C.haptic('success')를 불러도 총 1회 진동
+    //     비동기 오류(error)·기도 10분 완료 알람(alarm)은 350ms 창 안이어도 정상 진동
+    let hv = [];
+    Object.defineProperty(win.navigator, 'vibrate', { value: function (p) { hv.push(p); return true; }, configurable: true });
+    C._tapHapticAt = 0; C._lastTouchHapticAt = 0;
+    const hb = doc.createElement('button'); hb.type = 'button'; hb.textContent = '한번만';
+    doc.getElementById('app').appendChild(hb);
+    hb.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    C.haptic('success');
+    C.haptic('toggle');
+    const afterDup = hv.length;
+    C.haptic('error');
+    C.haptic('alarm');
+    const afterAsync = hv.length;
+    C._lastTouchHapticAt = Date.now() - (C.HAPTIC_DEDUP_MS + 10);
+    C.haptic('success');
+    ok(afterDup === 1 && JSON.stringify(hv[0]) === '10' && afterAsync === 3 && JSON.stringify(hv[1]) === JSON.stringify([30, 40, 30]) && JSON.stringify(hv[2]) === JSON.stringify([600, 150, 600, 150, 800, 200, 600, 150, 800]) && hv.length === 4 && JSON.stringify(hv[3]) === JSON.stringify([18, 30, 22]),
+      '햅틱: pointerdown 뒤 120ms click success/toggle → 총 1회만(중복 무시) · error/alarm은 예외 · 350ms 지나면 다시 울림',
+      afterDup + '/' + afterAsync + '/' + hv.length + ' ' + JSON.stringify(hv));
+    hb.remove();
+
+    // (2) 개인 출석 연간 달력: 기본 '연간', 1~12월 · 해당 날짜(모임 요일+기록일)만 · 상태 배지 · 필터 · 해 이동 · 칩 탭 수정 팝업 · 월별 전환
+    await C.db.set('together_members', {
+      m1: { name: '김출석', gender: 'b', order: 1, active: true, createdAt: 1 },
+      m2: { name: '이지각', gender: 's', order: 2, active: true, createdAt: 2 },
+      m3: { name: '박결석', gender: 'b', order: 3, active: true, createdAt: 3 }
+    });
+    await C.db.set('together_attendance', {
+      '2026-01-07': { wed: { m1: true, m2: true, m3: true } },
+      '2026-03-04': { wed: { m1: true, m2: 'late', m3: true, _reasons: { m2: '야근' } } },
+      '2026-03-07': { sat: { m1: true, m2: true, m3: 'absent' } },
+      '2026-03-08': { sun: { m1: true, m2: true, m3: true } },
+      '2026-12-09': { wed: { m1: true, m2: true, m3: 'late' } },
+      '2026-12-12': { sat: { m1: true, m2: 'late', m3: true, _reasons: { m2: '야근' } }, sun: { m1: true, m2: true } },
+      '2026-12-16': { wed: { m1: true, m2: 'absent', m3: true } },
+      '2026-12-19': { sat: { m1: true, m2: true, m3: 'absent' } },
+      '2026-12-20': { sun: { m1: true, m2: true, m3: 'absent' } }
+    });
+    await flush(8);
+    Auth.logout(); await Auth.login('choe', '5678', true);
+    A.state.stats = { periodType: 'quarter', year: 2026, quarter: 4, month: 12, half: 2, session: 'all', search: '' };
+    C.ui.tab = 'meeting'; C.ui.aView = 'stats'; A.render(doc.getElementById('app'));
+    A.openMemberDetail('m2');
+    const yChip = (d) => doc.querySelector('#attYearGrid .att-y-chip[data-date="' + d + '"]');
+    const modeBtns = Array.from(doc.querySelectorAll('#attCalModeSeg .seg-btn')).map(b => [b.getAttribute('data-dm'), b.textContent, b.classList.contains('active')]);
+    const yearInit = {
+      months: doc.querySelectorAll('#attYearGrid .att-y-month').length,
+      label: doc.getElementById('attCalLabel').textContent,
+      noGrid: !doc.getElementById('attCalGrid'),
+      filler: !!doc.querySelector('#attYearGrid [data-date="2026-01-05"]'),
+      firstWedNone: yChip('2026-01-14') && yChip('2026-01-14').classList.contains('st-none') && yChip('2026-01-14').textContent.indexOf('–') >= 0,
+      mar4: yChip('2026-03-04') && !!yChip('2026-03-04').querySelector('.att-cal-mark.late') && yChip('2026-03-04').textContent.indexOf('△') >= 0 && yChip('2026-03-04').classList.contains('st-late'),
+      dec16: yChip('2026-12-16') && !!yChip('2026-12-16').querySelector('.att-cal-mark.absent') && yChip('2026-12-16').textContent.indexOf('✕') >= 0,
+      dec19: yChip('2026-12-19') && !!yChip('2026-12-19').querySelector('.att-cal-mark.present') && yChip('2026-12-19').textContent.indexOf('○') >= 0,
+      dec12multi: yChip('2026-12-12') && yChip('2026-12-12').querySelectorAll('.att-cal-mark').length === 2
+    };
+    A.detailSetFilter('wed');
+    const wedInfo = { dec16: !!yChip('2026-12-16'), mar4: !!yChip('2026-03-04'), dec12: !!yChip('2026-12-12'), mar7: !!yChip('2026-03-07') };
+    A.detailSetFilter('all');
+    A.detailMoveYear(1);
+    const nextYear = doc.getElementById('attCalLabel').textContent;
+    A.detailMoveYear(-1);
+    const backYear = doc.getElementById('attCalLabel').textContent;
+    A.openDayEdit('2026-12-12');
+    const chipEdit = !!doc.getElementById('attDayEdit') && doc.getElementById('attDayStatusPill').textContent === '지각';
+    A.closeDayEdit();
+    if (C._ignorePop) C._ignorePop = 0;
+    A.detailSetMode('month');
+    const monthView = !!doc.getElementById('attCalGrid') && !doc.getElementById('attYearGrid') && doc.getElementById('attCalLabel').textContent.indexOf('2026년 12월') >= 0;
+    A.detailSetMode('year');
+    const yearBack = !!doc.getElementById('attYearGrid') && !doc.getElementById('attCalGrid');
+    C.closeModal(); await flush(8); if (C._ignorePop) C._ignorePop = 0;
+    ok(JSON.stringify(modeBtns) === JSON.stringify([['year', '연간', true], ['month', '월별', false]]) && yearInit.months === 12 && yearInit.label.indexOf('2026년') >= 0 && yearInit.noGrid && !yearInit.filler && yearInit.firstWedNone && yearInit.mar4 && yearInit.dec16 && yearInit.dec19 && yearInit.dec12multi && wedInfo.dec16 && wedInfo.mar4 && !wedInfo.dec12 && !wedInfo.mar7 && nextYear.indexOf('2027년') >= 0 && backYear.indexOf('2026년') >= 0 && chipEdit && monthView && yearBack,
+      '연간 달력: 기본 연간·1~12월·해당 날짜만(모임 요일+기록일)·상태 배지(○△✕–)·수 필터·해 이동·칩 탭 수정 팝업·월별 전환');
+  }
+
+  /* ============ 19. 1223-12 추가: 최근 접속일 표시 · 15분 중복 기록 생략 ============ */
+  console.log('19) 1223-12 최근 접속일');
+  {
+    // (1) 표시 포맷: 오늘 HH:MM · 같은 해 M/D · 다른 해 YYYY.M.D · 기록 없음
+    const nowD = new Date();
+    const y4 = nowD.getFullYear(), mo1 = nowD.getMonth() + 1, dd = nowD.getDate();
+    const pad2 = (n) => (n < 10 ? '0' : '') + n;
+    const tsToday = new Date(y4, mo1 - 1, dd, 8, 5).getTime();
+    const dOther = new Date(y4, mo1 - 1, dd > 1 ? dd - 1 : 28, 9, 7);
+    const tsOther = dOther.getTime();
+    const tsPrev = new Date(y4 - 1, 2, 4, 12, 30).getTime();
+    const iToday = C.lastSeenInfo(tsToday), iOther = C.lastSeenInfo(tsOther), iPrev = C.lastSeenInfo(tsPrev), iNone = C.lastSeenInfo(0);
+    ok(iToday.short === ('오늘 08:05') && !iToday.none && iToday.full === ('최근 접속: ' + y4 + '.' + mo1 + '.' + dd + ' 08:05') &&
+      iOther.short === ((dOther.getMonth() + 1) + '/' + dOther.getDate()) && !iOther.none &&
+      iPrev.short === ((y4 - 1) + '.3.4') && !iPrev.none &&
+      iNone.short === '접속 기록 없음' && iNone.none === true && iNone.full === '최근 접속 기록이 없습니다',
+      '최근 접속일 포맷: 오늘 HH:MM · 같은 해 M/D · 다른 해 YYYY.M.D · 기록 없음', JSON.stringify({ iToday, iOther, iPrev, iNone }));
+
+    // (2) 기록·15분 중복 생략 가드: 로그인 즉시(force) 기록 · 같은 세션 15분 안 재기록 생략 · 15분 지나면 재기록 · force 즉시 · 로그아웃 시 메타 제거
+    Auth.logout(); await flush(4);
+    const seenPatches = () => fb.log.filter(x => x.m === 'PATCH' && x.p === 'together_users/' + ownerKey).length;
+    const p0 = seenPatches();
+    await Auth.login('choe', '5678', true); await flush(6);
+    const p1 = seenPatches();
+    const dbSeen1 = fb.db.together_users[ownerKey].lastSeenAt || 0;
+    Auth.recordLastSeen(false); await flush(6);
+    const p2 = seenPatches();
+    const meta1 = JSON.parse(win.sessionStorage.getItem(Auth.SEEN_KEY));
+    meta1.ts = Date.now() - (Auth.SEEN_GAP_MS + 60000); win.sessionStorage.setItem(Auth.SEEN_KEY, JSON.stringify(meta1));
+    Auth.recordLastSeen(false); await flush(6);
+    const p3 = seenPatches();
+    const dbSeen3 = fb.db.together_users[ownerKey].lastSeenAt || 0;
+    Auth.recordLastSeen(true); await flush(6);
+    const p4 = seenPatches();
+    Auth.logout();
+    const metaGone = win.sessionStorage.getItem(Auth.SEEN_KEY) === null;
+    ok(p1 === p0 + 1 && dbSeen1 > 0 && (Date.now() - dbSeen1) < 120000 && p2 === p1 && p3 === p2 + 1 && dbSeen3 >= dbSeen1 && p4 === p3 + 1 && metaGone,
+      '최근 접속 기록: 로그인 즉시 lastSeenAt 저장 · 같은 세션 15분 중복 생략 · 15분 지나면 재기록 · force 즉시 · 로그아웃 메타 삭제',
+      JSON.stringify({ p0, p1, p2, p3, p4, dbSeen1, dbSeen3, metaGone }));
+    await Auth.login('choe', '5678', true); await flush(4);
   }
 
   /* ============ 결과 ============ */

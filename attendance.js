@@ -808,7 +808,7 @@
   };
 
   /* ---------------- 개인 출석 달력 · 날짜 확인/수정 팝업 ---------------- */
-  A.detail = null; /* { memberId, year, month, filter:'all|wed|sat|sun', day:{ date, session }|null } */
+  A.detail = null; /* { memberId, year, month, filter:'all|wed|sat|sun', view:'year|month', day:{ date, session }|null } */
 
   /* 월별 달력 셀 계산: 기록된 모임(또는 상태 기록)이 있는 날짜에 해당 부서원 상태 배지 */
   A.monthCells = function (memberId, year, month, filter) {
@@ -830,6 +830,31 @@
       cells.push({ pad: false, date: date, day: d, dow: (startDow + d - 1) % 7, marks: marks });
     }
     return cells;
+  };
+
+  /* 연간 달력(1223-12): 1~12월 각 월에서 선택 필터의 모임 요일(수·토·일) 날짜 + 실제 출석 기록이 있는 날짜만 모은다.
+     모든 날(1~31)이 아니라 해당 날짜만 — 각 날짜에 모임별 상태(출석/지각/결석/미체크) 배지를 단다. */
+  A.yearMonths = function (memberId, year, filter) {
+    var flt = (filter === 'wed' || filter === 'sat' || filter === 'sun') ? filter : 'all';
+    var out = [];
+    for (var mo = 1; mo <= 12; mo++) {
+      var daysInMonth = new Date(year, mo, 0).getDate();
+      var dates = [];
+      for (var d = 1; d <= daysInMonth; d++) {
+        var date = year + '-' + p2(mo) + '-' + p2(d);
+        var dow = C.dow(date);
+        var marks = [];
+        A.SESSIONS.forEach(function (s) {
+          if (flt !== 'all' && flt !== s.k) return;
+          var v = A.attVal(date, s.k, memberId);
+          if (!v && !A.hasMarks(date, s.k) && dow !== s.dow) return;
+          marks.push({ session: s.k, label: s.label, short: s.short, status: v || 'none' });
+        });
+        if (marks.length) dates.push({ date: date, day: d, dow: dow, marks: marks });
+      }
+      out.push({ month: mo, dates: dates });
+    }
+    return out;
   };
 
   /* 그 날짜에 가능한 모임: 기록/상태가 있는 모임 + 요일 자동 매칭(수·토·일) — 수→토→일 순 */
@@ -856,35 +881,70 @@
         var s = x[0] === 'all' ? null : A.session(x[0]);
         return '<button type="button" class="seg-btn' + (flt === x[0] ? ' active' : '') + '" data-df="' + x[0] + '" title="' + (s ? s.label : '전체 모임') + '" aria-label="' + (s ? s.short + ' ' + s.label : '전체') + '" onclick="TG.attendance.detailSetFilter(\'' + x[0] + '\')">' + x[1] + '</button>';
       }).join('') + '</div>';
-    var cells = A.monthCells(memberId, de.year, de.month, flt);
-    var today = C.today();
-    var grid = '<div class="att-cal-grid" id="attCalGrid">' +
-      ['일', '월', '화', '수', '목', '금', '토'].map(function (w, i) { return '<div class="att-cal-w' + (i === 0 ? ' sun' : (i === 6 ? ' sat' : '')) + '">' + w + '</div>'; }).join('') +
-      cells.map(function (c) {
-        if (c.pad) return '<div class="att-cal-day pad" aria-hidden="true"></div>';
-        var marks = c.marks || [];
-        var cls = 'att-cal-day';
-        if (c.date === today) cls += ' today';
-        if (c.dow === 0) cls += ' sun'; else if (c.dow === 6) cls += ' sat';
-        if (marks.length === 1) cls += ' st-' + marks[0].status;
-        var markHtml = marks.map(function (mk) {
-          var sym = mk.status === 'present' ? '○' : (mk.status === 'late' ? '△' : (mk.status === 'absent' ? '✕' : '–'));
-          var lbl = mk.status === 'none' ? '미체크' : A.STATUS_LABEL[mk.status];
-          return '<span class="att-cal-mark ' + mk.status + '" data-sess="' + mk.session + '" title="' + mk.label + ' · ' + lbl + '">' + sym + '</span>';
-        }).join('');
-        var aria = de.month + '월 ' + c.day + '일 ' + C.DOW[c.dow] + '요일' + (marks.length ? ' ' + marks.map(function (mk) { return mk.label + ' ' + (mk.status === 'none' ? '미체크' : A.STATUS_LABEL[mk.status]); }).join(', ') : '');
-        return '<button type="button" class="' + cls + '" data-date="' + c.date + '" aria-label="' + C.esc(aria) + '" onclick="TG.attendance.openDayEdit(\'' + c.date + '\')">' +
-          '<span class="att-cal-d">' + c.day + '</span>' +
-          '<span class="att-cal-marks">' + markHtml + '</span>' +
-          '</button>';
+    var view = de.view === 'month' ? 'month' : 'year';
+    var modeSeg = '<div class="seg mini att-cal-mode" id="attCalModeSeg">' +
+      [['year', '연간'], ['month', '월별']].map(function (x) {
+        return '<button type="button" class="seg-btn' + (view === x[0] ? ' active' : '') + '" data-dm="' + x[0] + '" aria-pressed="' + (view === x[0]) + '" onclick="TG.attendance.detailSetMode(\'' + x[0] + '\')">' + x[1] + '</button>';
       }).join('') + '</div>';
+    var today = C.today();
+    var symOf = function (st) { return st === 'present' ? '○' : (st === 'late' ? '△' : (st === 'absent' ? '✕' : '–')); };
+    var statusLbl = function (st) { return st === 'none' ? '미체크' : A.STATUS_LABEL[st]; };
+    var marksHtml = function (marks, multi) {
+      return marks.map(function (mk) {
+        var one = '<span class="att-cal-mark ' + mk.status + '" data-sess="' + mk.session + '" title="' + C.esc(mk.label + ' · ' + statusLbl(mk.status)) + '">' + symOf(mk.status) + '</span>';
+        return multi ? '<span class="att-y-m"><span class="att-y-ms">' + mk.short + '</span>' + one + '</span>' : one;
+      }).join('');
+    };
     var legend = '<div class="att-cal-legend"><span class="att-cal-mark present">○</span> 출석 <span class="att-cal-mark late">△</span> 지각 <span class="att-cal-mark absent">✕</span> 결석 <span class="att-cal-mark none">–</span> 미체크</div>';
+    var calBody;
+    if (view === 'month') {
+      var cells = A.monthCells(memberId, de.year, de.month, flt);
+      var grid = '<div class="att-cal-grid" id="attCalGrid">' +
+        ['일', '월', '화', '수', '목', '금', '토'].map(function (w, i) { return '<div class="att-cal-w' + (i === 0 ? ' sun' : (i === 6 ? ' sat' : '')) + '">' + w + '</div>'; }).join('') +
+        cells.map(function (c) {
+          if (c.pad) return '<div class="att-cal-day pad" aria-hidden="true"></div>';
+          var marks = c.marks || [];
+          var cls = 'att-cal-day';
+          if (c.date === today) cls += ' today';
+          if (c.dow === 0) cls += ' sun'; else if (c.dow === 6) cls += ' sat';
+          if (marks.length === 1) cls += ' st-' + marks[0].status;
+          var aria = de.month + '월 ' + c.day + '일 ' + C.DOW[c.dow] + '요일' + (marks.length ? ' ' + marks.map(function (mk) { return mk.label + ' ' + statusLbl(mk.status); }).join(', ') : '');
+          return '<button type="button" class="' + cls + '" data-date="' + c.date + '" aria-label="' + C.esc(aria) + '" onclick="TG.attendance.openDayEdit(\'' + c.date + '\')">' +
+            '<span class="att-cal-d">' + c.day + '</span>' +
+            '<span class="att-cal-marks">' + marksHtml(marks, false) + '</span>' +
+            '</button>';
+        }).join('') + '</div>';
+      calBody = '<div class="att-cal-head"><button type="button" class="icon-btn att-cal-nav" id="attCalPrev" aria-label="이전 달" onclick="TG.attendance.detailMoveMonth(-1)">◀</button>' +
+        '<div class="att-cal-label" id="attCalLabel">' + de.year + '년 ' + de.month + '월 <span class="muted small">· ' + flabel + '</span></div>' +
+        '<button type="button" class="icon-btn att-cal-nav" id="attCalNext" aria-label="다음 달" onclick="TG.attendance.detailMoveMonth(1)">▶</button></div>' +
+        grid + legend;
+    } else {
+      var months = A.yearMonths(memberId, de.year, flt);
+      var yearGrid = '<div class="att-year-grid" id="attYearGrid">' + months.map(function (mm) {
+        var chips = mm.dates.map(function (c) {
+          var marks = c.marks;
+          var cls = 'att-y-chip';
+          if (c.date === today) cls += ' today';
+          if (c.dow === 0) cls += ' sun'; else if (c.dow === 6) cls += ' sat';
+          if (marks.length === 1) cls += ' st-' + marks[0].status;
+          var aria = mm.month + '월 ' + c.day + '일 ' + C.DOW[c.dow] + '요일 ' + marks.map(function (mk) { return mk.label + ' ' + statusLbl(mk.status); }).join(', ');
+          return '<button type="button" class="' + cls + '" data-date="' + c.date + '" aria-label="' + C.esc(aria) + '" onclick="TG.attendance.openDayEdit(\'' + c.date + '\')">' +
+            '<span class="att-y-date">' + p2(mm.month) + '/' + p2(c.day) + '</span>' +
+            '<span class="att-y-marks">' + marksHtml(marks, marks.length > 1) + '</span>' +
+            '</button>';
+        }).join('');
+        return '<section class="att-y-month" data-month="' + mm.month + '">' +
+          '<div class="att-y-mhead"><span class="att-y-mname">' + mm.month + '월</span><span class="muted small att-y-mcount">' + mm.dates.length + '개</span></div>' +
+          (chips ? '<div class="att-y-chips">' + chips + '</div>' : '<div class="att-y-empty">해당 모임 없음</div>') + '</section>';
+      }).join('') + '</div>';
+      calBody = '<div class="att-cal-head"><button type="button" class="icon-btn att-cal-nav" id="attCalPrev" aria-label="이전 해" onclick="TG.attendance.detailMoveYear(-1)">◀</button>' +
+        '<div class="att-cal-label" id="attCalLabel">' + de.year + '년 <span class="muted small">· ' + flabel + '</span></div>' +
+        '<button type="button" class="icon-btn att-cal-nav" id="attCalNext" aria-label="다음 해" onclick="TG.attendance.detailMoveYear(1)">▶</button></div>' +
+        yearGrid + legend;
+    }
     var calHtml = '<div class="att-cal-card" id="attCalCard">' +
-      '<div class="att-cal-top"><div class="sub-title">🗓 ' + C.esc(A.displayName(m)) + ' 출석 달력</div>' + filterSeg + '</div>' +
-      '<div class="att-cal-head"><button type="button" class="icon-btn att-cal-nav" id="attCalPrev" aria-label="이전 달" onclick="TG.attendance.detailMoveMonth(-1)">◀</button>' +
-      '<div class="att-cal-label" id="attCalLabel">' + de.year + '년 ' + de.month + '월 <span class="muted small">· ' + flabel + '</span></div>' +
-      '<button type="button" class="icon-btn att-cal-nav" id="attCalNext" aria-label="다음 달" onclick="TG.attendance.detailMoveMonth(1)">▶</button></div>' +
-      grid + legend + '</div>';
+      '<div class="att-cal-top"><div class="att-cal-titlerow"><div class="sub-title">🗓 ' + C.esc(A.displayName(m)) + ' 출석 달력</div>' + modeSeg + '</div>' + filterSeg + '</div>' +
+      calBody + '</div>';
     var histMeetings = res.meetings.slice().filter(function (mt) { return flt === 'all' || mt.session === flt; }).sort(function (a, b) { return b.date.localeCompare(a.date) || a.session.localeCompare(b.session); });
     var rows = histMeetings.map(function (mt) {
       var v = A.attVal(mt.date, mt.session, memberId) || 'absent';
@@ -930,7 +990,7 @@
     var d = C.parseYmd(C.today());
     var y = st.year || d.getFullYear();
     var mo = st.month || (d.getMonth() + 1);
-    A.detail = { memberId: memberId, year: y, month: mo, filter: 'all', day: null };
+    A.detail = { memberId: memberId, year: y, month: mo, filter: 'all', view: 'year', day: null };
     C.modal('👤 ' + A.displayName(m) + ' 출석 상세', '<div id="attDetailBody">' + A.detailBodyHtml() + '</div>', {
       wide: true,
       onClose: function () {
@@ -948,6 +1008,19 @@
     while (mo < 1) { mo += 12; y--; }
     while (mo > 12) { mo -= 12; y++; }
     A.detail.year = y; A.detail.month = mo;
+    C.haptic('tap');
+    A.refreshDetail();
+  };
+  A.detailMoveYear = function (delta) {
+    if (!A.detail) return;
+    A.detail.year = (Number(A.detail.year) || C.parseYmd(C.today()).getFullYear()) + (Number(delta) || 0);
+    C.haptic('tap');
+    A.refreshDetail();
+  };
+  /* 연간 ↔ 월별 전환 (기본 연간) */
+  A.detailSetMode = function (v) {
+    if (!A.detail) return;
+    A.detail.view = v === 'month' ? 'month' : 'year';
     C.haptic('tap');
     A.refreshDetail();
   };

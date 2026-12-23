@@ -1044,3 +1044,32 @@ body.modal-open #fabHome, body.sheet-open #fabHome { display: none !important; }
   #accPrintArea { height: 194mm !important; overflow: hidden !important; page-break-inside: avoid !important; break-inside: avoid !important; }
   #accPrintArea .ap-inner { display: block !important; }
 }
+
+/* ---------- 1223-12: 개인 출석 연간 달력(해당 날짜만) · 연간/월별 전환 ---------- */
+.att-cal-titlerow { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.att-cal-mode { flex: none; }
+.att-cal-mode .seg-btn { padding: 5px 10px; font-size: 12px; min-height: 32px; flex: none; }
+.att-year-grid { display: flex; flex-direction: column; gap: 6px; }
+.att-y-month { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px 8px; }
+.att-y-mhead { display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px; }
+.att-y-mname { font-size: 12.5px; font-weight: 800; color: var(--navy); }
+.att-y-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 4px; }
+.att-y-chip { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 34px; min-width: 0; padding: 3px 4px; border: 1px solid transparent; border-radius: 8px; background: #fff; font: inherit; line-height: 1; color: var(--ink); cursor: pointer; }
+.att-y-chip:active { transform: scale(.96); }
+.att-y-date { font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.att-y-chip.sun .att-y-date { color: #dc2626; }
+.att-y-chip.sat .att-y-date { color: #2563eb; }
+.att-y-chip.today .att-y-date { background: var(--blue); color: #fff !important; border-radius: 5px; padding: 1px 2px; }
+.att-y-chip.st-present { background: #ecfdf5; border-color: #a7f3d0; }
+.att-y-chip.st-late { background: #fffbeb; border-color: #fde68a; }
+.att-y-chip.st-absent { background: #fef2f2; border-color: #fecaca; }
+.att-y-chip.st-none { background: #f8fafc; border-color: #e2e8f0; }
+.att-y-marks { display: inline-flex; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
+.att-y-chip .att-cal-mark { font-size: 12px; }
+.att-y-m { display: inline-flex; align-items: center; gap: 0; }
+.att-y-ms { font-size: 8.5px; font-weight: 800; color: #64748b; margin-right: 0; }
+.att-y-empty { font-size: 11.5px; color: var(--muted); padding: 4px 2px; }
+
+/* ---------- 1223-12: 회원 관리 최근 접속일 배지 ---------- */
+.user-last-seen { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 6px; background: #f1f5f9; border: 1px solid var(--line); color: #64748b; font-size: 11.5px; font-weight: 600; line-height: 1.4; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.user-last-seen.none { color: #94a3b8; background: #f8fafc; }

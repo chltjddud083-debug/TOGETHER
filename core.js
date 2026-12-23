@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-11';
+  C.VERSION = '1223-12';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
@@ -30,13 +30,28 @@ window.TG = window.TG || {};
   C.lsDel = function (k) { try { localStorage.removeItem(k); } catch (e) {} };
 
   /* ---------------- 햅틱(진동) 피드백 ---------------- */
-  C.HAPTIC = { tap: 10, toggle: 14, check: 14, success: [18, 30, 22], warn: [30, 40, 30] };
-  C.haptic = function (type) {
+  C.HAPTIC = { tap: 10, toggle: 14, check: 14, success: [18, 30, 22], warn: [30, 40, 30], error: [30, 40, 30], alarm: [600, 150, 600, 150, 800, 200, 600, 150, 800] };
+  /* 한 번 누르면 딱 1번만: 전역 pointerdown tap 진동이 울린 뒤 같은 터치 사이클(350ms)에서
+     click 핸들러의 tap/toggle/check/success 등 중복 햅틱은 무시한다.
+     error(오류)·alarm(기도 10분 완료 등 비동기 알림)은 터치 dedup 예외 — 항상 울림. */
+  C.HAPTIC_DEDUP_MS = 350;
+  C._lastTouchHapticAt = 0; /* 전역 pointerdown tap 햅틱이 울린 시각 */
+  C._HAPTIC_ASYNC = { error: true, alarm: true };
+  C._vibrate = function (type) {
     var p = C.HAPTIC[type]; if (p === undefined) p = C.HAPTIC.tap;
     try {
       if (window.navigator && typeof window.navigator.vibrate === 'function') { window.navigator.vibrate(p); return true; }
     } catch (e) {}
     return false;
+  };
+  C.haptic = function (type) {
+    if (!C._HAPTIC_ASYNC[type] && C._lastTouchHapticAt && (Date.now() - C._lastTouchHapticAt) < C.HAPTIC_DEDUP_MS) return false;
+    return C._vibrate(type);
+  };
+  /* 전역 pointerdown 전용: 새 터치 사이클의 첫 진동(항상 울림) — 이후 같은 사이클의 click 핸들러 햅틱은 C.haptic 가드가 막는다 */
+  C._touchHaptic = function (type) {
+    C._lastTouchHapticAt = Date.now();
+    return C._vibrate(type || 'tap');
   };
 
   /* ---------------- 마지막 화면(탭·서브탭) 저장/복원 ---------------- */
@@ -127,6 +142,17 @@ window.TG = window.TG || {};
     var d = new Date(ts); return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate());
   };
   C.tsFmt = function (ts) { if (!ts) return ''; var d = new Date(ts); return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  /* 1223-12: 최근 접속일 표시 — 오늘이면 "오늘 15:30" · 같은 해 "12/20" · 다른 해 "2026.12.20" · 없으면 "접속 기록 없음" */
+  C.lastSeenInfo = function (ts) {
+    var t = (ts == null || ts === '') ? 0 : +ts;
+    var d = t > 0 ? new Date(t) : null;
+    if (!d || isNaN(d.getTime())) return { short: '접속 기록 없음', full: '최근 접속 기록이 없습니다', none: true };
+    var now = new Date(), hm = p2(d.getHours()) + ':' + p2(d.getMinutes());
+    var sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    var short = sameDay ? ('오늘 ' + hm) : (d.getFullYear() === now.getFullYear() ? ((d.getMonth() + 1) + '/' + d.getDate()) : (d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate()));
+    var full = '최근 접속: ' + d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate() + ' ' + hm;
+    return { short: short, full: full, none: false };
+  };
   /* mcheyne-data.js의 풀네임을 약어로: "창세기 1" -> "창 1" */
   C.abbrRef = function (full) {
     var s = String(full || ''), ab = (window.MCHEYNE && window.MCHEYNE.abbr) || {};
@@ -801,7 +827,7 @@ window.TG = window.TG || {};
   })();
 
   /* 전역 위임: 버튼 터치 시 가벼운 tap 햅틱 — click이 아닌 pointerdown에서 즉시(터치 반응 지연 제거)
-     한 터치당 중복 진동 방지: 60ms dedup · 손잡이 드래그(.drag-handle)·[data-no-haptic] 제외 */
+     한 터치당 중복 진동 방지: 60ms dedup · 이후 click 핸들러 햅틱은 _lastTouchHapticAt 350ms 가드 · 손잡이 드래그(.drag-handle)·[data-no-haptic] 제외 */
   C._tapHapticAt = 0;
   C._onTapHapticDown = function (ev) {
     try {
@@ -814,7 +840,7 @@ window.TG = window.TG || {};
       var now = Date.now();
       if (C._tapHapticAt && now - C._tapHapticAt < 60) return;
       C._tapHapticAt = now;
-      C.haptic('tap');
+      C._touchHaptic('tap');
     } catch (e) {}
   };
   try {

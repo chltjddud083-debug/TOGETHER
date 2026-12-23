@@ -151,7 +151,11 @@
         '<button type="button" class="mini-btn mission-toggle' + (missionOn ? ' ok' : '') + '" data-mission="' + C.esc(u.key) + '" onclick="TG.admin.toggleMission(\'' + C.esc(u.key) + '\')">' + (missionOn ? '참여 중 ✓' : '미참여') + '</button></div>';
       return '<div class="card user-card" data-user="' + C.esc(u.key) + '">' +
         '<div class="user-head"><div><b>' + C.esc(u.name || u.id) + '</b> <span class="muted small">@' + C.esc(u.id || '') + '</span> ' + statusPill +
-        '<div class="muted small">가입 ' + C.tsFmt(u.createdAt) + (u.lastSeenAt ? ' · 접속 ' + C.tsFmt(u.lastSeenAt) : '') + '</div></div>' +
+        '<div class="muted small">가입 ' + C.tsFmt(u.createdAt) + '</div>' +
+        (function () {
+          var seen = C.lastSeenInfo(u.lastSeenAt);
+          return '<div class="user-last-seen' + (seen.none ? ' none' : '') + '" title="' + C.esc(seen.full) + '" aria-label="' + C.esc(seen.full) + '">' + C.esc(seen.none ? seen.short : ('최근 접속 ' + seen.short)) + '</div>';
+        })() + '</div>' +
         '<div class="user-role">' + roleSel + '</div></div>' +
         missionRow +
         (manageable ? '<div class="user-acts">' +

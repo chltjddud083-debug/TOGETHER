@@ -266,6 +266,10 @@
     },
     {
       "ok": true,
+      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 09:06 / 접속 기록 없음)"
+    },
+    {
+      "ok": true,
       "msg": "회원 승인 + 임원 역할 변경"
     },
     {
@@ -1166,11 +1170,47 @@
     },
     {
       "ok": true,
-      "msg": "개인 출석 상세: 월별 달력(2026년 12월)"
+      "msg": "개인 출석 달력: 연간 / 월별 미니 전환 토글 · 기본값 연간"
+    },
+    {
+      "ok": true,
+      "msg": "연간 달력: 2026년 1~12월 · 해당 날짜만(월요일 1/5 없음 · 수요일 1/7 있음)"
+    },
+    {
+      "ok": true,
+      "msg": "연간 달력 칩: 12/12 지각 주황 △ · 기록 없는 모임일 1/14 미체크 –"
+    },
+    {
+      "ok": true,
+      "msg": "연간 달력 칩: 12/19 출석 초록 ○ · 12/16 결석 빨강 ✕"
     },
     {
       "ok": true,
       "msg": "달력 미니 필터: 전체/수/토/일"
+    },
+    {
+      "ok": true,
+      "msg": "연간 달력 수 필터: 수요일 날짜만(연간 약 52일)"
+    },
+    {
+      "ok": true,
+      "msg": "연간 달력 ◀ 이전 해 → 2025년"
+    },
+    {
+      "ok": true,
+      "msg": "연간 달력 ▶ 다음 해 → 2026년"
+    },
+    {
+      "ok": true,
+      "msg": "개인 출석 연간 달력 모달 가로 넘침 없음"
+    },
+    {
+      "ok": true,
+      "msg": "연간 날짜 칩 탭 → 수정 팝업(두 번째 레이어) · 연간 달력 유지 · 사유 야근"
+    },
+    {
+      "ok": true,
+      "msg": "개인 출석 상세: 월별 전환 → 2026년 12월 달력"
     },
     {
       "ok": true,
@@ -1202,6 +1242,10 @@
     },
     {
       "ok": true,
+      "msg": "월별 → 연간 전환 복귀"
+    },
+    {
+      "ok": true,
       "msg": "개인 출석 달력 모달 가로 넘침 없음"
     },
     {
@@ -1214,7 +1258,7 @@
     },
     {
       "ok": true,
-      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (4ms)"
+      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (5ms)"
     },
     {
       "ok": true,
@@ -1602,6 +1646,10 @@
     },
     {
       "ok": true,
+      "msg": "한 번 누르면 햅틱 1회만: pointerdown tap → 120ms 뒤 click success/toggle 무시 ([10])"
+    },
+    {
+      "ok": true,
       "msg": "링크 제목 조회 실패 → 빈 값 폴백(오류 없음)"
     },
     {
@@ -1694,11 +1742,11 @@
     },
     {
       "ok": true,
-      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (10ms)"
+      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (7ms)"
     },
     {
       "ok": true,
-      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (10ms)"
+      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (2ms)"
     },
     {
       "ok": true,
@@ -1723,6 +1771,10 @@
     {
       "ok": true,
       "msg": "360 meeting 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 admin-users 가로 넘침 없음 (360 ≤ 360)"
     },
     {
       "ok": true,
@@ -1766,6 +1818,14 @@
     },
     {
       "ok": true,
+      "msg": "360 개인 출석 연간 달력 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 개인 출석 연간·월별 달력 모달 내부 넘침 없음"
+    },
+    {
+      "ok": true,
       "msg": "URL ?tab=mission&open=prayer 진입 → 미션 탭 기도 10분 팝업 자동 열림"
     },
     {
@@ -1802,6 +1862,7 @@
     "test/shots/10b-members-manage.png",
     "test/shots/10-attendance.png",
     "test/shots/11c-member-calendar.png",
+    "test/shots/11e-member-calendar-month.png",
     "test/shots/11d-member-day-edit.png",
     "test/shots/11-stats.png",
     "test/shots/11b-stats-award.png",
@@ -1881,6 +1942,15 @@
   "weeklyRows": [
     "최성영0/10/10/1진행 중"
   ],
+  "lastSeenUi": {
+    "my": "최근 접속 오늘 09:06",
+    "title": "최근 접속: 2026.12.23 09:06",
+    "none": "접속 기록 없음",
+    "dbSeen": 1797984393676,
+    "badges": 2,
+    "cards": 2,
+    "fs": 11.5
+  },
   "fTabs": [
     "dept",
     "officer",
@@ -2036,7 +2106,7 @@
     "🏆 김출석"
   ],
   "daySync": {
-    "el": 4,
+    "el": 5,
     "pill": "출석",
     "cell": true
   },
@@ -2060,8 +2130,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzcjly1phck\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzcjly1phck')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzcjm3l7vbm\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzcjm3l7vbm')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
-    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzcjm94w0pe\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzcjm94w0pe')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzdiltmz47b\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzdiltmz47b')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzdilz8lxho\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzdilz8lxho')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
+    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzdim599u6x\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzdim599u6x')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
   },
   "apvInfo": {
     "ratio": "297:210",
@@ -2167,12 +2237,12 @@
     "radius": "50%"
   },
   "optimisticMission": {
-    "el": 10,
+    "el": 7,
     "before": true,
     "after": false
   },
   "optimisticAttendance": {
-    "el": 10,
+    "el": 2,
     "before": false,
     "after": true
   },
@@ -2224,8 +2294,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 445,
+    "passed": 460,
     "failed": 0,
-    "total": 445
+    "total": 460
   }
 }

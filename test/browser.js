@@ -271,6 +271,21 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('.bnav-btn[data-tab="admin"]');
   await click('[data-ad="users"]');
   await wait(() => !!document.querySelector('.approve-btn'));
+  // 1223-12: 회원 관리 최근 접속일 배지 — 오너(로그인 직후) = 오늘 HH:MM · 가입만 한 대기 회원 = 접속 기록 없음
+  const seenUi = await page.evaluate(() => {
+    const meKey = TG.auth.me().key;
+    const my = document.querySelector('.user-card[data-user="' + meKey + '"] .user-last-seen');
+    const kim = document.querySelector('.user-card[data-user="' + TG.ukey('kim') + '"] .user-last-seen');
+    const dbSeen = (window.__db.together_users[meKey] || {}).lastSeenAt || 0;
+    return {
+      my: my ? my.textContent.trim() : '', title: my ? my.getAttribute('title') : '', none: kim ? kim.textContent.trim() : '',
+      dbSeen: dbSeen, badges: document.querySelectorAll('.user-card .user-last-seen').length, cards: document.querySelectorAll('.user-card').length,
+      fs: my ? parseFloat(getComputedStyle(my).fontSize) : 0
+    };
+  });
+  results.lastSeenUi = seenUi;
+  check(/^최근 접속 오늘 \d{2}:\d{2}$/.test(seenUi.my) && /^최근 접속: \d{4}\.\d{1,2}\.\d{1,2} \d{2}:\d{2}$/.test(seenUi.title) && seenUi.none === '접속 기록 없음' && seenUi.dbSeen > Date.now() - 120000 && seenUi.badges === seenUi.cards && seenUi.badges >= 2 && seenUi.fs >= 11 && seenUi.fs <= 12.5,
+    '회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (' + seenUi.my + ' / ' + seenUi.none + ')');
   await click('.approve-btn');
   await wait(() => !document.querySelector('.approve-btn') && !!document.querySelector('select.role-sel'));
   await page.select('select.role-sel', 'officer');
@@ -1080,13 +1095,40 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(true, '연별 보기 전환');
   await page.evaluate(() => { TG.attendance.setStat('periodType', 'quarter'); TG.attendance.setStat('quarter', 4); });
   await wait(() => document.getElementById('statRate').textContent === '88%');
-  // 개인 상세 모달 (1223-11: 달력 + 전체/수/토/일 필터 + 날짜 클릭 확인·수정)
+  // 개인 상세 모달 (1223-12: 연간 달력 기본 → 월별 전환 · 1223-11: 전체/수/토/일 필터 + 날짜 클릭 확인·수정)
   await click('#statMembersTbl tbody tr:nth-child(2) .member-link');
   await page.waitForSelector('.modal-box');
   check((await textOf('.modal-box')).indexOf('출석 상세') >= 0, '개인 이름 클릭 → 날짜별 상세 이력');
   check((await textOf('.modal-box')).indexOf('사유') >= 0 && (await textOf('.modal-box')).indexOf('야근') >= 0, '출석 상세 이력에 지각·결석 사유(야근) 표시');
-  check(await page.evaluate(() => !!document.getElementById('attCalGrid') && !!document.getElementById('attCalFilter') && document.getElementById('attCalLabel').textContent.indexOf('2026년 12월') >= 0), '개인 출석 상세: 월별 달력(2026년 12월)');
+  // 1223-12: 연간 보기 기본 — 1~12월 · 해당 날짜(모임 요일+기록일)만 · 상태 배지
+  check(await page.evaluate(() => Array.from(document.querySelectorAll('#attCalModeSeg .seg-btn')).map(b => b.textContent.trim() + (b.classList.contains('active') ? '*' : '')).join(',') === '연간*,월별'), '개인 출석 달력: 연간 / 월별 미니 전환 토글 · 기본값 연간');
+  check(await page.evaluate(() => { const g = document.getElementById('attYearGrid'); return !!g && !document.getElementById('attCalGrid') && document.querySelectorAll('#attYearGrid .att-y-month').length === 12 && document.getElementById('attCalLabel').textContent.indexOf('2026년') >= 0 && !g.querySelector('[data-date="2026-01-05"]') && !!g.querySelector('.att-y-chip[data-date="2026-01-07"]'); }), '연간 달력: 2026년 1~12월 · 해당 날짜만(월요일 1/5 없음 · 수요일 1/7 있음)');
+  check(await page.evaluate(() => { const c = document.querySelector('#attYearGrid .att-y-chip[data-date="2026-12-12"]'); const n = document.querySelector('#attYearGrid .att-y-chip[data-date="2026-01-14"]'); return !!c && !!c.querySelector('.att-cal-mark.late') && c.textContent.indexOf('△') >= 0 && c.classList.contains('st-late') && !!n && n.classList.contains('st-none') && n.textContent.indexOf('–') >= 0; }), '연간 달력 칩: 12/12 지각 주황 △ · 기록 없는 모임일 1/14 미체크 –');
+  check(await page.evaluate(() => !!document.querySelector('#attYearGrid .att-y-chip[data-date="2026-12-19"] .att-cal-mark.present') && !!document.querySelector('#attYearGrid .att-y-chip[data-date="2026-12-16"] .att-cal-mark.absent') && document.querySelectorAll('#attYearGrid .att-y-chip[data-date="2026-12-12"] .att-cal-mark').length === 1), '연간 달력 칩: 12/19 출석 초록 ○ · 12/16 결석 빨강 ✕');
   check(await page.evaluate(() => Array.from(document.querySelectorAll('#attCalFilter .seg-btn')).map(b => b.textContent.trim()).join(',') === '전체,수,토,일'), '달력 미니 필터: 전체/수/토/일');
+  await page.evaluate(() => TG.attendance.detailSetFilter('wed'));
+  check(await page.evaluate(() => !!document.querySelector('#attYearGrid .att-y-chip[data-date="2026-12-16"]') && !document.querySelector('#attYearGrid .att-y-chip[data-date="2026-12-12"]') && document.querySelectorAll('#attYearGrid .att-y-chip').length < 60 && document.querySelectorAll('#attYearGrid .att-y-chip').length > 45), '연간 달력 수 필터: 수요일 날짜만(연간 약 52일)');
+  await page.evaluate(() => TG.attendance.detailSetFilter('all'));
+  await click('#attCalPrev');
+  check((await textOf('#attCalLabel')).indexOf('2025년') >= 0, '연간 달력 ◀ 이전 해 → 2025년');
+  await click('#attCalNext');
+  check((await textOf('#attCalLabel')).indexOf('2026년') >= 0, '연간 달력 ▶ 다음 해 → 2026년');
+  check(await page.evaluate(() => { const mb = document.querySelector('.modal-body'); return mb.scrollWidth <= mb.clientWidth + 1; }), '개인 출석 연간 달력 모달 가로 넘침 없음');
+  await page.evaluate(() => { const c = document.getElementById('attCalCard'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' }); });
+  await sleep(220);
+  await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
+  await shot('11c-member-calendar');
+  // 연간 날짜 칩 탭 → 기존 확인·수정 팝업(#attDayEdit)
+  await click('#attYearGrid .att-y-chip[data-date="2026-12-12"]');
+  await page.waitForSelector('#attDayEdit');
+  check(await page.evaluate(() => TG.topLayer().id === 'att:day' && !!document.getElementById('attDayEdit') && !!document.getElementById('attDetailBody') && !!document.getElementById('attYearGrid') && document.getElementById('attDayReason') && document.getElementById('attDayReason').value === '야근'), '연간 날짜 칩 탭 → 수정 팝업(두 번째 레이어) · 연간 달력 유지 · 사유 야근');
+  await page.evaluate(() => TG.attendance.closeDayEdit());
+  await page.waitForFunction(() => !document.getElementById('attDayEdit') && !!document.getElementById('attYearGrid'), { timeout: 4000 });
+  await sleep(120);
+  await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
+  // 월별 전환 (1223-11 7열 달력 그대로)
+  await click('#attCalModeSeg [data-dm="month"]');
+  check(await page.evaluate(() => !!document.getElementById('attCalGrid') && !!document.getElementById('attCalFilter') && !document.getElementById('attYearGrid') && document.getElementById('attCalLabel').textContent.indexOf('2026년 12월') >= 0), '개인 출석 상세: 월별 전환 → 2026년 12월 달력');
   check(await page.evaluate(() => { const c = document.querySelector('#attCalGrid .att-cal-day[data-date="2026-12-12"]'); return !!c && !!c.querySelector('.att-cal-mark.late') && c.textContent.indexOf('△') >= 0; }), '달력: 12/12 지각 = 주황 △');
   check(await page.evaluate(() => { const c = document.querySelector('#attCalGrid .att-cal-day[data-date="2026-12-19"]'); return !!c && !!c.querySelector('.att-cal-mark.present') && c.textContent.indexOf('○') >= 0; }), '달력: 12/19 출석 = 초록 ○');
   check(await page.evaluate(() => { const c = document.querySelector('#attCalGrid .att-cal-day[data-date="2026-12-16"]'); return !!c && !!c.querySelector('.att-cal-mark.absent') && c.textContent.indexOf('✕') >= 0; }), '달력: 12/16 결석 = 빨강 ✕');
@@ -1099,11 +1141,14 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check((await textOf('#attCalLabel')).indexOf('2026년 11월') >= 0, '달력 ◀ 이전 달 → 2026년 11월');
   await click('#attCalNext');
   check((await textOf('#attCalLabel')).indexOf('2026년 12월') >= 0, '달력 ▶ 다음 달 → 2026년 12월');
+  await click('#attCalModeSeg [data-dm="year"]');
+  check(await page.evaluate(() => !!document.getElementById('attYearGrid') && !document.getElementById('attCalGrid') && document.getElementById('attCalLabel').textContent.indexOf('2026년') >= 0), '월별 → 연간 전환 복귀');
+  await click('#attCalModeSeg [data-dm="month"]');
   check(await page.evaluate(() => { const mb = document.querySelector('.modal-body'); return mb.scrollWidth <= mb.clientWidth + 1; }), '개인 출석 달력 모달 가로 넘침 없음');
   await page.evaluate(() => { const c = document.getElementById('attCalCard'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' }); });
   await sleep(220);
   await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
-  await shot('11c-member-calendar');
+  await shot('11e-member-calendar-month');
   // 날짜 칸 탭 → 두 번째 레이어 확인·수정 팝업
   await click('#attCalGrid .att-cal-day[data-date="2026-12-12"]');
   await page.waitForSelector('#attDayEdit');
@@ -1583,11 +1628,20 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(true, '홈 회계 현재 잔액 카드 클릭 → 회계 탭');
 
   // 햅틱
-  const hres = await page.evaluate(() => { window.__vib = []; TG.haptic('tap'); TG.haptic('check'); TG.haptic('success'); TG.haptic('warn'); return window.__vib.slice(); });
+  const hres = await page.evaluate(() => { window.__vib = []; TG._lastTouchHapticAt = 0; TG._tapHapticAt = 0; TG.haptic('tap'); TG.haptic('check'); TG.haptic('success'); TG.haptic('warn'); return window.__vib.slice(); });
   check(JSON.stringify(hres) === JSON.stringify([10, 14, [18, 30, 22], [30, 40, 30]]), 'TG.haptic 패턴: tap/check/success/warn');
   await page.evaluate(() => { window.__vib = []; });
   await click('.bnav-btn[data-tab="home"]');
   check(await page.evaluate(() => window.__vib.indexOf(10) >= 0), '버튼 터치 전역 tap 햅틱(10ms)');
+  // 1223-12: 한 번 누르면 딱 1번 — pointerdown tap 뒤 120ms 뒤 click 핸들러 success/toggle 호출해도 총 1회 진동
+  const onceRes = await page.evaluate(() => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '1회햅틱'; document.getElementById('app').appendChild(b);
+    window.__vib = []; TG._tapHapticAt = 0; TG._lastTouchHapticAt = 0;
+    b.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    return new Promise((resolve) => setTimeout(() => { TG.haptic('success'); TG.haptic('toggle'); b.remove(); resolve(window.__vib.slice()); }, 120));
+  });
+  check(onceRes.length === 1 && onceRes[0] === 10, '한 번 누르면 햅틱 1회만: pointerdown tap → 120ms 뒤 click success/toggle 무시 (' + JSON.stringify(onceRes) + ')');
+  await page.evaluate(() => { TG._lastTouchHapticAt = 0; TG._tapHapticAt = 0; });
   // 링크 제목 조회 실패 폴백
   const failTitle = await page.evaluate(async () => { window.__extMock = {}; TG.missions._titleCache = {}; return await TG.missions.fetchLinkTitle('https://no-title.example/x'); });
   check(failTitle === '', '링크 제목 조회 실패 → 빈 값 폴백(오류 없음)');
@@ -1761,7 +1815,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(() => { TG.install.installed = false; TG.install.applyVisibility(); });
   await page.setViewport({ width: 360, height: 640, deviceScaleFactor: 2 });
   await navFit('360');
-  for (const [tab, prep] of [['home', null], ['mission', () => TG.app.go('mission')], ['mission-mine', () => { TG.app.go('mission'); TG.missions.setView('mine'); }], ['mission-all', () => { TG.app.go('mission'); TG.missions.setPeriod('thisweek'); TG.missions.setView('all'); }], ['meeting', () => { TG.app.go('meeting'); TG.attendance.setView('stats'); }], ['fellowship', () => TG.app.go('fellowship')], ['accounting', () => TG.app.go('accounting')], ['admin', () => { TG.app.go('admin'); TG.admin.setView('me'); }]]) {
+  for (const [tab, prep] of [['home', null], ['mission', () => TG.app.go('mission')], ['mission-mine', () => { TG.app.go('mission'); TG.missions.setView('mine'); }], ['mission-all', () => { TG.app.go('mission'); TG.missions.setPeriod('thisweek'); TG.missions.setView('all'); }], ['meeting', () => { TG.app.go('meeting'); TG.attendance.setView('stats'); }], ['admin-users', () => { TG.app.go('admin'); TG.admin.setView('users'); }], ['fellowship', () => TG.app.go('fellowship')], ['accounting', () => TG.app.go('accounting')], ['admin', () => { TG.app.go('admin'); TG.admin.setView('me'); }]]) {
     await page.evaluate((prepSrc) => { if (prepSrc) { eval('(' + prepSrc + ')')(); } else TG.app.go('home'); }, prep ? prep.toString() : null);
     await sleep(250);
     await overflow('360 ' + tab);
@@ -1797,6 +1851,19 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await sleep(200);
   await overflow('360 bible-viewer');
   await page.evaluate(() => { TG.bible.close(true); TG.missions.closeMission(true); });
+  await sleep(200);
+  // 360: 개인 출석 연간/월별 달력 모달도 가로 넘침 0
+  await page.evaluate(() => { TG.app.go('meeting'); TG.attendance.setView('stats'); });
+  await sleep(220);
+  await page.evaluate(() => { const b = document.querySelector('#statMembersTbl .member-link'); if (b) b.click(); });
+  await page.waitForSelector('#attYearGrid');
+  await overflow('360 개인 출석 연간 달력');
+  const y360 = await page.evaluate(() => { const mb = document.querySelector('.modal-body'), yg = document.getElementById('attYearGrid'), cd = document.getElementById('attCalCard'); const r = cd.getBoundingClientRect(); return mb.scrollWidth <= mb.clientWidth + 1 && yg.scrollWidth <= yg.clientWidth + 1 && r.right <= window.innerWidth + 1; });
+  await page.evaluate(() => TG.attendance.detailSetMode('month'));
+  await sleep(120);
+  const m360 = await page.evaluate(() => { const mb = document.querySelector('.modal-body'), g = document.getElementById('attCalGrid'), cd = document.getElementById('attCalCard'); const r = cd.getBoundingClientRect(); return !!g && mb.scrollWidth <= mb.clientWidth + 1 && g.scrollWidth <= g.clientWidth + 1 && r.right <= window.innerWidth + 1; });
+  check(y360 && m360, '360 개인 출석 연간·월별 달력 모달 내부 넘침 없음');
+  await page.evaluate(() => TG.closeModal());
   await sleep(200);
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
   await page.evaluate(() => TG.app.go('home'));

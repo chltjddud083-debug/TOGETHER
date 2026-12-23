@@ -40,6 +40,38 @@
     return false;
   };
 
+  /* ---------------- 최근 접속 시각 기록 (together_users/<key>/lastSeenAt, epoch ms) ----------------
+     로그인 직후(force) · 앱 재진입/세션 복원(boot) · 화면을 다시 열 때(visibilitychange) 기록한다.
+     같은 탭(세션)에서 15분 안에 이미 보낸 기록은 건너뛰어 쓰기를 줄이고, 로그아웃하면 이 기록을 지워
+     다시 로그인할 때 곧바로 새로 기록되게 한다. 실패는 조용히 무시(오류 토스트 없음 · UI 블로킹 0). */
+  A.SEEN_KEY = 'together_last_seen';
+  A.SEEN_GAP_MS = 15 * 60 * 1000;
+  A._seenMeta = function () { try { return JSON.parse(sessionStorage.getItem(A.SEEN_KEY) || 'null'); } catch (e) { return null; } };
+  A._seenSaveMeta = function (m) { try { if (m) sessionStorage.setItem(A.SEEN_KEY, JSON.stringify(m)); else sessionStorage.removeItem(A.SEEN_KEY); } catch (e) {} };
+  A.recordLastSeen = function (force, key) {
+    key = key || (A.me() && A.me().key);
+    if (!key) return false;
+    var now = Date.now(), m = A._seenMeta();
+    if (!force && m && m.key === key && (now - (m.ts || 0)) < A.SEEN_GAP_MS) return false;
+    A._seenSaveMeta({ key: key, ts: now });
+    var prev = null, touched = false;
+    try {
+      var u = C.data.together_users && C.data.together_users[key];
+      if (u) { prev = u.lastSeenAt; u.lastSeenAt = now; touched = true; }
+    } catch (e) {}
+    try { if (C.ui && C.ui.tab === 'admin' && C.ui.adView === 'users' && C.requestRender) C.requestRender(C.refreshUI); } catch (e) {}
+    var req;
+    try { req = C.api('together_users/' + key, 'PATCH', { lastSeenAt: now }); } catch (e) { req = Promise.reject(e); }
+    return Promise.resolve(req).then(function () { return true; }, function () {
+      var cur = A._seenMeta();
+      if (cur && cur.key === key && cur.ts === now) {
+        A._seenSaveMeta(null);
+        if (touched) { try { var u2 = C.data.together_users && C.data.together_users[key]; if (u2 && u2.lastSeenAt === now) u2.lastSeenAt = prev; } catch (e) {} }
+      }
+      return false;
+    });
+  };
+
   function setMsg(txt, ok) {
     var m = document.getElementById('authMsg');
     if (!m) return;
@@ -153,7 +185,7 @@
     await C.db.load();
     A.noteOwnerExists();
     var u = C.data.together_users && C.data.together_users[key];
-    if (u) { C.db.patch('together_users/' + key, { lastSeenAt: Date.now() }).catch(function () {}); }
+    if (u) A.recordLastSeen(true, key); /* 로그인 직후 강제 기록 (15분 가드 무시) */
     C.app.start();
   };
 
@@ -204,7 +236,7 @@
     var status = hasOwner ? 'pending' : 'approved';
     var salt = C.newSalt();
     var hash = await C.sha256(salt + pw);
-    var rec = { id: id, username: id, name: name, salt: salt, hash: hash, role: role, status: status, createdAt: Date.now(), lastSeenAt: Date.now() };
+    var rec = { id: id, username: id, name: name, salt: salt, hash: hash, role: role, status: status, createdAt: Date.now() };
     try { await C.db.set('together_users/' + key, rec); }
     catch (e) { throw new Error(e.code === 'DB_AUTH' ? '데이터베이스 접근 권한이 없습니다 (401).' : e.message); }
     if (!hasOwner) { try { localStorage.setItem(LOWNER, '1'); } catch (e) {} }
@@ -213,6 +245,7 @@
 
   A.logout = function () {
     A.clearSession();
+    A._seenSaveMeta(null);
     C.closeModal();
     C.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check' };
     if (C.clearRoute) C.clearRoute();
@@ -270,6 +303,16 @@
     if (u.deletedAt) { A.clearSession(); A.renderGate('login', '삭제된 계정입니다.'); return; }
     if (u.status === 'pending') { A.renderGate('login', '승인 대기 중입니다. 오너/관리자의 승인을 기다려 주세요.'); return; }
     // 서버에서 받아온 최신 데이터로 현재 화면을 조용히 갱신
+    A.recordLastSeen(false);
     if (C.app && C.app.refresh) C.app.refresh();
   };
+
+  /* 화면을 다시 열 때(백그라운드 → 앞으로)도 최근 접속 갱신 — 15분 가드로 중복 쓰기 생략 */
+  try {
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && A.session()) A.recordLastSeen(false);
+      });
+    }
+  } catch (e) {}
 })();
