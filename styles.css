@@ -1829,3 +1829,6 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .bible-ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
 .bible-ch-btn { min-width: 0; min-height: 40px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer; padding: 6px 2px; font-variant-numeric: tabular-nums; }
 .bible-book-btn.cur, .bible-ch-btn.cur { background: #dbeafe; border-color: #2563eb; color: #1d4ed8; }
+/* 일정↔교제록 기존 기록 선택 */
+.link-pick-list{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin-top:8px}
+.link-pick-item{text-align:left;white-space:normal}

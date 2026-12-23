@@ -76,12 +76,71 @@
     }
     return best;
   };
-  /* 카드 상세 버튼: 연결 있으면 누구나 보기(열람 전용 포함), 없으면 임원 이상만 등록 */
+  /* 아직 교제록과 연결되지 않은 등록 일정 (다가오는 일정 먼저, 지난 일정은 최근순) */
+  F.unlinkedEvents = function () {
+    var events = C.data.together_events || {}, out = [], today = C.today();
+    for (var k in events) {
+      if (!Object.prototype.hasOwnProperty.call(events, k) || k.charAt(0) === '_') continue;
+      var ev = events[k];
+      if (!ev || typeof ev !== 'object' || Array.isArray(ev) || typeof ev.title !== 'string' || !C.isYmd(ev.start)) continue;
+      var obj = Object.assign({ id: k }, ev);
+      var linked = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(obj) : null;
+      if (linked || ev.fellowshipId) continue;
+      out.push(obj);
+    }
+    out.sort(function (a, b) {
+      var af = a.start >= today, bf = b.start >= today;
+      if (af !== bf) return af ? -1 : 1;
+      return af ? a.start.localeCompare(b.start) : b.start.localeCompare(a.start);
+    });
+    return out;
+  };
+  F.eventLabel = function (ev) {
+    var range = ev.start + (ev.end && ev.end !== ev.start ? ' ~ ' + ev.end : '');
+    return range + ' · ' + (ev.title || '(제목 없음)');
+  };
+  /* 카드 상세 버튼: 연결 있으면 누구나 보기(열람 전용 포함), 없으면 임원 이상만 등록/기존 일정 선택 */
   F.eventBtnHtml = function (e, officer) {
     var linked = F.linkedEvent(e);
     if (!linked && !officer) return '';
-    return '<button type="button" class="mini-btn" id="fEventBtn_' + C.esc(e.id) + '" onclick="TG.fellowship.openEvent(\'' + F.jsq(e.id) + '\')">' +
+    var btn = '<button type="button" class="mini-btn" id="fEventBtn_' + C.esc(e.id) + '" onclick="TG.fellowship.openEvent(\'' + F.jsq(e.id) + '\')">' +
       (linked ? '📅 일정 보기' : '📅 일정 등록') + '</button>';
+    if (!linked) btn += '<button type="button" class="mini-btn" id="fEventPick_' + C.esc(e.id) + '" onclick="TG.fellowship.pickEvent(\'' + F.jsq(e.id) + '\')">📅 기존 일정 선택</button>';
+    return btn;
+  };
+  /* 교제록 상세에서 등록된 일정을 골라 연결 */
+  F.pickEvent = function (id) {
+    if (!C.auth.isOfficer()) { C.toast('일정 연결은 임원 이상만 할 수 있습니다.', 'info'); return; }
+    var e = (C.data.together_fellowship || {})[id];
+    if (!e) { C.toast('교제록을 찾을 수 없습니다.', 'error'); return; }
+    if (F.linkedEvent(Object.assign({ id: id }, e))) { C.toast('이미 일정과 연결되어 있습니다.', 'info'); return; }
+    var list = F.unlinkedEvents();
+    var rows = list.length ? list.map(function (ev) {
+      return '<button type="button" class="btn ghost link-pick-item" data-search="' + C.esc((F.eventLabel(ev) + ' ' + (ev.place || '')).toLowerCase()) + '" onclick="TG.fellowship.linkEvent(\'' + F.jsq(id) + '\',\'' + F.jsq(ev.id) + '\')">' + C.esc(F.eventLabel(ev)) + '</button>';
+    }).join('') : '<div class="empty">연결할 수 있는 등록 일정이 없습니다.</div>';
+    C.modal('📅 기존 일정 선택', '<input class="input" type="search" placeholder="🔍 일정 제목·날짜 검색" oninput="TG.fellowship.filterPick(this.value)">' +
+      '<div class="link-pick-list" id="fPickList">' + rows + '</div>', { wide: true });
+  };
+  F.filterPick = function (q) {
+    q = String(q || '').trim().toLowerCase();
+    var box = C.$('fPickList'); if (!box) return;
+    var items = box.querySelectorAll('.link-pick-item');
+    for (var i = 0; i < items.length; i++) items[i].style.display = (!q || (items[i].getAttribute('data-search') || '').indexOf(q) >= 0) ? '' : 'none';
+  };
+  F.linkEvent = async function (fid, eid) {
+    try {
+      if (!C.auth.isOfficer()) { C.toast('일정 연결은 임원 이상만 할 수 있습니다.', 'info'); return; }
+      var e = (C.data.together_fellowship || {})[fid], ev = (C.data.together_events || {})[eid];
+      if (!e || !ev) throw new Error('연결할 기록을 찾을 수 없습니다.');
+      if (F.linkedEvent(Object.assign({ id: fid }, e))) throw new Error('이미 일정과 연결되어 있습니다.');
+      var other = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(Object.assign({ id: eid }, ev)) : null;
+      if (other || ev.fellowshipId) throw new Error('이미 다른 교제록과 연결된 일정입니다.');
+      await C.db.patch('together_fellowship/' + fid, { eventId: eid });
+      try { await C.db.patch('together_events/' + eid, { fellowshipId: fid }); } catch (err) {}
+      C.closeModal();
+      C.toast('일정과 연결되었습니다.', 'success');
+      F.renderCurrent();
+    } catch (err) { if (!err.code) C.toast(err.message || '오류', 'error'); }
   };
   F.openEvent = function (id) {
     var e = (C.data.together_fellowship || {})[id];
@@ -258,18 +317,31 @@
     return F.peoplePool();
   };
 
-  /* 새 교제록 폼의 '일정도 함께 등록' (수정 폼·이미 일정과 연결된 preset 폼에는 넣지 않는다) */
-  F.alsoEventHtml = function () {
+  /* 교제록 폼의 일정 연결: 등록된 일정 선택 또는 (새 등록일 때) 일정도 함께 등록 */
+  F.alsoEventHtml = function (showAlso) {
     var types = (C.events && C.events.types) ? C.events.types() : [];
     var opts = types.length
       ? types.map(function (t) { return '<option value="' + C.esc(t.id) + '">' + C.esc(t.name) + '</option>'; }).join('')
       : '<option value="">미분류</option>';
-    return '<div class="form-grid">' +
-      '<label class="keep-line"><input type="checkbox" id="fAlsoEvent" onchange="TG.fellowship.toggleAlsoEvent(this.checked)"> 일정도 함께 등록</label>' +
-      '<label class="cfg-lab">일정 종류<select class="input" id="fEventType" disabled>' + opts + '</select></label>' +
-      '</div>';
+    var evOpts = '<option value="">연결 안 함</option>' + F.unlinkedEvents().map(function (ev) {
+      return '<option value="' + C.esc(ev.id) + '">' + C.esc(F.eventLabel(ev)) + '</option>';
+    }).join('');
+    return '<label class="cfg-lab">📅 등록된 일정 선택<select class="input" id="fExistingEvent" onchange="TG.fellowship.pickExistingEvent(this.value)">' + evOpts + '</select></label>' +
+      (showAlso ? '<div class="form-grid">' +
+        '<label class="keep-line"><input type="checkbox" id="fAlsoEvent" onchange="TG.fellowship.toggleAlsoEvent(this.checked)"> 일정도 함께 등록</label>' +
+        '<label class="cfg-lab">일정 종류<select class="input" id="fEventType" disabled>' + opts + '</select></label>' +
+        '</div>' : '');
   };
-  F.toggleAlsoEvent = function (on) { var s = C.$('fEventType'); if (s) s.disabled = !on; };
+  F.pickExistingEvent = function (v) {
+    var box = C.$('fAlsoEvent'), s = C.$('fEventType');
+    if (v && box) box.checked = false;
+    if (s) s.disabled = !!v || !(box && box.checked);
+  };
+  F.toggleAlsoEvent = function (on) {
+    var picked = C.val('fExistingEvent');
+    if (picked && on) { var box = C.$('fAlsoEvent'); if (box) box.checked = false; on = false; }
+    var s = C.$('fEventType'); if (s) s.disabled = !on;
+  };
   /* 일정에서 넘어온 preset 폼에서 교제록 종류 변경: 입력값·참석자·연결을 유지한 채 폼을 다시 연다 */
   F.setFormType = function (type) {
     if (!F.form || F.form.id || ['dept', 'officer', 'visit'].indexOf(type) < 0) return;
@@ -289,8 +361,11 @@
       type: type, id: id || null,
       people: e && Array.isArray(e.people) ? e.people.map(memberDisplay)
         : (preset && Array.isArray(preset.people) ? preset.people.map(memberDisplay) : []),
-      eventId: (preset && preset.eventId) || null
+      eventId: null
     };
+    var linkedEv = id ? F.linkedEvent(Object.assign({ id: id }, e || {}))
+      : ((preset && preset.eventId) ? F.linkedEvent({ id: null, eventId: preset.eventId }) : null);
+    F.form.eventId = linkedEv ? linkedEv.id : ((preset && preset.eventId) || null);
     var initDate = e && C.isYmd(e.date) ? e.date : (preset && C.isYmd(preset.date) ? preset.date : C.today());
     var initPlace = e ? (e.place || '') : (preset ? (preset.place || '') : '');
     var initTitle = e ? (e.title || '') : (preset ? (preset.title || '') : '');
@@ -319,7 +394,7 @@
       '<button type="button" class="btn ghost" onclick="TG.fellowship.addPerson()">추가</button></div>' +
       '<label class="flabel" for="fBody">본문 (교제 내용·기도제목)</label>' +
       '<textarea class="input textarea" id="fBody" rows="5" placeholder="나눈 이야기, 기도제목, 은혜를 적어 주세요">' + C.esc(initBody) + '</textarea>' +
-      ((!id && !F.form.eventId) ? F.alsoEventHtml() : '') +
+      (linkedEv ? '<div class="foot-note">📅 연결된 일정: ' + C.esc(F.eventLabel(linkedEv)) + '</div>' : F.alsoEventHtml(!id)) +
       '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button><button type="button" class="btn primary" id="fSaveBtn" onclick="TG.fellowship.saveForm()">' + (id ? '수정 저장' : '저장') + '</button></div>';
     C.modal((id ? '✏️ ' : '➕ ') + t.label, html, { wide: true });
   };
@@ -377,8 +452,16 @@
       if (!C.isYmd(date)) throw new Error('날짜를 선택하세요.');
       if (!title) throw new Error('제목을 입력하세요.');
       var people = (F.form.people || []).slice();
-      var type = F.form.type, id = F.form.id, eventId = F.form.eventId || null;
-      /* 동시 등록은 새 등록 + 아직 연결 없음일 때만 (수정 폼에는 체크박스 자체가 없다) */
+      var type = F.form.type, id = F.form.id;
+      var existingEventId = C.val('fExistingEvent') || null;
+      var eventId = F.form.eventId || existingEventId || null;
+      if (existingEventId) {
+        var pickedEv = (C.data.together_events || {})[existingEventId];
+        if (!pickedEv) throw new Error('선택한 일정을 찾을 수 없습니다.');
+        var otherF = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(Object.assign({ id: existingEventId }, pickedEv)) : null;
+        if ((otherF && otherF.id !== id) || (pickedEv.fellowshipId && pickedEv.fellowshipId !== id)) throw new Error('이미 다른 교제록과 연결된 일정입니다.');
+      }
+      /* 동시 등록은 새 등록 + 아직 연결 없음일 때만 */
       var alsoBox = C.$('fAlsoEvent');
       var alsoEvent = !id && !eventId && !!(alsoBox && alsoBox.checked);
       var eventTypeId = alsoEvent ? C.val('fEventType') : '';
@@ -387,6 +470,7 @@
         if (eventTypeId && !evTypes.some(function (t) { return t.id === eventTypeId; })) eventTypeId = evTypes.length ? evTypes[0].id : '';
       }
       var btn = C.$('fSaveBtn'); if (btn) btn.disabled = true;
+      var savedId = id;
       if (id) {
         var patch = { date: date, title: title, people: people, place: place, body: body, updatedAt: Date.now(), updatedBy: me.name || me.id };
         if (eventId) patch.eventId = eventId;
@@ -396,6 +480,7 @@
         var rec = { type: type, date: date, title: title, people: people, place: place, body: body, author: me.name || me.id, authorKey: me.key, createdAt: Date.now() };
         if (eventId) rec.eventId = eventId;
         var key = await C.db.post('together_fellowship', rec);
+        savedId = key;
         var alsoErr = null;
         if (alsoEvent) {
           try {
@@ -411,6 +496,7 @@
         else if (alsoEvent) C.toast('교제록과 일정이 함께 저장되었습니다.', 'success');
         else C.toast('교제록이 저장되었습니다.', 'success');
       }
+      if (eventId && savedId) { try { await C.db.patch('together_events/' + eventId, { fellowshipId: savedId }); } catch (err) {} }
       F.form = null;
       C.closeModal();
       F.renderCurrent();
