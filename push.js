@@ -47,7 +47,7 @@
         if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
           navigator.serviceWorker.ready.then(function (reg) {
             return reg.showNotification(title, {
-              body: body, icon: new URL('icon-512.png', window.location.href).href, badge: new URL('badge.svg', window.location.href).href,
+              body: body, icon: new URL('icon-512.png', window.location.href).href, badge: new URL('badge-handshake.svg', window.location.href).href,
               vibrate: [120, 60, 120], data: data
             });
           }).catch(function () { if (C.toast) C.toast(title + (body ? ' — ' + body : ''), 'success'); });
