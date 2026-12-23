@@ -6,12 +6,14 @@
   C.fellowship = F;
 
   F.TYPES = {
+    events: { label: '일정', icon: '📅', tag: '일정', sub: '교회·청년회·동행부 일정' },
     dept: { label: '부서 교제록', icon: '⛪', tag: '부서교제', sub: '부서 모임·행사에서 나눈 교제 기록' },
     officer: { label: '임원 교제록', icon: '👥', tag: '임원교제', sub: '임원 모임에서 나눈 교제와 기도제목' },
     visit: { label: '심방 교제록', icon: '💌', tag: '심방', sub: '부서원을 찾아가 나눈 심방 기록' }
   };
-  F.ORDER = ['dept', 'officer', 'visit'];
+  F.ORDER = ['events', 'dept', 'officer', 'visit'];
   F.state = {
+    events: { q: '', from: '', to: '' },
     officer: { q: '', from: '', to: '' },
     visit: { q: '', from: '', to: '' },
     dept: { q: '', from: '', to: '' }
@@ -20,8 +22,9 @@
   /* 펼침 상태(기본 접힘) — 카드 id별로 기억하고 목록 재렌더에도 유지 */
   F.open = {};
 
+  F.isType = function (t) { return t === 'events' || t === 'dept' || t === 'officer' || t === 'visit'; };
   F.setType = function (t) {
-    C.ui.fellowshipType = (t === 'dept' || t === 'visit' || t === 'officer') ? t : 'officer';
+    C.ui.fellowshipType = F.isType(t) ? t : 'events';
     C.saveRoute();
     F.render(C.$('app'));
   };
@@ -53,12 +56,13 @@
   F.render = function (root) {
     if (!root) return;
     var cur = C.ui.fellowshipType;
-    var type = (cur === 'dept' || cur === 'visit' || cur === 'officer') ? cur : 'officer';
-    var seg = '<div class="seg f-seg">' + F.ORDER.map(function (t) {
+    var type = F.isType(cur) ? cur : 'events';
+    var seg = '<div class="seg f-seg f-seg4">' + F.ORDER.map(function (t) {
       var info = F.TYPES[t];
       return '<button class="seg-btn' + (type === t ? ' active' : '') + '" data-ft="' + t + '" onclick="TG.fellowship.setType(\'' + t + '\')">' + info.icon + ' ' + info.label + '</button>';
     }).join('') + '</div>';
-    root.innerHTML = '<div class="page">' + seg + F.sectionHtml(type) + '</div>';
+    var body = type === 'events' ? ((C.events && C.events.viewHtml) ? C.events.viewHtml() : '<div class="empty">일정 모듈을 불러오지 못했습니다.</div>') : F.sectionHtml(type);
+    root.innerHTML = '<div class="page">' + seg + body + '</div>';
   };
 
   F.sectionHtml = function (type) {

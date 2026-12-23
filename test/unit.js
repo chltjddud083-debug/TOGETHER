@@ -50,7 +50,7 @@ function makeFirebase() {
   const doc = win.document;
   const fb = makeFirebase();
   win.fetch = fb.fetchMock;
-  for (const f of ['mcheyne-data.js', 'core.js', 'bible-viewer.js', 'auth.js', 'fellowship.js', 'missions.js', 'attendance.js', 'accounting.js', 'admin.js', 'app.js']) {
+  for (const f of ['mcheyne-data.js', 'core.js', 'bible-viewer.js', 'auth.js', 'fellowship.js', 'events.js', 'missions.js', 'attendance.js', 'accounting.js', 'admin.js', 'app.js']) {
     win.eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
   }
   const C = win.TG, M = C.missions, F = C.fellowship, A = C.attendance, D = C.admin, Auth = C.auth;
@@ -576,8 +576,9 @@ function makeFirebase() {
   has(doc.getElementById('app').innerHTML, '부서 교제록', '부서 교제록 섹션');
   has(doc.getElementById('app').innerHTML, '부서 송년회', '부서 교제록 목록');
   const fh = doc.getElementById('app').innerHTML;
-  ok(fh.indexOf('data-ft="dept"') >= 0 && fh.indexOf('data-ft="officer"') >= 0 && fh.indexOf('data-ft="visit"') >= 0, '교제록 3개 서브탭(부서·임원·심방)');
-  ok(fh.indexOf('data-ft="dept"') < fh.indexOf('data-ft="officer"') && fh.indexOf('data-ft="officer"') < fh.indexOf('data-ft="visit"'), '교제록 서브탭 순서: 부서→임원→심방');
+  ok(fh.indexOf('data-ft="events"') >= 0 && fh.indexOf('data-ft="dept"') >= 0 && fh.indexOf('data-ft="officer"') >= 0 && fh.indexOf('data-ft="visit"') >= 0, '교제록 4개 서브탭(일정·부서·임원·심방)');
+  ok(fh.indexOf('data-ft="events"') < fh.indexOf('data-ft="dept"') && fh.indexOf('data-ft="dept"') < fh.indexOf('data-ft="officer"') && fh.indexOf('data-ft="officer"') < fh.indexOf('data-ft="visit"'), '교제록 서브탭 순서: 일정→부서→임원→심방');
+  has(fh, '일정', '일정 서브탭 라벨');
   has(fh, '임원 교제록', '임원 교제록 라벨');
   has(fh, '심방 교제록', '심방 교제록 라벨');
   // 출석부 탭은 출석체크·통계 2개 서브탭만 (부서 교제록 중복 제거)
@@ -636,7 +637,7 @@ function makeFirebase() {
   has(doc.getElementById('app').innerHTML, '박부서원', '회원 목록');
   // 백업
   const backup = await D.buildBackup();
-  eq(Object.keys(backup.data).sort(), C.PATHS.slice().sort(), '백업에 together_* 11개 경로');
+  eq(Object.keys(backup.data).sort(), C.PATHS.slice().sort(), '백업에 together_* 12개 경로');
   ok(backup.data.together_users && backup.data.together_attendance && backup.data.together_fellowship, '백업에 데이터 포함');
   ok(C.PATHS.every(p => p.indexOf('together_') === 0), '경로 모두 together_*');
   // 복원: church_* 키는 무시
@@ -661,10 +662,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-15', 'index.html 캐시 버전 1223-15');
+  has(idxHtml, '1223-16', 'index.html 캐시 버전 1223-16');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-15', 'sw.js CACHE 1223-15');
-  eq(C.VERSION, '1223-15', 'core VERSION 1223-15');
+  has(swJs, 'together-v1223-16', 'sw.js CACHE 1223-16');
+  eq(C.VERSION, '1223-16', 'core VERSION 1223-16');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1160,7 +1161,7 @@ function makeFirebase() {
   console.log('11) 1223-05 회계·UX 개선');
   const Acc = C.accounting;
   ok(!!Acc, 'TG.accounting 모듈 로드');
-  ok(C.PATHS.indexOf('together_accounting') >= 0 && C.PATHS.length === 11, 'together_accounting 경로 추가(총 11개)');
+  ok(C.PATHS.indexOf('together_accounting') >= 0 && C.PATHS.indexOf('together_events') >= 0 && C.PATHS.length === 12, 'together_accounting·together_events 경로 추가(총 12개)');
   has(cssTxt, '.acc-ledger', '회계 CSS 클래스');
   // index.html: 6개 하단 탭(홈·미션·교제록·출석부·회계·관리) + accounting.js 로드 + 로딩 문구 없음
   const navHtml6 = (idxHtml.match(/<nav class="bnav"[\s\S]*?<\/nav>/) || [''])[0];
@@ -1168,7 +1169,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-15', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-16', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1615,7 +1616,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-15', 'index.html 1223-15');
+  has(idxHtml, '1223-16', 'index.html 1223-16');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1805,7 +1806,7 @@ function makeFirebase() {
   has(doc.getElementById('accPrintArea').innerHTML, '12/20', 'PDF 날짜 MM/DD 표시');
 
   // (14) 좌우 스와이프로 세부 탭 이동
-  eq(C.SUBTAB_ORDER('fellowship'), ['dept', 'officer', 'visit'], '스와이프 순서: 교제록');
+  eq(C.SUBTAB_ORDER('fellowship'), ['events', 'dept', 'officer', 'visit'], '스와이프 순서: 교제록');
   eq(C.SUBTAB_ORDER('meeting'), ['check', 'stats'], '스와이프 순서: 출석부');
   C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'dept'; F.render(doc.getElementById('app'));
   ok(C.swipeSubtab(1) && C.ui.fellowshipType === 'officer', '왼쪽으로 스와이프 → 다음 서브탭(임원)');
@@ -1966,7 +1967,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-15', 'index.html bible-viewer.js 로드(1223-15)');
+  has(idxHtml, 'bible-viewer.js?v=1223-16', 'index.html bible-viewer.js 로드(1223-16)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2678,7 +2679,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-15', 'sw.js CACHE 1223-15');
+  has(swCode, 'together-v1223-16', 'sw.js CACHE 1223-16');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -3795,6 +3796,318 @@ function makeFirebase() {
     await C.db.set('together_members', memSnap15); await flush(4);
     await C.db.set('together_attendance', attSnap15); await flush(4);
     A.state.exp = null;
+  }
+
+
+  /* ============ 23. 1223-16: 교제록 첫 탭 일정(_types 종류 설정) + 출석 날짜 이동/요일 + 회비 이름 열 ============ */
+  console.log('23) 1223-16 교제록 일정·종류 설정·출석 날짜 이동·회비 이름 열');
+  {
+    const E = C.events;
+    ok(!!E && typeof E.viewHtml === 'function' && typeof E.openForm === 'function', '일정 모듈(TG.events) 로드');
+    ok(C.PATHS.indexOf('together_events') >= 0, 'together_events 저장 경로 등록');
+    has(D.RULES_SNIPPET, 'together_events', '보안 규칙 스니펫에 together_events 포함');
+    has(idxHtml, 'events.js?v=1223-16', 'index.html events.js?v=1223-16 로드');
+    ok(idxHtml.indexOf('events.js?v=1223-16') > idxHtml.indexOf('fellowship.js?v=1223-16'), 'events.js는 fellowship.js 뒤에 로드');
+    has(swJs, "'events.js'", 'sw.js ASSETS에 events.js 포함');
+    ok(idxHtml.indexOf('1223-15') < 0 && swJs.indexOf('1223-15') < 0 && coreTxt.indexOf('1223-15') < 0, 'index.html·sw.js·core.js에 1223-15 잔존 0');
+
+    C.today = () => '2026-12-23'; // 수요일 고정
+    if (C.data.together_events) { await C.db.del('together_events'); await flush(4); }
+    E.state = { q: '', typeId: 'all', cal: false, ym: '' };
+    E.open = {}; E.day = null; E.form = null;
+
+    /* --- 기본 종류 3종 · _types 키 오인 방지 --- */
+    eq(E.types().map(t => [t.id, t.name, t.color, t.bg]), [['church', '교회', '#2563eb', '#dbeafe'], ['youth', '청년회', '#16a34a', '#dcfce7'], ['together', '동행부', '#7c3aed', '#ede9fe']], '일정 종류 기본값 3종(교회·청년회·동행부)과 색');
+    eq(E.all().length, 0, '일정 데이터 없을 때 0건');
+    await C.db.set('together_events/_types', E.DEFAULT_TYPES.map(t => Object.assign({}, t))); await flush(4);
+    eq(E.types().length, 3, '_types 저장 후 종류 3종');
+    eq(E.all().length, 0, '_types 키는 일정으로 순회하지 않음(엄격 필터)');
+    await C.db.set('together_events/_junk', { name: '메타값' }); await flush(4);
+    eq(E.all().length, 0, '_로 시작하는 메타 키는 일정에서 제외');
+
+    /* --- 교제록 4개 서브탭 · 기본 일정 --- */
+    C.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check' };
+    C.lsSet(C.ROUTE_KEY, { tab: 'fellowship', fellowshipType: 'events', mView: 'mine', aView: 'check' });
+    ok(C.restoreRoute(), '저장 경로 복원');
+    eq(C.ui.fellowshipType, 'events', '새로고침 시 일정 서브탭 유지');
+    C.home.goFellowship('events'); eq([C.ui.tab, C.ui.fellowshipType], ['fellowship', 'events'], '홈 교제록 바로가기에서 events 허용');
+    F.setType('없는탭'); eq(C.ui.fellowshipType, 'events', '알 수 없는 서브탭 → 일정으로 안전 폴백');
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events'; C.app.render();
+    eq(Array.from(doc.querySelectorAll('#app .f-seg .seg-btn')).map(b => b.getAttribute('data-ft')), ['events', 'dept', 'officer', 'visit'], '교제록 4개 서브탭 순서: 일정→부서→임원→심방');
+    ok(doc.querySelector('#app .f-seg .seg-btn').textContent.indexOf('일정') >= 0, '첫 번째 서브탭 라벨 = 일정');
+    ok(!!doc.getElementById('evSection') && !!doc.getElementById('evQ') && !!doc.getElementById('evCalBtn') && !!doc.getElementById('evAddBtn') && !!doc.getElementById('evTypesBtn'), '오너: 일정 화면 — 검색·📆 달력·➕ 추가·⚙️ 종류 설정');
+    eq(Array.from(doc.querySelectorAll('#evFilter .ev-chip')).map(b => b.textContent.trim()), ['전체', '교회', '청년회', '동행부'], '종류별 필터 칩: 전체·교회·청년회·동행부');
+    ok(doc.querySelectorAll('#evFilter .ev-chip .ev-dot').length === 3, '필터 칩 종류 색 점 표시');
+    // 스와이프: 일정 ↔ 부서
+    ok(C.swipeSubtab(1) && C.ui.fellowshipType === 'dept', '일정에서 왼쪽 스와이프 → 부서 교제록');
+    ok(C.swipeSubtab(-1) && C.ui.fellowshipType === 'events', '부서 교제록에서 오른쪽 스와이프 → 일정');
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events'; C.app.render();
+
+    /* --- 일정 추가(CRUD) --- */
+    E.openForm();
+    ok(!!doc.getElementById('evFormModal') && !!doc.getElementById('evTitle') && !!doc.getElementById('evType') && !!doc.getElementById('evStart') && !!doc.getElementById('evEnd') && !!doc.getElementById('evTime') && !!doc.getElementById('evPlace') && !!doc.getElementById('evNote') && !!doc.getElementById('evChkRows'), '일정 추가 폼: 제목·종류·시작·종료·시간·장소·메모·체크리스트');
+    eq(Array.from(doc.querySelectorAll('#evType option')).map(o => o.textContent), ['교회', '청년회', '동행부'], '일정 종류 선택 옵션 3종');
+    await E.saveForm(); await flush(4);
+    has(doc.getElementById('toastRoot').textContent, '제목을 입력하세요.', '제목 없이 저장 → 검증 오류');
+    ok(E.all().length === 0, '검증 실패 시 저장 안 됨');
+    setInputs({ evTitle: '청년회 겨울 수련회', evType: 'youth', evStart: '2026-12-26', evEnd: '2026-12-27', evTime: '18:30', evPlace: '순천교회', evNote: '준비물 챙기기' });
+    E.formAddRow('차량 준비'); E.formAddRow('식사 준비');
+    await E.saveForm(); await flush(8);
+    let evList = Object.entries(fb.db.together_events).filter(([k, v]) => k.charAt(0) !== '_' && v && v.title === '청년회 겨울 수련회');
+    eq(evList.length, 1, '일정 추가 저장');
+    const evId = evList[0][0], rec0 = evList[0][1];
+    eq([rec0.typeId, rec0.start, rec0.end, rec0.time, rec0.place, rec0.note], ['youth', '2026-12-26', '2026-12-27', '18:30', '순천교회', '준비물 챙기기'], '일정 필드 저장(종류·시작·종료·시간·장소·메모)');
+    eq(rec0.checklist, [{ text: '차량 준비', done: false }, { text: '식사 준비', done: false }], '준비 체크리스트 저장 [{text,done}]');
+    eq([rec0.author, rec0.authorKey], ['최성영', ownerKey], '작성자·작성자 key 기록');
+    ok(rec0.createdAt > 0 && !doc.getElementById('modalRoot').innerHTML, '작성시각 기록 · 저장 후 모달 닫힘');
+    ok(E.all().length === 1, '일정 1건만 순회(_types 메타 제외)');
+
+    // 과거 일정·오늘 일정 시드
+    await C.db.post('together_events', { title: '교회 송년 감사예배', typeId: 'church', start: '2026-12-20', end: '', time: '', place: '본당', note: '감사 나눔', checklist: [{ text: '방송실', done: true }], author: '최성영', authorKey: ownerKey, createdAt: 100 }); await flush(4);
+    const pastId = E.all().filter(e => e.title === '교회 송년 감사예배')[0].id;
+    await C.db.post('together_events', { title: '동행부 정기 모임', typeId: 'together', start: '2026-12-23', end: '', time: '19:00', place: '청년부실', note: '', checklist: [], author: '최성영', authorKey: ownerKey, createdAt: 200 }); await flush(4);
+    await C.db.post('together_events', { title: '청년회 성탄 나눔', typeId: 'youth', start: '2026-12-26', end: '', time: '15:00', place: '청년부실', note: '케이크 나눔', checklist: [], author: '최성영', authorKey: ownerKey, createdAt: 300 }); await flush(4);
+    eq(E.all().length, 4, '일정 4건(_types 제외)');
+    const evItems = E.all();
+    const multiEv = evItems.filter(e => e.id === evId)[0];
+    const pastEv = evItems.filter(e => e.id === pastId)[0];
+    ok(E.isPast(pastEv) === true && E.isPast(multiEv) === false, '지난 일정 판별(end < today)');
+    eq(E.endsOn(multiEv), '2026-12-27', '여러 날 일정 종료일 = end');
+    eq(E.statusBadge(pastEv).text, '지난 일정', '지난 일정 배지');
+    eq(E.statusBadge(multiEv).text, 'D-3', '예정 일정 D-3 배지');
+    eq(E.statusBadge({ start: '2026-12-22', end: '2026-12-24' }).text, '진행 중', '진행 중 배지');
+    eq(E.statusBadge({ start: '2026-12-23', end: '' }).text, '오늘', '오늘 일정 배지');
+    eq(E.sorted(evItems).map(e => e.title), ['동행부 정기 모임', '청년회 성탄 나눔', '청년회 겨울 수련회', '교회 송년 감사예배'], '진행 중/예정 우선 정렬(다가오는 순) → 지난 일정은 뒤로');
+    C.app.render();
+    ok(doc.getElementById('ev-card-' + pastId).textContent.indexOf('지난 일정') >= 0 && doc.getElementById('ev-card-' + pastId).classList.contains('is-past'), '카드에 지난 일정 배지·스타일');
+    ok(doc.getElementById('ev-card-' + evId).textContent.indexOf('12/26 (토) ~ 12/27 (일)') >= 0 && doc.getElementById('ev-card-' + evId).textContent.indexOf('2일간') >= 0, '카드 날짜: 여러 날 12/26 (토) ~ 12/27 (일) (2일간)');
+    ok(doc.getElementById('ev-card-' + pastId).textContent.indexOf('교회') >= 0 && doc.getElementById('ev-card-' + pastId).classList.contains('collapsed') && doc.getElementById('ev-card-' + pastId).querySelector('.ev-card-detail').hidden, '카드 종류 배지 + 기본 접힘(상세 숨김)');
+
+    /* --- 검색 · 종류 필터 --- */
+    E.state.q = '수련회'; eq(E.filtered().map(e => e.id), [evId], '검색: 제목 일치');
+    E.state.q = '본당'; eq(E.filtered().map(e => e.id), [pastId], '검색: 장소 일치');
+    E.state.q = '방송실'; eq(E.filtered().map(e => e.id), [pastId], '검색: 체크리스트 항목 일치');
+    E.state.q = '없는말'; eq(E.filtered().length, 0, '검색: 불일치 0건');
+    E.state.q = '';
+    E.setTypeFilter('youth'); eq(E.filtered().map(e => e.title), ['청년회 성탄 나눔', '청년회 겨울 수련회'], '종류 필터: 청년회 2건(같은 날은 먼저 등록 순)');
+    ok(doc.querySelector('#evFilter .ev-chip[data-tid="youth"]').classList.contains('active'), '선택한 종류 필터 칩 활성');
+    E.setTypeFilter('all'); eq(E.filtered().length, 4, '종류 필터 전체 = 4건');
+
+    /* --- 달력 보기 --- */
+    E.toggleCal();
+    ok(E.state.cal === true && E.state.ym === '2026-12' && !!doc.getElementById('evCal') && doc.getElementById('evCalLabel').textContent === '2026년 12월', '📆 달력 토글 → 2026년 12월 달력');
+    ok(!!doc.getElementById('evCalPrev') && !!doc.getElementById('evCalNext') && doc.querySelectorAll('#evCal .ev-cal-cell[data-date]').length === 31, '달력 월 이동 버튼 · 12월 31칸');
+    eq(E.calDays('2026-12').filter(x => x === null).length, 4, '달력 셀: 12월(화요일 시작) 앞 빈칸 2 + 뒤 빈칸 2 = 7열 정렬');
+    ok(E.eventsOnDay('2026-12-26').length === 2 && E.eventsOnDay('2026-12-27').map(e => e.id).join() === evId && E.eventsOnDay('2026-12-25').length === 0, '달력 날짜 매칭: 여러 날 일정이 26·27일 모두 해당');
+    ok(!!doc.querySelector('.ev-cal-chip[data-date="2026-12-26"][data-eid="' + evId + '"]') && !!doc.querySelector('.ev-cal-chip[data-date="2026-12-27"][data-eid="' + evId + '"]'), '달력: 여러 날 일정이 양쪽 날짜에 칩으로 표시');
+    ok(doc.querySelector('.ev-cal-chip[data-date="2026-12-27"][data-eid="' + evId + '"]').classList.contains('cs') && doc.querySelector('.ev-cal-chip[data-date="2026-12-26"][data-eid="' + evId + '"]').classList.contains('ce'), '달력: 여러 날 일정 연속 표시(↪ / →)');
+    ok(doc.querySelector('.ev-cal-chip[data-date="2026-12-20"]').classList.contains('past'), '달력: 지난 일정 칩 흐리게');
+    E.moveCal(1); eq(doc.getElementById('evCalLabel').textContent, '2027년 1월', '달력 ▶ 다음 달');
+    E.moveCal(-2); eq(doc.getElementById('evCalLabel').textContent, '2026년 11월', '달력 ◀ 이전 달');
+    E.moveCal(1); eq(doc.getElementById('evCalLabel').textContent, '2026년 12월', '달력 12월 복귀');
+
+    /* --- 날짜 칸/칩 탭 → #evDaySheet 팝업 · 카드로 이동 · 뒤로가기 --- */
+    E.openDay('2026-12-26');
+    ok(!!doc.getElementById('evDaySheet') && doc.body.classList.contains('sheet-open'), '날짜 칸 탭 → #evDaySheet 팝업');
+    has(doc.getElementById('evDayTitle').textContent, '2026년 12월 26일 (토)', '팝업 제목 = 날짜+요일');
+    has(doc.getElementById('evDayTitle').textContent, '2건', '팝업 제목 = 그날 일정 건수');
+    const dayTxt = doc.getElementById('evDayBody').textContent;
+    ok(dayTxt.indexOf('청년회 겨울 수련회') >= 0 && dayTxt.indexOf('청년회 성탄 나눔') >= 0 && dayTxt.indexOf('차량 준비') >= 0 && dayTxt.indexOf('케이크 나눔') >= 0 && dayTxt.indexOf('카드로 이동') >= 0, '팝업: 그날 일정 전체 목록·내용·체크리스트·카드로 이동');
+    ok(doc.querySelectorAll('#evDayBody .ev-day-item').length === 2, '팝업: 그날 일정 2건');
+    E.openDay('2026-12-26', evId);
+    ok(doc.querySelector('#evDayBody .ev-day-item').getAttribute('data-eid') === evId, '칩 탭 focus 일정이 맨 위에 표시');
+    E.closeDay();
+    ok(!doc.getElementById('evDaySheet') && E.day === null && !doc.body.classList.contains('sheet-open'), '팝업 닫기 → 시트 제거');
+    E.openDay('2026-12-27');
+    ok(!!doc.getElementById('evDaySheet') && doc.getElementById('evDayBody').textContent.indexOf('청년회 겨울 수련회') >= 0, '여러 날 일정: 둘째 날 셀에서도 같은 일정 팝업');
+    if (C._ignorePop) C._ignorePop = 0;
+    win.history.back(); await flush(20);
+    ok(E.day === null && !doc.getElementById('evDaySheet') && C.ui.tab === 'fellowship' && C.ui.fellowshipType === 'events', '뒤로가기(popstate) → 팝업만 닫히고 일정 화면 유지');
+    E.openDay('2026-12-26');
+    E.openDay('2026-12-26', pastId === evId ? pastId : E.all().filter(e => e.title === '청년회 성탄 나눔')[0].id);
+    ok(!!doc.getElementById('evDaySheet') && doc.querySelector('#evDayBody .ev-day-item').getAttribute('data-eid') !== evId, '다른 칩 탭 → 같은 팝업 내용만 교체');
+    const goRes = E.goToCard(evId);
+    ok(goRes === true && E.day === null && !doc.getElementById('evDaySheet') && E.open[evId] === true && doc.getElementById('ev-card-' + evId).classList.contains('open'), '카드로 이동 → 팝업 닫고 해당 카드 펼침·이동');
+    E.closeDay();
+
+    /* --- 체크리스트: 체크·추가·삭제 (카드에서 바로) --- */
+    ok(!!doc.getElementById('evChkAdd_' + evId) && !!doc.getElementById('evChkBox_' + evId + '_0'), '펼친 카드: 체크박스·빠른 추가 입력칸');
+    E.toggleCheck(evId, 0, true); await flush(4);
+    eq(fb.db.together_events[evId].checklist, [{ text: '차량 준비', done: true }, { text: '식사 준비', done: false }], '체크리스트 체크 → checklist[0].done=true');
+    doc.getElementById('evChkAdd_' + evId).value = '기도제목 나누기';
+    E.addCheck(evId); await flush(4);
+    eq(fb.db.together_events[evId].checklist.map(x => x.text), ['차량 준비', '식사 준비', '기도제목 나누기'], '체크리스트 항목 추가');
+    E.removeCheck(evId, 1); await flush(4);
+    eq(fb.db.together_events[evId].checklist, [{ text: '차량 준비', done: true }, { text: '기도제목 나누기', done: false }], '체크리스트 항목 삭제');
+    C.app.render();
+    has(doc.getElementById('ev-card-' + evId).textContent, '1/2', '카드 체크리스트 진행 1/2 표시');
+
+    /* --- 일정 수정 --- */
+    E.openForm(evId);
+    ok(doc.getElementById('evFormModal').textContent.indexOf('일정 수정') >= 0 && doc.getElementById('evTitle').value === '청년회 겨울 수련회', '일정 수정 폼 열림(기존 값)');
+    eq(doc.querySelectorAll('#evChkRows .ev-chk-edit-row').length, 2, '수정 폼: 기존 체크리스트 2행');
+    eq(doc.querySelector('#evChkRows .ev-chk-edit-row').getAttribute('data-done'), '1', '수정 폼: 체크 상태 data-done 보존');
+    setInputs({ evTitle: '청년회 겨울 수련회(수정)', evEnd: '2026-12-28' });
+    await E.saveForm(); await flush(6);
+    eq([fb.db.together_events[evId].title, fb.db.together_events[evId].end], ['청년회 겨울 수련회(수정)', '2026-12-28'], '일정 수정 저장');
+    ok(fb.db.together_events[evId].updatedAt > 0 && fb.db.together_events[evId].updatedBy === '최성영', '수정 시각·수정자 기록');
+    ok(Object.keys(fb.db.together_events).filter(k => k.charAt(0) !== '_' && fb.db.together_events[k].title === '청년회 겨울 수련회(수정)').length === 1, '수정은 새 일정을 만들지 않음');
+    // 종료일 < 시작일 검증
+    E.openForm(evId); setInputs({ evEnd: '2026-12-01' }); await E.saveForm(); await flush(4);
+    has(doc.getElementById('toastRoot').textContent, '종료일은 시작일보다 빠를 수 없습니다.', '종료일 < 시작일 검증 오류');
+    eq(E.form.id, evId, '검증 오류 시 폼 유지');
+    C.closeModal(); if (E.form) E.form = null; await flush(2);
+
+    /* --- 일정 복사 --- */
+    E.openForm(null, evId);
+    ok(doc.getElementById('evFormModal').textContent.indexOf('일정 복사') >= 0 && doc.getElementById('evTitle').value === '청년회 겨울 수련회(수정) (복사)', '일정 복사 폼: 제목 (복사)');
+    eq(Array.from(doc.querySelectorAll('#evChkRows .ev-chk-edit-row')).map(r => r.getAttribute('data-done')), ['0', '0'], '복사 시 체크 상태 초기화');
+    const beforeCopy = E.all().length;
+    setInputs({ evStart: '2027-01-09', evEnd: '' });
+    await E.saveForm(); await flush(8);
+    const copied = E.all().filter(e => e.title === '청년회 겨울 수련회(수정) (복사)')[0];
+    ok(!!copied && copied.id !== evId && copied.start === '2027-01-09' && copied.end === '' && copied.typeId === 'youth', '복사 저장 → 새 날짜의 새 일정 생성');
+    eq(copied.checklist, [{ text: '차량 준비', done: false }, { text: '기도제목 나누기', done: false }], '복사본 체크리스트: 텍스트 유지·체크 초기화');
+    eq(E.all().length, beforeCopy + 1, '복사 후 일정 +1');
+
+    /* --- 일정 종류 설정: 추가·이름/색 변경·삭제(미분류 안전 표시) --- */
+    E.openTypes();
+    ok(!!doc.getElementById('evTypesModal') && !!doc.getElementById('evTypesBody') && !!doc.getElementById('evTypeNewName') && !!doc.getElementById('evTypeAddBtn'), '⚙️ 종류 설정 모달(#evTypesModal)');
+    eq(doc.querySelectorAll('#evTypesBody .ev-type-row').length, 3, '종류 설정 모달: 기본 3종 행');
+    eq(doc.querySelectorAll('#evTypesBody .ev-type-row .ev-swatch').length, 24, '종류별 색상 프리셋 8개(3종×8)');
+    setInputs({ evTypeNewName: '특별집회' });
+    E.setNewColor('amber');
+    const addedType = E.addType(); await flush(6);
+    ok(!!addedType && E.types().length === 4 && E.types()[3].name === '특별집회' && E.types()[3].color === '#d97706' && E.types()[3].bg === '#fef3c7', '종류 추가: 이름+색상 프리셋(주황)');
+    eq(fb.db.together_events._types.length, 4, '_types에 종류 목록 저장');
+    ok(doc.querySelectorAll('#evTypesBody .ev-type-row').length === 4 && !!doc.getElementById('evTypeName_' + addedType.id), '종류 추가 후 모달 갱신');
+    ok(E.all().length === beforeCopy + 1, '_types 변경이 일정 수에 섞이지 않음');
+    ok(E.renameType(addedType.id, '특별 행사') === true, '종류 이름 변경');
+    eq(E.types()[3].name, '특별 행사', '종류 이름 변경 저장');
+    ok(E.renameType(addedType.id, '교회') === false && E.types()[3].name === '특별 행사', '중복 이름 변경 차단');
+    has(doc.getElementById('toastRoot').textContent, '같은 이름의 종류가 이미 있습니다.', '중복 이름 안내 토스트');
+    ok(E.setTypeColor(addedType.id, 'teal') === true && E.types()[3].color === '#0891b2' && E.types()[3].bg === '#cffafe', '종류 색 변경(청록)');
+    eq(fb.db.together_events._types[3].color, '#0891b2', '_types에 변경 색 저장');
+    // 새 종류로 일정 추가 → 종류 삭제 시 미분류로 안전 표시
+    await C.db.post('together_events', { title: '특별 새벽기도', typeId: addedType.id, start: '2026-12-30', end: '', time: '06:00', place: '본당', note: '', checklist: [], author: '최성영', authorKey: ownerKey, createdAt: 400 }); await flush(4);
+    E.refresh();
+    const specialEv = E.all().filter(e => e.title === '특별 새벽기도')[0];
+    eq(E.typeOf(specialEv).name, '특별 행사', '새 종류 일정 표시');
+    ok(doc.getElementById('ev-card-' + specialEv.id).textContent.indexOf('특별 행사') >= 0, '카드에 새 종류 배지 표시');
+    E.openTypes(); // 모달 최신화
+    E.confirmDeleteType(addedType.id);
+    ok(!!doc.getElementById('confirmOk'), '종류 삭제 확인 모달');
+    has(doc.querySelector('.confirm-msg').textContent, '일정 1건은 미분류로 표시됩니다', '종류 삭제 확인 문구: 사용 중 일정 미분류 안내');
+    doc.getElementById('confirmOk').click(); await flush(10);
+    eq(E.types().map(t => t.name), ['교회', '청년회', '동행부'], '종류 삭제 → 3종');
+    ok(!fb.db.together_events._types.some(t => t.id === addedType.id), '_types에서 삭제 저장');
+    eq(E.typeOf(specialEv).name, '미분류', '삭제된 종류를 쓰던 일정 → 미분류 안전 표시');
+    eq(E.typeOf(specialEv).color, '#64748b', '미분류 색상(회색)');
+    ok(doc.querySelector('#evFilter .ev-chip[data-tid=""]') !== null && doc.querySelector('#evFilter .ev-chip[data-tid=""]').textContent.indexOf('미분류') >= 0, '미분류 일정이 있으면 미분류 필터 칩 표시');
+    ok(doc.getElementById('ev-card-' + specialEv.id).textContent.indexOf('미분류') >= 0, '카드에 미분류 배지 표시');
+    E.setTypeFilter(''); eq(E.filtered().map(e => e.id), [specialEv.id], '미분류 필터에 해당 일정만 표시');
+    E.setTypeFilter('all');
+    ok(!!doc.getElementById('evTypesModal'), '종류 삭제 후 종류 설정 모달 유지');
+    // 마지막 남은 종류는 삭제 불가
+    const typesBackup = E.types().map(t => Object.assign({}, t));
+    E._saveTypes([typesBackup[0]]); await flush(4);
+    ok(E.deleteType(typesBackup[0].id) === false && E.types().length === 1, '마지막 남은 종류는 삭제 차단');
+    E._saveTypes(typesBackup); await flush(4);
+    eq(E.types().length, 3, '종류 목록 원복');
+    C.closeModal(); await flush(2);
+
+    /* --- 일정 삭제 --- */
+    E.confirmDelete(copied.id);
+    ok(!!doc.getElementById('confirmOk'), '일정 삭제 확인 모달');
+    doc.getElementById('confirmOk').click(); await flush(12);
+    ok(!fb.db.together_events[copied.id] && !E.all().some(e => e.id === copied.id), '일정 삭제 저장');
+    ok(E.open[copied.id] === undefined, '삭제한 일정 펼침 상태 정리');
+
+    /* --- 부서원(member): 열람 전용 --- */
+    Auth.logout(); await Auth.login('park', 'zzzz', true); await flush(6);
+    eq(C.ui.fellowshipType, 'events', '로그아웃·재로그인 후 교제록 기본 서브탭 = 일정(events)');
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events'; E.state.q = ''; E.state.typeId = 'all'; E.state.cal = false; C.app.render();
+    ok(!doc.getElementById('evAddBtn') && !doc.getElementById('evTypesBtn') && !!doc.getElementById('evCalBtn') && !!doc.getElementById('evQ') && doc.getElementById('evSection').textContent.indexOf('열람 전용') >= 0, '부서원: ➕ 추가·⚙️ 종류 설정 버튼 없음 · 검색·달력·열람 전용 표시');
+    ok(!doc.querySelector('#evList .ev-card-acts') && !doc.querySelector('#evList .ev-chk-add') && !doc.querySelector('#evList .ev-chk-del'), '부서원: 수정·복사·삭제·체크 추가 버튼 미표시');
+    const memChkBox = doc.querySelector('#evList .ev-chk-box');
+    ok(!!memChkBox && memChkBox.disabled === true, '부서원: 체크리스트 체크박스 비활성');
+    E.form = null;
+    E.openForm(); ok(E.form === null && !doc.getElementById('evFormModal'), '부서원: 일정 추가 직접 호출 차단');
+    E.openForm(evId); ok(E.form === null, '부서원: 일정 수정 직접 호출 차단');
+    E.openTypes(); ok(!doc.getElementById('evTypesModal'), '부서원: 종류 설정 직접 호출 차단');
+    ok(E.addType('몰래') === null && E.types().length === 3, '부서원: 종류 추가 차단');
+    ok(E.renameType('church', '몰래') === false && E.typeById('church').name === '교회', '부서원: 종류 이름 변경 차단');
+    ok(E.setTypeColor('church', 'red') === false && E.typeById('church').color === '#2563eb', '부서원: 종류 색 변경 차단');
+    ok(E.deleteType('church') === false && !!E.typeById('church'), '부서원: 종류 삭제 차단');
+    const chkBeforeMem = JSON.stringify(fb.db.together_events[evId].checklist);
+    E.toggleCheck(evId, 1, true); await flush(4);
+    E.addCheck(evId); await flush(4);
+    E.removeCheck(evId, 0); await flush(4);
+    eq(JSON.stringify(fb.db.together_events[evId].checklist), chkBeforeMem, '부서원: 체크리스트 체크·추가·삭제 차단');
+    E.confirmDelete(evId);
+    ok(!doc.getElementById('confirmOk') && !!fb.db.together_events[evId], '부서원: 일정 삭제 차단');
+    E.toggleCal(); ok(!!doc.getElementById('evCal'), '부서원: 달력 보기 가능');
+    E.openDay('2026-12-26');
+    ok(!!doc.getElementById('evDaySheet') && doc.getElementById('evDayBody').textContent.indexOf('청년회 겨울 수련회(수정)') >= 0, '부서원: 날짜 팝업 열람 가능');
+    E.closeDay(); E.toggleCal();
+    Auth.logout(); await Auth.login('choe', '5678', true); await flush(6);
+
+    /* --- 출석체크: 요일 표시 · ◀▶ 수·토·일 이동 · 날짜↔모임 버튼 양방향 · 제외 버튼 위치 --- */
+    C.ui.tab = 'meeting'; C.ui.aView = 'check'; A.initState();
+    A.state.checkDate = '2026-12-23'; A.state.checkSession = 'wed'; A.state.exclPanel = false;
+    A.render(doc.getElementById('app'));
+    ok(!!doc.getElementById('attDatePrev') && !!doc.getElementById('attDateNext') && !!doc.getElementById('attDateDow'), '출석체크 ◀·▶ 버튼 + 요일 표시');
+    eq(doc.getElementById('attDateDow').textContent, '(수)', '날짜 옆 요일 (수)');
+    has(doc.getElementById('attDatePrev').getAttribute('onclick'), 'stepCheckDate(-1)', '◀ 이전 수·토·일 버튼 연결');
+    has(doc.getElementById('attDateNext').getAttribute('onclick'), 'stepCheckDate(1)', '▶ 다음 수·토·일 버튼 연결');
+    const attH = doc.getElementById('app').innerHTML;
+    ok(attH.indexOf('id="attExclToggleBtn"') >= 0 && attH.indexOf('id="attExclToggleBtn"') < attH.indexOf('class="seg sess-seg"') && attH.indexOf('id="attExclToggleBtn"') > attH.indexOf('id="attDate"'), '🚫 출석일 제외 버튼이 날짜 줄·수·토·일 모임 버튼 줄 위에 배치');
+    // 모임 버튼 → 같은 주 해당 요일 날짜로 이동
+    A.setCheckSession('sat');
+    eq([A.state.checkDate, A.state.checkSession], ['2026-12-26', 'sat'], '12/23(수)에서 청년회교제 버튼 → 같은 주 토요일 12/26');
+    eq(doc.getElementById('attDate').value, '2026-12-26', '모임 버튼 클릭 후 날짜 입력 = 2026-12-26');
+    eq(doc.getElementById('attDateDow').textContent, '(토)', '요일 표시 (토)');
+    ok(!doc.querySelector('.sess-btn[data-sess="sat"]').classList.contains('active') === false, '청년회교제 버튼 활성');
+    A.setCheckSession('sun');
+    eq([A.state.checkDate, A.state.checkSession], ['2026-12-27', 'sun'], '청년회교제(12/26)에서 주일말씀 버튼 → 같은 주 일요일 12/27');
+    eq(doc.getElementById('attDateDow').textContent, '(일)', '요일 표시 (일)');
+    A.setCheckSession('wed');
+    eq([A.state.checkDate, A.state.checkSession], ['2026-12-23', 'wed'], '주일말씀(12/27)에서 수요말씀 버튼 → 같은 주 수요일 12/23');
+    eq(doc.getElementById('attDateDow').textContent, '(수)', '요일 표시 (수)');
+    // ▶ 다음 수·토·일
+    A.state.checkDate = '2026-12-23'; A.state.checkSession = 'wed'; A.render(doc.getElementById('app'));
+    A.stepCheckDate(1); eq([A.state.checkDate, A.state.checkSession], ['2026-12-26', 'sat'], '▶ 12/23(수) → 12/26(토) (모임 자동 sat)');
+    eq(doc.getElementById('attDateDow').textContent, '(토)', '▶ 이동 후 요일 (토)');
+    ok(doc.querySelector('.sess-btn[data-sess="sat"]').classList.contains('active'), '▶ 이동 후 청년회교제 버튼 활성');
+    A.stepCheckDate(1); eq([A.state.checkDate, A.state.checkSession], ['2026-12-27', 'sun'], '▶ 12/26(토) → 12/27(일) (모임 자동 sun)');
+    ok(doc.querySelector('.sess-btn[data-sess="sun"]').classList.contains('active'), '▶ 이동 후 주일말씀 버튼 활성');
+    A.stepCheckDate(1); eq([A.state.checkDate, A.state.checkSession], ['2026-12-30', 'wed'], '▶ 12/27(일) → 12/30(수) (모임 자동 wed)');
+    eq(doc.getElementById('attDateDow').textContent, '(수)', '▶ 이동 후 요일 (수)');
+    // ◀ 이전 수·토·일
+    A.state.checkDate = '2026-12-23'; A.state.checkSession = 'wed'; A.render(doc.getElementById('app'));
+    A.stepCheckDate(-1); eq([A.state.checkDate, A.state.checkSession], ['2026-12-20', 'sun'], '◀ 12/23(수) → 12/20(일) (모임 자동 sun)');
+    eq(doc.getElementById('attDateDow').textContent, '(일)', '◀ 이동 후 요일 (일)');
+    A.stepCheckDate(-1); eq([A.state.checkDate, A.state.checkSession], ['2026-12-19', 'sat'], '◀ 12/20(일) → 12/19(토) (모임 자동 sat)');
+    A.stepCheckDate(-1); eq([A.state.checkDate, A.state.checkSession], ['2026-12-16', 'wed'], '◀ 12/19(토) → 12/16(수) (모임 자동 wed)');
+    // 날짜 직접 변경 → 요일이 수/토/일이면 모임 자동 일치, 다른 요일이면 기존 모임 유지
+    A.state.checkDate = '2026-12-19'; A.state.checkSession = 'sat';
+    A.setCheckDate('2026-12-27'); eq([A.state.checkDate, A.state.checkSession], ['2026-12-27', 'sun'], '날짜 직접 변경(일) → 주일말씀 자동 일치');
+    A.setCheckDate('2026-12-26'); eq(A.state.checkSession, 'sat', '날짜 직접 변경(토) → 청년회교제 자동 일치');
+    A.setCheckDate('2026-12-23'); eq(A.state.checkSession, 'wed', '날짜 직접 변경(수) → 수요말씀 자동 일치');
+    A.setCheckDate('2026-12-22'); eq([A.state.checkDate, A.state.checkSession], ['2026-12-22', 'wed'], '비모임 요일(화) 선택 → 기존 모임 유지');
+    eq(doc.getElementById('attDateDow').textContent, '(화)', '비모임 요일도 요일 표시 (화)');
+    ok(doc.querySelector('.sess-btn[data-sess="wed"]').classList.contains('active'), '비모임 요일: 기존 수요말씀 버튼 유지');
+
+    /* --- 회비 납입 현황: 이름 열 축소 CSS --- */
+    const css16 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    has(css16, '.dues-tbl thead th.dues-name-th { min-width: 82px; max-width: 112px; padding: 6px 5px; }', '회비 이름 헤더 열 축소 CSS(min 82px·padding 6px 5px)');
+    has(css16, '.dues-name-cell { min-width: 82px; max-width: 112px; padding: 6px 5px; font-size: 12px; }', '회비 이름 셀 열 축소 CSS(min 82px·padding 6px 5px)');
+    has(css16, '.dues-tbl { min-width: 500px; }', '회비 표 최소 폭 500px(월 칸 최대한 표시)');
+    has(css16, '.dues-tbl .dues-td { padding: 4px 1px; }', '회비 월 칸 패딩 축소');
+    ok(css16.lastIndexOf('.dues-name-cell { min-width: 82px') > css16.indexOf('.dues-name-cell { position: sticky; left: 0; z-index: 2;'), '이름 열 축소 규칙이 기존 128px 규칙 뒤에 적용');
+    C.ui.tab = 'accounting'; C.ui.accView = 'dues'; Acc.state.duesYear = 2026; Acc.render(doc.getElementById('app'));
+    ok(!!doc.querySelector('#duesTable .dues-name-cell') && doc.querySelectorAll('#duesTable .dues-td').length >= 12, '회비 납입 현황 표: 이름 셀 + 1~12월 칸 렌더');
+    C.ui.tab = 'home';
   }
 
   /* ============ 결과 ============ */

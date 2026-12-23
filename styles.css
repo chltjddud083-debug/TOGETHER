@@ -1253,3 +1253,130 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 
 /* 1223-15: 회비 납입 현황 신분 배지 축약(직/비) */
 .dues-badge { min-width: 18px; text-align: center; }
+
+/* ===== 1223-16: 교제록 › 일정(_types 종류 설정) · 출석 날짜 이동/요일 · 회비 이름 열 축소 ===== */
+.f-seg4 .seg-btn { font-size: 11px; padding: 8px 1px; letter-spacing: -0.35px; min-height: 36px; }
+.f-seg4 .seg-btn:active { transform: scale(.985); }
+
+/* 일정 */
+.ev-section { padding: 12px; }
+.ev-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ev-search { margin-bottom: 0; flex: 1 1 100%; }
+.ev-tools-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.ev-tools-row .btn { min-height: 34px; padding: 6px 10px; font-size: 12.5px; }
+.ev-filter { margin: 2px 0 10px; }
+.ev-chip { display: inline-flex; align-items: center; gap: 5px; }
+.ev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ev-dot.lg { width: 12px; height: 12px; }
+.ev-chip.active .ev-dot { box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+.ev-list { display: block; }
+
+/* 달력 */
+.ev-cal { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 8px; margin-bottom: 10px; }
+.ev-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.ev-cal-nav { min-height: 30px; padding: 3px 9px; font-size: 12px; }
+.ev-cal-label { font-size: 15px; color: var(--navy); font-weight: 800; }
+.ev-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ev-cal-dow { text-align: center; font-size: 11px; font-weight: 700; color: #475569; padding: 2px 0; }
+.ev-cal-dow.sun { color: #dc2626; }
+.ev-cal-dow.sat { color: #2563eb; }
+.ev-cal-cell { min-height: 58px; background: #fff; border: 1px solid #e2e8f0; border-radius: 7px; padding: 2px 2px 3px; overflow: hidden; min-width: 0; }
+.ev-cal-cell.empty { background: transparent; border-color: transparent; }
+.ev-cal-cell.has-ev { cursor: pointer; }
+.ev-cal-cell.today { border-color: #2563eb; box-shadow: 0 0 0 1px #2563eb inset; }
+.ev-cal-num { font-size: 11px; color: #64748b; font-weight: 700; line-height: 1.3; }
+.ev-cal-cell.today .ev-cal-num { color: #2563eb; font-weight: 800; }
+.ev-cal-chip { display: block; width: 100%; margin-top: 1px; padding: 1px 3px; border: none; border-left: 3px solid #2563eb; border-radius: 4px; font: inherit; font-size: 9.5px; font-weight: 700; line-height: 1.3; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.ev-cal-chip.cs { border-radius: 4px 0 0 4px; }
+.ev-cal-chip.ce { border-radius: 0 4px 4px 0; }
+.ev-cal-chip.cs.ce { border-radius: 4px; }
+.ev-cal-chip.past { opacity: .9; }
+
+/* 일정 카드 */
+.ev-card { padding: 12px; margin-bottom: 10px; border-radius: 14px; border-left: 4px solid #2563eb; }
+.ev-card.is-past { background: #f8fafc; opacity: .9; }
+.ev-card-sum { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: none; background: transparent; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.ev-card-sum-main { flex: 1; min-width: 0; display: block; }
+.ev-card-sumline { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.ev-card-title { display: block; font-weight: 800; font-size: 15px; margin-top: 4px; line-height: 1.35; overflow-wrap: anywhere; }
+.ev-card-date { font-size: 12px; color: #475569; font-weight: 700; }
+.ev-card-time { font-size: 12px; color: #475569; font-weight: 700; }
+.ev-card-chev { color: #94a3b8; font-size: 16px; flex: none; }
+.ev-type-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 800; white-space: nowrap; line-height: 1.3; }
+.ev-badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+.ev-badge.past { background: #e2e8f0; color: #475569; }
+.ev-badge.ongoing { background: #dcfce7; color: #15803d; }
+.ev-badge.today { background: #dbeafe; color: #1d4ed8; }
+.ev-badge.upcoming { background: #dcfce7; color: #15803d; }
+.ev-card-detail { margin-top: 8px; }
+.ev-card-meta { font-size: 12.5px; color: #475569; font-weight: 600; margin-bottom: 3px; }
+.ev-card-note { font-size: 13.5px; white-space: pre-wrap; color: #1e293b; margin: 4px 0 6px; line-height: 1.55; word-break: break-word; }
+.ev-card-foot-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.ev-card-foot { font-size: 11.5px; color: #94a3b8; }
+.ev-card-acts { margin-left: auto; display: flex; gap: 4px; }
+.ev-card-acts .mini-btn { min-height: 30px; padding: 3px 7px; font-size: 12px; }
+.ev-flash { box-shadow: 0 0 0 2px #93c5fd, 0 4px 14px rgba(37,99,235,.18); transition: box-shadow .2s; }
+
+/* 준비 체크리스트 */
+.ev-chk { margin-top: 8px; padding: 8px 10px; background: #f8fafc; border-radius: 10px; }
+.ev-chk-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 4px; }
+.ev-chk-count { font-size: 11.5px; color: #15803d; }
+.ev-chk-bar { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin-bottom: 5px; }
+.ev-chk-fill { height: 100%; background: #16a34a; }
+.ev-chk-row { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+.ev-chk-lab { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; font-size: 13px; color: #1e293b; cursor: pointer; }
+.ev-chk-box { width: 17px; height: 17px; flex: none; accent-color: #16a34a; }
+.ev-chk-text { overflow-wrap: anywhere; }
+.ev-chk-row.done .ev-chk-text { color: #94a3b8; text-decoration: line-through; }
+.ev-chk-del { flex: none; min-height: 26px; padding: 1px 6px; font-size: 11px; }
+.ev-chk-add { margin: 6px 0 0; }
+.ev-chk-add .input { font-size: 13px; min-height: 34px; padding: 6px 8px; }
+.ev-chk-add .btn { flex: none; min-height: 34px; padding: 5px 9px; font-size: 12px; }
+
+/* 일정 폼 */
+.ev-chk-edit-row { display: flex; gap: 6px; align-items: stretch; margin-bottom: 4px; }
+.ev-chk-edit-row .input { flex: 1; min-width: 0; margin-bottom: 0; font-size: 13px; min-height: 36px; padding: 6px 8px; }
+.ev-chk-row-add { margin-bottom: 4px; }
+.ev-no-type { padding: 8px 0; }
+.ev-types-note { margin-top: 0; margin-bottom: 8px; }
+
+/* 일정 종류 설정 모달 */
+.ev-type-row { border: 1px solid var(--line); border-radius: 12px; padding: 8px 9px; margin-bottom: 8px; background: #f8fafc; }
+.ev-type-top { display: flex; align-items: center; gap: 6px; }
+.ev-type-name { flex: 1; min-width: 0; margin-bottom: 0; font-weight: 700; font-size: 13.5px; }
+.ev-type-del { flex: none; min-height: 34px; padding: 4px 7px; font-size: 12px; }
+.ev-swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.ev-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1; cursor: pointer; padding: 0; }
+.ev-swatch.on { box-shadow: 0 0 0 2px #0f172a; transform: scale(1.06); }
+.ev-type-add { border-top: 2px dashed #cbd5e1; margin-top: 10px; padding-top: 10px; }
+.ev-type-add .input { flex: 1; min-width: 0; margin-bottom: 0; }
+
+/* 날짜 팝업 (#evDaySheet) */
+.ev-day-bg { z-index: 78; }
+.ev-day-box { height: auto; max-height: 86vh; }
+.ev-day-count { font-size: 12px; color: #2563eb; margin-left: 4px; }
+.ev-day-item { padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; border-left: 4px solid #2563eb; }
+.ev-day-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.ev-day-go { margin-left: auto; min-height: 30px; padding: 3px 8px; font-size: 11.5px; }
+.ev-day-title { font-weight: 800; font-size: 15px; margin: 5px 0 3px; }
+.ev-day-line { font-size: 12.5px; color: #334155; font-weight: 600; margin-top: 1px; }
+.ev-day-note { font-size: 13px; white-space: pre-wrap; color: #1e293b; margin-top: 5px; line-height: 1.5; word-break: break-word; }
+.ev-day-chk { margin-top: 6px; font-size: 12px; color: #334155; }
+.ev-day-chk-head { font-weight: 800; font-size: 11.5px; margin-bottom: 2px; }
+.ev-day-chk-item.done { color: #94a3b8; text-decoration: line-through; }
+
+/* 출석 날짜 이동 · 요일 표시 */
+.att-date-row { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.att-date-row .att-date-input { flex: 1 1 auto; min-width: 0; max-width: 170px; width: auto; margin-bottom: 0; }
+.att-date-nav { flex: none; min-height: 34px; padding: 4px 9px; font-size: 12px; }
+.att-dow-badge { flex: none; font-size: 13px; font-weight: 800; color: #334155; letter-spacing: -.2px; }
+.att-dow-badge.sun { color: #dc2626; }
+.att-dow-badge.sat { color: #2563eb; }
+.att-top .sess-seg { margin-bottom: 8px; }
+.att-excl-row { width: 100%; justify-content: flex-end; margin-top: 0; }
+
+/* 회비 납입 현황: 이름 열 폭 축소 → 옆에 월 칸 최대한 표시 */
+.dues-tbl { min-width: 500px; }
+.dues-tbl thead th.dues-name-th { min-width: 82px; max-width: 112px; padding: 6px 5px; }
+.dues-name-cell { min-width: 82px; max-width: 112px; padding: 6px 5px; font-size: 12px; }
+.dues-tbl .dues-td { padding: 4px 1px; }

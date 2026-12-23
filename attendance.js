@@ -346,20 +346,20 @@
       longList.map(function (m) { return A.attRowHtml(m, true); }).join('') +
       '</div>' : '';
 
-    /* 1223-15: 출석일 제외 배너·토글·사유 입력칸 */
+    /* 1223-15: 출석일 제외 배너·토글·사유 입력칸 · 1223-16: 제외 버튼을 모임 버튼 줄 위로 이동 */
     var exclInfo = A.excludedInfo(st.checkDate, st.checkSession);
     var exclBanner = exclInfo ? '<div class="att-excl-banner" id="attExclBanner">🚫 출석일 제외됨' +
       (exclInfo.reason ? ' (사유: ' + C.esc(exclInfo.reason) + ')' : ' (사유 없음)') +
       '<span class="muted small"> · 출석률·개근상 계산에서 제외</span></div>' : '';
-    var exclUi = '';
+    var exclRow = '', exclPanel = '';
     if (can) {
-      exclUi = '<div class="att-excl-row" id="attExclRow">' +
+      exclRow = '<div class="att-excl-row" id="attExclRow">' +
         '<button type="button" class="btn ghost small att-excl-toggle' + (exclInfo ? ' on' : '') + '" id="attExclToggleBtn" aria-expanded="' + (A.state.exclPanel ? 'true' : 'false') + '" onclick="TG.attendance.toggleExclPanel()">🚫 출석일 제외</button>' +
         (exclInfo ? '<button type="button" class="btn ghost small danger att-excl-clear" id="attExclClearBtn" onclick="TG.attendance.clearExcludedFromCheck()">제외 해제</button>' : '') +
         '</div>';
       if (A.state.exclPanel) {
         var curR = exclInfo ? exclInfo.reason : (A.state.exclReasonDraft || '');
-        exclUi += '<div class="att-excl-panel" id="attExclPanel">' +
+        exclPanel = '<div class="att-excl-panel" id="attExclPanel">' +
           '<div class="chip-row att-excl-chips">' + A.EXCL_QUICK.map(function (q) {
             return '<button type="button" class="chip' + (curR === q ? ' active' : '') + '" data-exclq="' + C.esc(q) + '" onclick="TG.attendance.pickExclReason(\'' + C.esc(q) + '\')">' + C.esc(q) + '</button>';
           }).join('') + '</div>' +
@@ -368,15 +368,23 @@
           '</div>';
       }
     }
+    /* 1223-16: 날짜 옆 요일 표시 · 모임 버튼 위에 제외 버튼 */
+    var dowW = C.dow(st.checkDate);
+    var dateRow = '<div class="att-date-row" id="attDateRow">' +
+      '<button type="button" class="btn ghost small att-date-nav" id="attDatePrev" aria-label="이전 수·토·일" onclick="TG.attendance.stepCheckDate(-1)">◀</button>' +
+      '<input class="input date-input att-date-input" id="attDate" type="date" value="' + st.checkDate + '" onchange="TG.attendance.setCheckDate(this.value)">' +
+      '<span class="att-dow-badge' + (dowW === 0 ? ' sun' : (dowW === 6 ? ' sat' : '')) + '" id="attDateDow">(' + C.DOW[dowW] + ')</span>' +
+      '<button type="button" class="btn ghost small att-date-nav" id="attDateNext" aria-label="다음 수·토·일" onclick="TG.attendance.stepCheckDate(1)">▶</button>' +
+      '</div>';
 
     return '<div class="card att-top">' +
       '<div class="card-head"><div><div class="card-title">✅ 출석체크</div><div class="card-sub">' + C.fmtDay(st.checkDate) + ' · ' + A.session(st.checkSession).label + '</div></div>' +
       '<button type="button" class="btn ghost small" id="openMembersBtn" onclick="TG.attendance.openMembers()">👥 부서원 관리' + (inactive ? ' (' + inactive + ' 비활성)' : '') + '</button></div>' +
       '<div class="att-controls">' +
-      '<input class="input date-input" id="attDate" type="date" value="' + st.checkDate + '" onchange="TG.attendance.setCheckDate(this.value)">' +
-      '<div class="seg sess-seg">' + sessBtns + '</div>' +
+      dateRow + exclRow +
       '</div>' +
-      exclUi + exclBanner +
+      '<div class="seg sess-seg">' + sessBtns + '</div>' +
+      exclPanel + exclBanner +
       '<div class="att-summary"><span class="pill ok">출석 ' + counts.present + '</span><span class="pill late">지각 ' + counts.late + '</span><span class="pill absent">결석 ' + counts.absent + '</span><span class="pill todo">미체크 ' + counts.none + '</span>' +
       (can ? '<div class="att-summary-acts"><button type="button" class="btn ghost small" id="allPresentBtn" onclick="TG.attendance.allPresent()">전체 출석</button>' +
         '<button type="button" class="btn ghost small" id="resetAttBtn" onclick="TG.attendance.resetSession()">초기화</button></div>' : '<span class="muted small">🔒 임원 이상 체크 가능</span>') +
@@ -386,13 +394,39 @@
       '<div class="foot-note">이름을 누르면 <b>참고사항(메모)</b> 팝업이 열립니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다 · 임원 이상은 <b>🚫 출석일 제외</b>로 수련회·연휴 등을 출석률 계산에서 뺄 수 있습니다</div>';
   };
 
+  /* 1223-16: 날짜 ↔ 모임 버튼 양방향 호환
+     - 날짜 변경: 수(3)→wed · 토(6)→sat · 일(0)→sun 이면 모임 버튼 자동 일치, 다른 요일이면 기존 모임 유지
+     - 모임 버튼(수·토·일): 지금 날짜가 속한 주(월~일)의 해당 요일 날짜로 자동 이동 */
   A.setCheckDate = function (v) {
     if (!C.isYmd(v)) return;
     A.state.checkDate = v;
     var def = A.defaultSessionFor(v); if (def) A.state.checkSession = def;
     A.render(C.$('app'));
   };
-  A.setCheckSession = function (k) { A.state.checkSession = k; A.render(C.$('app')); };
+  A.SESSION_OFFSET = { wed: 2, sat: 5, sun: 6 };
+  A.sessionDateInWeek = function (date, k) {
+    if (A.SESSION_OFFSET[k] === undefined) return null;
+    var base = C.isYmd(date) ? date : C.today();
+    return C.addDays(C.weekStart(base), A.SESSION_OFFSET[k]);
+  };
+  A.setCheckSession = function (k) {
+    if (A.SESSION_OFFSET[k] === undefined) return;
+    var target = A.sessionDateInWeek(A.state.checkDate, k);
+    if (target) A.state.checkDate = target;
+    A.state.checkSession = k;
+    A.render(C.$('app'));
+  };
+  /* ◀ ▶ : 직전/다음 수·토·일 날짜로 이동 + 요일에 맞는 모임 자동 전환 */
+  A.stepCheckDate = function (dir) {
+    var d = C.isYmd(A.state.checkDate) ? A.state.checkDate : C.today();
+    var step = (Number(dir) < 0) ? -1 : 1;
+    for (var i = 0; i < 7; i++) {
+      d = C.addDays(d, step);
+      var k = A.defaultSessionFor(d);
+      if (k) { A.state.checkDate = d; A.state.checkSession = k; break; }
+    }
+    A.render(C.$('app'));
+  };
   /* 홈 등 외부에서 특정 날짜·모임(수/토/일) 출석체크로 바로 이동 */
   A.openDate = function (dateStr, session) {
     A.initState();

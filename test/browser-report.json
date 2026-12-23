@@ -278,7 +278,7 @@
     },
     {
       "ok": true,
-      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 10:37 / 접속 기록 없음)"
+      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 11:09 / 접속 기록 없음)"
     },
     {
       "ok": true,
@@ -322,11 +322,15 @@
     },
     {
       "ok": true,
-      "msg": "교제록 3개 서브탭: 부서→임원→심방 (dept,officer,visit)"
+      "msg": "교제록 4개 서브탭: 일정→부서→임원→심방 (events,dept,officer,visit)"
     },
     {
       "ok": true,
-      "msg": "교제록 서브탭 라벨: 부서·임원·심방"
+      "msg": "교제록 서브탭 라벨: 일정·부서·임원·심방"
+    },
+    {
+      "ok": true,
+      "msg": "교제록 기본 진입 서브탭 = 일정(events)"
     },
     {
       "ok": true,
@@ -375,6 +379,150 @@
     {
       "ok": true,
       "msg": "교제(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "일정 종류 필터 칩: 전체·교회·청년회·동행부 (전체,교회,청년회,동행부)"
+    },
+    {
+      "ok": true,
+      "msg": "종류 필터 칩 색 점(교회 파랑 #2563eb)"
+    },
+    {
+      "ok": true,
+      "msg": "일정 툴바: 검색·📆 달력·➕ 추가·⚙️ 종류 설정"
+    },
+    {
+      "ok": true,
+      "msg": "➕ 추가 → 일정 추가 모달(제목·종류·기간·시간·장소·메모·체크리스트)"
+    },
+    {
+      "ok": true,
+      "msg": "일정 저장: 종류·시작/종료·시간·장소·메모·체크리스트[{text,done}] → together_events"
+    },
+    {
+      "ok": true,
+      "msg": "일정 정렬: 진행 중/예정 우선(다가오는 순) → 지난 일정 뒤로 (동행부 정기 모임 → 청년회 겨울 수련회 → 교회 송년 감사예배)"
+    },
+    {
+      "ok": true,
+      "msg": "지난 일정 카드 배지(지난 일정) 표시"
+    },
+    {
+      "ok": true,
+      "msg": "여러 날 일정 카드: 12/26 (토) ~ 12/27 (일) · 종류 배지 · 저장 후 펼침"
+    },
+    {
+      "ok": true,
+      "msg": "일정 카드 탭 → 접힘(상세 숨김)"
+    },
+    {
+      "ok": true,
+      "msg": "일정 카드 다시 탭 → 펼침(체크리스트·수정/복사/삭제 버튼)"
+    },
+    {
+      "ok": true,
+      "msg": "체크리스트 체크 → 0ms 낙관적 반영(1/2) · DB done=true"
+    },
+    {
+      "ok": true,
+      "msg": "카드에서 체크리스트 항목 추가"
+    },
+    {
+      "ok": true,
+      "msg": "카드에서 체크리스트 항목 삭제"
+    },
+    {
+      "ok": true,
+      "msg": "일정(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "일정 검색: 제목 일치 1건"
+    },
+    {
+      "ok": true,
+      "msg": "일정 검색: 불일치 안내"
+    },
+    {
+      "ok": true,
+      "msg": "종류 필터 칩: 교회 → 교회 일정 1건만 표시"
+    },
+    {
+      "ok": true,
+      "msg": "종류 필터 칩: 전체 → 3건"
+    },
+    {
+      "ok": true,
+      "msg": "📆 달력 토글 → 2026년 12월 달력(31칸 · ◀▶ 월 이동)"
+    },
+    {
+      "ok": true,
+      "msg": "달력: 여러 날 일정이 26·27일 양쪽 칩으로 표시 · 오늘/지난 일정 칩"
+    },
+    {
+      "ok": true,
+      "msg": "일정 달력(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "달력 ◀▶ 월 이동"
+    },
+    {
+      "ok": true,
+      "msg": "날짜 칩 탭 → #evDaySheet: 그날 일정 목록·내용·체크리스트·카드로 이동"
+    },
+    {
+      "ok": true,
+      "msg": "일정 날짜 팝업(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "뒤로가기 → 날짜 팝업만 닫히고 일정·달력 화면 유지"
+    },
+    {
+      "ok": true,
+      "msg": "날짜 칸 탭 → 그날 일정 팝업(연속 둘째 날)"
+    },
+    {
+      "ok": true,
+      "msg": "카드로 이동 ↓ → 팝업 닫고 해당 일정 카드 펼침·스크롤"
+    },
+    {
+      "ok": true,
+      "msg": "📆 달력 접기"
+    },
+    {
+      "ok": true,
+      "msg": "⚙️ 종류 설정 모달(#evTypesModal): 기본 3종 · 색상 프리셋 8개 · 새 종류 추가"
+    },
+    {
+      "ok": true,
+      "msg": "일정 종류 설정(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "종류 추가: 이름+프리셋 색(주황) → _types 저장 · 모달 갱신"
+    },
+    {
+      "ok": true,
+      "msg": "종류 이름 변경 → _types 저장"
+    },
+    {
+      "ok": true,
+      "msg": "종류 색 변경(청록) → _types 저장"
+    },
+    {
+      "ok": true,
+      "msg": "종류 삭제 확인 모달"
+    },
+    {
+      "ok": true,
+      "msg": "종류 삭제 → _types 3종 · 종류 설정 모달 유지"
+    },
+    {
+      "ok": true,
+      "msg": "종류 관리 후 일정 목록 정상 유지"
     },
     {
       "ok": true,
@@ -1158,6 +1306,50 @@
     },
     {
       "ok": true,
+      "msg": "출석체크 날짜 옆 요일 (일) · ◀▶ 버튼 · 주일말씀 활성"
+    },
+    {
+      "ok": true,
+      "msg": "▶ 12/20(일) → 12/23(수) · 요일 (수) · 수요말씀 자동 전환"
+    },
+    {
+      "ok": true,
+      "msg": "▶ 12/23(수) → 12/26(토) · 요일 (토) · 청년회교제 자동 전환"
+    },
+    {
+      "ok": true,
+      "msg": "▶ 12/26(토) → 12/27(일) · 요일 (일) · 주일말씀 자동 전환"
+    },
+    {
+      "ok": true,
+      "msg": "◀ 12/23(수) → 12/20(일) · 요일 (일) · 주일말씀 자동 전환"
+    },
+    {
+      "ok": true,
+      "msg": "청년회교제 버튼 → 같은 주 토요일 12/26로 날짜 자동 이동 · 요일 (토)"
+    },
+    {
+      "ok": true,
+      "msg": "주일말씀 버튼 → 같은 주 일요일 12/27 · 요일 (일)"
+    },
+    {
+      "ok": true,
+      "msg": "수요말씀 버튼 → 같은 주 수요일 12/23 · 요일 (수)"
+    },
+    {
+      "ok": true,
+      "msg": "날짜 직접 변경(일) → 요일 (일) · 주일말씀 자동 일치"
+    },
+    {
+      "ok": true,
+      "msg": "비모임 요일(화) 직접 선택 → 요일 (화) 표시 · 기존 모임(주일말씀) 유지"
+    },
+    {
+      "ok": true,
+      "msg": "🚫 출석일 제외 버튼이 날짜 줄 오른쪽·수·토·일 모임 버튼 줄 위에 배치 (버튼 아래끝 274 ≤ 모임줄 위 282)"
+    },
+    {
+      "ok": true,
       "msg": "출석체크 툴바: 전체 출석 옆 초기화 버튼"
     },
     {
@@ -1342,7 +1534,7 @@
     },
     {
       "ok": true,
-      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (5ms)"
+      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (4ms)"
     },
     {
       "ok": true,
@@ -1490,7 +1682,7 @@
     },
     {
       "ok": true,
-      "msg": "JSON 백업 11개 together_* 경로"
+      "msg": "JSON 백업 12개 together_* 경로(일정 포함)"
     },
     {
       "ok": true,
@@ -1818,6 +2010,10 @@
     },
     {
       "ok": true,
+      "msg": "390 회비 이름 열 축소: 88px · 한 화면에 7개월 칸 표시(≥7) · 이름+직/비 배지 안 잘림"
+    },
+    {
+      "ok": true,
       "msg": "체크 해제 저장 → 자동 회비 수입 삭제"
     },
     {
@@ -1831,6 +2027,18 @@
     {
       "ok": true,
       "msg": "회비 납입 현황 부서원(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "부서원: 일정 열람 전용(추가·종류 설정·수정·복사·삭제·체크 입력 없음 · 검색·필터·달력 가능)"
+    },
+    {
+      "ok": true,
+      "msg": "일정 부서원(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "부서원: 달력·종류 필터·날짜 팝업 열람 가능"
     },
     {
       "ok": true,
@@ -2030,11 +2238,11 @@
     },
     {
       "ok": true,
-      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (9ms)"
+      "msg": "미션 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (16ms)"
     },
     {
       "ok": true,
-      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (5ms)"
+      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (6ms)"
     },
     {
       "ok": true,
@@ -2046,7 +2254,7 @@
     },
     {
       "ok": true,
-      "msg": "정산 저장: 서버 600ms 지연 중에도 카드 즉시 반영 (8ms)"
+      "msg": "정산 저장: 서버 600ms 지연 중에도 카드 즉시 반영 (4ms)"
     },
     {
       "ok": true,
@@ -2058,7 +2266,7 @@
     },
     {
       "ok": true,
-      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (13ms)"
+      "msg": "정산 기록 삭제: 서버 지연 중에도 카드 즉시 0원 (4ms)"
     },
     {
       "ok": true,
@@ -2107,6 +2315,30 @@
     {
       "ok": true,
       "msg": "360 admin 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 일정 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 교제록 4개 서브탭(일정·부서·임원·심방) 글자 잘림·넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 일정 달력 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 일정 달력: 7열 칸 유지 · 달력 내부 넘침 없음"
+    },
+    {
+      "ok": true,
+      "msg": "360 일정 날짜 팝업 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 일정 종류 설정 가로 넘침 없음 (360 ≤ 360)"
     },
     {
       "ok": true,
@@ -2170,7 +2402,7 @@
     },
     {
       "ok": true,
-      "msg": "모든 Firebase 요청이 together_* 경로 (11건, church_ 0건)"
+      "msg": "모든 Firebase 요청이 together_* 경로 (12건, church_ 0건)"
     },
     {
       "ok": true,
@@ -2186,6 +2418,10 @@
     "test/shots/03-signup-pending.png",
     "test/shots/04-admin-users.png",
     "test/shots/05-fellowship.png",
+    "test/shots/05-fellowship-events.png",
+    "test/shots/05b-fellowship-events-cal.png",
+    "test/shots/05d-fellowship-events-day.png",
+    "test/shots/05c-fellowship-events-types.png",
     "test/shots/09-config.png",
     "test/shots/06d-mission-popup-piece-form.png",
     "test/shots/06d-mission-popup-piece.png",
@@ -2219,6 +2455,7 @@
     "GET together_users",
     "GET together_members",
     "GET together_fellowship",
+    "GET together_events",
     "GET together_mission_config",
     "GET together_mission_piece",
     "GET together_mission_mcheyne",
@@ -2284,15 +2521,16 @@
     "최성영0/10/10/1진행 중"
   ],
   "lastSeenUi": {
-    "my": "최근 접속 오늘 10:37",
-    "title": "최근 접속: 2026.12.23 10:37",
+    "my": "최근 접속 오늘 11:09",
+    "title": "최근 접속: 2026.12.23 11:09",
     "none": "접속 기록 없음",
-    "dbSeen": 1797989830546,
+    "dbSeen": 1797991793962,
     "badges": 2,
     "cards": 2,
     "fs": 11.5
   },
   "fTabs": [
+    "events",
     "dept",
     "officer",
     "visit"
@@ -2304,6 +2542,29 @@
     "detailVisible": false,
     "chev": "▾"
   },
+  "evChips0": [
+    "전체",
+    "교회",
+    "청년회",
+    "동행부"
+  ],
+  "evTitles": [
+    "동행부 정기 모임",
+    "청년회 겨울 수련회",
+    "교회 송년 감사예배"
+  ],
+  "evIds": {
+    "y": "p003",
+    "past": "p004"
+  },
+  "evDay": {
+    "title": "📅 2026년 12월 26일 (토) 일정",
+    "body": "청년회D-3카드로 이동 ↓청년회 겨울 수련회📅 12/26 (토) ~ 12/27 (일) (2일간)⏰ 18:30📍 순천교회차량 8시 출발 · 준비물 챙기기✅ 준비 체크리스트 1/2☑ 차량 준비☐ 기도제목 나누기",
+    "go": 1,
+    "items": 1,
+    "push": true
+  },
+  "evNewTypeId": "tymxzhwa7s67h",
   "myFine0": {
     "exists": true,
     "above": true,
@@ -2389,7 +2650,7 @@
   "finePaidUi": {
     "rec": {
       "paid": true,
-      "paidAt": 1797989853550,
+      "paidAt": 1797991824080,
       "by": "u_f59d189c889ce9c89432"
     },
     "btns": 0,
@@ -2402,7 +2663,7 @@
   ],
   "extraMembers": {
     "김출석": {
-      "id": "p008",
+      "id": "p011",
       "gender": "",
       "order": 1,
       "active": true,
@@ -2410,7 +2671,7 @@
       "longAbsentReason": ""
     },
     "이지각": {
-      "id": "p009",
+      "id": "p012",
       "gender": "",
       "order": 2,
       "active": true,
@@ -2418,7 +2679,7 @@
       "longAbsentReason": ""
     },
     "박결석": {
-      "id": "p010",
+      "id": "p013",
       "gender": "",
       "order": 3,
       "active": true,
@@ -2426,7 +2687,7 @@
       "longAbsentReason": ""
     },
     "선가영": {
-      "id": "p011",
+      "id": "p014",
       "gender": "s",
       "order": 4,
       "active": true,
@@ -2434,7 +2695,7 @@
       "longAbsentReason": ""
     },
     "위건오": {
-      "id": "p012",
+      "id": "p015",
       "gender": "b",
       "order": 5,
       "active": true,
@@ -2442,7 +2703,7 @@
       "longAbsentReason": "군복무"
     },
     "서주완": {
-      "id": "p013",
+      "id": "p016",
       "gender": "b",
       "order": 6,
       "active": true,
@@ -2503,6 +2764,13 @@
     "save": true,
     "clear": true
   },
+  "exclPos": {
+    "above": true,
+    "inTopArea": true,
+    "rightSide": true,
+    "segTop": 282,
+    "exBottom": 274
+  },
   "statLong": {
     "note": "장기결석 제외: 위건오b (사유: 군복무), 서주완b",
     "names": [
@@ -2523,7 +2791,7 @@
     "🏆 김출석"
   ],
   "daySync": {
-    "el": 5,
+    "el": 4,
     "pill": "출석",
     "cell": true
   },
@@ -2532,7 +2800,7 @@
     "reason": "동계 수련회",
     "date": "2026-12-16",
     "session": "wed",
-    "at": 1797989878459,
+    "at": 1797991851011,
     "by": "u_f59d189c889ce9c89432"
   },
   "attExportUi": {
@@ -2586,8 +2854,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzgr6yj16s7\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzgr6yj16s7')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzgr6yj16s7\" aria-label=\"주일 헌금 수정\" onclick=\"TG.accounting.openForm('income','amxzgr6yj16s7')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzgr6yj16s7\" aria-label=\"주일 헌금 삭제\" onclick=\"TG.accounting.confirmDelete('amxzgr6yj16s7')\">🗑</button></div></div><div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzgr744fxyp\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzgr744fxyp')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzgr744fxyp\" aria-label=\"회비 수정\" onclick=\"TG.accounting.openForm('income','amxzgr744fxyp')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzgr744fxyp\" aria-label=\"회비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzgr744fxyp')\">🗑</button></div></div>",
-    "exHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzgr79nv3nx\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzgr79nv3nx')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzgr79nv3nx\" aria-label=\"활동비 수정\" onclick=\"TG.accounting.openForm('expense','amxzgr79nv3nx')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzgr79nv3nx\" aria-label=\"활동비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzgr79nv3nx')\">🗑</button></div></div>"
+    "inHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzhxh8k1b5j\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzhxh8k1b5j')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzhxh8k1b5j\" aria-label=\"주일 헌금 수정\" onclick=\"TG.accounting.openForm('income','amxzhxh8k1b5j')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzhxh8k1b5j\" aria-label=\"주일 헌금 삭제\" onclick=\"TG.accounting.confirmDelete('amxzhxh8k1b5j')\">🗑</button></div></div><div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzhxhemvv54\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzhxhemvv54')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzhxhemvv54\" aria-label=\"회비 수정\" onclick=\"TG.accounting.openForm('income','amxzhxhemvv54')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzhxhemvv54\" aria-label=\"회비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzhxhemvv54')\">🗑</button></div></div>",
+    "exHtml": "<div class=\"acc-row-wrap\"><button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzhxhk43hng\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzhxhk43hng')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button><div class=\"acc-row-acts\"><button type=\"button\" class=\"mini-btn acc-row-edit\" data-edit=\"amxzhxhk43hng\" aria-label=\"활동비 수정\" onclick=\"TG.accounting.openForm('expense','amxzhxhk43hng')\">✏️</button><button type=\"button\" class=\"mini-btn danger acc-row-del\" data-del=\"amxzhxhk43hng\" aria-label=\"활동비 삭제\" onclick=\"TG.accounting.confirmDelete('amxzhxhk43hng')\">🗑</button></div></div>"
   },
   "apvInfo": {
     "ratio": "297:210",
@@ -2671,7 +2939,7 @@
     "editBtn": true,
     "cfgBtn": true,
     "year": "2026년",
-    "mid": "p008",
+    "mid": "p011",
     "disp": "김출석",
     "summary": "2026년 납입 완료 0건 · 0원 · 장기결석 2명 숨김 · 표는 옆으로 밀어서 1~12월을 볼 수 있습니다"
   },
@@ -2683,7 +2951,7 @@
       "cls": "dues-badge dues-worker",
       "fs": 11,
       "bg": "rgb(219, 234, 254)",
-      "cellW": 134,
+      "cellW": 88,
       "clipped": false
     },
     {
@@ -2693,7 +2961,7 @@
       "cls": "dues-badge dues-worker",
       "fs": 11,
       "bg": "rgb(219, 234, 254)",
-      "cellW": 134,
+      "cellW": 88,
       "clipped": false
     },
     {
@@ -2703,7 +2971,7 @@
       "cls": "dues-badge dues-worker",
       "fs": 11,
       "bg": "rgb(219, 234, 254)",
-      "cellW": 134,
+      "cellW": 88,
       "clipped": false
     },
     {
@@ -2713,7 +2981,7 @@
       "cls": "dues-badge dues-nonworker",
       "fs": 11,
       "bg": "rgb(237, 233, 254)",
-      "cellW": 134,
+      "cellW": 88,
       "clipped": false
     }
   ],
@@ -2729,14 +2997,14 @@
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1797989894523
+      "paidAt": 1797991867746
     },
     "rec4": {
       "paid": true,
       "paidYm": "2026-12",
       "amount": 10000,
       "type": "worker",
-      "paidAt": 1797989894523
+      "paidAt": 1797991867746
     },
     "summaryIncome": 310000,
     "cellOn": true
@@ -2744,6 +3012,29 @@
   "printDues": {
     "hasAutoPrint": false,
     "hasAutoXls": false
+  },
+  "dues16": {
+    "nameW": 88,
+    "nameW2": 88,
+    "cellW": 34.3,
+    "visibleMonths": 7,
+    "wrapW": 344,
+    "scroll": true,
+    "badgeClipped": false,
+    "rows": 4
+  },
+  "memEv": {
+    "add": false,
+    "types": false,
+    "cal": true,
+    "q": true,
+    "ro": true,
+    "acts": 0,
+    "addChk": 0,
+    "delChk": 0,
+    "boxesDisabled": true,
+    "cards": 3,
+    "chips": 4
   },
   "boot": {
     "immediate": {
@@ -2811,12 +3102,12 @@
     "home": 46
   },
   "optimisticMission": {
-    "el": 9,
+    "el": 16,
     "before": true,
     "after": false
   },
   "optimisticAttendance": {
-    "el": 5,
+    "el": 6,
     "before": false,
     "after": true
   },
@@ -2829,7 +3120,7 @@
     "wantRemain": "25,000원"
   },
   "settleMeas": {
-    "ms": 8,
+    "ms": 4,
     "local": true,
     "modalGone": true,
     "modalOpen": true,
@@ -2839,7 +3130,7 @@
     "wantRemain": "15,000원"
   },
   "delMeas": {
-    "ms": 13,
+    "ms": 4,
     "n": 0,
     "txt": "0원"
   },
@@ -2891,8 +3182,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 544,
+    "passed": 602,
     "failed": 0,
-    "total": 544
+    "total": 602
   }
 }

@@ -9,6 +9,7 @@
     '  "together_users": { ".read": true, ".write": true },\n' +
     '  "together_members": { ".read": true, ".write": true },\n' +
     '  "together_fellowship": { ".read": true, ".write": true },\n' +
+    '  "together_events": { ".read": true, ".write": true },\n' +
     '  "together_mission_config": { ".read": true, ".write": true },\n' +
     '  "together_mission_piece": { ".read": true, ".write": true },\n' +
     '  "together_mission_mcheyne": { ".read": true, ".write": true },\n' +
@@ -290,7 +291,7 @@
       '</div>' +
       '<div class="card"><div class="card-title" style="margin-bottom:6px">🧪 연결 확인</div>' +
       '<div class="kv"><span>데이터베이스</span><b class="small2">' + C.esc(C.FB.replace('https://', '')) + '</b></div>' +
-      '<div class="kv"><span>저장 경로</span><b class="small2">together_users · together_members · together_fellowship · together_mission_* · together_attendance · together_accounting · together_meta</b></div>' +
+      '<div class="kv"><span>저장 경로</span><b class="small2">together_users · together_members · together_fellowship · together_events · together_mission_* · together_attendance · together_accounting · together_meta</b></div>' +
       '<div class="btn-row"><button type="button" class="btn ghost small" onclick="TG.admin.testDb()">🔄 읽기/쓰기 연결 테스트</button></div>' +
       '</div>';
   };

@@ -4,15 +4,15 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-15';
+  C.VERSION = '1223-16';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
-    'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
+    'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
     'together_mission_piece', 'together_mission_mcheyne', 'together_mission_thanks',
     'together_mission_prayer', 'together_attendance', 'together_accounting', 'together_meta'
   ];
   C.data = {};
-  C.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check', accView: 'ledger' };
+  C.ui = { tab: 'home', fellowshipType: 'events', mView: 'mine', aView: 'check', accView: 'ledger' };
   C.dataLoaded = false;
 
   /* ---------------- 기본 유틸 ---------------- */
@@ -60,7 +60,7 @@ window.TG = window.TG || {};
   C.saveRoute = function () {
     try {
       C.lsSet(C.ROUTE_KEY, {
-        tab: C.ui.tab || 'home', mView: C.ui.mView || 'mine', fellowshipType: C.ui.fellowshipType || 'officer',
+        tab: C.ui.tab || 'home', mView: C.ui.mView || 'mine', fellowshipType: C.ui.fellowshipType || 'events',
         aView: C.ui.aView || 'check', adView: C.ui.adView || 'me', accView: C.ui.accView || 'ledger'
       });
     } catch (e) {}
@@ -70,7 +70,7 @@ window.TG = window.TG || {};
     var tabs = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'];
     if (tabs.indexOf(r.tab) >= 0) C.ui.tab = r.tab;
     if (['mine', 'all', 'config'].indexOf(r.mView) >= 0) C.ui.mView = r.mView;
-    if (['dept', 'officer', 'visit'].indexOf(r.fellowshipType) >= 0) C.ui.fellowshipType = r.fellowshipType;
+    if (['events', 'dept', 'officer', 'visit'].indexOf(r.fellowshipType) >= 0) C.ui.fellowshipType = r.fellowshipType;
     if (['check', 'stats'].indexOf(r.aView) >= 0) C.ui.aView = r.aView;
     if (['me', 'users', 'backup', 'rules'].indexOf(r.adView) >= 0) C.ui.adView = r.adView;
     if (['ledger', 'dues'].indexOf(r.accView) >= 0) C.ui.accView = r.accView;
@@ -355,7 +355,7 @@ window.TG = window.TG || {};
     var root = C.$('modalRoot'); if (!root) return;
     C._modalOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
     root.innerHTML = '<div class="modal-bg modal-enter" onclick="if(event.target===this)TG.closeModal()">' +
-      '<div class="modal-box modal-enter' + (opts.wide ? ' wide' : '') + '" role="dialog" aria-modal="true">' +
+      '<div class="modal-box modal-enter' + (opts.wide ? ' wide' : '') + '"' + (opts.id ? ' id="' + C.esc(opts.id) + '"' : '') + ' role="dialog" aria-modal="true">' +
       '<div class="modal-head"><h3>' + C.esc(title) + '</h3><button class="icon-btn modal-x" aria-label="닫기" onclick="TG.closeModal()">✕</button></div>' +
       '<div class="modal-body">' + html + '</div></div></div>';
     document.body.classList.add('modal-open');
@@ -768,7 +768,7 @@ window.TG = window.TG || {};
   /* ---------------- 큰 탭 안 좌우 스와이프 → 세부 탭 이동 ---------------- */
   C.SUBTAB_ORDER = function (tab) {
     if (tab === 'mission') return (C.missions && C.missions.canOpenConfig && C.missions.canOpenConfig()) ? ['mine', 'all', 'config'] : ['mine', 'all'];
-    if (tab === 'fellowship') return ['dept', 'officer', 'visit'];
+    if (tab === 'fellowship') return ['events', 'dept', 'officer', 'visit'];
     if (tab === 'meeting') return ['check', 'stats'];
     if (tab === 'admin') return (C.auth && C.auth.isAdmin && C.auth.isAdmin()) ? ['me', 'users', 'backup', 'rules'] : ['me', 'users', 'backup'];
     if (tab === 'accounting') return ['ledger', 'dues'];
@@ -777,7 +777,7 @@ window.TG = window.TG || {};
   C.currentSubtab = function (tab) {
     tab = tab || C.ui.tab;
     if (tab === 'mission') return C.ui.mView || 'mine';
-    if (tab === 'fellowship') return C.ui.fellowshipType || 'officer';
+    if (tab === 'fellowship') return C.ui.fellowshipType || 'events';
     if (tab === 'meeting') return C.ui.aView || 'check';
     if (tab === 'admin') return C.ui.adView || 'me';
     if (tab === 'accounting') return C.ui.accView === 'dues' ? 'dues' : 'ledger';
