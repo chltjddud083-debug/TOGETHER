@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1223-12';
+  C.VERSION = '1223-13';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_mission_config',
@@ -12,7 +12,7 @@ window.TG = window.TG || {};
     'together_mission_prayer', 'together_attendance', 'together_accounting', 'together_meta'
   ];
   C.data = {};
-  C.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check' };
+  C.ui = { tab: 'home', fellowshipType: 'officer', mView: 'mine', aView: 'check', accView: 'ledger' };
   C.dataLoaded = false;
 
   /* ---------------- 기본 유틸 ---------------- */
@@ -30,11 +30,12 @@ window.TG = window.TG || {};
   C.lsDel = function (k) { try { localStorage.removeItem(k); } catch (e) {} };
 
   /* ---------------- 햅틱(진동) 피드백 ---------------- */
-  C.HAPTIC = { tap: 10, toggle: 14, check: 14, success: [18, 30, 22], warn: [30, 40, 30], error: [30, 40, 30], alarm: [600, 150, 600, 150, 800, 200, 600, 150, 800] };
-  /* 한 번 누르면 딱 1번만: 전역 pointerdown tap 진동이 울린 뒤 같은 터치 사이클(350ms)에서
-     click 핸들러의 tap/toggle/check/success 등 중복 햅틱은 무시한다.
+  C.HAPTIC = { tap: 8, toggle: 14, check: 14, success: [18, 30, 22], warn: [30, 40, 30], error: [30, 40, 30], alarm: [600, 150, 600, 150, 800, 200, 600, 150, 800] };
+  /* 한 번 누르면 딱 1번만(1223-13): 전역 pointerdown tap 진동 1틱(8ms)이 울린 뒤 700ms 안에는
+     어떤 일반(동기) haptic(tap/toggle/check/success/warn)도 navigator.vibrate를 호출하지 않는다.
+     일반 버튼 클릭 핸들러의 햅틱 호출은 각 모듈에서 제거했고, 이 가드는 키보드·프로그래밍 호출까지 막아 준다.
      error(오류)·alarm(기도 10분 완료 등 비동기 알림)은 터치 dedup 예외 — 항상 울림. */
-  C.HAPTIC_DEDUP_MS = 350;
+  C.HAPTIC_DEDUP_MS = 700;
   C._lastTouchHapticAt = 0; /* 전역 pointerdown tap 햅틱이 울린 시각 */
   C._HAPTIC_ASYNC = { error: true, alarm: true };
   C._vibrate = function (type) {
@@ -60,7 +61,7 @@ window.TG = window.TG || {};
     try {
       C.lsSet(C.ROUTE_KEY, {
         tab: C.ui.tab || 'home', mView: C.ui.mView || 'mine', fellowshipType: C.ui.fellowshipType || 'officer',
-        aView: C.ui.aView || 'check', adView: C.ui.adView || 'me'
+        aView: C.ui.aView || 'check', adView: C.ui.adView || 'me', accView: C.ui.accView || 'ledger'
       });
     } catch (e) {}
   };
@@ -72,6 +73,8 @@ window.TG = window.TG || {};
     if (['dept', 'officer', 'visit'].indexOf(r.fellowshipType) >= 0) C.ui.fellowshipType = r.fellowshipType;
     if (['check', 'stats'].indexOf(r.aView) >= 0) C.ui.aView = r.aView;
     if (['me', 'users', 'backup', 'rules'].indexOf(r.adView) >= 0) C.ui.adView = r.adView;
+    if (['ledger', 'dues'].indexOf(r.accView) >= 0) C.ui.accView = r.accView;
+    else if (C.ui.accView !== 'dues') C.ui.accView = 'ledger';
     var admin = !!(C.auth && C.auth.isAdmin && C.auth.isAdmin());
     if (C.ui.mView === 'config' && !admin) C.ui.mView = 'mine';
     if (C.ui.adView === 'rules' && !admin) C.ui.adView = 'me';
@@ -768,6 +771,7 @@ window.TG = window.TG || {};
     if (tab === 'fellowship') return ['dept', 'officer', 'visit'];
     if (tab === 'meeting') return ['check', 'stats'];
     if (tab === 'admin') return (C.auth && C.auth.isAdmin && C.auth.isAdmin()) ? ['me', 'users', 'backup', 'rules'] : ['me', 'users', 'backup'];
+    if (tab === 'accounting') return ['ledger', 'dues'];
     return [];
   };
   C.currentSubtab = function (tab) {
@@ -776,6 +780,7 @@ window.TG = window.TG || {};
     if (tab === 'fellowship') return C.ui.fellowshipType || 'officer';
     if (tab === 'meeting') return C.ui.aView || 'check';
     if (tab === 'admin') return C.ui.adView || 'me';
+    if (tab === 'accounting') return C.ui.accView === 'dues' ? 'dues' : 'ledger';
     return '';
   };
   C.swipeSubtab = function (dir) {
@@ -789,6 +794,7 @@ window.TG = window.TG || {};
     else if (tab === 'fellowship' && C.fellowship) C.fellowship.setType(next);
     else if (tab === 'meeting' && C.attendance) C.attendance.setView(next);
     else if (tab === 'admin' && C.admin) C.admin.setView(next);
+    else if (tab === 'accounting' && C.accounting && C.accounting.setView) C.accounting.setView(next);
     if (C.app && C.app.animateView) { try { C.app.animateView(); } catch (e) {} }
     C.haptic('tap');
     return true;
@@ -827,18 +833,20 @@ window.TG = window.TG || {};
   })();
 
   /* 전역 위임: 버튼 터치 시 가벼운 tap 햅틱 — click이 아닌 pointerdown에서 즉시(터치 반응 지연 제거)
-     한 터치당 중복 진동 방지: 60ms dedup · 이후 click 핸들러 햅틱은 _lastTouchHapticAt 350ms 가드 · 손잡이 드래그(.drag-handle)·[data-no-haptic] 제외 */
+     한 터치당 중복 진동 방지(1223-13): 150ms dedup · 주 손가락이 아닌 보조 포인터(ev.isPrimary===false) 무시 ·
+     이후 click 핸들러 햅틱은 _lastTouchHapticAt 700ms 가드 · 손잡이 드래그(.drag-handle)·[data-no-haptic] 제외 */
   C._tapHapticAt = 0;
   C._onTapHapticDown = function (ev) {
     try {
       if (!ev) return;
+      if (ev.isPrimary === false) return;
       if (ev.button !== undefined && ev.button > 0) return;
       var t = ev.target;
       var el = t && t.closest ? t.closest('button, [role=button], .bnav-btn, .seg-btn, .chip-btn, .summary-card') : null;
       if (!el || el.disabled) return;
       if (el.closest && el.closest('.drag-handle, [data-no-haptic]')) return;
       var now = Date.now();
-      if (C._tapHapticAt && now - C._tapHapticAt < 60) return;
+      if (C._tapHapticAt && now - C._tapHapticAt < 150) return;
       C._tapHapticAt = now;
       C._touchHaptic('tap');
     } catch (e) {}

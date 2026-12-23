@@ -46,6 +46,40 @@
   };
   A.memberDisplayName = function (id) { var m = (C.data.together_members || {})[id]; return m ? A.displayName(m) : ''; };
   A.isLongAbsent = function (m) { return !!(m && m.longAbsent === true); };
+
+  /* ---------------- 회비 신분(직장인/비직장인) · 전환일 이력 (1223-13) ---------------- */
+  A.duesTypeLabel = function (t) { return t === 'nonworker' ? '비직장인' : '직장인'; };
+  A.duesTypeOf = function (m) { return (m && m.duesType === 'nonworker') ? 'nonworker' : 'worker'; };
+  /* duesTypeHistory 정규화: [{ type:'worker'|'nonworker', effectiveDate:'YYYY-MM-DD' }] 오름차순 */
+  A.duesHistory = function (m) {
+    var h = (m && Array.isArray(m.duesTypeHistory)) ? m.duesTypeHistory : [];
+    var out = [];
+    for (var i = 0; i < h.length; i++) {
+      var e = h[i]; if (!e) continue;
+      var d = C.isYmd(e.effectiveDate) ? e.effectiveDate : '';
+      if (!d) continue;
+      out.push({ type: e.type === 'nonworker' ? 'nonworker' : 'worker', effectiveDate: d });
+    }
+    out.sort(function (a, b) { return a.effectiveDate.localeCompare(b.effectiveDate); });
+    return out;
+  };
+  /* 해당 연-월(YYYY-MM)에 적용할 신분: effectiveDate의 연-월 <= 그 연-월인 가장 최근 이력.
+     이전 이력이 없으면 첫 이력 또는 member.duesType || 'worker' */
+  A.duesTypeAt = function (m, year, month) {
+    var y = Number(year), mo = Number(month);
+    if (!isFinite(y) || !isFinite(mo)) return A.duesTypeOf(m);
+    var ym = y + '-' + p2(mo);
+    var hist = A.duesHistory(m);
+    if (!hist.length) return A.duesTypeOf(m);
+    var pick = null;
+    for (var i = 0; i < hist.length; i++) { if (hist[i].effectiveDate.slice(0, 7) <= ym) pick = hist[i]; }
+    if (!pick) pick = hist[0];
+    return pick.type;
+  };
+  A.duesRecentSince = function (m) {
+    var hist = A.duesHistory(m);
+    return hist.length ? hist[hist.length - 1].effectiveDate : '';
+  };
   /* 전화·문자·카톡 바로 연결 (숫자만 추출) */
   A.phoneDigits = function (p) { return String(p == null ? '' : p).replace(/[^0-9]/g, ''); };
   A.copyPhoneFallback = function (text) {
@@ -92,7 +126,6 @@
     var m = (C.data.together_members || {})[id]; if (!m) return Promise.resolve(false);
     var digits = A.phoneDigits(m.phone); if (!digits) return Promise.resolve(false);
     var target = (m.kakaoUrl && /^[a-z][a-z0-9+.-]*:/i.test(String(m.kakaoUrl))) ? String(m.kakaoUrl) : 'kakaotalk://';
-    C.haptic('check');
     return A.copyPhone(digits).then(function (ok) {
       if (ok) C.toast('번호를 복사했어요! 카톡에서 친구 검색으로 열어 주세요.', 'success');
       else C.toast('번호는 복사되지 않았어요. 번호를 길게 눌러 복사해 주세요.', 'info');
@@ -169,7 +202,7 @@
   };
 
   /* ---------------- 화면 (출석부: 출석체크 / 출석 통계 · 개근상) ---------------- */
-  A.setView = function (v) { C.ui.aView = v === 'stats' ? 'stats' : 'check'; C.saveRoute(); C.haptic('tap'); A.render(C.$('app')); };
+  A.setView = function (v) { C.ui.aView = v === 'stats' ? 'stats' : 'check'; C.saveRoute(); A.render(C.$('app')); };
   A.render = function (root) {
     if (!root) return;
     A.initState();
@@ -273,7 +306,6 @@
         var hasR = A.attReason(st.checkDate, st.checkSession, memberId);
         if (hasR) { try { await C.db.del(base + '/_reasons/' + memberId); } catch (e2) {} }
       }
-      C.haptic(status === 'present' ? 'success' : 'check');
       A.render(C.$('app'));
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
   };
@@ -287,7 +319,6 @@
       var sub = 'together_attendance/' + st.checkDate + '/' + st.checkSession + '/_reasons/' + memberId;
       if (!reason) { if (cur) await C.db.del(sub); return true; }
       await C.db.set(sub, reason);
-      C.haptic('check');
       return true;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
   };
@@ -302,7 +333,6 @@
       A.rosterMembers().forEach(function (m) { map[m.id] = true; });
       if (!Object.keys(map).length) { C.toast('부서원이 없습니다.', 'info'); return; }
       await C.db.set('together_attendance/' + st.checkDate + '/' + st.checkSession, map);
-      C.haptic('success');
       C.toast('전체 출석으로 저장했습니다.', 'success');
       A.render(C.$('app'));
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
@@ -314,7 +344,6 @@
     C.confirmBox('이 날짜·모임의 출석 기록과 사유를 모두 초기화할까요? (' + C.fmtDay(st.checkDate) + ' · ' + A.session(st.checkSession).label + ')', async function () {
       try {
         await C.db.del('together_attendance/' + st.checkDate + '/' + st.checkSession);
-        C.haptic('success');
         C.toast('출석 기록을 초기화했습니다.', 'success');
         A.render(C.$('app'));
       } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
@@ -334,11 +363,12 @@
       var contact = pd ? '<div class="member-contact" data-mid="' + C.esc(m.id) + '">' +
         '<a class="mini-btn contact-btn contact-call" data-contact="call" href="tel:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 전화 걸기">📞 전화</a>' +
         '<a class="mini-btn contact-btn contact-sms" data-contact="sms" href="sms:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 문자 보내기">💬 문자</a>' +
-        '<button type="button" class="mini-btn contact-btn contact-kakao" data-contact="kakao" onclick="TG.attendance.openKakao(\'' + C.esc(m.id) + '\')" aria-label="' + C.esc(A.displayName(m)) + ' 카톡 열기">💛 카톡</button>' +
         '</div>' : '';
       return '<div class="member-row' + (la ? ' long-absent' : '') + '" data-mid="' + C.esc(m.id) + '">' +
         (can ? '<span class="drag-handle" title="끌어서 순서 변경" aria-label="순서 변경 손잡이" data-drag="' + C.esc(m.id) + '">≡</span>' : '') +
         '<div class="member-main"><b>' + C.esc(A.displayName(m)) + '</b> ' + (m.role ? '<span class="muted small">' + C.esc(m.role) + '</span>' : '') +
+        ' <span class="dues-chip dues-' + A.duesTypeOf(m) + '" data-dues-type="' + A.duesTypeOf(m) + '">' + A.duesTypeLabel(A.duesTypeOf(m)) + '</span>' +
+        (A.duesRecentSince(m) ? ' <span class="muted small dues-since">' + C.esc(A.duesRecentSince(m)) + '부터</span>' : '') +
         (la ? ' <span class="pill la-badge">장기결석</span>' : '') + (m.active ? '' : ' <span class="pill todo">비활성</span>') +
         (la && m.longAbsentReason ? '<div class="la-reason">사유: ' + C.esc(m.longAbsentReason) + '</div>' : '') +
         '<div class="muted small">' + [m.phone, m.birth ? '🎂 ' + m.birth : '', m.note ? '📝 ' + m.note : ''].filter(Boolean).map(C.esc).join(' · ') + '</div>' +
@@ -420,7 +450,6 @@
       row.classList.remove('drag-lift'); row.classList.remove('dragging'); list.classList.remove('drag-active');
       var endIds = A.memberRowIds(list);
       if (started && endIds.join(',') !== startIds) {
-        C.haptic('check');
         A.applyOrder(endIds).then(function (n) {
           if (n) C.toast('부서원 순서를 저장했습니다.', 'success');
           A.openMembers();
@@ -444,6 +473,10 @@
     }
     var g = m && m.gender ? m.gender : '';
     var la = !!(m && m.longAbsent === true);
+    var dtCur = m ? A.duesTypeOf(m) : 'worker';
+    var dtHist = m ? A.duesHistory(m) : [];
+    A._mfDuesOrig = m ? A.duesTypeOf(m) : null;
+    var dtEffShow = !m; /* 기존 부서원은 신분이 달라질 때만 전환일 입력칸 표시 */
     var html = '<div class="form-grid">' +
       '<label class="cfg-lab">이름 *<input class="input" id="mfName" type="text" value="' + C.esc(m ? m.name || '' : '') + '" placeholder="이름"></label>' +
       '<label class="cfg-lab">직분 / 기수<input class="input" id="mfRole" type="text" value="' + C.esc(m ? m.role || '' : '') + '" placeholder="예: 임원 / 2기"></label>' +
@@ -456,6 +489,13 @@
       '<label class="gender-opt' + (g === 's' ? ' on' : '') + '"><input type="radio" name="mfGender" id="mfGenderS" value="s"' + (g === 's' ? ' checked' : '') + ' onclick="TG.attendance.pickGender(\'s\')"> 자매 <b>s</b></label>' +
       '<button type="button" class="mini-btn gender-clear" id="mfGenderNone" onclick="TG.attendance.pickGender(\'\')">지정 안 함</button>' +
       '</div>' +
+      '<div class="cfg-lab">회비 신분 <span class="muted small">월 회비 단가(직장인·비직장인)가 달라집니다</span></div>' +
+      '<div class="gender-pick dues-pick" id="mfDuesPick" role="radiogroup" aria-label="회비 신분">' +
+      '<label class="gender-opt' + (dtCur === 'worker' ? ' on' : '') + '"><input type="radio" name="mfDuesType" id="mfDuesWorker" value="worker"' + (dtCur === 'worker' ? ' checked' : '') + ' onclick="TG.attendance.pickDuesType(\'worker\')"> 직장인</label>' +
+      '<label class="gender-opt' + (dtCur === 'nonworker' ? ' on' : '') + '"><input type="radio" name="mfDuesType" id="mfDuesNonworker" value="nonworker"' + (dtCur === 'nonworker' ? ' checked' : '') + ' onclick="TG.attendance.pickDuesType(\'nonworker\')"> 비직장인</label>' +
+      '</div>' +
+      '<div class="dues-hist-note" id="mfDuesHist"' + (dtHist.length ? '' : ' style="display:none"') + '>' + (dtHist.length ? '전환 이력: ' + dtHist.map(function (h) { return h.effectiveDate + ' ' + A.duesTypeLabel(h.type); }).join(' → ') : '') + '</div>' +
+      '<label class="cfg-lab la-field" id="mfDuesEffRow" for="mfDuesEffective"' + (dtEffShow ? '' : ' style="display:none"') + '>적용 시작일 (전환일) <span class="muted small">이 날짜가 속한 달부터 새 신분 회비 적용</span><input class="input" id="mfDuesEffective" type="date" value="' + C.esc(C.today()) + '"></label>' +
       '<label class="flabel" for="mfNote">메모</label><textarea class="input textarea" id="mfNote" rows="2" placeholder="메모">' + C.esc(m ? m.note || '' : '') + '</textarea>' +
       '<label class="flabel" for="mfUser">연결 계정 (선택)</label><select class="input" id="mfUser">' + opts + '</select>' +
       '<label class="keep-line"><input type="checkbox" id="mfActive"' + (!m || m.active !== false ? ' checked' : '') + '> 활성 (출석체크·통계에 포함)</label>' +
@@ -470,7 +510,6 @@
     var b = C.$('mfGenderB'), s = C.$('mfGenderS');
     if (b) { b.checked = (g === 'b'); var lb = b.closest ? b.closest('.gender-opt') : null; if (lb) lb.classList.toggle('on', g === 'b'); }
     if (s) { s.checked = (g === 's'); var ls = s.closest ? s.closest('.gender-opt') : null; if (ls) ls.classList.toggle('on', g === 's'); }
-    C.haptic('toggle');
   };
   A.memberGenderValue = function () {
     var b = C.$('mfGenderB'), s = C.$('mfGenderS');
@@ -483,15 +522,42 @@
     if (row) row.style.display = on ? '' : 'none';
     if (on) { var inp = C.$('mfLongAbsentReason'); if (inp) { try { inp.focus(); } catch (e) {} } }
   };
+  A.pickDuesType = function (t) {
+    var w = C.$('mfDuesWorker'), n = C.$('mfDuesNonworker');
+    if (w) { w.checked = (t === 'worker'); var lw = w.closest ? w.closest('.gender-opt') : null; if (lw) lw.classList.toggle('on', t === 'worker'); }
+    if (n) { n.checked = (t === 'nonworker'); var ln = n.closest ? n.closest('.gender-opt') : null; if (ln) ln.classList.toggle('on', t === 'nonworker'); }
+    var row = C.$('mfDuesEffRow');
+    if (row) row.style.display = (A._mfDuesOrig == null || A._mfDuesOrig !== t) ? '' : 'none';
+  };
+  A.duesTypeValue = function () {
+    var n = C.$('mfDuesNonworker');
+    return (n && n.checked) ? 'nonworker' : 'worker';
+  };
 
   A.saveMember = async function (id) {
     try {
       var name = C.val('mfName');
       if (!name) throw new Error('이름을 입력하세요.');
       var la = C.checked('mfLongAbsent');
+      var prevM = id ? (C.data.together_members || {})[id] : null;
+      var prevType = prevM ? A.duesTypeOf(prevM) : '';
+      var newType = A.duesTypeValue();
+      var hist = prevM ? A.duesHistory(prevM) : [];
+      if (!prevM) {
+        var eff0 = C.val('mfDuesEffective');
+        if (!C.isYmd(eff0)) eff0 = C.today();
+        hist = [{ type: newType, effectiveDate: eff0 }];
+      } else if (newType !== prevType) {
+        var eff = C.val('mfDuesEffective');
+        if (!C.isYmd(eff)) throw new Error('전환일을 선택하세요.');
+        hist = hist.filter(function (h) { return h.effectiveDate !== eff; });
+        hist.push({ type: newType, effectiveDate: eff });
+        hist.sort(function (a, b) { return a.effectiveDate.localeCompare(b.effectiveDate); });
+      }
       var rec = {
         name: name, role: C.val('mfRole'), phone: C.val('mfPhone'), birth: C.val('mfBirth'),
         note: C.val('mfNote'), userKey: C.val('mfUser'), gender: A.memberGenderValue(),
+        duesType: newType, duesTypeHistory: hist,
         longAbsent: la, longAbsentReason: la ? C.val('mfLongAbsentReason').slice(0, 60) : '',
         active: la ? true : C.checked('mfActive'), updatedAt: Date.now()
       };
@@ -517,7 +583,6 @@
     var on = !(m.longAbsent === true);
     try {
       await C.db.patch('together_members/' + id, { longAbsent: on, longAbsentReason: on ? (m.longAbsentReason || '') : '', active: true, updatedAt: Date.now() });
-      C.haptic('toggle');
       C.toast(on ? (A.displayName(m) + ' 님을 장기결석으로 등록했습니다.') : (A.displayName(m) + ' 님의 장기결석을 해제했습니다.'), 'success');
       A.openMembers();
       if (C.ui.tab === 'meeting') A.render(C.$('app'));
@@ -670,7 +735,7 @@
     else A.state.award[k] = +v;
     A.render(C.$('app'));
   };
-  A.setAwardMode = function (m) { A.setAward('mode', m === 'year' ? 'year' : 'quarter'); C.haptic('tap'); };
+  A.setAwardMode = function (m) { A.setAward('mode', m === 'year' ? 'year' : 'quarter'); };
   A.setMemberSearch = function (v) {
     A.state.stats.search = v;
     var wrap = C.$('statMembersWrap'); if (wrap) wrap.innerHTML = A.membersTableHtml();
@@ -1008,26 +1073,22 @@
     while (mo < 1) { mo += 12; y--; }
     while (mo > 12) { mo -= 12; y++; }
     A.detail.year = y; A.detail.month = mo;
-    C.haptic('tap');
     A.refreshDetail();
   };
   A.detailMoveYear = function (delta) {
     if (!A.detail) return;
     A.detail.year = (Number(A.detail.year) || C.parseYmd(C.today()).getFullYear()) + (Number(delta) || 0);
-    C.haptic('tap');
     A.refreshDetail();
   };
   /* 연간 ↔ 월별 전환 (기본 연간) */
   A.detailSetMode = function (v) {
     if (!A.detail) return;
     A.detail.view = v === 'month' ? 'month' : 'year';
-    C.haptic('tap');
     A.refreshDetail();
   };
   A.detailSetFilter = function (f) {
     if (!A.detail) return;
     A.detail.filter = (f === 'wed' || f === 'sat' || f === 'sun') ? f : 'all';
-    C.haptic('tap');
     A.refreshDetail();
   };
 
@@ -1061,7 +1122,6 @@
       '</div></div>';
     try { document.body.classList.add('sheet-open'); } catch (e) {}
     C.pushLayer({ id: 'att:day', close: function () { A._closeDayEditNow(); } });
-    C.haptic('tap');
   };
   A.refreshDayBody = function () {
     var b = C.$('attDayBody');
@@ -1083,7 +1143,6 @@
     if (!A.detail || !A.detail.day) return;
     if (k !== 'wed' && k !== 'sat' && k !== 'sun') return;
     A.detail.day.session = k;
-    C.haptic('toggle');
     A.refreshDayBody();
   };
 
@@ -1148,7 +1207,6 @@
       } else if (status === 'late' || status === 'absent') {
         await C.db.set(sub, status);
       } else return;
-      C.haptic(status === 'present' ? 'success' : 'check');
       A.refreshDetail();
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
   };
@@ -1166,7 +1224,6 @@
       var sub = 'together_attendance/' + date + '/' + sess + '/_reasons/' + memberId;
       if (!reason) { if (curR) await C.db.del(sub); return true; }
       await C.db.set(sub, reason);
-      C.haptic('check');
       return true;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
   };

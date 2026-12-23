@@ -23,7 +23,7 @@
       C.toast('오너·관리자만 열 수 있습니다.', 'info');
       v = 'me';
     }
-    C.ui.adView = v; C.saveRoute(); C.haptic('tap'); D.render(C.$('app'));
+    C.ui.adView = v; C.saveRoute(); D.render(C.$('app'));
   };
 
   D.render = function (root) {
@@ -109,7 +109,6 @@
     var me = C.auth.me(); if (!me) return false;
     var prefs = D.readNotifPrefsFromInputs();
     var pr = C.db.patch('together_users/' + me.key, { notifPrefs: prefs });
-    C.haptic('success');
     C.toast('알림 설정이 저장되었습니다.', 'success');
     try { await pr; return true; }
     catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }

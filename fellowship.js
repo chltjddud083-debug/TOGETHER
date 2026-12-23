@@ -124,7 +124,6 @@
     card.classList.toggle('collapsed', !isOpen);
     el.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     var ch = el.querySelector('.fcard-chev'); if (ch) ch.textContent = isOpen ? '▴' : '▾';
-    C.haptic('toggle');
   };
   F.toggleCardById = function (id) {
     var box = document.querySelector ? document.querySelector('.fcard[data-id="' + String(id).replace(/"/g, '\\"') + '"]') : null;
@@ -237,7 +236,6 @@
     if (!F.form) return;
     var i = F.form.people.indexOf(name);
     if (i >= 0) F.form.people.splice(i, 1); else F.form.people.push(name);
-    C.haptic('toggle');
     F.renderPeopleBox();
   };
   F.setAllPeople = function (on) {
@@ -247,7 +245,6 @@
       (F._extra || []).forEach(function (p) { if (all.indexOf(p) < 0) all.push(p); });
       F.form.people = all;
     } else F.form.people = [];
-    C.haptic('toggle');
     F.renderPeopleBox();
   };
   F.addPerson = function () {
@@ -260,7 +257,6 @@
     var pool = F._pool || [];
     F._pool = pool.concat(names.filter(function (n) { return pool.indexOf(n) < 0; }));
     F._extra = (F._extra || []).concat(names.filter(function (n) { return F._extra.indexOf(n) < 0; }));
-    C.haptic('check');
     F.renderPeopleBox();
   };
 
@@ -281,7 +277,6 @@
         await C.db.post('together_fellowship', { type: type, date: date, title: title, people: people, place: place, body: body, author: me.name || me.id, authorKey: me.key, createdAt: Date.now() });
         C.toast('교제록이 저장되었습니다.', 'success');
       }
-      C.haptic('success');
       F.form = null;
       C.closeModal();
       F.renderCurrent();

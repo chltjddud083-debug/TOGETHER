@@ -1073,3 +1073,55 @@ body.modal-open #fabHome, body.sheet-open #fabHome { display: none !important; }
 /* ---------- 1223-12: 회원 관리 최근 접속일 배지 ---------- */
 .user-last-seen { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 6px; background: #f1f5f9; border: 1px solid var(--line); color: #64748b; font-size: 11.5px; font-weight: 600; line-height: 1.4; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .user-last-seen.none { color: #94a3b8; background: #f8fafc; }
+
+/* ---------- 1223-13: 벌금 입금 완료 · 회비 납입 현황(수입 자동 연동) · 회비 신분(직장인/비직장인) ---------- */
+.acc-seg { margin-bottom: 8px; }
+.acc-auto-badge { display: inline-block; font-size: 9.5px; font-weight: 800; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; border-radius: 6px; padding: 0 5px; line-height: 1.5; vertical-align: middle; white-space: nowrap; }
+.tf-pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.tf-pay-item { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); border-radius: 10px; padding: 6px 8px; }
+.tf-pay-l { font-size: 10.5px; opacity: .85; font-weight: 700; }
+.tf-pay-v { font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tf-pay-v.tf-paid { color: #bbf7d0; }
+.tf-pay-v.tf-unpaid { color: #fde68a; }
+.fine-pay-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.fine-pay-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 34px; padding: 5px 12px; border-radius: 99px; border: 1.5px solid #cbd5e1; background: #fff; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.fine-pay-btn.paid { background: #dcfce7; border-color: #16a34a; color: #166534; }
+.fine-pay-btn.unpaid { background: #fff7ed; border-color: #f59e0b; color: #b45309; }
+.fine-pay-badge { display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.fine-pay-badge.paid { background: #dcfce7; color: #166534; }
+.fine-pay-badge.unpaid { background: #fff7ed; color: #b45309; border: 1px solid #fde68a; }
+.fine-pay-badge.partial { background: #fef3c7; color: #92400e; }
+.week-pay-row { margin-top: 4px; }
+.week-pay-row .fine-pay-btn { min-height: 28px; padding: 3px 8px; font-size: 11px; }
+.week-pay-row .fine-pay-badge { font-size: 10.5px; padding: 2px 6px; }
+.dues-chip { display: inline-block; font-size: 10.5px; font-weight: 800; border-radius: 99px; padding: 1px 7px; line-height: 1.5; white-space: nowrap; }
+.dues-chip.dues-worker { background: #dbeafe; color: #1d4ed8; }
+.dues-chip.dues-nonworker { background: #fef3c7; color: #92400e; }
+.dues-since { white-space: nowrap; }
+.dues-hist-note { font-size: 11.5px; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 5px 8px; margin: -6px 0 8px; line-height: 1.45; }
+.dues-head { padding: 12px; }
+.dues-rates { font-size: 12.5px; color: #334155; font-weight: 600; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; margin-top: 6px; }
+.dues-rates b { color: #1d4ed8; font-weight: 800; }
+.dues-year-nav { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.dues-year-nav .btn { min-height: 34px; padding: 5px 10px; }
+.dues-year-label { flex: 1; text-align: center; font-size: 16px; font-weight: 800; color: var(--navy); }
+.dues-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; margin-top: 8px; }
+.dues-actions .btn { min-height: 34px; padding: 5px 10px; font-size: 12.5px; }
+.dues-paidym-lab { display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 700; color: #475569; flex: 1 1 140px; min-width: 0; }
+.dues-paidym-lab .input { margin: 0; min-height: 34px; height: 34px; padding: 4px 6px; font-size: 12px; width: 100%; }
+.dues-edit-hint { margin-top: 6px; font-size: 11.5px; color: #92400e; background: #fef3c7; border-radius: 8px; padding: 6px 8px; line-height: 1.45; }
+.dues-card { padding: 10px; }
+.dues-wrap { border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.dues-tbl { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 560px; width: 100%; }
+.dues-tbl th, .dues-tbl td { border-bottom: 1px solid #f1f5f9; }
+.dues-tbl thead th { background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 800; padding: 6px 2px; text-align: center; white-space: nowrap; }
+.dues-tbl thead th.dues-name-th { position: sticky; left: 0; z-index: 3; text-align: left; padding: 6px 6px 6px 8px; min-width: 92px; max-width: 118px; box-shadow: 2px 0 0 var(--line); }
+.dues-name-cell { position: sticky; left: 0; z-index: 2; background: #fff; text-align: left; padding: 6px 6px 6px 8px; font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; min-width: 92px; max-width: 118px; overflow: hidden; text-overflow: ellipsis; box-shadow: 2px 0 0 var(--line); }
+.dues-row-la .dues-name-cell { background: #f8fafc; color: #64748b; }
+.dues-name-cell .la-badge { font-size: 9.5px; padding: 0 4px; }
+.dues-td { text-align: center; padding: 4px 2px; }
+.dues-cell, .dues-cell-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; color: transparent; font: inherit; font-size: 13px; font-weight: 800; line-height: 1; }
+.dues-cell.on { background: #dcfce7; border-color: #16a34a; color: #15803d; }
+.dues-cell-btn { border: 1.5px solid #cbd5e1; background: #fff; cursor: pointer; min-height: 34px; height: 34px; width: 32px; }
+.dues-cell-btn.on { background: #dcfce7; border-color: #16a34a; color: #15803d; }
+.dues-foot-note { font-size: 11.5px; color: #475569; font-weight: 600; margin: 8px 2px 4px; }

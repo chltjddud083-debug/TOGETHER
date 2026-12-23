@@ -9,8 +9,9 @@
     income: { label: '수입', cls: 'income', sign: '+' },
     expense: { label: '지출', cls: 'expense', sign: '−' }
   };
-  A.state = { month: '' };
+  A.state = { month: '', duesYear: 0 };
   A.form = null;
+  A.duesEdit = null;
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function validYm(ym) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(ym || '')); }
@@ -43,6 +44,8 @@
         memo: String(e.memo || ''),
         authorKey: e.authorKey || '',
         authorName: e.authorName || '',
+        source: e.source || '',
+        duesRef: (e.duesRef && typeof e.duesRef === 'object') ? e.duesRef : null,
         createdAt: e.createdAt || 0,
         updatedAt: e.updatedAt || 0
       });
@@ -107,7 +110,7 @@
     return '<button type="button" class="acc-row acc-row-' + t.cls + '" data-id="' + C.esc(e.id) + '" data-type="' + t.cls + '" onclick="TG.accounting.rowClick(\'' + C.esc(e.id) + '\')" title="' + C.esc(e.title || '') + '">' +
       '<span class="acc-row-date">' + d + '</span>' +
       '<span class="acc-row-amt">' + t.sign + A.num(e.amount) + '원</span>' +
-      '<span class="acc-row-title">' + C.esc(e.title || '(내역 없음)') + (e.memo ? ' <span class="acc-memo-ico" aria-label="메모 있음">📝</span>' : '') + '</span>' +
+      '<span class="acc-row-title">' + (e.source === 'dues' ? '<span class="acc-auto-badge">자동·회비</span> ' : '') + C.esc(e.title || '(내역 없음)') + (e.memo ? ' <span class="acc-memo-ico" aria-label="메모 있음">📝</span>' : '') + '</span>' +
       '</button>';
   }
 
@@ -162,16 +165,37 @@
       '<div class="ap-foot">※ 기준: ' + label + ' 수입·지출 내역과 ' + label + ' 말까지의 누적 현황입니다. 전월 이월 잔액은 이 달 이전 모든 기록의 수입 누적 − 지출 누적이며, 현재 잔액 = 전월 이월 잔액 + 당월 수지입니다. · 광양교회 청년회 동행부</div>';
   };
 
+  A.view = function () { return C.ui.accView === 'dues' ? 'dues' : 'ledger'; };
+  A.setView = function (v, noRender) {
+    var next = v === 'dues' ? 'dues' : 'ledger';
+    C.ui.accView = next;
+    if (C.saveRoute) C.saveRoute();
+    if (!noRender && C.$('app')) A.render(C.$('app'));
+    else if (!noRender && C.app && C.app.render) C.app.render();
+  };
+  A.subtabSeg = function (view) {
+    return '<div class="seg acc-seg">' +
+      '<button type="button" class="seg-btn' + (view === 'ledger' ? ' active' : '') + '" data-accv="ledger" onclick="TG.accounting.setView(\'ledger\')">수입·지출 장부</button>' +
+      '<button type="button" class="seg-btn' + (view === 'dues' ? ' active' : '') + '" data-accv="dues" onclick="TG.accounting.setView(\'dues\')">회비 납입 현황</button>' +
+      '</div>';
+  };
+
   A.render = function (root) {
     if (!root) return;
     var ym = A.ensureMonth();
+    var view = A.view();
+    if (view === 'dues') {
+      root.innerHTML = '<div class="page acc-page" id="accPage" data-month="' + ym + '" data-accview="dues">' + A.subtabSeg(view) + A.renderDues() + '</div>';
+      return;
+    }
     var list = A.listMonth(ym);
     var s = A.summary(ym);
     var can = A.canEdit();
     var me = C.auth.me();
     var label = A.monthLabel(ym);
     var today = C.today();
-    root.innerHTML = '<div class="page acc-page" id="accPage" data-month="' + ym + '">' +
+    root.innerHTML = '<div class="page acc-page" id="accPage" data-month="' + ym + '" data-accview="ledger">' +
+      A.subtabSeg(view) +
       '<div class="acc-screen">' +
         '<div class="card acc-head">' +
           '<div class="acc-month-nav">' +
@@ -228,6 +252,7 @@
       '<div class="kv"><span>날짜</span><b>' + C.fmtDay(e.date) + '</b></div>' +
       '<div class="kv"><span>내역</span><b>' + C.esc(e.title || '') + '</b></div>' +
       '<div class="kv"><span>금액</span><b>' + t.sign + C.won(e.amount) + '</b></div>' +
+      (e.source === 'dues' ? '<div class="kv"><span>연동</span><b>회비 납입 현황 자동 수입' + (e.duesRef ? ' (' + C.esc(String(e.duesRef.paidYm || '')) + ' 반영)' : '') + '</b></div>' : '') +
       (e.memo ? '<div class="kv"><span>메모</span><b class="acc-view-memo">' + C.esc(e.memo) + '</b></div>' : '') +
       '<div class="kv"><span>작성</span><b>' + C.esc(e.authorName || '') + '</b></div>' +
       '</div>' +
@@ -312,7 +337,6 @@
         C.toast(type === 'expense' ? '지출이 저장되었습니다.' : '수입이 저장되었습니다.', 'success');
       }
       A.state.month = date.slice(0, 7);
-      C.haptic('success');
       A.form = null;
       C.closeModal();
       A.render(C.$('app'));
@@ -329,7 +353,6 @@
       try {
         await C.db.del('together_accounting/' + id);
         if (A.form && A.form.id === id) { A.form = null; C.closeModal(); }
-        C.haptic('check');
         C.toast('삭제되었습니다.');
         A.render(C.$('app'));
       } catch (err) {}
@@ -440,7 +463,6 @@
       if (a.parentNode) a.parentNode.removeChild(a);
       setTimeout(function () { try { U.revokeObjectURL(url); } catch (e) {} }, 2000);
       A.lastExport = { name: name, xls: html, mime: 'application/vnd.ms-excel;charset=utf-8', ym: ym };
-      C.haptic('success');
       C.toast(A.monthLabel(ym) + ' 회계장부 엑셀(XLS)을 저장했어요.', 'success');
       return true;
     } catch (e) {
@@ -545,7 +567,327 @@
   A.togglePdfRotate = function () {
     if (!A.preview) return;
     A.preview.rotated = !A.preview.rotated;
-    C.haptic('toggle');
     A.pdfPreviewLayout();
+  };
+
+  /* ========================================================================
+     회비 납입 현황 (1223-13) — together_accounting/duesConfig · duesPaid
+     duesPaid/<year>/<memberId>/<month> = { paid:true, paidYm:'YYYY-MM', amount, type, paidAt }
+     month = 1~12월 해당 회비 월 · paidYm = 수입으로 잡히는 입금 반영 월
+     ======================================================================== */
+  A.DUES_DEFAULTS = { worker: 10000, nonworker: 5000 };
+  A.duesConfig = function () {
+    var raw = (C.data.together_accounting || {}).duesConfig || {};
+    var w = Number(raw.worker), n = Number(raw.nonworker);
+    var hasW = raw.worker !== undefined && raw.worker !== null && raw.worker !== '';
+    var hasN = raw.nonworker !== undefined && raw.nonworker !== null && raw.nonworker !== '';
+    return {
+      worker: (hasW && isFinite(w) && w >= 0) ? Math.round(w) : A.DUES_DEFAULTS.worker,
+      nonworker: (hasN && isFinite(n) && n >= 0) ? Math.round(n) : A.DUES_DEFAULTS.nonworker
+    };
+  };
+  A.duesTypeAt = function (member, year, month) {
+    var att = C.attendance;
+    if (att && att.duesTypeAt) return att.duesTypeAt(member, year, month);
+    return (member && member.duesType === 'nonworker') ? 'nonworker' : 'worker';
+  };
+  A.duesTypeLabel = function (t) { return t === 'nonworker' ? '비직장인' : '직장인'; };
+  A.duesRateAt = function (member, year, month, config) {
+    var cfg = config || A.duesConfig();
+    var type = A.duesTypeAt(member, year, month);
+    return Number(cfg[type]) || 0;
+  };
+  A.duesPaidRoot = function () { return (C.data.together_accounting || {}).duesPaid || {}; };
+  A.duesRec = function (year, memberId, month) {
+    var y = A.duesPaidRoot()[String(year)] || {};
+    var mm = y[memberId] || {};
+    var rec = mm[String(month)];
+    return (rec && typeof rec === 'object') ? rec : null;
+  };
+  A.isDuesPaid = function (year, memberId, month) {
+    var r = A.duesRec(year, memberId, month);
+    return !!(r && r.paid);
+  };
+  A.duesMonthsOf = function (year, memberId, paidYm) {
+    var out = [];
+    for (var m = 1; m <= 12; m++) {
+      var r = A.duesRec(year, memberId, m);
+      if (!r || !r.paid) continue;
+      if (paidYm !== undefined && paidYm !== null && String(r.paidYm || '') !== String(paidYm)) continue;
+      out.push(m);
+    }
+    return out;
+  };
+  /* [1,2,3,4] → "1-4월" · [1,3,5] → "1, 3, 5월" · [1,2,4,5,6] → "1-2, 4-6월" · [3] → "3월" */
+  A.formatMonthsRange = function (months) {
+    var arr = [];
+    (months || []).forEach(function (m) { m = Number(m); if (m >= 1 && m <= 12 && m === Math.floor(m) && arr.indexOf(m) < 0) arr.push(m); });
+    arr.sort(function (a, b) { return a - b; });
+    if (!arr.length) return '';
+    var parts = [], start = arr[0], prev = arr[0];
+    for (var i = 1; i < arr.length; i++) {
+      if (arr[i] === prev + 1) { prev = arr[i]; continue; }
+      parts.push(start === prev ? String(start) : (start + '-' + prev));
+      start = prev = arr[i];
+    }
+    parts.push(start === prev ? String(start) : (start + '-' + prev));
+    return parts.join(', ') + '월';
+  };
+  A.duesMembers = function () {
+    var att = C.attendance, seen = {}, out = [];
+    if (!att) return out;
+    att.members(false).forEach(function (m) { if (!seen[m.id]) { seen[m.id] = 1; out.push(m); } });
+    att.longAbsentMembers().forEach(function (m) { if (!seen[m.id]) { seen[m.id] = 1; out.push(Object.assign({ active: m.active !== false }, m)); } });
+    out.sort(att.compareOrder);
+    return out;
+  };
+  A.duesYear = function () {
+    if (!A.state.duesYear) A.state.duesYear = Number(C.today().slice(0, 4));
+    return A.state.duesYear;
+  };
+  A.setDuesYear = function (y) {
+    y = Number(y);
+    if (!isFinite(y) || y < 2000 || y > 2100) return;
+    A.state.duesYear = y;
+    A.duesEdit = null;
+    A.render(C.$('app'));
+  };
+  A.stepDuesYear = function (n) { A.setDuesYear(A.duesYear() + (Number(n) || 0)); };
+  A.duesDraftOn = function (memberId, month) {
+    if (!A.duesEdit || !A.duesEdit.draft[memberId]) return false;
+    return !!A.duesEdit.draft[memberId][String(month)];
+  };
+  A.startDuesEdit = function () {
+    if (!A.canEdit()) { C.toast('회비 납입 수정은 오너·관리자·임원만 할 수 있습니다.', 'info'); return; }
+    var year = A.duesYear();
+    var draft = {}, orig = {};
+    A.duesMembers().forEach(function (m) {
+      draft[m.id] = {}; orig[m.id] = {};
+      for (var mo = 1; mo <= 12; mo++) {
+        var r = A.duesRec(year, m.id, mo);
+        var on = !!(r && r.paid);
+        draft[m.id][String(mo)] = on;
+        if (on) orig[m.id][String(mo)] = C.clone(r);
+      }
+    });
+    A.duesEdit = { year: year, draft: draft, orig: orig, paidYm: validYm(A.state.month) ? A.state.month : A.todayYm() };
+    A.render(C.$('app'));
+  };
+  A.cancelDuesEdit = function () {
+    A.duesEdit = null;
+    A.render(C.$('app'));
+  };
+  A.setDuesPaidYm = function (v) {
+    if (!A.duesEdit) return;
+    if (validYm(v)) A.duesEdit.paidYm = v;
+  };
+  A.toggleDuesCell = function (memberId, month) {
+    if (!A.duesEdit || !A.canEdit()) return;
+    month = Number(month);
+    if (!(month >= 1 && month <= 12)) return;
+    var mid = String(memberId), k = String(month);
+    if (!A.duesEdit.draft[mid]) A.duesEdit.draft[mid] = {};
+    var next = !A.duesEdit.draft[mid][k];
+    A.duesEdit.draft[mid][k] = next;
+    var btn = C.$('duesCell_' + mid + '_' + month);
+    if (btn) {
+      btn.classList.toggle('on', next);
+      btn.setAttribute('data-on', next ? '1' : '0');
+      btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+      btn.textContent = next ? '✓' : '';
+    }
+  };
+  /* 자동 회비 수입 생성/업신/삭제 — (year, memberId, paidYm) 조합당 1개 */
+  A.syncDuesIncome = async function (year, affected, cfg, me) {
+    var col = C.data.together_accounting || {};
+    var existing = [];
+    for (var id in col) {
+      var e = col[id];
+      if (e && e.source === 'dues' && e.duesRef && String(e.duesRef.year) === String(year)) existing.push({ id: id, entry: e });
+    }
+    var mids = Object.keys(affected || {});
+    for (var mi = 0; mi < mids.length; mi++) {
+      var mid = mids[mi];
+      var yms = Object.keys(affected[mid] || {});
+      var member = (C.data.together_members || {})[mid] || { name: '' };
+      var disp = (C.attendance && C.attendance.displayName) ? C.attendance.displayName(member) : (member.name || '');
+      if (!disp) disp = member.name || mid;
+      for (var yi = 0; yi < yms.length; yi++) {
+        var paidYm = yms[yi];
+        if (!validYm(paidYm)) continue;
+        var months = A.duesMonthsOf(year, mid, paidYm);
+        var found = null;
+        for (var j = 0; j < existing.length; j++) {
+          var ref = existing[j].entry.duesRef || {};
+          if (String(ref.memberId) === String(mid) && String(ref.paidYm) === String(paidYm)) { found = existing[j]; break; }
+        }
+        if (!months.length) {
+          if (found) await C.db.del('together_accounting/' + found.id);
+          continue;
+        }
+        var amount = 0;
+        months.forEach(function (mo) { amount += A.duesRateAt(member, year, mo, cfg); });
+        var title = disp + ' ' + A.formatMonthsRange(months) + ' 회비 납입';
+        var date = paidYm + '-01';
+        var dueRef = { year: String(year), memberId: mid, paidYm: paidYm };
+        if (found) {
+          await C.db.patch('together_accounting/' + found.id, {
+            type: 'income', date: date, title: title, amount: amount, memo: '회비 납입 현황 자동 연동',
+            source: 'dues', duesRef: dueRef, updatedAt: Date.now()
+          });
+        } else {
+          var key = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          var rec = {
+            id: key, type: 'income', date: date, title: title, amount: amount, memo: '회비 납입 현황 자동 연동',
+            authorKey: me.key || '', authorName: me.name || me.id || '',
+            source: 'dues', duesRef: dueRef, createdAt: Date.now(), updatedAt: Date.now()
+          };
+          await C.db.set('together_accounting/' + key, rec);
+          existing.push({ id: key, entry: rec });
+        }
+      }
+    }
+  };
+  A.saveDuesEdit = async function () {
+    if (!A.canEdit()) { C.toast('회비 납입 수정은 오너·관리자·임원만 할 수 있습니다.', 'info'); return; }
+    if (!A.duesEdit) return;
+    var ed = A.duesEdit;
+    var year = ed.year;
+    var paidYm = validYm(ed.paidYm) ? ed.paidYm : A.todayYm();
+    var me = C.auth.me() || {};
+    var cfg = A.duesConfig();
+    var members = A.duesMembers();
+    var now = Date.now();
+    var added = 0, removed = 0;
+    var affected = {};
+    var ops = [];
+    members.forEach(function (m) {
+      var mid = m.id;
+      for (var mo = 1; mo <= 12; mo++) {
+        var k = String(mo);
+        var was = !!(ed.orig[mid] && ed.orig[mid][k]);
+        var nowOn = !!(ed.draft[mid] && ed.draft[mid][k]);
+        if (!was && nowOn) {
+          var type = A.duesTypeAt(m, year, mo);
+          var amount = Number(cfg[type]) || 0;
+          ops.push({ kind: 'set', path: 'together_accounting/duesPaid/' + year + '/' + mid + '/' + mo, val: { paid: true, paidYm: paidYm, amount: amount, type: type, paidAt: now } });
+          added++;
+          if (!affected[mid]) affected[mid] = {};
+          affected[mid][paidYm] = true;
+        } else if (was && !nowOn) {
+          var oldRec = (ed.orig[mid] && ed.orig[mid][k]) || {};
+          ops.push({ kind: 'del', path: 'together_accounting/duesPaid/' + year + '/' + mid + '/' + mo });
+          removed++;
+          var oldYm = oldRec.paidYm ? String(oldRec.paidYm) : '';
+          if (oldYm) { if (!affected[mid]) affected[mid] = {}; affected[mid][oldYm] = true; }
+        }
+      }
+    });
+    if (!ops.length) { C.toast('변경된 체크가 없습니다.', 'info'); A.duesEdit = null; A.render(C.$('app')); return; }
+    var saveBtn = C.$('duesSaveBtn'); if (saveBtn) saveBtn.disabled = true;
+    try {
+      for (var i = 0; i < ops.length; i++) {
+        if (ops[i].kind === 'set') await C.db.set(ops[i].path, ops[i].val);
+        else await C.db.del(ops[i].path);
+      }
+      await A.syncDuesIncome(year, affected, cfg, me);
+      A.state.month = paidYm;
+      A.duesEdit = null;
+      C.toast('회비 납입 현황을 저장했습니다. (' + added + '개월 추가' + (removed ? ' · ' + removed + '개월 취소' : '') + ')', 'success');
+      A.render(C.$('app'));
+    } catch (e) {
+      if (!e.code) C.toast(e.message || '오류', 'error');
+      if (saveBtn) saveBtn.disabled = false;
+    }
+  };
+  A.openDuesConfig = function () {
+    if (!A.canEdit()) { C.toast('회비 단가 설정은 오너·관리자·임원만 할 수 있습니다.', 'info'); return; }
+    var cfg = A.duesConfig();
+    var html = '<div class="form-grid">' +
+      '<label class="cfg-lab">직장인 월 회비 (원)<input class="input" id="duesCfgWorker" type="text" inputmode="numeric" value="' + A.num(cfg.worker) + '" oninput="TG.accounting.fmtAmountInput(this)"></label>' +
+      '<label class="cfg-lab">비직장인 월 회비 (원)<input class="input" id="duesCfgNonworker" type="text" inputmode="numeric" value="' + A.num(cfg.nonworker) + '" oninput="TG.accounting.fmtAmountInput(this)"></label>' +
+      '</div>' +
+      '<div class="foot-note">기본값: 직장인 10,000원 · 비직장인 5,000원 · 변경한 단가는 이후 회비 계산·자동 수입 금액에 바로 적용됩니다.</div>' +
+      '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button><button type="button" class="btn primary" id="duesCfgSaveBtn" onclick="TG.accounting.saveDuesConfig()">저장</button></div>';
+    C.modal('💛 회비 단가 설정', html);
+  };
+  A.saveDuesConfig = async function () {
+    try {
+      if (!A.canEdit()) throw new Error('회비 단가 설정은 오너·관리자·임원만 할 수 있습니다.');
+      var ws = String(C.val('duesCfgWorker')).replace(/[^0-9]/g, '');
+      var ns = String(C.val('duesCfgNonworker')).replace(/[^0-9]/g, '');
+      if (ws === '' || ns === '') throw new Error('월 회비 단가를 입력하세요.');
+      var w = Number(ws), n = Number(ns);
+      if (!isFinite(w) || !isFinite(n)) throw new Error('월 회비 단가를 입력하세요.');
+      if (w > 99999999 || n > 99999999) throw new Error('금액이 너무 큽니다.');
+      var me = C.auth.me() || {};
+      await C.db.set('together_accounting/duesConfig', { worker: Math.round(w), nonworker: Math.round(n), updatedAt: Date.now(), by: me.key || '' });
+      C.toast('회비 단가를 저장했습니다. (직장인 ' + C.won(w) + ' · 비직장인 ' + C.won(n) + ')', 'success');
+      C.closeModal();
+      A.render(C.$('app'));
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+  };
+
+  A.renderDues = function () {
+    var year = A.duesYear();
+    var can = A.canEdit();
+    var cfg = A.duesConfig();
+    if (A.duesEdit && A.duesEdit.year !== year) A.duesEdit = null;
+    var editing = !!A.duesEdit && can;
+    var members = A.duesMembers();
+    var head = '<div class="card dues-head">' +
+      '<div class="card-head"><div><div class="card-title">💛 회비 납입 현황</div><div class="card-sub">부서원별 1~12월 납입 체크 · 체크한 달은 입금 반영 월의 수입으로 자동 반영됩니다</div></div>' +
+      (can ? '<button type="button" class="btn ghost small" id="duesConfigBtn" onclick="TG.accounting.openDuesConfig()">단가 설정</button>' : '') +
+      '</div>' +
+      '<div class="dues-rates" id="duesRates">직장인 <b>' + C.won(cfg.worker) + '</b> · 비직장인 <b>' + C.won(cfg.nonworker) + '</b></div>' +
+      '<div class="dues-year-nav">' +
+        '<button type="button" class="btn ghost small" id="duesPrevYear" aria-label="이전 해" onclick="TG.accounting.stepDuesYear(-1)">◀</button>' +
+        '<div class="dues-year-label" id="duesYearLabel">' + year + '년</div>' +
+        '<button type="button" class="btn ghost small" id="duesNextYear" aria-label="다음 해" onclick="TG.accounting.stepDuesYear(1)">▶</button>' +
+      '</div>' +
+      '<div class="dues-actions">' +
+        (editing
+          ? '<label class="dues-paidym-lab" for="duesPaidYm">입금 반영 월<input class="input sm" id="duesPaidYm" type="month" value="' + C.esc(A.duesEdit.paidYm) + '" onchange="TG.accounting.setDuesPaidYm(this.value)"></label>' +
+            '<button type="button" class="btn ghost small" id="duesCancelBtn" onclick="TG.accounting.cancelDuesEdit()">취소</button>' +
+            '<button type="button" class="btn primary small" id="duesSaveBtn" onclick="TG.accounting.saveDuesEdit()">저장</button>'
+          : (can
+            ? '<button type="button" class="btn primary small" id="duesEditBtn" onclick="TG.accounting.startDuesEdit()">✏️ 수정</button>'
+            : '<span class="muted small" id="duesReadonly">🔒 열람 전용</span>')) +
+      '</div>' +
+      (editing ? '<div class="dues-edit-hint">체크를 바꾸고 <b>저장</b>을 누르면 새로 체크한 달이 <b>입금 반영 월</b>의 수입으로 자동 생성·갱신됩니다. 체크를 모두 해제하면 자동 수입도 삭제됩니다.</div>' : '') +
+      '</div>';
+
+    var headCells = '<tr><th class="dues-name-th">이름</th>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (mo) { return '<th>' + mo + '월</th>'; }).join('') + '</tr>';
+    var paidCnt = 0, paidSum = 0;
+    var rows = members.length ? members.map(function (m) {
+      var att = C.attendance;
+      var dn = (att && att.displayName) ? att.displayName(m) : (m.name || '');
+      var curType = (att && att.duesTypeOf) ? att.duesTypeOf(m) : (m.duesType === 'nonworker' ? 'nonworker' : 'worker');
+      var la = (att && att.isLongAbsent) ? att.isLongAbsent(m) : false;
+      var cells = '';
+      for (var mo = 1; mo <= 12; mo++) {
+        var rec = A.duesRec(year, m.id, mo);
+        var on = editing ? A.duesDraftOn(m.id, mo) : !!(rec && rec.paid);
+        if (!editing && on) { paidCnt++; paidSum += Number(rec.amount) || 0; }
+        if (editing) {
+          cells += '<td class="dues-td"><button type="button" class="dues-cell-btn' + (on ? ' on' : '') + '" id="duesCell_' + C.esc(m.id) + '_' + mo + '" data-mid="' + C.esc(m.id) + '" data-m="' + mo + '" data-on="' + (on ? '1' : '0') + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + C.esc(dn) + ' ' + mo + '월 회비 ' + (on ? '납입' : '미납') + '" onclick="TG.accounting.toggleDuesCell(\'' + C.esc(m.id) + '\',' + mo + ')">' + (on ? '✓' : '') + '</button></td>';
+        } else {
+          var tip = on ? (mo + '월 · ' + (rec.paidYm || '') + ' 입금' + (rec.amount ? ' · ' + C.won(rec.amount) : '')) : (mo + '월 미납');
+          cells += '<td class="dues-td"><span class="dues-cell' + (on ? ' on' : '') + '" data-mid="' + C.esc(m.id) + '" data-m="' + mo + '" title="' + C.esc(tip) + '" aria-label="' + C.esc(tip) + '">' + (on ? '✓' : '') + '</span></td>';
+        }
+      }
+      return '<tr data-mid="' + C.esc(m.id) + '"' + (la ? ' class="dues-row-la"' : '') + '>' +
+        '<th class="dues-name-cell" scope="row"><b>' + C.esc(dn) + '</b>' +
+        ' <span class="dues-badge dues-' + curType + '" data-dues-type="' + curType + '">' + (curType === 'nonworker' ? '비' : '직') + '</span>' +
+        (la ? ' <span class="pill la-badge">장기결석</span>' : '') +
+        '</th>' + cells + '</tr>';
+    }).join('') : '<tr><td colspan="13"><div class="empty">등록된 부서원이 없습니다.</div></td></tr>';
+
+    var tbl = '<div class="card dues-card">' +
+      '<div class="table-wrap dues-wrap" id="duesWrap"><table class="dues-tbl" id="duesTable"><thead>' + headCells + '</thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="dues-foot-note" id="duesSummary">' + year + '년 납입 완료 ' + paidCnt + '건 · ' + C.won(paidSum) + ' · 표는 옆으로 밀어서 1~12월을 볼 수 있습니다</div>' +
+      '<div class="foot-note">보기 전용으로 열리며, 오너·관리자·임원이 <b>✏️ 수정</b>을 누르면 1~12월 체크를 바꿀 수 있습니다 · 저장 시 새로 체크한 달이 <b>입금 반영 월</b>의 <b>수입</b>으로 자동 생성·업신되고, 모두 해제하면 그 자동 수입이 삭제됩니다 · 회비 단가는 <b>단가 설정</b>에서 바꿉니다 · 직장인/비직장인 전환일이 있는 부서원은 그 달부터 달라진 단가가 적용됩니다</div>' +
+      '</div>';
+    return head + tbl;
   };
 })();

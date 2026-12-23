@@ -266,7 +266,7 @@
     },
     {
       "ok": true,
-      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 09:06 / 접속 기록 없음)"
+      "msg": "회원 관리: 최근 접속일 배지(.user-last-seen) — 로그인 직후 기록=오늘 HH:MM · 대기 회원=접속 기록 없음 · lastSeenAt DB 기록 (최근 접속 오늘 09:31 / 접속 기록 없음)"
     },
     {
       "ok": true,
@@ -926,7 +926,31 @@
     },
     {
       "ok": true,
+      "msg": "총 정산금 카드: 입금 전 입금 완료 0원 · 남은 미납금 = 총 정산금"
+    },
+    {
+      "ok": true,
+      "msg": "벌금 입금 완료 토글 → together_mission_config/finePaid/<week>/<user> 낙관적 저장"
+    },
+    {
+      "ok": true,
+      "msg": "벌금 카드·정산표 행: ✓ 입금 완료 버튼(초록) 표시"
+    },
+    {
+      "ok": true,
+      "msg": "총 정산금 카드: 입금 완료 6,000원 · 남은 미납금 6,000원"
+    },
+    {
+      "ok": true,
+      "msg": "벌금 입금 완료는 회계 표와 무관(회계 데이터 변경 0)"
+    },
+    {
+      "ok": true,
       "msg": "미션(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "입금 완료 다시 탭 → 미납 전환(경로 삭제)"
     },
     {
       "ok": true,
@@ -970,7 +994,11 @@
     },
     {
       "ok": true,
-      "msg": "부서원 관리: 전화(tel:)·문자(sms:)·카톡 바로 연결 버튼"
+      "msg": "부서원 관리: 전화(tel:)·문자(sms:)만 — 💛 카톡 버튼 제거"
+    },
+    {
+      "ok": true,
+      "msg": "부서원 관리 행: 회비 신분 배지(직장인) 표시"
     },
     {
       "ok": true,
@@ -978,11 +1006,19 @@
     },
     {
       "ok": true,
-      "msg": "부서원 관리 전화·문자·카톡(390) 가로 넘침 없음 (390 ≤ 390)"
+      "msg": "부서원 관리 전화·문자(390) 가로 넘침 없음 (390 ≤ 390)"
     },
     {
       "ok": true,
-      "msg": "카톡 버튼 → 번호 복사 + 안내 토스트 + kakaotalk:// 앱 열기 시도"
+      "msg": "부서원 폼: 전환 이력 표시 · 같은 신분이면 전환일칸 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "신분 변경(비직장인) → 전환일 입력칸 표시"
+    },
+    {
+      "ok": true,
+      "msg": "부서원 폼: 직장인→비직장인 전환일(2026-07-01) 이력 저장 · 6월 직장인/7월 비직장인 · 목록 배지·전환일 표시"
     },
     {
       "ok": true,
@@ -1258,7 +1294,7 @@
     },
     {
       "ok": true,
-      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (5ms)"
+      "msg": "상태 수정 → 0ms 즉시 팝업·달력 반영 (10ms)"
     },
     {
       "ok": true,
@@ -1562,7 +1598,71 @@
     },
     {
       "ok": true,
+      "msg": "회계 상단 서브탭 2개: 수입·지출 장부 | 회비 납입 현황"
+    },
+    {
+      "ok": true,
+      "msg": "회비 납입 현황 표: 부서원 행 · 1~12월 칸 (6명 × 12)"
+    },
+    {
+      "ok": true,
+      "msg": "회비 납입 현황 상단: 단가(직장인 10,000원 · 비직장인 5,000원) · 수정 · 단가 설정"
+    },
+    {
+      "ok": true,
+      "msg": "회비 납입 현황(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "단가 설정 저장 → 직장인 12,000원 반영"
+    },
+    {
+      "ok": true,
+      "msg": "수정 버튼 → 편집 모드(입금 반영 월 2026-12 · 취소 · 저장 · 12개월 체크 버튼)"
+    },
+    {
+      "ok": true,
+      "msg": "편집 모드: 1~4월 셀 탭 → 체크(초록)"
+    },
+    {
+      "ok": true,
+      "msg": "저장 → 자동 수입 \"위건오b 1-4월 회비 납입\" 40,000원 · 2026-12 반영"
+    },
+    {
+      "ok": true,
+      "msg": "duesPaid/<year>/<member>/<month> 저장: paid·paidYm·amount·type · 보기 전용 체크 표시"
+    },
+    {
+      "ok": true,
+      "msg": "회계 장부 당월 수입에 자동 회비 수입 포함 (270,000 → 310,000원)"
+    },
+    {
+      "ok": true,
+      "msg": "수입·지출 장부: [자동·회비] 배지 + 자동 수입 내역 표시"
+    },
+    {
+      "ok": true,
+      "msg": "엑셀에도 자동 회비 수입·증가한 잔액 포함"
+    },
+    {
+      "ok": true,
+      "msg": "회비 납입 현황 저장 후(390) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "체크 해제 저장 → 자동 회비 수입 삭제"
+    },
+    {
+      "ok": true,
       "msg": "부서원: 회계 열람 전용(+수입/+지출 없음 · PDF 뽑기 가능)"
+    },
+    {
+      "ok": true,
+      "msg": "부서원: 회비 납입 현황 열람 전용(수정·단가 설정 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "회비 납입 현황 부서원(390) 가로 넘침 없음 (390 ≤ 390)"
     },
     {
       "ok": true,
@@ -1638,15 +1738,15 @@
     },
     {
       "ok": true,
-      "msg": "TG.haptic 패턴: tap/check/success/warn"
+      "msg": "TG.haptic 패턴: tap(8ms)/check/success/warn"
     },
     {
       "ok": true,
-      "msg": "버튼 터치 전역 tap 햅틱(10ms)"
+      "msg": "버튼 터치 전역 tap 햅틱(8ms 1틱)"
     },
     {
       "ok": true,
-      "msg": "한 번 누르면 햅틱 1회만: pointerdown tap → 120ms 뒤 click success/toggle 무시 ([10])"
+      "msg": "한 번 누르면 햅틱 1회만: pointerdown tap → 500ms 뒤 click success/toggle/tap/check 모두 무시 ([8])"
     },
     {
       "ok": true,
@@ -1746,7 +1846,7 @@
     },
     {
       "ok": true,
-      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (2ms)"
+      "msg": "출석 체크: 서버 600ms 지연 중에도 UI 즉시 반영 (11ms)"
     },
     {
       "ok": true,
@@ -1795,6 +1895,14 @@
     {
       "ok": true,
       "msg": "360-end 하단 6탭 겹침·잘림·넘침 0 (60/60/60/60/60/60px, vw 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 회비 납입 현황 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 회비 납입 현황: 표 내부 가로 스크롤 · 이름 열 왼쪽 고정 (24px)"
     },
     {
       "ok": true,
@@ -1872,7 +1980,8 @@
     "test/shots/16-accounting.png",
     "test/shots/17b-accounting-pdf-preview.png",
     "test/shots/17c-accounting-pdf-preview-rotated.png",
-    "test/shots/17-accounting-print.png"
+    "test/shots/17-accounting-print.png",
+    "test/shots/16b-accounting-dues.png"
   ],
   "netPaths": [
     "GET together_users",
@@ -1943,10 +2052,10 @@
     "최성영0/10/10/1진행 중"
   ],
   "lastSeenUi": {
-    "my": "최근 접속 오늘 09:06",
-    "title": "최근 접속: 2026.12.23 09:06",
+    "my": "최근 접속 오늘 09:31",
+    "title": "최근 접속: 2026.12.23 09:31",
     "none": "접속 기록 없음",
-    "dbSeen": 1797984393676,
+    "dbSeen": 1797985904358,
     "badges": 2,
     "cards": 2,
     "fs": 11.5
@@ -1987,7 +2096,7 @@
     "copiedHead": "역대하 27:1 요담이 위에 나아갈 때에 나이 이십 오세라 예루살렘에서 "
   },
   "alarm": {
-    "vib": 10,
+    "vib": 8,
     "osc": 5,
     "notifs": 1
   },
@@ -2008,6 +2117,27 @@
     "foot": "12,000원",
     "daily": "12,000원",
     "weekly": "0원"
+  },
+  "fineUi": {
+    "wk": "2026-12-21",
+    "total": 12000,
+    "target": "u_f59d189c889ce9c89432",
+    "targetFine": 6000,
+    "accBefore": "{}"
+  },
+  "finePaidUi": {
+    "paid": true,
+    "rec": {
+      "paid": true,
+      "paidAt": 1797985927408,
+      "by": "u_f59d189c889ce9c89432"
+    },
+    "totalPaid": "6,000원",
+    "totalUnpaid": "6,000원",
+    "btnText": "✓ 입금 완료",
+    "btnPaid": true,
+    "settleBtn": true,
+    "accSame": true
   },
   "aTabs": [
     "check",
@@ -2067,8 +2197,28 @@
     "has": true,
     "call": "tel:01012345678",
     "sms": "sms:01012345678",
-    "kakao": true,
+    "kakao": false,
+    "btnCount": 2,
+    "text": "📞 전화💬 문자",
+    "duesChip": "직장인",
     "othersNoBtn": true
+  },
+  "syDues": {
+    "type": "nonworker",
+    "hist": [
+      {
+        "type": "worker",
+        "effectiveDate": "2026-01-01"
+      },
+      {
+        "type": "nonworker",
+        "effectiveDate": "2026-07-01"
+      }
+    ],
+    "at6": "worker",
+    "at7": "nonworker",
+    "badge": "비직장인",
+    "text": "≡선가영s 비직장인 2026-07-01부터✏️ 수정장기결석⏸ 비활성🗑"
   },
   "attLong": {
     "exists": true,
@@ -2106,7 +2256,7 @@
     "🏆 김출석"
   ],
   "daySync": {
-    "el": 5,
+    "el": 10,
     "pill": "출석",
     "cell": true
   },
@@ -2130,8 +2280,8 @@
     "exTotal": "80,000원",
     "inRows": 2,
     "exRows": 1,
-    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzdiltmz47b\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzdiltmz47b')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzdilz8lxho\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzdilz8lxho')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
-    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzdim599u6x\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzdim599u6x')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
+    "inHtml": "<button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzeez6tmss4\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzeez6tmss4')\" title=\"주일 헌금\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+200,000원</span><span class=\"acc-row-title\">주일 헌금</span></button><button type=\"button\" class=\"acc-row acc-row-income\" data-id=\"amxzeezcbfqft\" data-type=\"income\" onclick=\"TG.accounting.rowClick('amxzeezcbfqft')\" title=\"회비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">+50,000원</span><span class=\"acc-row-title\">회비</span></button>",
+    "exHtml": "<button type=\"button\" class=\"acc-row acc-row-expense\" data-id=\"amxzeezhyj20h\" data-type=\"expense\" onclick=\"TG.accounting.rowClick('amxzeezhyj20h')\" title=\"활동비\"><span class=\"acc-row-date\">12/23</span><span class=\"acc-row-amt\">−80,000원</span><span class=\"acc-row-title\">활동비 <span class=\"acc-memo-ico\" aria-label=\"메모 있음\">📝</span></span></button>"
   },
   "apvInfo": {
     "ratio": "297:210",
@@ -2184,6 +2334,56 @@
     "boxH": 733,
     "fits": true,
     "printScale": "0.732"
+  },
+  "duesInfo0": {
+    "rows": 6,
+    "members": 6,
+    "cells": 72,
+    "heads": [
+      "이름",
+      "1월",
+      "2월",
+      "3월",
+      "4월",
+      "5월",
+      "6월",
+      "7월",
+      "8월",
+      "9월",
+      "10월",
+      "11월",
+      "12월"
+    ],
+    "rates": "직장인 10,000원 · 비직장인 5,000원",
+    "editBtn": true,
+    "cfgBtn": true,
+    "year": "2026년",
+    "mid": "p012",
+    "disp": "위건오b"
+  },
+  "duesSaved": {
+    "autoCount": 1,
+    "title": "위건오b 1-4월 회비 납입",
+    "amount": 40000,
+    "date": "2026-12-01",
+    "paidYm": "2026-12",
+    "memo": "회비 납입 현황 자동 연동",
+    "rec1": {
+      "paid": true,
+      "paidYm": "2026-12",
+      "amount": 10000,
+      "type": "worker",
+      "paidAt": 1797985965340
+    },
+    "rec4": {
+      "paid": true,
+      "paidYm": "2026-12",
+      "amount": 10000,
+      "type": "worker",
+      "paidAt": 1797985965340
+    },
+    "summaryIncome": 310000,
+    "cellOn": true
   },
   "boot": {
     "immediate": {
@@ -2242,7 +2442,7 @@
     "after": false
   },
   "optimisticAttendance": {
-    "el": 2,
+    "el": 11,
     "before": false,
     "after": true
   },
@@ -2294,8 +2494,8 @@
   },
   "consoleErrors": [],
   "summary": {
-    "passed": 460,
+    "passed": 487,
     "failed": 0,
-    "total": 460
+    "total": 487
   }
 }

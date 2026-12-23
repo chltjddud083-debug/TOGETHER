@@ -73,6 +73,7 @@
       else if (tab === 'fellowship' && ['dept', 'officer', 'visit'].indexOf(data.subtab) >= 0) C.ui.fellowshipType = data.subtab;
       else if (tab === 'meeting' && ['check', 'stats'].indexOf(data.subtab) >= 0) C.ui.aView = data.subtab;
       else if (tab === 'admin' && ['me', 'users', 'backup', 'rules'].indexOf(data.subtab) >= 0) C.ui.adView = data.subtab;
+      else if (tab === 'accounting' && ['ledger', 'dues'].indexOf(data.subtab) >= 0) C.ui.accView = data.subtab;
     }
     if (tab === 'meeting' && data.date && C.attendance && C.attendance.openDate) {
       C.attendance.openDate(data.date, data.session || null);

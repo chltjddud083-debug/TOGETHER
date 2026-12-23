@@ -220,7 +220,6 @@
     C.lsSet('tg_bible_font', next);
     var body = C.$('bibleBody');
     if (body) body.style.fontSize = next + 'px';
-    C.haptic('tap');
     return next;
   };
 
@@ -289,10 +288,8 @@
         el.classList.remove('selected');
         el.classList.add('copied');
         setTimeout(function () { try { el.classList.remove('copied'); } catch (e) {} }, 1200);
-        C.haptic('check');
         C.toast('복사했어요: ' + label, 'success');
       } else {
-        C.haptic('tap');
         C.toast('복사가 안 됐어요. 길게 눌러 직접 복사해 주세요.', 'info');
       }
       return true;
@@ -309,7 +306,6 @@
     var p;
     try { p = M.toggleMcheyne(ymd, idx); } // 낙관적 로컬 반영은 이 호출 안에서 동기(0ms)로 끝난다
     catch (e) { C.toast(e.message || '오류', 'error'); return Promise.resolve(false); }
-    C.haptic('check');
     if (!was) {
       /* 읽음 완료로 전환 → 즉시 체크 반영 & 본문 팝업을 닫고 맥체인 팝업으로 복귀 */
       B.close();

@@ -845,10 +845,51 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check((await textOf('#totalFineCard')).indexOf('누적 총 정산금') >= 0, '전체 누적 모드: 누적 총 정산금 라벨');
   await click('[data-period="weekpick"]');
   await wait(() => !!document.getElementById('weekSelect'));
+  // 1223-13: 벌금 입금 완료 / 미납 토글 · 총 정산금 카드 입금 완료·남은 미납금 · 회계 미연동
+  const fineUi0 = await page.evaluate(() => {
+    const wk = TG.missions.periodWeek;
+    const rep = TG.missions.report(TG.missions.weekRange(wk));
+    const t = rep.users.find(u => u.totalFine > 0);
+    return { wk: wk, total: rep.totalFine, target: t ? t.key : '', targetFine: t ? t.totalFine : 0, accBefore: JSON.stringify(TG.data.together_accounting || {}) };
+  });
+  results.fineUi = fineUi0;
+  check(await page.evaluate(() => !!document.getElementById('totalFinePaid') && !!document.getElementById('totalFineUnpaid') && document.getElementById('totalFinePaid').textContent === '0원' && document.getElementById('totalFineUnpaid').textContent === document.getElementById('totalFine').textContent), '총 정산금 카드: 입금 전 입금 완료 0원 · 남은 미납금 = 총 정산금');
+  if (fineUi0.target) {
+    await page.evaluate((k) => TG.missions.toggleFinePaid(TG.missions.periodWeek, k), fineUi0.target);
+    await page.waitForFunction((k) => TG.missions.finePaidOf(TG.missions.periodWeek, k) && !!document.querySelector('.fine-pay-btn.paid[data-fine-pay="' + k + '"]'), { timeout: 4000 }, fineUi0.target);
+    const paidUi = await page.evaluate((o) => {
+      const wk = o.wk;
+      const rep = TG.missions.report(TG.missions.weekRange(wk));
+      const u = rep.users.find(x => x.key === o.target);
+      const btn = document.querySelector('.fine-pay-btn[data-fine-pay="' + o.target + '"]');
+      return {
+        paid: TG.missions.finePaidOf(wk, o.target),
+        rec: ((TG.data.together_mission_config.finePaid || {})[wk] || {})[o.target],
+        totalPaid: document.getElementById('totalFinePaid').textContent,
+        totalUnpaid: document.getElementById('totalFineUnpaid').textContent,
+        btnText: btn ? btn.textContent.trim() : '',
+        btnPaid: btn ? btn.classList.contains('paid') : false,
+        settleBtn: !!document.querySelector('#weekSettleTbl .fine-pay-btn[data-fine-pay="' + o.target + '"]'),
+        accSame: JSON.stringify(TG.data.together_accounting || {}) === o.accBefore
+      };
+    }, fineUi0);
+    results.finePaidUi = paidUi;
+    check(paidUi.paid && paidUi.rec && paidUi.rec.paid === true && typeof paidUi.rec.paidAt === 'number' && paidUi.rec.by === fineUi0.target, '벌금 입금 완료 토글 → together_mission_config/finePaid/<week>/<user> 낙관적 저장');
+    const wantPaid = fineUi0.targetFine.toLocaleString('ko-KR') + '원';
+    const wantUnpaid = (fineUi0.total - fineUi0.targetFine).toLocaleString('ko-KR') + '원';
+    check(paidUi.btnPaid && paidUi.btnText.indexOf('입금 완료') >= 0 && paidUi.settleBtn, '벌금 카드·정산표 행: ✓ 입금 완료 버튼(초록) 표시');
+    check(paidUi.totalPaid === wantPaid && paidUi.totalUnpaid === wantUnpaid, '총 정산금 카드: 입금 완료 ' + wantPaid + ' · 남은 미납금 ' + wantUnpaid);
+    check(paidUi.accSame, '벌금 입금 완료는 회계 표와 무관(회계 데이터 변경 0)');
+  }
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(2700);
   await shot('08-mission-all');
   await overflow('미션(390)');
+  if (fineUi0.target) {
+    await page.evaluate((k) => TG.missions.toggleFinePaid(TG.missions.periodWeek, k), fineUi0.target);
+    await page.waitForFunction((k) => !TG.missions.finePaidOf(TG.missions.periodWeek, k), { timeout: 4000 }, fineUi0.target);
+    check(true, '입금 완료 다시 탭 → 미납 전환(경로 삭제)');
+  }
   // 홈으로 돌아가 연간 누적 벌금 확인
   await click('.bnav-btn[data-tab="home"]');
   await page.waitForSelector('#homeFineCard');
@@ -900,7 +941,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(extraInfo['위건오'].gender === 'b' && extraInfo['위건오'].longAbsent === true && extraInfo['위건오'].longAbsentReason === '군복무' && extraInfo['위건오'].order === 5, '부서원 추가: 위건오b · 장기결석 · 사유 군복무 · order 5');
   check(extraInfo['서주완'].gender === 'b' && extraInfo['서주완'].longAbsent === true && extraInfo['서주완'].order === 6, '부서원 추가: 서주완b · 장기결석 · order 6');
   await page.waitForSelector('#memberList .member-row');
-  // 1223-10/9: 전화·문자·카톡 바로 연결 — 김출석에 연락처 등록 후 확인
+  // 1223-13: 부서원 관리 전화·문자 바로 연결 — 💛 카톡 버튼 제거 · 직장인/비직장인 신분 배지
   const phoneMid = await page.evaluate(() => Object.entries(TG.data.together_members).find(([, m]) => m.name === '김출석')[0]);
   await page.evaluate((id) => TG.attendance.openMemberForm(id), phoneMid);
   await page.waitForSelector('#mfPhone');
@@ -911,20 +952,37 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     const row = document.querySelector('#memberList .member-row[data-mid="' + id + '"]');
     const c = row && row.querySelector('.member-contact');
     const others = Array.from(document.querySelectorAll('#memberList .member-row')).filter((r) => r.getAttribute('data-mid') !== id);
-    return { has: !!c, call: c && c.querySelector('[data-contact="call"]').getAttribute('href'), sms: c && c.querySelector('[data-contact="sms"]').getAttribute('href'), kakao: !!(c && c.querySelector('[data-contact="kakao"]')), othersNoBtn: others.length > 0 && others.every((r) => !r.querySelector('.member-contact')) };
+    return { has: !!c, call: c && c.querySelector('[data-contact="call"]').getAttribute('href'), sms: c && c.querySelector('[data-contact="sms"]').getAttribute('href'), kakao: !!(c && c.querySelector('[data-contact="kakao"]')), btnCount: c ? c.querySelectorAll('.contact-btn').length : 0, text: c ? c.textContent : '', duesChip: row ? (row.querySelector('.dues-chip') || {}).textContent : '', othersNoBtn: others.length > 0 && others.every((r) => !r.querySelector('.member-contact')) };
   }, phoneMid);
   results.memberContact = contactInfo;
-  check(contactInfo.has && contactInfo.call === 'tel:01012345678' && contactInfo.sms === 'sms:01012345678' && contactInfo.kakao, '부서원 관리: 전화(tel:)·문자(sms:)·카톡 바로 연결 버튼');
+  check(contactInfo.has && contactInfo.call === 'tel:01012345678' && contactInfo.sms === 'sms:01012345678' && !contactInfo.kakao && contactInfo.btnCount === 2 && contactInfo.text.indexOf('카톡') < 0, '부서원 관리: 전화(tel:)·문자(sms:)만 — 💛 카톡 버튼 제거');
+  check(contactInfo.duesChip === '직장인', '부서원 관리 행: 회비 신분 배지(직장인) 표시');
   check(contactInfo.othersNoBtn, '번호 없는 부서원 행은 연결 버튼 깔끔히 생략');
-  await overflow('부서원 관리 전화·문자·카톡(390)');
-  await page.evaluate(() => {
-    window.__copiedPhone = null; window.__kakaoLaunch = null;
-    try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__copiedPhone = t; return Promise.resolve(); } }, configurable: true }); } catch (e) {}
-    TG.attendance.launchAppUrl = function (u) { window.__kakaoLaunch = u; return true; };
-  });
-  await click('#memberList .member-row[data-mid="' + phoneMid + '"] [data-contact="kakao"]');
-  await page.waitForFunction(() => !!window.__kakaoLaunch, { timeout: 4000 });
-  check(await page.evaluate(() => window.__copiedPhone === '01012345678' && window.__kakaoLaunch === 'kakaotalk://' && document.getElementById('toastRoot').textContent.indexOf('번호를 복사했어요! 카톡에서 친구 검색으로 열어 주세요.') >= 0), '카톡 버튼 → 번호 복사 + 안내 토스트 + kakaotalk:// 앱 열기 시도');
+  await overflow('부서원 관리 전화·문자(390)');
+  // 1223-13: 직장인 → 비직장인 전환일 이력 (선가영 — 1월부터 직장인이던 기존 부서원)
+  const syId = extraInfo['선가영'].id;
+  await page.evaluate(async (id) => {
+    await TG.db.patch('together_members/' + id, { duesType: 'worker', duesTypeHistory: [{ type: 'worker', effectiveDate: '2026-01-01' }] });
+    TG.attendance.openMembers();
+  }, syId);
+  await page.waitForSelector('#memberList .member-row');
+  await page.evaluate((id) => TG.attendance.openMemberForm(id), syId);
+  await page.waitForSelector('#mfDuesNonworker');
+  const duesForm0 = await page.evaluate(() => ({ histText: document.getElementById('mfDuesHist').textContent, effHidden: document.getElementById('mfDuesEffRow').style.display === 'none' }));
+  check(duesForm0.histText.indexOf('2026-01-01 직장인') >= 0 && duesForm0.effHidden, '부서원 폼: 전환 이력 표시 · 같은 신분이면 전환일칸 숨김');
+  await page.evaluate(() => document.getElementById('mfDuesNonworker').click());
+  const effShown = await page.evaluate(() => { const r = document.getElementById('mfDuesEffRow'); return !!r && r.style.display !== 'none' && !!document.getElementById('mfDuesEffective'); });
+  check(effShown, '신분 변경(비직장인) → 전환일 입력칸 표시');
+  await setVal('#mfDuesEffective', '2026-07-01');
+  await page.evaluate((id) => TG.attendance.saveMember(id), syId);
+  await page.waitForFunction((id) => TG.data.together_members[id].duesType === 'nonworker', { timeout: 4000 }, syId);
+  const syDues = await page.evaluate((id) => {
+    const m = TG.data.together_members[id];
+    const row = document.querySelector('#memberList .member-row[data-mid="' + id + '"]');
+    return { type: m.duesType, hist: m.duesTypeHistory, at6: TG.attendance.duesTypeAt(m, 2026, 6), at7: TG.attendance.duesTypeAt(m, 2026, 7), badge: row ? row.querySelector('.dues-chip').textContent : '', text: row ? row.textContent.replace(/\s+/g, ' ') : '' };
+  }, syId);
+  results.syDues = syDues;
+  check(syDues.type === 'nonworker' && Array.isArray(syDues.hist) && syDues.hist.length === 2 && syDues.hist[1].type === 'nonworker' && syDues.hist[1].effectiveDate === '2026-07-01' && syDues.at6 === 'worker' && syDues.at7 === 'nonworker' && syDues.badge === '비직장인' && syDues.text.indexOf('2026-07-01부터') >= 0, '부서원 폼: 직장인→비직장인 전환일(2026-07-01) 이력 저장 · 6월 직장인/7월 비직장인 · 목록 배지·전환일 표시');
   const memberRows = await page.evaluate(() => Array.from(document.querySelectorAll('#memberList .member-row')).map((r) => ({ id: r.getAttribute('data-mid'), cls: r.className, text: r.textContent.replace(/\s+/g, ' ').trim(), handle: !!r.querySelector('.drag-handle') })));
   check(memberRows.length === 6 && memberRows.every((r) => r.handle), '부서원 관리: 각 줄 왼쪽 ≡ 드래그 핸들');
   check(memberRows.some((r) => r.text.indexOf('선가영s') >= 0), '부서원 관리: 자매 이름 뒤 s 표시(선가영s)');
@@ -1499,6 +1557,69 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate(async (snap) => { await TG.db.set('together_accounting', snap); TG.accounting.render(document.getElementById('app')); }, accSnap);
   await sleep(250);
 
+  // 1223-13: 회계 서브탭 — 수입·지출 장부 | 회비 납입 현황 · 단가 설정 · 수정 체크 → 자동 수입
+  await page.waitForSelector('#accLedger');
+  const accSubTabs = await page.evaluate(() => Array.from(document.querySelectorAll('.acc-seg .seg-btn')).map(b => b.getAttribute('data-accv') + ':' + b.textContent.trim()));
+  check(JSON.stringify(accSubTabs) === JSON.stringify(['ledger:수입·지출 장부', 'dues:회비 납입 현황']), '회계 상단 서브탭 2개: 수입·지출 장부 | 회비 납입 현황');
+  await click('.acc-seg [data-accv="dues"]');
+  await page.waitForSelector('#duesTable');
+  const duesInfo0 = await page.evaluate(() => {
+    const members = TG.accounting.duesMembers();
+    return { rows: document.querySelectorAll('#duesTable tbody tr').length, members: members.length, cells: document.querySelectorAll('#duesTable .dues-cell').length, heads: Array.from(document.querySelectorAll('#duesTable thead th')).map(th => th.textContent.trim()), rates: document.getElementById('duesRates').textContent, editBtn: !!document.getElementById('duesEditBtn'), cfgBtn: !!document.getElementById('duesConfigBtn'), year: document.getElementById('duesYearLabel').textContent, mid: members[0] ? members[0].id : '', disp: members[0] ? TG.attendance.displayName(members[0]) : '' };
+  });
+  results.duesInfo0 = duesInfo0;
+  check(duesInfo0.rows === duesInfo0.members && duesInfo0.members >= 3 && duesInfo0.cells === duesInfo0.members * 12 && duesInfo0.heads[0] === '이름' && duesInfo0.heads[1] === '1월' && duesInfo0.heads[12] === '12월', '회비 납입 현황 표: 부서원 행 · 1~12월 칸 (' + duesInfo0.members + '명 × 12)');
+  check(duesInfo0.rates.indexOf('10,000원') >= 0 && duesInfo0.rates.indexOf('5,000원') >= 0 && duesInfo0.editBtn && duesInfo0.cfgBtn && duesInfo0.year === '2026년', '회비 납입 현황 상단: 단가(직장인 10,000원 · 비직장인 5,000원) · 수정 · 단가 설정');
+  await overflow('회비 납입 현황(390)');
+  await click('#duesConfigBtn');
+  await page.waitForSelector('#duesCfgWorker');
+  await setVal('#duesCfgWorker', '12,000'); await setVal('#duesCfgNonworker', '6,000');
+  await click('#duesCfgSaveBtn');
+  await wait(() => TG.accounting.duesConfig().worker === 12000 && TG.accounting.duesConfig().nonworker === 6000);
+  check(await page.evaluate(() => document.getElementById('duesRates').textContent.indexOf('12,000원') >= 0), '단가 설정 저장 → 직장인 12,000원 반영');
+  await click('#duesConfigBtn'); await page.waitForSelector('#duesCfgWorker');
+  await setVal('#duesCfgWorker', '10,000'); await setVal('#duesCfgNonworker', '5,000'); await click('#duesCfgSaveBtn');
+  await wait(() => TG.accounting.duesConfig().worker === 10000 && TG.accounting.duesConfig().nonworker === 5000);
+  await click('#duesEditBtn');
+  await page.waitForSelector('#duesSaveBtn');
+  const editInfo = await page.evaluate(() => ({ hasPaidYm: !!document.getElementById('duesPaidYm'), paidYm: (document.getElementById('duesPaidYm') || {}).value, cancel: !!document.getElementById('duesCancelBtn'), editGone: !document.getElementById('duesEditBtn'), cellBtns: document.querySelectorAll('#duesTable .dues-cell-btn').length }));
+  check(editInfo.hasPaidYm && editInfo.cancel && editInfo.editGone && editInfo.cellBtns === duesInfo0.members * 12, '수정 버튼 → 편집 모드(입금 반영 월 ' + editInfo.paidYm + ' · 취소 · 저장 · 12개월 체크 버튼)');
+  const cellMid = duesInfo0.mid;
+  for (const mo of [1, 2, 3, 4]) await click('#duesCell_' + cellMid + '_' + mo);
+  check(await page.evaluate((mid) => [1, 2, 3, 4].every(mo => document.getElementById('duesCell_' + mid + '_' + mo).classList.contains('on')), cellMid), '편집 모드: 1~4월 셀 탭 → 체크(초록)');
+  await click('#duesSaveBtn');
+  await wait(() => TG.accounting.duesEdit === null && !!document.getElementById('duesEditBtn'), 6000);
+  const duesSaved = await page.evaluate((o) => {
+    const yr = TG.accounting.duesYear();
+    const acct = TG.data.together_accounting || {};
+    const auto = Object.values(acct).filter(x => x && x.source === 'dues');
+    const e = auto.find(x => x.duesRef && x.duesRef.memberId === o.mid);
+    const rec1 = TG.accounting.duesRec(yr, o.mid, 1), rec4 = TG.accounting.duesRec(yr, o.mid, 4);
+    return { autoCount: auto.length, title: e ? e.title : '', amount: e ? e.amount : 0, date: e ? e.date : '', paidYm: e ? e.duesRef.paidYm : '', memo: e ? e.memo : '', rec1: rec1, rec4: rec4, summaryIncome: TG.accounting.summary(TG.today().slice(0, 7)).monthIncome, cellOn: !!document.querySelector('#duesTable .dues-cell.on[data-mid="' + o.mid + '"][data-m="1"]') };
+  }, duesInfo0);
+  results.duesSaved = duesSaved;
+  check(duesSaved.autoCount === 1 && duesSaved.title === (duesInfo0.disp + ' 1-4월 회비 납입') && duesSaved.amount === 40000 && duesSaved.paidYm === '2026-12' && duesSaved.date === '2026-12-01' && duesSaved.memo === '회비 납입 현황 자동 연동', '저장 → 자동 수입 "' + duesInfo0.disp + ' 1-4월 회비 납입" 40,000원 · 2026-12 반영');
+  check(duesSaved.rec1 && duesSaved.rec1.paid === true && duesSaved.rec1.paidYm === '2026-12' && duesSaved.rec1.amount === 10000 && duesSaved.rec1.type === 'worker' && duesSaved.rec4 && duesSaved.rec4.amount === 10000 && duesSaved.cellOn, 'duesPaid/<year>/<member>/<month> 저장: paid·paidYm·amount·type · 보기 전용 체크 표시');
+  check(duesSaved.summaryIncome === 310000, '회계 장부 당월 수입에 자동 회비 수입 포함 (270,000 → 310,000원)');
+  await click('.acc-seg [data-accv="ledger"]');
+  await page.waitForSelector('#accLedger');
+  check((await textOf('#accIncomeList')).indexOf('자동·회비') >= 0 && (await textOf('#accIncomeList')).indexOf(duesInfo0.disp + ' 1-4월 회비 납입') >= 0, '수입·지출 장부: [자동·회비] 배지 + 자동 수입 내역 표시');
+  const dupXls = await page.evaluate(() => TG.accounting.xls(TG.today().slice(0, 7)));
+  check(dupXls.indexOf('회비 납입') >= 0 && dupXls.indexOf('300,000') >= 0, '엑셀에도 자동 회비 수입·증가한 잔액 포함');
+  await click('.acc-seg [data-accv="dues"]');
+  await page.waitForSelector('#duesTable');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(2700);
+  await shot('16b-accounting-dues');
+  await overflow('회비 납입 현황 저장 후(390)');
+  await click('#duesEditBtn'); await page.waitForSelector('#duesSaveBtn');
+  for (const mo of [1, 2, 3, 4]) await click('#duesCell_' + cellMid + '_' + mo);
+  await click('#duesSaveBtn');
+  await wait(() => TG.accounting.duesEdit === null && !!document.getElementById('duesEditBtn'), 6000);
+  check(await page.evaluate(() => Object.values(TG.data.together_accounting || {}).filter(x => x && x.source === 'dues').length === 0), '체크 해제 저장 → 자동 회비 수입 삭제');
+  await page.evaluate(async (snap) => { await TG.db.set('together_accounting', snap); TG.ui.accView = 'ledger'; TG.accounting.state.month = TG.today().slice(0, 7); TG.accounting.render(document.getElementById('app')); }, accSnap);
+  await sleep(250);
+
   // 부서원(park): 열람 전용 — +수입/+지출 없음 · 내역 탭은 메모 보기 모달
   await page.evaluate(() => TG.auth.logout());
   await page.waitForSelector('.gate-card', { visible: true });
@@ -1518,6 +1639,12 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await click('.bnav-btn[data-tab="accounting"]');
   await page.waitForSelector('#accLedger');
   check(await page.evaluate(() => !document.getElementById('accAddIncome') && !document.getElementById('accAddExpense') && !!document.getElementById('accReadonly') && !!document.getElementById('accPrintBtn')), '부서원: 회계 열람 전용(+수입/+지출 없음 · PDF 뽑기 가능)');
+  await click('.acc-seg [data-accv="dues"]');
+  await page.waitForSelector('#duesTable');
+  check(await page.evaluate(() => !document.getElementById('duesEditBtn') && !document.getElementById('duesConfigBtn') && !!document.getElementById('duesReadonly') && document.querySelectorAll('#duesTable .dues-cell-btn').length === 0), '부서원: 회비 납입 현황 열람 전용(수정·단가 설정 없음)');
+  await overflow('회비 납입 현황 부서원(390)');
+  await click('.acc-seg [data-accv="ledger"]');
+  await page.waitForSelector('#accLedger');
   check(await page.evaluate(() => document.querySelectorAll('#accIncomeList .acc-row, #accExpenseList .acc-row').length >= 3), '부서원: 회계 장부 열람');
   await click('#accIncomeList .acc-row');
   await page.waitForSelector('.modal-box');
@@ -1629,18 +1756,18 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
 
   // 햅틱
   const hres = await page.evaluate(() => { window.__vib = []; TG._lastTouchHapticAt = 0; TG._tapHapticAt = 0; TG.haptic('tap'); TG.haptic('check'); TG.haptic('success'); TG.haptic('warn'); return window.__vib.slice(); });
-  check(JSON.stringify(hres) === JSON.stringify([10, 14, [18, 30, 22], [30, 40, 30]]), 'TG.haptic 패턴: tap/check/success/warn');
+  check(JSON.stringify(hres) === JSON.stringify([8, 14, [18, 30, 22], [30, 40, 30]]), 'TG.haptic 패턴: tap(8ms)/check/success/warn');
   await page.evaluate(() => { window.__vib = []; });
   await click('.bnav-btn[data-tab="home"]');
-  check(await page.evaluate(() => window.__vib.indexOf(10) >= 0), '버튼 터치 전역 tap 햅틱(10ms)');
-  // 1223-12: 한 번 누르면 딱 1번 — pointerdown tap 뒤 120ms 뒤 click 핸들러 success/toggle 호출해도 총 1회 진동
+  check(await page.evaluate(() => window.__vib.indexOf(8) >= 0), '버튼 터치 전역 tap 햅틱(8ms 1틱)');
+  // 1223-13: 한 번 누르면 딱 1번 — pointerdown tap 뒤 500ms 뒤 click 핸들러 success/toggle 호출해도 총 1회 진동
   const onceRes = await page.evaluate(() => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = '1회햅틱'; document.getElementById('app').appendChild(b);
     window.__vib = []; TG._tapHapticAt = 0; TG._lastTouchHapticAt = 0;
     b.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    return new Promise((resolve) => setTimeout(() => { TG.haptic('success'); TG.haptic('toggle'); b.remove(); resolve(window.__vib.slice()); }, 120));
+    return new Promise((resolve) => setTimeout(() => { TG.haptic('success'); TG.haptic('toggle'); TG.haptic('tap'); TG.haptic('check'); b.remove(); resolve(window.__vib.slice()); }, 500));
   });
-  check(onceRes.length === 1 && onceRes[0] === 10, '한 번 누르면 햅틱 1회만: pointerdown tap → 120ms 뒤 click success/toggle 무시 (' + JSON.stringify(onceRes) + ')');
+  check(onceRes.length === 1 && onceRes[0] === 8, '한 번 누르면 햅틱 1회만: pointerdown tap → 500ms 뒤 click success/toggle/tap/check 모두 무시 (' + JSON.stringify(onceRes) + ')');
   await page.evaluate(() => { TG._lastTouchHapticAt = 0; TG._tapHapticAt = 0; });
   // 링크 제목 조회 실패 폴백
   const failTitle = await page.evaluate(async () => { window.__extMock = {}; TG.missions._titleCache = {}; return await TG.missions.fetchLinkTitle('https://no-title.example/x'); });
@@ -1825,6 +1952,18 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
     }
   }
   await navFit('360-end');
+  // 1223-13: 360 회비 납입 현황 — 표 내부 가로 스크롤 · 페이지 넘침 0 · 이름 열 고정
+  await page.evaluate(() => { TG.app.go('accounting'); TG.accounting.setView('dues'); });
+  await page.waitForSelector('#duesTable');
+  await sleep(240);
+  await overflow('360 회비 납입 현황');
+  const dues360 = await page.evaluate(() => {
+    const w = document.getElementById('duesWrap'), r = w.getBoundingClientRect(), sticky = document.querySelector('#duesTable .dues-name-cell');
+    return { wrapScroll: w.scrollWidth > w.clientWidth, fits: r.right <= window.innerWidth + 1, stickyLeft: sticky ? Math.round(sticky.getBoundingClientRect().left) : -1 };
+  });
+  check(dues360.wrapScroll && dues360.fits && dues360.stickyLeft >= 0 && dues360.stickyLeft < 40, '360 회비 납입 현황: 표 내부 가로 스크롤 · 이름 열 왼쪽 고정 (' + dues360.stickyLeft + 'px)');
+  await page.evaluate(() => TG.accounting.setView('ledger'));
+  await sleep(200);
   const fab360 = await page.evaluate(() => {
     const f = document.getElementById('fabHome'), n = document.getElementById('bnav');
     const rf = f.getBoundingClientRect(), rn = n.getBoundingClientRect();

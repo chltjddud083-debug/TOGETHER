@@ -43,11 +43,11 @@
         if (isNaN(fine) || fine < 0) throw new Error(d.name + ' 벌금은 0 이상의 숫자로 입력하세요.');
         out[d.k] = { freq: f, fine: Math.round(fine) };
       });
-      /* 참여자 명단은 규칙 저장과 별개 — 기존 지정값을 보존 */
+      /* 참여자 명단·입금 완료 표시는 규칙 저장과 별개 — 기존 지정값을 보존 */
       if (raw.participants && typeof raw.participants === 'object') out.participants = C.clone(raw.participants);
+      if (raw.finePaid && typeof raw.finePaid === 'object') out.finePaid = C.clone(raw.finePaid);
       out.savedAt = Date.now(); out.savedBy = (C.auth.me() || {}).name || '';
       await C.db.set('together_mission_config', out);
-      C.haptic('success');
       C.toast('미션 설정이 저장되었습니다.', 'success');
       M.render(C.$('app'));
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
@@ -684,7 +684,6 @@
       try {
         var prLate = M.isLateFor('prayer', day);
         await C.db.post('together_mission_prayer/' + me.key + '/' + day, { sec: 600, completedAt: Date.now(), late: prLate });
-        C.haptic('success');
         if (prLate) C.toast('읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)', 'info');
         else C.toast('🙏 기도 10분 완료! ' + C.fmtShort(day) + ' 기도 미션 성공 ✓', 'success');
       } catch (e) { /* 배너는 db에서 표시 */ }
@@ -734,7 +733,6 @@
         await C.db.post('together_mission_piece', { userKey: me.key, date: C.today(), link: link, linkTitle: linkTitle, text: text, createdAt: Date.now() });
         C.toast('묵상이 등록되었습니다 — 오늘의 조각말씀 성공 ✓', 'success');
       }
-      C.haptic('success');
       afterWrite();
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
   };
@@ -1474,7 +1472,6 @@
     C.confirmBox('이 기도 완료 기록을 취소할까요?', async function () {
       try {
         await C.db.del('together_mission_prayer/' + owner + '/' + date + '/' + pk);
-        C.haptic('check');
         C.toast('기도 완료 기록을 취소했습니다.', 'info');
         if (M.sheetKey === 'prayer') M.renderSheetBody();
         M.refreshViews();
@@ -1607,7 +1604,6 @@
       var ymd = M.mcDate || C.today();
       var was = !!M.mcheyneState(me.key, ymd)[i];
       await M.toggleMcheyne(ymd, i);
-      C.haptic('check');
       if (!was && M.isLateFor('mcheyne', ymd)) C.toast(LATE_TOAST, 'info');
       M.refreshViews();
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
@@ -1616,7 +1612,6 @@
   M.mcToggleAt = async function (ymd, i) {
     try {
       await M.toggleMcheyne(ymd, i);
-      C.haptic('check');
       if (M.refreshViews) M.refreshViews();
       return true;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
@@ -1634,7 +1629,6 @@
         var meta = { 0: { completedAt: ts, late: late }, 1: { completedAt: ts, late: late }, 2: { completedAt: ts, late: late }, 3: { completedAt: ts, late: late } };
         await C.db.set(sub, { 0: true, 1: true, 2: true, 3: true, _meta: meta });
       } else await C.db.del(sub);
-      C.haptic(on ? 'success' : 'check');
       if (on && late) C.toast(LATE_TOAST, 'info');
       else C.toast(on ? '4본문 모두 읽음으로 체크했습니다.' : '전체 체크를 해제했습니다.', on ? 'success' : 'info');
       M.refreshViews();
@@ -1669,6 +1663,67 @@
   };
 
   /* ---------------- 전체 현황 · 벌금 (모든 미션 주 단위 월~일 정산) ---------------- */
+  /* ---------- 벌금 입금 완료 / 미납 (1223-13) — 회계(together_accounting)와 완전 별개 ----------
+     저장: together_mission_config/finePaid/<weekKey>/<userKey> = { paid:true, paidAt, by } (미납 전환 시 삭제) */
+  M.finePaidMap = function () {
+    var raw = C.data.together_mission_config || {};
+    return (raw.finePaid && typeof raw.finePaid === 'object') ? raw.finePaid : {};
+  };
+  M.finePaidRec = function (weekKey, userKey) {
+    var w = M.finePaidMap()[weekKey];
+    if (!w || typeof w !== 'object') return null;
+    var r = w[userKey];
+    if (!r) return null;
+    return (typeof r === 'object') ? r : { paid: r === true };
+  };
+  M.finePaidOf = function (weekKey, userKey) {
+    var r = M.finePaidRec(weekKey, userKey);
+    return !!(r && r.paid);
+  };
+  M.toggleFinePaid = async function (weekKey, userKey) {
+    if (!C.auth.isOfficer()) { C.toast('벌금 입금 처리는 오너·관리자·임원만 할 수 있습니다.', 'info'); return false; }
+    if (!C.isYmd(weekKey) || !userKey) return false;
+    var cur = M.finePaidOf(weekKey, userKey);
+    var next = !cur;
+    var me = C.auth.me();
+    try {
+      if (next) await C.db.set('together_mission_config/finePaid/' + weekKey + '/' + userKey, { paid: true, paidAt: Date.now(), by: me ? me.key : '' });
+      else await C.db.del('together_mission_config/finePaid/' + weekKey + '/' + userKey);
+      if (next) C.toast(M.userName(userKey) + ' 님 ' + C.fmtShort(weekKey) + ' 주 벌금을 입금 완료로 표시했습니다.', 'success');
+      return next;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return cur; }
+  };
+  /* 기간의 참여자별 입금 완료 금액 — 주차 정산은 그 주 1개, 전체 누적은 기간 내 주별 합산 */
+  M.finePaidReport = function (rep, kind) {
+    var byUser = {}, totalPaid = 0;
+    var users = (rep && rep.users) || [];
+    if (kind !== 'all') {
+      var ws = (rep.period && C.isYmd(rep.period.weekStart)) ? rep.period.weekStart : C.weekStart(M.periodWeek || C.today());
+      users.forEach(function (u) {
+        var paid = (u.totalFine > 0 && M.finePaidOf(ws, u.key)) ? u.totalFine : 0;
+        byUser[u.key] = { paid: paid, unpaid: u.totalFine - paid, full: u.totalFine > 0 && paid >= u.totalFine, any: paid > 0, weekKey: ws };
+        totalPaid += paid;
+      });
+      return { kind: 'week', weekKey: ws, byUser: byUser, totalPaid: totalPaid, totalUnpaid: Math.max(0, rep.totalFine - totalPaid) };
+    }
+    var weeks = M.weeksList().filter(function (w) {
+      return !rep.period || (w <= rep.period.to && C.addDays(w, 6) >= rep.period.from);
+    });
+    var sums = {};
+    weeks.forEach(function (w) {
+      var r = M.report(M.weekRange(w));
+      r.users.forEach(function (u) {
+        if (!sums[u.key]) sums[u.key] = 0;
+        if (u.totalFine > 0 && M.finePaidOf(w, u.key)) sums[u.key] += u.totalFine;
+      });
+    });
+    users.forEach(function (u) {
+      var paid = Math.min(u.totalFine, sums[u.key] || 0);
+      byUser[u.key] = { paid: paid, unpaid: u.totalFine - paid, full: u.totalFine > 0 && paid >= u.totalFine, any: paid > 0, weekKey: '' };
+      totalPaid += paid;
+    });
+    return { kind: 'all', weekKey: '', byUser: byUser, totalPaid: totalPaid, totalUnpaid: Math.max(0, rep.totalFine - totalPaid) };
+  };
   M.setPeriod = function (kind) {
     kind = kind === 'all' ? 'all' : 'weekpick'; // 1223-07: 주차 정산 · 전체 누적 2가지만
     M.periodKind = kind;
@@ -1708,6 +1763,20 @@
     }
     var period = kind === 'weekpick' ? M.periodRange('weekpick', M.periodWeek) : M.periodRange(kind);
     var rep = M.report(period);
+    var pay = M.finePaidReport(rep, kind);
+    var canPay = C.auth.isOfficer();
+    var payBadgeHtml = function (u) {
+      if (!(u.totalFine > 0)) return '';
+      var p = pay.byUser[u.key] || { paid: 0, unpaid: u.totalFine, full: false, any: false };
+      if (pay.kind === 'week') {
+        if (canPay) {
+          return '<button type="button" class="fine-pay-btn' + (p.full ? ' paid' : ' unpaid') + '" data-fine-pay="' + C.esc(u.key) + '" data-week="' + C.esc(pay.weekKey) + '" aria-pressed="' + (p.full ? 'true' : 'false') + '" onclick="TG.missions.toggleFinePaid(\'' + C.esc(pay.weekKey) + '\',\'' + C.esc(u.key) + '\')">' + (p.full ? '✓ 입금 완료' : '미납') + '</button>';
+        }
+        return '<span class="fine-pay-badge' + (p.full ? ' paid' : ' unpaid') + '" data-fine-pay="' + C.esc(u.key) + '">' + (p.full ? '✓ 입금 완료' : '미납') + '</span>';
+      }
+      var label = p.full ? '✓ 입금 완료' : (p.any ? ('일부 입금 · ' + C.won(p.unpaid) + ' 미납') : '미납');
+      return '<span class="fine-pay-badge' + (p.full ? ' paid' : (p.any ? ' partial' : ' unpaid')) + '" data-fine-pay="' + C.esc(u.key) + '">' + label + '</span>';
+    };
     var cfg = rep.cfg;
     var isAll = kind === 'all';
     var isThis = !isAll && period.weekStart === curWs;
@@ -1747,7 +1816,8 @@
       totDaily += s.daily; totWeekly += s.weekly;
       var isn = me && me.key === u.key;
       return '<tr data-user="' + C.esc(u.key) + '">' +
-        '<td><b>' + C.esc(u.name || u.id) + '</b>' + (isn ? ' <span class="pill doing">나</span>' : '') + '</td>' +
+        '<td><b>' + C.esc(u.name || u.id) + '</b>' + (isn ? ' <span class="pill doing">나</span>' : '') +
+        (u.totalFine > 0 ? '<div class="week-pay-row">' + payBadgeHtml(u) + '</div>' : '') + '</td>' +
         '<td>' + C.won(s.daily) + '<div class="muted small">' + s.dailyFail + '회 실패</div></td>' +
         '<td>' + C.won(s.weekly) + '<div class="muted small">' + s.weeklyFail + '주 실패</div></td>' +
         '<td class="week-user-total">' + C.won(s.total) + (s.inProg ? '<div class="muted small">진행 중</div>' : '') + '</td></tr>';
@@ -1767,6 +1837,10 @@
       '<div class="total-fine-label">' + C.esc(period.label) + ' · ' + (isAll ? '누적 총 정산금' : '주간 총 정산금') + (isThis ? ' <span class="tf-progress">진행 중</span>' : '') + '</div>' +
       '<div class="total-fine" id="totalFine">' + C.won(rep.totalFine) + '</div>' +
       '<div class="total-fine-sub">참여자 ' + rep.users.length + '명 · 성공 ' + rep.totalOk + '회 · 실패 ' + rep.totalFail + '회 · 기준일 ' + rep.startDate + '</div>' +
+      '<div class="tf-pay-grid" id="totalFinePay">' +
+        '<div class="tf-pay-item"><div class="tf-pay-l">입금 완료</div><div class="tf-pay-v tf-paid" id="totalFinePaid">' + C.won(pay.totalPaid) + '</div></div>' +
+        '<div class="tf-pay-item"><div class="tf-pay-l">남은 미납금</div><div class="tf-pay-v tf-unpaid" id="totalFineUnpaid">' + C.won(pay.totalUnpaid) + '</div></div>' +
+      '</div>' +
       '</div>';
 
     var cards = rep.users.length ? rep.users.map(function (u) {
@@ -1781,6 +1855,7 @@
       return '<div class="card fine-card" data-user="' + C.esc(u.key) + '">' +
         '<div class="card-head"><div class="fine-name"><b>' + C.esc(u.name || u.id) + '</b> ' + C.roleBadge(u.role) + '<div class="muted small">맥체인 ' + prog.done + '/365일 (' + prog.pct + '%)</div></div>' +
         '<div class="fine-total">' + C.won(u.totalFine) + '</div></div>' +
+        (u.totalFine > 0 ? '<div class="fine-pay-row">' + payBadgeHtml(u) + '</div>' : '') +
         rows +
         '<div class="foot-note">총 성공 ' + u.totalOk + ' · 총 실패 ' + u.totalFail + '</div>' +
         '</div>';

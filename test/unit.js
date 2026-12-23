@@ -661,10 +661,10 @@ function makeFirebase() {
   console.log('9) 1223-03 개선 사항');
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  has(idxHtml, '1223-12', 'index.html 캐시 버전 1223-12');
+  has(idxHtml, '1223-13', 'index.html 캐시 버전 1223-13');
   ok(idxHtml.indexOf('1223-07') < 0, 'index.html 1223-07 잔존 0');
-  has(swJs, 'together-v1223-12', 'sw.js CACHE 1223-12');
-  eq(C.VERSION, '1223-12', 'core VERSION 1223-12');
+  has(swJs, 'together-v1223-13', 'sw.js CACHE 1223-13');
+  eq(C.VERSION, '1223-13', 'core VERSION 1223-13');
   ok(swJs.indexOf('1223-07') < 0, 'sw.js 1223-07 잔존 0');
 
   // (1) 오너 전용 미션 설정
@@ -1168,7 +1168,7 @@ function makeFirebase() {
   const tabOrder6 = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].map(t => navHtml6.indexOf('data-tab="' + t + '"'));
   ok(tabOrder6.every((p, i) => p >= 0 && (i === 0 || p > tabOrder6[i - 1])), '하단 탭 순서: 홈→미션→교제록→출석부→회계→관리 (' + tabOrder6.join(',') + ')');
   has(navHtml6, '<span>회계</span>', '5번째 탭 이름 회계');
-  has(idxHtml, 'accounting.js?v=1223-12', 'index.html accounting.js 로드');
+  has(idxHtml, 'accounting.js?v=1223-13', 'index.html accounting.js 로드');
   has(swJs, 'accounting.js', 'sw.js 캐시 자산에 accounting.js');
   ok(idxHtml.indexOf('id="boot"') < 0 && idxHtml.indexOf('불러오는 중') < 0, 'index.html 로딩 오버레이·불러오는 중 문구 제거');
   has(cssTxt, '.bnav-btn', '하단 탭 CSS');
@@ -1608,7 +1608,7 @@ function makeFirebase() {
   /* ============ 13. 1223-07: 18건 대규모 다듬기 ============ */
   console.log('13) 1223-07 개선 사항');
   // 캐시 버전
-  has(idxHtml, '1223-12', 'index.html 1223-12');
+  has(idxHtml, '1223-13', 'index.html 1223-13');
   ok(idxHtml.indexOf('1223-08') < 0 && swJs.indexOf('1223-08') < 0 && coreTxt.indexOf('1223-08') < 0, '1223-08 잔존 0');
   ok(idxHtml.indexOf('1223-07') < 0 && swJs.indexOf('1223-07') < 0 && coreTxt.indexOf('1223-07') < 0, '1223-07 잔존 0');
 
@@ -1636,8 +1636,9 @@ function makeFirebase() {
   // (2) 햅틱
   const hcalls = [];
   Object.defineProperty(win.navigator, 'vibrate', { value: function (p) { hcalls.push(p); return true; }, configurable: true });
+  C._lastTouchHapticAt = 0; C._tapHapticAt = 0;
   C.haptic('tap'); C.haptic('toggle'); C.haptic('check'); C.haptic('success'); C.haptic('warn'); C.haptic();
-  eq(JSON.stringify(hcalls), JSON.stringify([10, 14, 14, [18, 30, 22], [30, 40, 30], 10]), 'TG.haptic 패턴(tap/toggle/check/success/warn)');
+  eq(JSON.stringify(hcalls), JSON.stringify([8, 14, 14, [18, 30, 22], [30, 40, 30], 8]), 'TG.haptic 패턴(tap=8ms/toggle/check/success/warn)');
 
   // (3~5) 전체 현황 · 벌금 단순화
   C.ui.tab = 'mission'; C.ui.mView = 'all'; M.periodKind = 'weekpick'; M.periodWeek = '2026-12-21'; M.feedKind = 'all'; M.render(doc.getElementById('app'));
@@ -1958,7 +1959,7 @@ function makeFirebase() {
   fb.fetchMock.ext = Object.assign({}, fb.fetchMock.ext, {
     'data/krv/': (u) => { const mm = /data\/krv\/(\d+)\.json/.exec(String(u)); return mm ? JSON.parse(fs.readFileSync(path.join(krvDir, mm[1] + '.json'), 'utf8')) : null; }
   });
-  has(idxHtml, 'bible-viewer.js?v=1223-12', 'index.html bible-viewer.js 로드(1223-12)');
+  has(idxHtml, 'bible-viewer.js?v=1223-13', 'index.html bible-viewer.js 로드(1223-13)');
   has(swJs, 'bible-viewer.js', 'sw.js 캐시 자산에 bible-viewer.js');
   ok(swJs.indexOf('data/krv') < 0, 'sw.js 프리캐시에 성경 JSON 미포함(런타임 캐시만)');
 
@@ -2670,7 +2671,7 @@ function makeFirebase() {
   await swWait; await flush(4);
   ok(swFocused === 1 && swPosted && swPosted.type === 'TG_NAVIGATE' && swPosted.data.tab === 'meeting' && swPosted.data.date === '2026-12-23' && swPosted.data.session === 'wed', 'sw 알림 클릭 → 열린 창 focus + TG_NAVIGATE postMessage');
   ok(swOpened === null, 'sw 열린 창 있으면 새 창 안 엶');
-  has(swCode, 'together-v1223-12', 'sw.js CACHE 1223-12');
+  has(swCode, 'together-v1223-13', 'sw.js CACHE 1223-13');
 
   // (6) 개인별 출석체크 알림 설정 — 기본값 수 19:00 · 토 18:30 · 일 10:30 · 저장
   eq(C.notifPrefs(ownerKey), { enabled: true, wed: { on: true, time: '19:00', label: '수요말씀' }, sat: { on: true, time: '18:30', label: '청년회교제' }, sun: { on: true, time: '10:30', label: '주일말씀' } }, 'notifPrefs 기본값(수 19:00·토 18:30·일 10:30)');
@@ -2726,7 +2727,7 @@ function makeFirebase() {
     eq(doc.getElementById('homeAttRate').textContent, (A.compute(A.periodOf({ periodType: 'year', year: 2026, month: 1, quarter: 1, half: 1 }), 'all', A.members(false)).overall.rate || 0) + '%', '홈 출석 카드 큰 퍼센트 = 올해 전체 출석률');
   }
 
-  // (9) 부서원 관리: 전화(tel:)·문자(sms:)·카톡(번호 복사 + kakaotalk:// 시도) 바로 연결
+  // (9) 부서원 관리: 전화(tel:)·문자(sms:) 바로 연결 · 카톡 버튼 제거(1223-13)
   C.ui.tab = 'meeting'; C.ui.aView = 'check'; A.render(doc.getElementById('app'));
   {
     const pmKey = Object.keys(C.data.together_members)[0];
@@ -2735,28 +2736,12 @@ function makeFirebase() {
     C.data.together_members[pmKey].kakaoUrl = '';
     A.openMembers(); await flush(4);
     const rowC = doc.querySelector('#memberList .member-row[data-mid="' + pmKey + '"] .member-contact');
-    ok(!!rowC, '부서원 행에 전화·문자·카톡 바로 연결 버튼');
+    ok(!!rowC, '부서원 행에 전화·문자 바로 연결 버튼');
     eq(rowC.querySelector('[data-contact="call"]').getAttribute('href'), 'tel:01012345678', '전화 버튼 → tel:숫자만');
     eq(rowC.querySelector('[data-contact="sms"]').getAttribute('href'), 'sms:01012345678', '문자 버튼 → sms:숫자만');
-    ok(!!rowC.querySelector('[data-contact="kakao"]'), '카톡 버튼');
+    ok(!rowC.querySelector('[data-contact="kakao"]') && rowC.querySelectorAll('.contact-btn').length === 2 && rowC.textContent.indexOf('카톡') < 0, '부서원 관리: 카톡 버튼 없음 — 전화·문자만');
     const noPhoneKey = Object.keys(C.data.together_members).find(k => k !== pmKey && !A.phoneDigits(C.data.together_members[k].phone));
     if (noPhoneKey) ok(!doc.querySelector('#memberList .member-row[data-mid="' + noPhoneKey + '"] .member-contact'), '번호 없는 부서원은 연결 버튼 생략');
-    let kakaoCopied = null; const launched = [];
-    try { Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: (t) => { kakaoCopied = t; return Promise.resolve(); } }, configurable: true }); } catch (e) {}
-    const origLaunch = A.launchAppUrl;
-    A.launchAppUrl = function (u) { launched.push(u); return true; };
-    await A.openKakao(pmKey); await flush(6);
-    eq(kakaoCopied, '01012345678', '카톡 버튼 → 번호(숫자만) 클립보드 복사');
-    has(doc.getElementById('toastRoot').textContent, '번호를 복사했어요! 카톡에서 친구 검색으로 열어 주세요.', '카톡 번호 복사 토스트');
-    eq(launched[0], 'kakaotalk://', '카톡 버튼 → kakaotalk:// 앱 열기 시도');
-    C.data.together_members[pmKey].kakaoUrl = 'https://open.kakao.com/o/test123';
-    launched.length = 0; await A.openKakao(pmKey); await flush(6);
-    eq(launched[0], 'https://open.kakao.com/o/test123', 'kakaoUrl 있으면 그 URL 직접 열기');
-    A.launchAppUrl = origLaunch;
-    const okLaunch = A.launchAppUrl('kakaotalk://');
-    const kakaoIfr = doc.querySelector('iframe[src="kakaotalk://"]');
-    ok(okLaunch === true && !!kakaoIfr, '앱 스킴 열기 시도 → 숨은 iframe(kakaotalk://) 생성');
-    try { if (kakaoIfr && kakaoIfr.parentNode) kakaoIfr.parentNode.removeChild(kakaoIfr); } catch (e) {}
     C.data.together_members[pmKey] = pmOld;
     try { C.closeModal(); } catch (e) {}
     await flush(4); if (C._ignorePop) C._ignorePop = 0;
@@ -2852,7 +2837,7 @@ function makeFirebase() {
     has(doc.getElementById('awardCard').textContent, '아직 기록이 없습니다', '연별 기록 0건 → 아직 기록이 없습니다');
     A.setAward('year', 2026); A.setAwardMode('quarter');
 
-    // (2) 개인 출석 달력 · 필터 · 월 이동 (1223-12: 기본 연간 → 월별 전환 후 1223-11 월별 달력 검증)
+    // (2) 개인 출석 달력 · 필터 · 월 이동 (1223-13: 기본 연간 → 월별 전환 후 1223-11 월별 달력 검증)
     A.openMemberDetail('m2');
     ok(!!doc.getElementById('attDetailBody') && !!doc.getElementById('attYearGrid') && !doc.getElementById('attCalGrid'), '개인 출석 상세: 기본 연간 달력 표시');
     eq(Array.from(doc.querySelectorAll('#attCalFilter .seg-btn')).map(b => b.getAttribute('data-df')), ['all', 'wed', 'sat', 'sun'], '달력 필터: 전체·수·토·일');
@@ -2953,25 +2938,25 @@ function makeFirebase() {
     Auth.logout(); await Auth.login('choe', '5678', true);
     await C.db.set('together_attendance/2026-12-12', { sat: { m1: true, m2: 'late', m3: true, m4: true, _reasons: { m2: '야근' } } });
 
-    // (5) 전역 tap 햅틱: click이 아닌 pointerdown 즉시 + 60ms dedup + 드래그 손잡이 제외
+    // (5) 전역 tap 햅틱: click이 아닌 pointerdown 즉시(8ms 1틱) + 150ms dedup + 드래그 손잡이 제외
     let hc2 = [];
     Object.defineProperty(win.navigator, 'vibrate', { value: function (p) { hc2.push(p); return true; }, configurable: true });
     C._tapHapticAt = 0;
     const bTest = doc.createElement('button'); bTest.type = 'button'; bTest.textContent = '햅틱';
     doc.getElementById('app').appendChild(bTest);
     bTest.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
-    eq(JSON.stringify(hc2), JSON.stringify([10]), 'pointerdown 즉시 navigator.vibrate(10)');
+    eq(JSON.stringify(hc2), JSON.stringify([8]), 'pointerdown 즉시 navigator.vibrate(8)');
     bTest.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
-    eq(hc2.length, 1, '60ms 내 중복 pointerdown → 진동 1회만(dedup)');
-    C._tapHapticAt = Date.now() - 100;
+    eq(hc2.length, 1, '150ms 내 중복 pointerdown → 진동 1회만(dedup)');
+    C._tapHapticAt = Date.now() - 200;
     bTest.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
-    eq(hc2.length, 2, '60ms 지난 뒤 pointerdown → 다시 진동');
+    eq(hc2.length, 2, '150ms 지난 뒤 pointerdown → 다시 진동');
     C._tapHapticAt = 0;
     bTest.dispatchEvent(new win.Event('click', { bubbles: true }));
     eq(hc2.length, 2, '전역 click tap 리스너 제거 → click으로는 진동 없음');
     const dragH = doc.createElement('span'); dragH.className = 'drag-handle'; dragH.textContent = '≡';
     doc.getElementById('app').appendChild(dragH);
-    C._tapHapticAt = Date.now() - 100;
+    C._tapHapticAt = Date.now() - 200;
     dragH.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
     eq(hc2.length, 2, '드래그 손잡이(.drag-handle) pointerdown → 햅틱 예외');
     bTest.remove(); dragH.remove();
@@ -3034,11 +3019,11 @@ function makeFirebase() {
     has(xlsMany, '>12/05<', 'XLS 날짜 MM/DD 표기');
   }
 
-  /* ============ 18. 1223-12: 햅틱 1회 보장 · 개인 출석 연간 달력 ============ */
-  console.log('18) 1223-12 햅틱 1회 · 연간 달력');
+  /* ============ 18. 1223-13: 햅틱 1회 보장 · 개인 출석 연간 달력 ============ */
+  console.log('18) 1223-13 햅틱 1회 · 연간 달력');
   {
     // (1) 한 번 누르면 딱 1번: pointerdown tap 뒤 120ms 뒤 click 핸들러가 C.haptic('success')를 불러도 총 1회 진동
-    //     비동기 오류(error)·기도 10분 완료 알람(alarm)은 350ms 창 안이어도 정상 진동
+    //     비동기 오류(error)·기도 10분 완료 알람(alarm)은 700ms 창 안이어도 정상 진동
     let hv = [];
     Object.defineProperty(win.navigator, 'vibrate', { value: function (p) { hv.push(p); return true; }, configurable: true });
     C._tapHapticAt = 0; C._lastTouchHapticAt = 0;
@@ -3054,8 +3039,8 @@ function makeFirebase() {
     const afterAsync = hv.length;
     C._lastTouchHapticAt = Date.now() - (C.HAPTIC_DEDUP_MS + 10);
     C.haptic('success');
-    ok(afterDup === 1 && JSON.stringify(hv[0]) === '10' && afterAsync === 3 && JSON.stringify(hv[1]) === JSON.stringify([30, 40, 30]) && JSON.stringify(hv[2]) === JSON.stringify([600, 150, 600, 150, 800, 200, 600, 150, 800]) && hv.length === 4 && JSON.stringify(hv[3]) === JSON.stringify([18, 30, 22]),
-      '햅틱: pointerdown 뒤 120ms click success/toggle → 총 1회만(중복 무시) · error/alarm은 예외 · 350ms 지나면 다시 울림',
+    ok(afterDup === 1 && JSON.stringify(hv[0]) === '8' && afterAsync === 3 && JSON.stringify(hv[1]) === JSON.stringify([30, 40, 30]) && JSON.stringify(hv[2]) === JSON.stringify([600, 150, 600, 150, 800, 200, 600, 150, 800]) && hv.length === 4 && JSON.stringify(hv[3]) === JSON.stringify([18, 30, 22]),
+      '햅틱: pointerdown 뒤 120ms click success/toggle → 총 1회만(중복 무시) · error/alarm은 예외 · 700ms 지나면 다시 울림',
       afterDup + '/' + afterAsync + '/' + hv.length + ' ' + JSON.stringify(hv));
     hb.remove();
 
@@ -3114,8 +3099,8 @@ function makeFirebase() {
       '연간 달력: 기본 연간·1~12월·해당 날짜만(모임 요일+기록일)·상태 배지(○△✕–)·수 필터·해 이동·칩 탭 수정 팝업·월별 전환');
   }
 
-  /* ============ 19. 1223-12 추가: 최근 접속일 표시 · 15분 중복 기록 생략 ============ */
-  console.log('19) 1223-12 최근 접속일');
+  /* ============ 19. 1223-13 추가: 최근 접속일 표시 · 15분 중복 기록 생략 ============ */
+  console.log('19) 1223-13 최근 접속일');
   {
     // (1) 표시 포맷: 오늘 HH:MM · 같은 해 M/D · 다른 해 YYYY.M.D · 기록 없음
     const nowD = new Date();
@@ -3154,6 +3139,211 @@ function makeFirebase() {
       '최근 접속 기록: 로그인 즉시 lastSeenAt 저장 · 같은 세션 15분 중복 생략 · 15분 지나면 재기록 · force 즉시 · 로그아웃 메타 삭제',
       JSON.stringify({ p0, p1, p2, p3, p4, dbSeen1, dbSeen3, metaGone }));
     await Auth.login('choe', '5678', true); await flush(4);
+  }
+
+  /* ============ 20. 1223-13: 벌금 입금 완료 · 회비 납입 현황/수입 자동연동 · 직장인/비직장인 · 햅틱 700ms ============ */
+  console.log('20) 1223-13 벌금 입금 완료·회비 납입·신분 전환·햅틱');
+  {
+    /* (1) 벌금 입금 완료 / 미납 토글 · 합산 · 회계 미연동 */
+    await C.db.del('together_mission_config/finePaid'); await flush(4);
+    let testWs = '2026-12-21', testWkRep = null, ownerWkFine = 0;
+    for (const w of M.weeksList()) {
+      const r = M.report(M.weekRange(w));
+      const u = r.users.find(x => x.key === ownerKey);
+      if (u && u.totalFine > 0) { testWs = w; testWkRep = r; ownerWkFine = u.totalFine; break; }
+    }
+    const wp = M.weekRange(testWs);
+    if (!ownerWkFine) { testWkRep = M.report(wp); ownerWkFine = (testWkRep.users.find(x => x.key === ownerKey) || { totalFine: 0 }).totalFine; }
+    const wp2 = testWkRep || M.report(wp);
+    const ownerFine = ownerWkFine, workerFine = wp2.totalFine - ownerFine;
+    const fakeRep = { period: wp, users: [{ key: ownerKey, name: '최성영', totalFine: ownerFine }, { key: kimKey, name: '김임원', totalFine: workerFine }], totalFine: ownerFine + workerFine };
+    let fp = M.finePaidReport(fakeRep, 'weekpick');
+    eq([fp.totalPaid, fp.totalUnpaid], [0, ownerFine + workerFine], '벌금 입금 전: 입금 완료 0 · 남은 미납금 = 주간 총 정산금');
+    const accSnapBefore = JSON.stringify(fb.db.together_accounting || {});
+    const tgOk = await M.toggleFinePaid(testWs, ownerKey); await flush(6);
+    const savedRec = (fb.db.together_mission_config.finePaid || {})[testWs] && fb.db.together_mission_config.finePaid[testWs][ownerKey];
+    ok(tgOk === true && !!savedRec && savedRec.paid === true && typeof savedRec.paidAt === 'number' && savedRec.by === ownerKey, '벌금 입금 완료 토글 → together_mission_config/finePaid/<week>/<user> 저장(paid·paidAt·by)');
+    fp = M.finePaidReport(fakeRep, 'weekpick');
+    eq([fp.totalPaid, fp.totalUnpaid, fp.byUser[ownerKey].full, fp.byUser[kimKey].full], [ownerFine, workerFine, true, false], '입금 완료 후: 입금 완료 금액 · 남은 미납금 합산');
+    eq(JSON.stringify(fb.db.together_accounting || {}), accSnapBefore, '벌금 입금 완료는 회계(together_accounting)와 완전 별개 — 회계 변경 0');
+    // 전체 누적: 기간 내 주별 입금 완료 합산
+    const realAll = M.report(M.periodRange('all'));
+    const fpAll = M.finePaidReport(realAll, 'all');
+    ok(fpAll.totalPaid === ownerFine && fpAll.totalUnpaid === realAll.totalFine - ownerFine && fpAll.totalPaid + fpAll.totalUnpaid === realAll.totalFine, '전체 누적: 주별 입금 완료 합산 · 남은 미납금 = 전체 총 정산금 − 입금 완료');
+    // 화면: 총 정산금 카드에 입금 완료 · 남은 미납금 + 카드/행 토글 버튼(임원 이상)
+    C.ui.tab = 'mission'; C.ui.mView = 'all'; M.periodKind = 'weekpick'; M.periodWeek = testWs; M.feedKind = 'all';
+    M.render(doc.getElementById('app'));
+    if (ownerFine > 0) {
+      ok(doc.getElementById('totalFinePaid').textContent === C.won(ownerFine) && doc.getElementById('totalFineUnpaid').textContent === C.won(workerFine), '총 정산금 카드: 입금 완료 · 남은 미납금 표시');
+      const btnOwner = doc.querySelector('.fine-card[data-user="' + ownerKey + '"] .fine-pay-btn');
+      ok(!!btnOwner && btnOwner.textContent.indexOf('입금 완료') >= 0 && btnOwner.classList.contains('paid') && btnOwner.getAttribute('data-week') === testWs, '벌금 카드: 입금 완료 버튼(초록) + 주차 데이터');
+      const btnKim = doc.querySelector('.fine-pay-btn[data-fine-pay="' + kimKey + '"]');
+      ok(!btnKim || btnKim.classList.contains('unpaid'), '미납 참여자: 미납(주황) 스타일');
+      ok(!!doc.querySelector('#weekSettleTbl .fine-pay-btn[data-fine-pay="' + ownerKey + '"]'), '정산표 행에도 입금 완료 토글 버튼');
+    }
+    // 일반 부서원(member): 열람 전용 배지(토글 버튼 없음)
+    Auth.logout(); await Auth.login('park', 'zzzz', true);
+    C.ui.tab = 'mission'; C.ui.mView = 'all'; M.periodKind = 'weekpick'; M.periodWeek = testWs; M.render(doc.getElementById('app'));
+    ok(doc.querySelectorAll('#app .fine-pay-btn').length === 0 && doc.querySelectorAll('#app .fine-pay-badge').length >= 1, '부서원(member): 입금 완료/미납 열람 전용 배지(토글 없음)');
+    Auth.logout(); await Auth.login('choe', '5678', true); await flush(4);
+    // 미납으로 되돌리기(토글 해제 → 경로 삭제)
+    const tgOff = await M.toggleFinePaid(testWs, ownerKey); await flush(6);
+    ok(tgOff === false && !M.finePaidOf(testWs, ownerKey) && !((fb.db.together_mission_config.finePaid || {})[testWs] && fb.db.together_mission_config.finePaid[testWs][ownerKey]), '입금 완료 다시 탭 → 미납 전환(경로 삭제)');
+    // 임원이 아닌 부서원의 토글 호출은 차단
+    Auth.logout(); await Auth.login('park', 'zzzz', true); await flush(4);
+    const deniedFine = await M.toggleFinePaid(testWs, ownerKey);
+    ok(deniedFine === false && !M.finePaidOf(testWs, ownerKey), '부서원(member): 벌금 입금 처리 직접 호출 차단');
+    Auth.logout(); await Auth.login('choe', '5678', true); await flush(4);
+    await C.db.del('together_mission_config/finePaid'); await flush(4);
+
+    /* (2) duesTypeAt — 전환일 기준 신분 · duesRateAt 단가 */
+    const dm = { duesType: 'worker', duesTypeHistory: [{ type: 'worker', effectiveDate: '2026-01-01' }, { type: 'nonworker', effectiveDate: '2026-07-01' }] };
+    eq([1, 2, 3, 4, 5, 6].map(m => A.duesTypeAt(dm, 2026, m)), ['worker', 'worker', 'worker', 'worker', 'worker', 'worker'], 'duesTypeAt: 1~6월 직장인');
+    eq([7, 8, 9, 10, 11, 12].map(m => A.duesTypeAt(dm, 2026, m)), ['nonworker', 'nonworker', 'nonworker', 'nonworker', 'nonworker', 'nonworker'], 'duesTypeAt: 7~12월 비직장인');
+    eq(A.duesTypeAt(dm, 2025, 12), 'worker', 'duesTypeAt: 이전 연도 이력 없음 → 첫 이력(직장인)');
+    eq(A.duesTypeAt({ duesType: 'nonworker' }, 2026, 3), 'nonworker', 'duesTypeAt: 이력 없음 → member.duesType');
+    eq(A.duesTypeAt({}, 2026, 3), 'worker', 'duesTypeAt: 이력·duesType 없음 → 기본 직장인');
+    let rateSum = 0;
+    for (let mo = 1; mo <= 12; mo++) rateSum += Acc.duesRateAt(dm, 2026, mo);
+    eq([Acc.duesRateAt(dm, 2026, 6), Acc.duesRateAt(dm, 2026, 7), rateSum], [10000, 5000, 90000], 'duesRateAt: 1~6월 10,000 + 7~12월 5,000 = 90,000원');
+
+    /* (3) formatMonthsRange */
+    eq(Acc.formatMonthsRange([1, 2, 3, 4]), '1-4월', 'formatMonthsRange [1,2,3,4] → 1-4월');
+    eq(Acc.formatMonthsRange([1, 3, 5]), '1, 3, 5월', 'formatMonthsRange [1,3,5] → 1, 3, 5월');
+    eq(Acc.formatMonthsRange([1, 2, 4, 5, 6]), '1-2, 4-6월', 'formatMonthsRange [1,2,4,5,6] → 1-2, 4-6월');
+    eq(Acc.formatMonthsRange([3]), '3월', 'formatMonthsRange [3] → 3월');
+    eq(Acc.formatMonthsRange([12, 1]), '1, 12월', 'formatMonthsRange 정렬 [12,1] → 1, 12월');
+
+    /* (4) 부서원 신분 전환일 이력 저장 + 부서원 관리 배지 */
+    await C.db.patch('together_members/m1', { duesType: 'worker', duesTypeHistory: [{ type: 'worker', effectiveDate: '2026-01-01' }] });
+    await C.db.patch('together_members/m2', { duesType: 'nonworker', duesTypeHistory: [{ type: 'nonworker', effectiveDate: '2026-01-01' }] });
+    await flush(4);
+    A.openMemberForm('m1');
+    ok(!!doc.getElementById('mfDuesWorker') && !!doc.getElementById('mfDuesNonworker') && doc.getElementById('mfDuesWorker').checked && doc.getElementById('mfDuesEffRow').style.display === 'none', '부서원 수정 폼: 직장인/비직장인 선택 · 같은 신분이면 전환일칸 숨김');
+    A.pickDuesType('nonworker');
+    ok(doc.getElementById('mfDuesNonworker').checked && doc.getElementById('mfDuesEffRow').style.display !== 'none', '비직장인 선택 → 전환일 입력칸 표시');
+    setInputs({ mfDuesEffective: '2026-07-01' });
+    await A.saveMember('m1'); await flush(8);
+    const m1After = fb.db.together_members.m1;
+    eq(m1After.duesType, 'nonworker', '신분 전환 저장: duesType = nonworker');
+    eq(m1After.duesTypeHistory, [{ type: 'worker', effectiveDate: '2026-01-01' }, { type: 'nonworker', effectiveDate: '2026-07-01' }], '전환일 이력: 2026-01-01 직장인 → 2026-07-01 비직장인');
+    eq([A.duesTypeAt(m1After, 2026, 6), A.duesTypeAt(m1After, 2026, 7)], ['worker', 'nonworker'], '전환일 이력 적용: 6월까지 직장인 · 7월부터 비직장인');
+    // 같은 날짜로 다시 전환 → 같은 날짜 기록 덮어쓰기(중복 없음)
+    A.openMemberForm('m1'); A.pickDuesType('worker'); setInputs({ mfDuesEffective: '2026-07-01' });
+    await A.saveMember('m1'); await flush(8);
+    const m1Back = fb.db.together_members.m1;
+    ok(m1Back.duesType === 'worker' && m1Back.duesTypeHistory.length === 2 && m1Back.duesTypeHistory[1].effectiveDate === '2026-07-01' && m1Back.duesTypeHistory[1].type === 'worker', '같은 전환일(2026-07-01) 재전환 → 기존 기록 덮어쓰기(이력 2개 유지)');
+    // 다시 비직장인(2026-07-01)으로 원복해 회비 계산 시나리오 유지
+    A.openMemberForm('m1'); A.pickDuesType('nonworker'); setInputs({ mfDuesEffective: '2026-07-01' });
+    await A.saveMember('m1'); await flush(8);
+    const mmList = doc.getElementById('memberList');
+    const rowM1 = mmList && mmList.querySelector('.member-row[data-mid="m1"]');
+    ok(!!rowM1 && rowM1.textContent.indexOf('비직장인') >= 0 && rowM1.textContent.indexOf('2026-07-01부터') >= 0 && !!rowM1.querySelector('.dues-chip'), '부서원 목록: 현재 신분 배지 + 최근 전환일(2026-07-01부터)');
+    try { C.closeModal(); } catch (e) { }
+    await flush(4); if (C._ignorePop) C._ignorePop = 0;
+
+    /* (5) 회비 납입 현황: 서브탭 · 단가 설정 · 수정 저장 → 자동 수입 생성/갱신/삭제 */
+    await C.db.set('together_accounting', {}); await flush(4);
+    eq(Acc.duesConfig(), { worker: 10000, nonworker: 5000 }, '회비 단가 기본값: 직장인 10,000 · 비직장인 5,000');
+    C.ui.tab = 'accounting'; C.ui.accView = 'dues'; Acc.state.month = '2026-12'; Acc.state.duesYear = 2026;
+    Acc.render(doc.getElementById('app'));
+    const accTabs = Array.from(doc.querySelectorAll('.acc-seg .seg-btn')).map(b => b.getAttribute('data-accv') + ':' + b.textContent.trim());
+    eq(accTabs, ['ledger:수입·지출 장부', 'dues:회비 납입 현황'], '회계 서브탭 2개: 수입·지출 장부 | 회비 납입 현황');
+    eq(C.SUBTAB_ORDER('accounting'), ['ledger', 'dues'], '회계 서브탭 스와이프 순서 등록');
+    C.ui.tab = 'accounting'; C.ui.accView = 'ledger';
+    ok(C.swipeSubtab(1) && C.ui.accView === 'dues', '회계 스와이프 → 회비 납입 현황');
+    ok(C.swipeSubtab(-1) && C.ui.accView === 'ledger', '회계 스와이프 ← 수입·지출 장부');
+    C.ui.accView = 'dues'; C.ui.tab = 'accounting'; Acc.render(doc.getElementById('app'));
+    ok(doc.getElementById('duesRates').textContent.indexOf('10,000원') >= 0 && doc.getElementById('duesRates').textContent.indexOf('5,000원') >= 0, '회비 납입 현황: 현재 단가 표시');
+    ok(!!doc.getElementById('duesEditBtn') && !!doc.getElementById('duesConfigBtn') && !!doc.getElementById('duesYearLabel'), '오너: 수정·단가 설정 버튼 표시');
+    eq(doc.querySelectorAll('#duesTable tbody tr').length, 3, '부서원 3명 행');
+    eq(doc.querySelectorAll('#duesTable .dues-cell').length, 36, '보기 전용 1~12월 칸 36개');
+    ok(doc.querySelector('#duesTable tr[data-mid="m2"] .dues-badge').textContent === '비' && doc.querySelector('#duesTable tr[data-mid="m1"] .dues-badge').textContent === '비', '신분 배지 직/비 표시');
+    // 단가 설정 모달 저장
+    Acc.openDuesConfig();
+    setInputs({ duesCfgWorker: '12,000', duesCfgNonworker: '6,000' });
+    await Acc.saveDuesConfig(); await flush(4);
+    eq(fb.db.together_accounting.duesConfig.worker + '/' + fb.db.together_accounting.duesConfig.nonworker, '12000/6000', '단가 설정 저장(12,000 / 6,000)');
+    Acc.openDuesConfig(); setInputs({ duesCfgWorker: '10,000', duesCfgNonworker: '5,000' }); await Acc.saveDuesConfig(); await flush(4);
+    eq(Acc.duesConfig(), { worker: 10000, nonworker: 5000 }, '단가 설정 되돌림(10,000 / 5,000)');
+    // 수정 모드 → 1~4월(m1) · 1~2월(m2) 체크 → 저장
+    Acc.startDuesEdit(); await flush(2);
+    ok(!!Acc.duesEdit && Acc.duesEdit.paidYm === '2026-12' && !!doc.getElementById('duesPaidYm') && !!doc.getElementById('duesSaveBtn') && !!doc.getElementById('duesCancelBtn') && !doc.getElementById('duesEditBtn'), '수정 버튼 → 편집 모드(입금 반영 월 · 취소 · 저장)');
+    eq(doc.querySelectorAll('#duesTable .dues-cell-btn').length, 36, '편집 모드: 1~12월 체크 버튼 36개');
+    [1, 2, 3, 4].forEach(mo => Acc.toggleDuesCell('m1', mo));
+    [1, 2].forEach(mo => Acc.toggleDuesCell('m2', mo));
+    ok(doc.getElementById('duesCell_m1_1').classList.contains('on') && doc.getElementById('duesCell_m1_1').textContent === '✓' && Acc.duesDraftOn('m1', 4) && !doc.getElementById('duesCell_m1_5').classList.contains('on'), '체크 셀 탭 → 초안·DOM 즉시 반영');
+    await Acc.saveDuesEdit(); await flush(10);
+    ok(Acc.duesEdit === null && !!doc.getElementById('duesEditBtn'), '저장 후 편집 모드 종료');
+    const dp = fb.db.together_accounting.duesPaid && fb.db.together_accounting.duesPaid['2026'];
+    ok(!!dp && dp.m1['1'].paid === true && dp.m1['1'].paidYm === '2026-12' && dp.m1['1'].amount === 10000 && dp.m1['1'].type === 'worker' && dp.m1['4'].amount === 10000 && dp.m2['1'].amount === 5000 && dp.m2['1'].type === 'nonworker' && typeof dp.m1['1'].paidAt === 'number', 'duesPaid 저장: 월별 paid·paidYm·amount(신분별 단가)·type·paidAt');
+    let autoIn = Object.values(fb.db.together_accounting).filter(x => x && x.source === 'dues');
+    eq(autoIn.length, 2, '자동 수입 2건 생성(부서원별 입금 반영 월 1건)');
+    const disp1 = A.displayName(fb.db.together_members.m1);
+    const inc1 = autoIn.find(x => x.duesRef.memberId === 'm1');
+    const inc2 = autoIn.find(x => x.duesRef.memberId === 'm2');
+    ok(!!inc1 && inc1.type === 'income' && inc1.title === (disp1 + ' 1-4월 회비 납입') && inc1.amount === 40000 && inc1.date === '2026-12-01' && inc1.duesRef.year === '2026' && inc1.duesRef.paidYm === '2026-12', '자동 수입: ' + disp1 + ' 1-4월 회비 납입 · 40,000원 · 2026-12 반영');
+    ok(!!inc2 && inc2.title === '이지각s 1-2월 회비 납입' && inc2.amount === 10000, '자동 수입: 이지각s(비직장인 5,000×2) 1-2월 회비 납입 · 10,000원');
+    eq(Acc.summary('2026-12').monthIncome, 50000, '회계 장부 당월 수입에 자동 수입 포함(50,000원)');
+    C.ui.accView = 'ledger'; Acc.state.month = '2026-12'; Acc.render(doc.getElementById('app'));
+    has(doc.getElementById('accIncomeList').textContent, '자동·회비', '일반 수입·지출 장부: [자동·회비] 배지');
+    has(doc.getElementById('accIncomeList').textContent, disp1 + ' 1-4월 회비 납입', '일반 수입·지출 장부에 자동 회비 수입 표시');
+    // 다시 수정 → m1 5월 추가 체크 → 기존 자동 수입 갱신(중복 없음)
+    C.ui.accView = 'dues'; Acc.render(doc.getElementById('app'));
+    const oldInc1Id = inc1.id;
+    Acc.startDuesEdit(); await flush(2);
+    ok(Acc.duesDraftOn('m1', 1) && Acc.duesDraftOn('m1', 4) && !Acc.duesDraftOn('m1', 5), '수정 재진입: 기존 체크가 초안에 반영');
+    Acc.toggleDuesCell('m1', 5);
+    await Acc.saveDuesEdit(); await flush(10);
+    autoIn = Object.values(fb.db.together_accounting).filter(x => x && x.source === 'dues');
+    const inc1b = autoIn.find(x => x.duesRef.memberId === 'm1');
+    ok(autoIn.length === 2 && !!inc1b && inc1b.id === oldInc1Id && inc1b.title === (disp1 + ' 1-5월 회비 납입') && inc1b.amount === 50000, '추가 체크 → 같은 (year·member·paidYm) 자동 수입 갱신 · 중복 생성 없음');
+    // 다시 수정 → m1 1~5월 해제 → 자동 수입 삭제
+    Acc.startDuesEdit(); await flush(2);
+    [1, 2, 3, 4, 5].forEach(mo => Acc.toggleDuesCell('m1', mo));
+    await Acc.saveDuesEdit(); await flush(10);
+    autoIn = Object.values(fb.db.together_accounting).filter(x => x && x.source === 'dues');
+    ok(autoIn.length === 1 && autoIn[0].duesRef.memberId === 'm2' && Acc.duesMonthsOf(2026, 'm1').length === 0, '해제 → 납입 월 0개 → 자동 수입 삭제');
+    // 나머지 m2 1~2월도 해제 → 자동 수입 0건
+    Acc.startDuesEdit(); await flush(2);
+    [1, 2].forEach(mo => Acc.toggleDuesCell('m2', mo));
+    await Acc.saveDuesEdit(); await flush(10);
+    eq(Object.values(fb.db.together_accounting).filter(x => x && x.source === 'dues').length, 0, '모든 체크 해제 → 자동 수입 모두 삭제');
+    // 취소 버튼: 편집 중 체크만 바꾸고 취소하면 저장 안 됨
+    Acc.startDuesEdit(); await flush(2); Acc.toggleDuesCell('m3', 12); Acc.cancelDuesEdit(); await flush(4);
+    ok(!Acc.isDuesPaid(2026, 'm3', 12) && Acc.duesEdit === null, '수정 취소 → 체크 저장 안 됨');
+    // 부서원(member): 회비 납입 현황 열람 전용
+    Auth.logout(); await Auth.login('park', 'zzzz', true); await flush(4);
+    C.ui.tab = 'accounting'; C.ui.accView = 'dues'; Acc.render(doc.getElementById('app'));
+    ok(!doc.getElementById('duesEditBtn') && !doc.getElementById('duesConfigBtn') && !!doc.getElementById('duesReadonly') && doc.querySelectorAll('#duesTable .dues-cell-btn').length === 0, '부서원(member): 회비 납입 현황 열람 전용(수정·단가 설정 없음)');
+    C.ui.accView = 'ledger'; Acc.render(doc.getElementById('app'));
+    ok(!!doc.getElementById('accLedger') && !doc.getElementById('accAddIncome') && !doc.getElementById('accAddExpense') && doc.querySelectorAll('.acc-seg .seg-btn').length === 2, '부서원: 장부 서브탭·열람 전용 유지');
+    Auth.logout(); await Auth.login('choe', '5678', true); await flush(4);
+    C.ui.accView = 'ledger'; Acc.state.month = '2026-12';
+
+    /* (6) 햅틱 1223-13: pointerdown 뒤 500ms 뒤 click 성공 → 총 1회 · tap 직접 호출 700ms 가드 · isPrimary=false 무시 */
+    let hv3 = [];
+    Object.defineProperty(win.navigator, 'vibrate', { value: function (p) { hv3.push(p); return true; }, configurable: true });
+    C._tapHapticAt = 0; C._lastTouchHapticAt = 0;
+    const hb3 = doc.createElement('button'); hb3.type = 'button'; hb3.textContent = '오백'; doc.getElementById('app').appendChild(hb3);
+    hb3.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 500));
+    C.haptic('success'); C.haptic('tap'); C.haptic('toggle'); C.haptic('check'); C.haptic('warn');
+    const after500 = hv3.length;
+    C.haptic('error'); C.haptic('alarm');
+    ok(after500 === 1 && hv3[0] === 8 && hv3.length === 3 && JSON.stringify(hv3[1]) === JSON.stringify([30, 40, 30]) && JSON.stringify(hv3[2]) === JSON.stringify([600, 150, 600, 150, 800, 200, 600, 150, 800]), 'pointerdown → 500ms 뒤 click success/tap/toggle/check/warn → 진동 0 추가(총 1회)·error/alarm만 예외', JSON.stringify(hv3));
+    hv3 = []; C._lastTouchHapticAt = Date.now() - (C.HAPTIC_DEDUP_MS + 5);
+    C.haptic('tap');
+    ok(hv3.length === 1 && hv3[0] === 8, '700ms 지나면 C.haptic("tap") 다시 동작(8ms 1틱)');
+    hv3 = []; C._tapHapticAt = 0; C._lastTouchHapticAt = 0;
+    const evNonPrimary = new win.Event('pointerdown', { bubbles: true }); Object.defineProperty(evNonPrimary, 'isPrimary', { value: false });
+    hb3.dispatchEvent(evNonPrimary);
+    ok(hv3.length === 0, 'isPrimary === false 보조 포인터 pointerdown → 햅틱 무시');
+    C._tapHapticAt = 0; C._lastTouchHapticAt = 0; hb3.remove();
+    eq(C.HAPTIC_DEDUP_MS, 700, 'C.HAPTIC_DEDUP_MS = 700ms');
+    const hapMods = ['app.js', 'attendance.js', 'accounting.js', 'missions.js', 'fellowship.js', 'admin.js', 'bible-viewer.js'];
+    const hapLeft = hapMods.filter(f => fs.readFileSync(path.join(ROOT, f), 'utf8').indexOf('C.haptic(') >= 0);
+    eq(hapLeft, [], '모듈(app/attendance/accounting/missions/fellowship/admin/bible-viewer)에 동기 C.haptic 호출 0 — 터치당 pointerdown 1회만 진동');
   }
 
   /* ============ 결과 ============ */
