@@ -1880,3 +1880,9 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 /* 1223-34: 출석체크 명단·출석 통계 표 이름 글자색 — b(형제) 파랑 · s(자매) 분홍 */
 .att-name-open.person-b, .att-row .att-name-open.person-b b, .member-link.person-b { color: #1d4ed8; }
 .att-name-open.person-s, .att-row .att-name-open.person-s b, .member-link.person-s { color: #db2777; }
+
+/* 1224-40: 교제록 카드 하단 버튼 잘림 방지 — 좁은 화면에서 버튼이 아랫줄로 내려감 */
+.fcard-foot-row { flex-wrap: wrap; }
+.fcard-foot-row .fcard-foot { flex: 1 1 120px; min-width: 0; }
+.fcard-foot-row .entry-acts { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; min-width: 0; }
+.fcard-foot-row .entry-acts .mini-btn { flex: none; }
