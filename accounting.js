@@ -39,6 +39,7 @@
         id: k,
         type: e.type === 'expense' ? 'expense' : 'income',
         date: e.date,
+        ledgerYm: validYm(e.ledgerYm) ? e.ledgerYm : e.date.slice(0, 7),
         title: String(e.title || ''),
         amount: Math.max(0, Math.round(Number(e.amount) || 0)),
         memo: String(e.memo || ''),
@@ -54,11 +55,17 @@
     return out;
   };
 
+  /* 내역이 속한 장부 월 — 기입할 때 보고 있던 장부(ledgerYm). 옛 내역은 날짜의 달이 장부다. */
+  A.ledgerYmOf = function (e) {
+    if (e && validYm(e.ledgerYm)) return e.ledgerYm;
+    return e && C.isYmd(e.date) ? e.date.slice(0, 7) : '';
+  };
+
   A.listMonth = function (ym) {
     if (!validYm(ym)) ym = A.ensureMonth();
     var income = [], expense = [];
     A.entries().forEach(function (e) {
-      if (e.date.slice(0, 7) !== ym) return;
+      if (e.ledgerYm !== ym) return;
       (e.type === 'expense' ? expense : income).push(e);
     });
     return { income: income, expense: expense };
@@ -69,7 +76,7 @@
     if (!validYm(ym)) ym = A.ensureMonth();
     var monthIncome = 0, monthExpense = 0, prevIncome = 0, prevExpense = 0, cumIncome = 0, cumExpense = 0;
     A.entries().forEach(function (e) {
-      var eym = e.date.slice(0, 7);
+      var eym = e.ledgerYm;
       if (eym > ym) return;
       if (e.type === 'income') cumIncome += e.amount; else cumExpense += e.amount;
       if (eym === ym) { if (e.type === 'income') monthIncome += e.amount; else monthExpense += e.amount; }
@@ -320,6 +327,7 @@
       '<div class="kv"><span>날짜</span><b>' + C.fmtDay(e.date) + '</b></div>' +
       '<div class="kv"><span>내역</span><b>' + C.esc(e.title || '') + '</b></div>' +
       '<div class="kv"><span>금액</span><b>' + t.sign + C.won(e.amount) + '</b></div>' +
+      (validYm(e.ledgerYm) && e.ledgerYm !== String(e.date || '').slice(0, 7) ? '<div class="kv"><span>장부</span><b>' + A.monthLabel(e.ledgerYm) + ' 장부</b></div>' : '') +
       (e.source === 'dues' ? '<div class="kv"><span>연동</span><b>회비 납입 현황 자동 수입' + (e.duesRef ? ' (' + C.esc(String(e.duesRef.paidYm || '')) + ' 반영)' : '') + '</b></div>' : '') +
       (e.memo ? '<div class="kv"><span>메모</span><b class="acc-view-memo">' + C.esc(e.memo) + '</b></div>' : '') +
       '<div class="kv"><span>작성</span><b>' + C.esc(e.authorName || '') + '</b></div>' +
@@ -335,7 +343,7 @@
     var ty = e ? (e.type === 'expense' ? 'expense' : 'income') : (type === 'expense' ? 'expense' : 'income');
     var ym = A.ensureMonth();
     var defDate = e && C.isYmd(e.date) ? e.date : (ym === A.todayYm() ? C.today() : ym + '-01');
-    A.form = { id: id || null, type: ty };
+    A.form = { id: id || null, type: ty, ledgerYm: ym };
     var title = (id ? '✏️ ' : '➕ ') + (ty === 'expense' ? '지출' : '수입') + (id ? ' 수정' : ' 추가');
     var html = '' +
       '<div class="acc-form-type" role="group" aria-label="구분">' +
@@ -343,7 +351,7 @@
         '<button type="button" class="acc-type-btn acc-type-ex' + (ty === 'expense' ? ' on' : '') + '" id="accTypeExpense" data-acctype="expense" onclick="TG.accounting.setFormType(\'expense\')">지출</button>' +
       '</div>' +
       '<div class="form-grid">' +
-        '<label class="cfg-lab" for="accDate">날짜<input class="input" id="accDate" type="date" value="' + C.esc(defDate) + '"><span class="muted small acc-date-hint">다른 달 날짜도 기입할 수 있어요 · 저장하면 그 달 장부로 이동합니다</span></label>' +
+        '<label class="cfg-lab" for="accDate">날짜<input class="input" id="accDate" type="date" value="' + C.esc(defDate) + '"><span class="muted small acc-date-hint">다른 달 날짜도 ' + A.monthLabel(ym) + ' 장부에 그대로 기입돼요 · 날짜는 적은 그대로 표시됩니다</span></label>' +
         '<label class="cfg-lab" for="accAmount">금액 (원)<input class="input" id="accAmount" type="text" inputmode="numeric" placeholder="0" value="' + (e ? A.num(e.amount) : '') + '" oninput="TG.accounting.fmtAmountInput(this)"></label>' +
       '</div>' +
       '<label class="flabel" for="accTitle">내역명 <span class="acc-req">(필수)</span></label>' +
@@ -392,22 +400,21 @@
       if (amount > 999999999999) throw new Error('금액이 너무 큽니다.');
       var btn = C.$('accSaveBtn'); if (btn) btn.disabled = true;
       var id = A.form.id;
-      var targetYm = date.slice(0, 7);
-      var movedMonth = targetYm !== A.ensureMonth();
-      var monthNote = movedMonth ? A.monthLabel(targetYm) + ' 장부에 ' : '';
+      var ledgerYm = validYm(A.form.ledgerYm) ? A.form.ledgerYm : A.ensureMonth();
+      var monthNote = date.slice(0, 7) !== ledgerYm ? A.monthLabel(ledgerYm) + ' 장부에 ' : '';
       if (id) {
-        await C.db.patch('together_accounting/' + id, { type: type, date: date, title: title, amount: amount, memo: memo, updatedAt: Date.now() });
+        await C.db.patch('together_accounting/' + id, { type: type, date: date, ledgerYm: ledgerYm, title: title, amount: amount, memo: memo, updatedAt: Date.now() });
         C.toast(monthNote + '수정되었습니다.', 'success');
       } else {
         var key = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         var rec = {
-          id: key, type: type, date: date, title: title, amount: amount, memo: memo,
+          id: key, type: type, date: date, ledgerYm: ledgerYm, title: title, amount: amount, memo: memo,
           authorKey: me.key, authorName: me.name || me.id || '', createdAt: Date.now(), updatedAt: Date.now()
         };
         await C.db.set('together_accounting/' + key, rec);
         C.toast(monthNote + (type === 'expense' ? '지출이 저장되었습니다.' : '수입이 저장되었습니다.'), 'success');
       }
-      A.state.month = targetYm;
+      A.state.month = ledgerYm;
       if (C.saveRoute) C.saveRoute();
       A.form = null;
       C.closeModal();
@@ -807,13 +814,13 @@
         var dueRef = { year: String(year), memberId: mid, paidYm: paidYm };
         if (found) {
           await C.db.patch('together_accounting/' + found.id, {
-            type: 'income', date: date, title: title, amount: amount, memo: '회비 납입 현황 자동 연동',
+            type: 'income', date: date, ledgerYm: paidYm, title: title, amount: amount, memo: '회비 납입 현황 자동 연동',
             source: 'dues', duesRef: dueRef, updatedAt: Date.now()
           });
         } else {
           var key = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           var rec = {
-            id: key, type: 'income', date: date, title: title, amount: amount, memo: '회비 납입 현황 자동 연동',
+            id: key, type: 'income', date: date, ledgerYm: paidYm, title: title, amount: amount, memo: '회비 납입 현황 자동 연동',
             authorKey: me.key || '', authorName: me.name || me.id || '',
             source: 'dues', duesRef: dueRef, createdAt: Date.now(), updatedAt: Date.now()
           };
