@@ -641,7 +641,7 @@
     var labels = { dept: '부서 교제록', officer: '임원 교제록', visit: '심방 교제록' };
     return (f.date || '') + ' · ' + (labels[f.type] || '교제록') + ' · ' + (f.title || '(제목 없음)');
   };
-  /* 카드 상세 버튼: 연결 있으면 누구나 바로 보기(열람 전용 포함), 없으면 임원 이상만 등록/기존 교제록 선택.
+  /* 카드 상세 버튼: 연결 있으면 누구나 바로 보기(열람 전용 포함), 없으면 임원 이상만 등록/교제록 선택.
      fromDay=true면 달력 날짜 팝업용 — 누르면 팝업을 먼저 닫고 이동/등록/선택한다 */
   E.fellowshipBtnHtml = function (ev, can, fromDay) {
     var linked = E.linkedFellowship(ev);
@@ -651,7 +651,7 @@
     var idSuffix = (fromDay ? 'Day_' : '_') + C.esc(ev.id);
     var btn = '<button type="button" class="mini-btn" id="evFellowshipBtn' + idSuffix + '" onclick="TG.events.' + openFn + '(\'' + E.jsq(ev.id) + '\')">' +
       (linked ? '📖 교제록 보기' : '📖 교제록 등록') + '</button>';
-    if (!linked) btn += '<button type="button" class="mini-btn" id="evFellowshipPick' + idSuffix + '" onclick="TG.events.' + pickFn + '(\'' + E.jsq(ev.id) + '\')">📖 기존 교제록 선택</button>';
+    if (!linked) btn += '<button type="button" class="mini-btn" id="evFellowshipPick' + idSuffix + '" onclick="TG.events.' + pickFn + '(\'' + E.jsq(ev.id) + '\')">📖 교제록 선택</button>';
     return btn;
   };
   /* 일정 상세(달력 팝업 포함)에서 등록된 교제록을 골라 연결 — 종류별 칩 + 검색으로 좁혀 본다 */
@@ -674,7 +674,7 @@
       return '<button type="button" class="btn ghost link-pick-item" data-type="' + C.esc(f.type) + '" data-search="' + C.esc((E.fellowshipLabel(f) + ' ' + (f.place || '')).toLowerCase()) + '" onclick="TG.events.linkFellowship(\'' + E.jsq(id) + '\',\'' + E.jsq(f.id) + '\')">' + C.esc(E.fellowshipLabel(f)) + '</button>';
     }).join('') + '<div class="empty" id="evPickEmpty" style="display:none">이 종류·검색에 맞는 교제록이 없습니다.</div>'
       : '<div class="empty">연결할 수 있는 등록 교제록이 없습니다.</div>';
-    C.modal('📖 기존 교제록 선택', '<input class="input" type="search" placeholder="🔍 교제록 제목·날짜 검색" oninput="TG.events.filterPick(this.value)">' + chips +
+    C.modal('📖 교제록 선택', '<input class="input" type="search" placeholder="🔍 교제록 제목·날짜 검색" oninput="TG.events.filterPick(this.value)">' + chips +
       '<div class="link-pick-list" id="evPickList">' + rows + '</div>', { wide: true });
   };
   E.setPickType = function (type) {
