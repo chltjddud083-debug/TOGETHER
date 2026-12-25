@@ -1901,3 +1901,10 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 /* 1225-45: 일정 카드 버튼 줄 잘림 방지 — 휴지통까지 화면 안에, 좁으면 아랫줄로 */
 .ev-card-acts { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; min-width: 0; gap: 3px; }
 .ev-card-acts .mini-btn { flex: none; padding: 3px 6px; font-size: 11.5px; }
+
+/* 분류 범례 한 줄 토글: 종류가 늘어도 한 줄에 들어가고, 안 눌린 분류는 흐리게 */
+.ev-filter { display: flex; flex-wrap: nowrap; gap: 3px; }
+.ev-filter .ev-chip { flex: 1 1 0; min-width: 0; padding: 4px 3px; font-size: 11.5px; gap: 3px; justify-content: center; }
+.ev-filter .ev-chip .ev-dot { flex: 0 0 auto; }
+.ev-filter .ev-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-filter .ev-chip.dim { opacity: .45; }

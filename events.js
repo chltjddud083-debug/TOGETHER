@@ -30,7 +30,7 @@
   ];
   E.UNCLASSIFIED = { id: '', name: '미분류', color: '#64748b', bg: '#e2e8f0' };
 
-  E.state = { q: '', typeId: 'all', cal: false, ym: '' };
+  E.state = { q: '', typeId: 'all', typeIds: [], cal: false, ym: '' }; /* typeIds: 눌러서 고른 분류들(빈 배열=전체 표시) */
   E.form = null;
   E.open = {};      /* 펼침 상태(기본 접힘) 카드 id별 기억 */
   E.day = null;     /* { day, focusId } — 날짜 팝업 */
@@ -159,7 +159,8 @@
     if (!list.some(function (x) { return x.id === id; })) return false;
     if (list.length <= 1) { C.toast('종류가 하나는 남아 있어야 합니다.', 'info'); return false; }
     var next = list.filter(function (x) { return x.id !== id; });
-    if (E.state.typeId === id) E.state.typeId = 'all';
+    E.state.typeIds = (E.state.typeIds || []).filter(function (x) { return x !== id; });
+    E.state.typeId = E.state.typeIds.length === 1 ? E.state.typeIds[0] : 'all';
     E._saveTypes(next);
     E.refreshTypesBody();
     E.refreshList();
@@ -322,7 +323,7 @@
     var q = String(st.q || '').trim().toLowerCase();
     var list = E.all().filter(function (ev) {
       var t = E.typeOf(ev);
-      if (st.typeId !== 'all') { if ((t.id || '') !== String(st.typeId)) return false; }
+      if (st.typeIds && st.typeIds.length) { if (st.typeIds.indexOf(t.id || '') < 0) return false; }
       if (q) {
         var chk = E.checklistOf(ev).map(function (x) { return x.text; }).join(' ');
         var hay = [ev.title, ev.place, ev.note, ev.time, t.name, chk, ev.author].join(' ').toLowerCase();
@@ -527,11 +528,14 @@
     var orphans = E.all().filter(function (ev) { return !E.typeById(ev.typeId); });
     var chips = [{ id: 'all', name: '전체' }].concat(types.map(function (t) { return { id: t.id, name: t.name, color: t.color }; }));
     if (orphans.length) chips.push({ id: '', name: '미분류', color: E.UNCLASSIFIED.color });
-    if (E.state.typeId !== 'all' && !chips.some(function (c) { return c.id === E.state.typeId; })) E.state.typeId = 'all';
+    var sel = (E.state.typeIds || []).filter(function (id) { return chips.some(function (c) { return c.id === id; }); });
+    E.state.typeIds = sel;
+    E.state.typeId = sel.length === 1 ? sel[0] : 'all';
     return chips.map(function (c) {
-      var on = E.state.typeId === c.id;
-      return '<button type="button" class="chip ev-chip' + (on ? ' active' : '') + '" data-tid="' + C.esc(c.id) + '" aria-pressed="' + on + '" onclick="TG.events.setTypeFilter(\'' + E.jsq(c.id) + '\')">' +
-        (c.color ? '<i class="ev-dot" style="background:' + C.esc(c.color) + '"></i>' : '') + C.esc(c.name) + '</button>';
+      var on = c.id === 'all' ? !sel.length : sel.indexOf(c.id) >= 0;
+      var dim = sel.length && !on;
+      return '<button type="button" class="chip ev-chip' + (on ? ' active' : '') + (dim ? ' dim' : '') + '" data-tid="' + C.esc(c.id) + '" aria-pressed="' + on + '" title="' + C.esc(c.name) + '" onclick="TG.events.toggleTypeFilter(\'' + E.jsq(c.id) + '\')">' +
+        (c.color ? '<i class="ev-dot" style="background:' + C.esc(c.color) + '"></i>' : '') + '<span class="ev-chip-name">' + C.esc(c.name) + '</span></button>';
     }).join('');
   };
   E.calHtml = function (anim) {
@@ -732,6 +736,10 @@
   };
   /* 달력 날짜 팝업에서 바로 교제록으로 — 팝업이 교제록 화면/폼을 가리지 않게 먼저 닫는다 */
   E.openFellowshipFromDay = function (id) { E.closeDay(); E.openFellowship(id); };
+  /* 달력 날짜 팝업에서 바로 수정·복사·삭제 — 팝업을 먼저 닫고 목록 카드와 같은 동작을 연다 */
+  E.editFromDay = function (id) { E.closeDay(); E.openForm(id); };
+  E.copyFromDay = function (id) { E.closeDay(); E.openForm(null, id); };
+  E.deleteFromDay = function (id) { E.closeDay(); E.confirmDelete(id); };
   E.pickFellowshipFromDay = function (id) { E.closeDay(); E.pickFellowship(id); };
 
   E.cardHtml = function (ev, today, can) {
@@ -789,7 +797,7 @@
     var today = C.today();
     var can = C.auth.isOfficer();
     if (!list.length) {
-      return '<div class="empty">' + ((E.state.q || E.state.typeId !== 'all') ? '검색·종류 조건에 맞는 일정이 없습니다.' : '아직 일정이 없습니다. 첫 일정을 추가해 보세요.') + '</div>';
+      return '<div class="empty">' + ((E.state.q || (E.state.typeIds && E.state.typeIds.length)) ? '검색·종류 조건에 맞는 일정이 없습니다.' : '아직 일정이 없습니다. 첫 일정을 추가해 보세요.') + '</div>';
     }
     return list.map(function (ev) { return E.cardHtml(ev, today, can); }).join('');
   };
@@ -834,7 +842,21 @@
   E.setTypeFilter = function (id) {
     var v = String(id == null ? 'all' : id);
     if (v !== 'all' && v !== '' && !E.typeById(v)) v = 'all';
+    E.state.typeIds = v === 'all' ? [] : [v];
     E.state.typeId = v;
+    if (C.saveRoute) C.saveRoute();
+    E.refreshList();
+  };
+  /* 분류 범례 토글: 하나 누르면 그것만, 더 누르면 추가(중복 선택), 다시 누르면 해제, 다 풀면 전체 */
+  E.toggleTypeFilter = function (id) {
+    var v = String(id == null ? 'all' : id);
+    if (v === 'all') { E.setTypeFilter('all'); return; }
+    if (v !== '' && !E.typeById(v)) return;
+    var sel = (E.state.typeIds || []).slice();
+    var i = sel.indexOf(v);
+    if (i >= 0) sel.splice(i, 1); else sel.push(v);
+    E.state.typeIds = sel;
+    E.state.typeId = sel.length === 1 ? sel[0] : 'all';
     if (C.saveRoute) C.saveRoute();
     E.refreshList();
   };
@@ -843,7 +865,7 @@
     return {
       view: E.state.cal ? 'cal' : 'list',
       calYm: /^\d{4}-(0[1-9]|1[0-2])$/.test(String(E.state.ym || '')) ? String(E.state.ym) : '',
-      typeFilter: String(E.state.typeId == null ? 'all' : E.state.typeId),
+      typeFilter: (E.state.typeIds && E.state.typeIds.length) ? E.state.typeIds.join(',') : 'all',
       q: String(E.state.q || '')
     };
   };
@@ -851,7 +873,9 @@
     if (!s || typeof s !== 'object') return false;
     E.state.cal = s.view === 'cal';
     E.state.ym = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(s.calYm || '')) ? String(s.calYm) : '';
-    E.state.typeId = (typeof s.typeFilter === 'string' && s.typeFilter !== '') ? s.typeFilter : 'all';
+    E.state.typeIds = (typeof s.typeFilter === 'string' && s.typeFilter && s.typeFilter !== 'all')
+      ? s.typeFilter.split(',').filter(function (id) { return id === '' || !!E.typeById(id); }) : [];
+    E.state.typeId = E.state.typeIds.length === 1 ? E.state.typeIds[0] : 'all';
     E.state.q = typeof s.q === 'string' ? s.q.slice(0, 120) : '';
     return true;
   };
@@ -900,7 +924,15 @@
         (ev.place ? '<div class="ev-day-line">📍 ' + C.esc(ev.place) + '</div>' : '') +
         (ev.note ? '<div class="ev-day-note">' + C.esc(ev.note) + '</div>' : '') +
         chkHtml +
-        (function () { var fb = E.fellowshipBtnHtml(ev, can, true); return fb ? '<div class="ev-card-foot-row"><span class="entry-acts ev-card-acts">' + fb + '</span></div>' : ''; })() +
+        (function () {
+          var fb = E.fellowshipBtnHtml(ev, can, true);
+          var acts = fb + (can
+            ? '<button type="button" class="mini-btn" id="evEditDay_' + C.esc(ev.id) + '" onclick="TG.events.editFromDay(\'' + E.jsq(ev.id) + '\')">✏️ 수정</button>' +
+              '<button type="button" class="mini-btn" id="evCopyDay_' + C.esc(ev.id) + '" onclick="TG.events.copyFromDay(\'' + E.jsq(ev.id) + '\')">📄 복사</button>' +
+              '<button type="button" class="mini-btn danger" id="evDelDay_' + C.esc(ev.id) + '" onclick="TG.events.deleteFromDay(\'' + E.jsq(ev.id) + '\')">🗑 삭제</button>'
+            : '');
+          return acts ? '<div class="ev-card-foot-row"><span class="entry-acts ev-card-acts">' + acts + '</span></div>' : '';
+        })() +
         '</div>';
     }).join('');
     return '<div class="sheet-bg ev-day-bg modal-enter" id="evDaySheet" onclick="if(event.target===this)TG.events.closeDay()">' +
@@ -956,10 +988,8 @@
     var visible = E.filtered().some(function (ev) { return ev.id === id; });
     if (!visible) {
       E.state.q = '';
-      if (E.state.typeId !== 'all') {
-        var ev = E.all().filter(function (x) { return x.id === id; })[0];
-        if (E.typeOf(ev).id !== E.state.typeId) E.state.typeId = 'all';
-      }
+      E.state.typeIds = [];
+      E.state.typeId = 'all';
     }
     E.refresh();
     var card = C.$('ev-card-' + id);
