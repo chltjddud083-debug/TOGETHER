@@ -243,7 +243,13 @@
     return { key: key, rec: rec, firstOwner: !hasOwner };
   };
 
+  /* 로그아웃은 확인 팝업을 거쳐야 한다 (취소하면 그대로 머문다) */
   A.logout = function () {
+    if (C.confirmBox) { C.confirmBox('로그아웃하시겠어요?', function () { A._doLogout(); }); return; }
+    A._doLogout();
+  };
+
+  A._doLogout = function () {
     A.clearSession();
     A._seenSaveMeta(null);
     /* 1223-15: 회계 장부 편집 모드는 로그아웃 시 해제 */
