@@ -486,7 +486,6 @@
   E.swipeCal = function (dir) {
     if (!E.state.cal) return false;
     E.moveCal((Number(dir) < 0) ? -1 : 1);
-    if (C.haptic) C.haptic('tap');
     return true;
   };
   /* 1223-19: '오늘' 버튼 — 이번 달로 즉시 이동 + 오늘 칸 강조 */

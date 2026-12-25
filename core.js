@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-41';
+  C.VERSION = '1225-42';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -406,7 +406,6 @@ window.TG = window.TG || {};
     var tab = (C.ui && C.ui.tab) || 'home';
     if (tab !== 'home') {
       C.resetGuard();
-      try { C.haptic('tap'); } catch (e) {}
       try { if (C.app && C.app.go) C.app.go('home'); } catch (e) {}
       C.pushGuard();
       return;
@@ -891,7 +890,6 @@ window.TG = window.TG || {};
     else if (tab === 'accounting' && C.accounting && C.accounting.setView) C.accounting.setView(next);
     /* 서브탭 스와이프: 방향 슬라이드·끌림 없이 즉시 전환 */
     if (C.app && C.app.animateView) { try { C.app.animateView(); } catch (e) {} }
-    C.haptic('tap');
     return true;
   };
   (function () {
@@ -927,12 +925,17 @@ window.TG = window.TG || {};
     } catch (e) {}
   })();
 
-  /* 전역 위임: 버튼 터치 시 가벼운 tap 햅틱 — click이 아닌 pointerdown에서 즉시(터치 반응 지연 제거)
-     한 터치당 중복 진동 방지(1223-13): 150ms dedup · 주 손가락이 아닌 보조 포인터(ev.isPrimary===false) 무시 ·
+  /* 전역 위임: 버튼을 눌렀다 뗀 탭이 확정될 때만 가벼운 tap 햅틱(1225-42)
+     pointerdown 즉시 울리면 버튼 위에서 스크롤을 시작해도 진동이 울려서, 누른 위치를 기록해 두고
+     pointerup에서 이동 거리가 작을 때만 울린다. 스크롤·스와이프·드래그로 이어지면
+     pointermove 거리 초과 또는 pointercancel로 취소되어 진동이 없다.
+     한 터치당 중복 진동 방지(1223-13): 150ms dedup · 보조 포인터(ev.isPrimary===false) 무시 ·
      이후 click 핸들러 햅틱은 _lastTouchHapticAt 700ms 가드 · 손잡이 드래그(.drag-handle)·[data-no-haptic] 제외 */
   C._tapHapticAt = 0;
+  C._tapHapticDown = null;
   C._onTapHapticDown = function (ev) {
     try {
+      C._tapHapticDown = null;
       if (!ev) return;
       if (ev.isPrimary === false) return;
       if (ev.button !== undefined && ev.button > 0) return;
@@ -940,13 +943,39 @@ window.TG = window.TG || {};
       var el = t && t.closest ? t.closest('button, [role=button], .bnav-btn, .seg-btn, .chip-btn, .summary-card') : null;
       if (!el || el.disabled) return;
       if (el.closest && el.closest('.drag-handle, [data-no-haptic]')) return;
+      C._tapHapticDown = { el: el, x: ev.clientX || 0, y: ev.clientY || 0, at: Date.now(), id: ev.pointerId };
+    } catch (e) {}
+  };
+  C._onTapHapticMove = function (ev) {
+    try {
+      var d = C._tapHapticDown;
+      if (!d || !ev) return;
+      if (ev.pointerId !== undefined && d.id !== undefined && ev.pointerId !== d.id) return;
+      if (Math.abs((ev.clientX || 0) - d.x) > 10 || Math.abs((ev.clientY || 0) - d.y) > 10) C._tapHapticDown = null;
+    } catch (e) {}
+  };
+  C._onTapHapticUp = function (ev) {
+    try {
+      var d = C._tapHapticDown;
+      C._tapHapticDown = null;
+      if (!d || !ev) return;
+      if (ev.isPrimary === false) return;
+      if (ev.pointerId !== undefined && d.id !== undefined && ev.pointerId !== d.id) return;
+      if (Math.abs((ev.clientX || 0) - d.x) > 10 || Math.abs((ev.clientY || 0) - d.y) > 10) return;
+      var t = ev.target;
+      var el = t && t.closest ? t.closest('button, [role=button], .bnav-btn, .seg-btn, .chip-btn, .summary-card') : null;
+      if (!el || el !== d.el || el.disabled) return;
       var now = Date.now();
       if (C._tapHapticAt && now - C._tapHapticAt < 150) return;
       C._tapHapticAt = now;
       C._touchHaptic('tap');
     } catch (e) {}
   };
+  C._onTapHapticCancel = function () { C._tapHapticDown = null; };
   try {
     document.addEventListener('pointerdown', C._onTapHapticDown, { capture: true, passive: true });
+    document.addEventListener('pointermove', C._onTapHapticMove, { capture: true, passive: true });
+    document.addEventListener('pointerup', C._onTapHapticUp, { capture: true, passive: true });
+    document.addEventListener('pointercancel', C._onTapHapticCancel, { capture: true, passive: true });
   } catch (e) {}
 })();
