@@ -343,7 +343,7 @@
         '<button type="button" class="acc-type-btn acc-type-ex' + (ty === 'expense' ? ' on' : '') + '" id="accTypeExpense" data-acctype="expense" onclick="TG.accounting.setFormType(\'expense\')">지출</button>' +
       '</div>' +
       '<div class="form-grid">' +
-        '<label class="cfg-lab" for="accDate">날짜<input class="input" id="accDate" type="date" value="' + C.esc(defDate) + '"></label>' +
+        '<label class="cfg-lab" for="accDate">날짜<input class="input" id="accDate" type="date" value="' + C.esc(defDate) + '"><span class="muted small acc-date-hint">다른 달 날짜도 기입할 수 있어요 · 저장하면 그 달 장부로 이동합니다</span></label>' +
         '<label class="cfg-lab" for="accAmount">금액 (원)<input class="input" id="accAmount" type="text" inputmode="numeric" placeholder="0" value="' + (e ? A.num(e.amount) : '') + '" oninput="TG.accounting.fmtAmountInput(this)"></label>' +
       '</div>' +
       '<label class="flabel" for="accTitle">내역명 <span class="acc-req">(필수)</span></label>' +
@@ -392,9 +392,12 @@
       if (amount > 999999999999) throw new Error('금액이 너무 큽니다.');
       var btn = C.$('accSaveBtn'); if (btn) btn.disabled = true;
       var id = A.form.id;
+      var targetYm = date.slice(0, 7);
+      var movedMonth = targetYm !== A.ensureMonth();
+      var monthNote = movedMonth ? A.monthLabel(targetYm) + ' 장부에 ' : '';
       if (id) {
         await C.db.patch('together_accounting/' + id, { type: type, date: date, title: title, amount: amount, memo: memo, updatedAt: Date.now() });
-        C.toast('수정되었습니다.', 'success');
+        C.toast(monthNote + '수정되었습니다.', 'success');
       } else {
         var key = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         var rec = {
@@ -402,9 +405,9 @@
           authorKey: me.key, authorName: me.name || me.id || '', createdAt: Date.now(), updatedAt: Date.now()
         };
         await C.db.set('together_accounting/' + key, rec);
-        C.toast(type === 'expense' ? '지출이 저장되었습니다.' : '수입이 저장되었습니다.', 'success');
+        C.toast(monthNote + (type === 'expense' ? '지출이 저장되었습니다.' : '수입이 저장되었습니다.'), 'success');
       }
-      A.state.month = date.slice(0, 7);
+      A.state.month = targetYm;
       if (C.saveRoute) C.saveRoute();
       A.form = null;
       C.closeModal();
