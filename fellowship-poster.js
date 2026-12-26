@@ -1,16 +1,25 @@
-/* 교제록 포스터 (1225-48)
+/* 교제록 포스터 (1225-48 → 1225-49)
    참고 페이지(youth-fellowship-poster)의 입력 항목·실시간 포스터 미리보기·디자인 4종·색상 6종+직접 선택·
    단체사진(최대 4장)·기도 부탁 행 추가/삭제·PNG 이미지 저장/공유를 TOGETHER 교제록에 그대로 옮긴다.
+   1225-49: opt.unifiedDept — 부서 교제록은 포스터 만들기가 메인인 단일 통합 화면.
+     · 교제 유형 선택(전체교제/부서별교제) 없음 → 부서별교제 고정 · 제목(카드 표시)·장소·일정 연결을 모임 정보에 통합
+     · 참석자 섹션에 부서원 선택 칩(together_members) — 칩 ↔ 형제/자매 명단 양방향 실시간 연동(중복 제거)
+     · 하단 고정 액션 바: 포스터 이미지로 저장(PNG) + 💾 저장(권한자만)
+     · 기존 카드의 🖼 포스터 / ✏️ 수정 / + 새 기록 모두 이 화면 하나로 연다.
    · 겉모습은 TOGETHER 기존 스타일(흰 카드 · #e2e8f0 테두리 · 왼쪽 4px 파랑 띠 · 연회색 트랙 세그먼트 탭,
      흰 알약 · 파란 글씨 · .btn/.input)을 따르고, 포스터 본체는 참고 페이지 디자인 4종을 그대로 쓴다.
    · 뒤로가기(popstate)면 포스터만 닫힌다 — TG.pushLayer('fposter') 로 히스토리 스택에 올린다.
    · 단체사진(base64)은 Firebase에 저장하지 않는다 — 기기 메모리에서만 쓰고 포스터 PNG에만 들어간다.
    · html2canvas@1.4.1 은 '포스터 이미지로 저장'을 누를 때만 CDN에서 동적으로 불러온다(첫 로딩 영향 0).
    사용:
-     window.TGPoster.open({ entry, id, roster, defaultOrg, canSave, saveLabel, onSave, onSaved, onClose })
-       entry     : 포스터에 채울 값 { org, date, type(전체교제|부서별교제), deptName, speaker, topic,
+     window.TGPoster.open({ entry, id, roster, defaultOrg, canSave, saveLabel, onSave, onSaved, onClose,
+                            unifiedDept, title, memberPool, memberGenders, eventLinkHtml, linkedEventId })
+       entry     : 포스터에 채울 값 { org, title, place, date, type(전체교제|부서별교제), deptName, speaker, topic,
                                       design, theme, names, names2, cap, content, pray }
        roster    : 기도 부탁 이름 자동완성(datalist)에 넣을 이름 배열
+       unifiedDept : true 면 부서 교제록 통합 화면(부서별교제 고정·부서원 칩·하단 고정 저장 바)
+       memberPool  : 통합 화면 부서원 칩 이름 배열 / memberGenders: { 이름: 'b'|'s' }
+       eventLinkHtml : 통합 화면 일정 연결 칸 HTML(fellowship.js 가 만든다) / linkedEventId: 이미 연결된 일정 id
        onSave    : function(fields) -> Promise — 교제록 DB 저장은 fellowship.js 가 한다 */
 (function () {
   if (!window.TG) return;
@@ -87,9 +96,10 @@
     opt = opt || {};
     var e0 = opt.entry || {};
     var isNew = !opt.id;
+    var unified = !!opt.unifiedDept;   /* 1225-49: 부서 교제록 통합 화면 — 부서별교제 고정 */
     var photos = [];
     var state = {
-      type: e0.type === '부서별교제' ? '부서별교제' : '전체교제',
+      type: unified ? '부서별교제' : (e0.type === '부서별교제' ? '부서별교제' : '전체교제'),
       design: 'clipboard',
       theme: hex6(e0.theme) || DEF_THEME
     };
@@ -109,7 +119,7 @@
     ov.appendChild(panel);
 
     var hd = el('div', 'fp-hd');
-    hd.appendChild(el('div', 'fp-hd-title', '🖼 교제록 포스터'));
+    hd.appendChild(el('div', 'fp-hd-title', opt.title || '🖼 교제록 포스터'));
     var closeB = el('button', 'btn small ghost fp-close', '닫기', 'fpClose'); closeB.type = 'button';
     hd.appendChild(closeB);
     panel.appendChild(hd);
@@ -119,6 +129,12 @@
     var pvCol = el('div', 'fp-pvcol');
     body.appendChild(formCol); body.appendChild(pvCol);
     panel.appendChild(body);
+    /* 1225-49: 통합 부서 교제록 — 하단 고정 액션 바(포스터 이미지로 저장 + 💾 저장) */
+    var foot = null, footActs = null, footMsg = null;
+    if (unified) {
+      foot = el('div', 'fp-foot'); footActs = el('div', 'fp-foot-acts'); footMsg = el('div', 'fp-foot-msg');
+      foot.appendChild(footActs); foot.appendChild(footMsg); panel.appendChild(foot);
+    }
 
     function fs(title) {
       var box = el('div', 'fp-fs');
@@ -157,27 +173,44 @@
       });
     }
 
-    formCol.appendChild(el('p', 'fp-lead', '입력하면 포스터가 바로 만들어져요.'));
+    formCol.appendChild(el('p', 'fp-lead', unified ? '입력하면 포스터가 바로 만들어져요. 저장하면 교제록 카드에 바로 반영돼요.' : '입력하면 포스터가 바로 만들어져요.'));
 
     /* ---------- 1) 모임 정보 ---------- */
     var s1 = fs('모임 정보'); formCol.appendChild(s1.box);
+    var titleInp = null, placeInp = null, typeBox = null;
+    if (unified) {
+      /* 제목(카드 표시용) — 비우면 「모임 이름 + 부서별교제」로 자동 */
+      titleInp = textInput('fpTitle', e0.title || '', '비우면 기본 제목 자동');
+      s1.box.appendChild(lab('제목 (카드 표시)', titleInp));
+    }
     var orgInp = textInput('fpOrg', e0.org || opt.defaultOrg || '동행부', '예: 동행부');
     s1.box.appendChild(lab('모임 이름', orgInp));
     var dateInp = el('input', 'input fp-inp'); dateInp.type = 'date'; dateInp.id = 'fpDate';
     dateInp.value = validDate(e0.date) || today();
     s1.box.appendChild(lab('날짜', dateInp));
-    var typeBox = el('div', 'fp-seg fp-type'); typeBox.setAttribute('role', 'radiogroup'); typeBox.setAttribute('aria-label', '교제 유형');
-    segButtons(typeBox, [['전체교제', '전체교제'], ['부서별교제', '부서별교제']], state.type);
-    s1.box.appendChild(el('div', 'fp-lt fp-vt', '교제 유형'));
-    s1.box.appendChild(typeBox);
-    var deptNameInp = textInput('fpDeptName', e0.deptName || '', '예: 찬양부');
+    if (!unified) {
+      typeBox = el('div', 'fp-seg fp-type'); typeBox.setAttribute('role', 'radiogroup'); typeBox.setAttribute('aria-label', '교제 유형');
+      segButtons(typeBox, [['전체교제', '전체교제'], ['부서별교제', '부서별교제']], state.type);
+      s1.box.appendChild(el('div', 'fp-lt fp-vt', '교제 유형'));
+      s1.box.appendChild(typeBox);
+    }
+    var deptNameInp = textInput('fpDeptName', e0.deptName || (unified ? '동행부' : ''), unified ? '예: 동행부' : '예: 찬양부');
     var deptW = lab('부서 이름', deptNameInp, 'fp-dw'); deptW.id = 'fpDeptW';
-    deptW.hidden = state.type !== '부서별교제';
+    deptW.hidden = unified ? false : state.type !== '부서별교제';
     s1.box.appendChild(deptW);
+    if (unified) {
+      placeInp = textInput('fpPlace', e0.place || '', '예: 교회 2층 청년부실');
+      s1.box.appendChild(lab('장소 (선택)', placeInp));
+    }
     var speakerInp = textInput('fpSpeaker', e0.speaker || '', '강사 이름');
     s1.box.appendChild(lab('강사', speakerInp));
     var topicInp = textInput('fpTopic', e0.topic || '', '예: 믿음으로 사는 청년');
     s1.box.appendChild(lab('말씀 주제', topicInp));
+    if (unified && opt.eventLinkHtml) {
+      var evBox = el('div', 'fp-eventbox', undefined, 'fpEventBox');
+      evBox.innerHTML = opt.eventLinkHtml;
+      s1.box.appendChild(evBox);
+    }
 
     /* ---------- 2) 디자인 타입 (4종) ---------- */
     var s2 = fs('디자인 타입'); formCol.appendChild(s2.box);
@@ -202,15 +235,89 @@
     s3.box.appendChild(sw);
     s3.box.appendChild(el('p', 'fp-hint', '원하는 색이 없으면 오른쪽 끝의 색상 칸에서 직접 골라 보세요.'));
 
-    /* ---------- 4) 참석자 (형제 명단 · 자매 명단) ---------- */
+    /* ---------- 4) 참석자 (부서원 칩 + 형제 명단 · 자매 명단, 양방향 연동) ---------- */
     var s4 = fs('참석자'); formCol.appendChild(s4.box);
     var cntEl = el('span', 'fp-fscnt', '', 'fpCnt');
     s4.head.appendChild(cntEl);
-    s4.box.appendChild(el('p', 'fp-hint', '이름은 쉼표, 줄바꿈, 띄어쓰기로 구분해 주세요. 한쪽만 적어도 돼요.'));
+    s4.box.appendChild(el('p', 'fp-hint', unified
+      ? '부서원은 위 칩을 눌러 선택하고, 손님은 아래 형제·자매 명단에 직접 적어 주세요. 이름은 쉼표·줄바꿈·띄어쓰기로 구분해요.'
+      : '이름은 쉼표, 줄바꿈, 띄어쓰기로 구분해 주세요. 한쪽만 적어도 돼요.'));
+    var chipsBox = null, chipCnt = null, memberPool = [], genderMap = {};
+    if (unified) {
+      memberPool = Array.isArray(opt.memberPool) ? opt.memberPool.slice() : [];
+      genderMap = opt.memberGenders || {};
+      var chipTools = el('div', 'people-tools');
+      var allB = el('button', 'mini-btn', '✓ 전체 선택', 'fpChipAll'); allB.type = 'button';
+      var noneB = el('button', 'mini-btn', '전체 해제', 'fpChipNone'); noneB.type = 'button';
+      chipCnt = el('span', 'muted small people-count', '', 'fpChipCount');
+      chipTools.appendChild(allB); chipTools.appendChild(noneB); chipTools.appendChild(chipCnt);
+      s4.box.appendChild(chipTools);
+      chipsBox = el('div', 'people-chips fp-chips', undefined, 'fpChips');
+      memberPool.forEach(function (nm) {
+        var g = genderMap[nm] || (/[bBsS]$/.test(nm) ? nm.slice(-1).toLowerCase() : 'b');
+        var b = el('button', 'person-toggle fp-chip' + (g === 's' ? ' person-s' : ' person-b'), nm);
+        b.type = 'button'; b.setAttribute('data-p', nm); b.setAttribute('aria-pressed', 'false');
+        b.onclick = function () { toggleChip(nm); };
+        chipsBox.appendChild(b);
+      });
+      if (!memberPool.length) chipsBox.appendChild(el('span', 'muted small', '등록된 부서원이 없습니다. 아래 형제·자매 명단에 직접 적어 주세요.'));
+      s4.box.appendChild(chipsBox);
+      allB.onclick = function () { setAllChips(true); };
+      noneB.onclick = function () { setAllChips(false); };
+    }
     var namesInp = area('fpNames', e0.names || '', '최성영b, 손탁안b', 2);
     s4.box.appendChild(lab('형제 명단', namesInp));
     var names2Inp = area('fpNames2', e0.names2 || '', '선가영s, 박인혜s', 2);
     s4.box.appendChild(lab('자매 명단', names2Inp));
+
+    /* 이름 정규화(형제·자매 합쳐 중복 제거) — 미리보기·칩·저장이 모두 이 값 하나를 쓴다 */
+    function dedupeNames(v1, v2) {
+      var seen = {}, b = [], s = [];
+      splitNames(v1).forEach(function (n) { if (!seen[n]) { seen[n] = 1; b.push(n); } });
+      splitNames(v2).forEach(function (n) { if (!seen[n]) { seen[n] = 1; s.push(n); } });
+      return { b: b, s: s };
+    }
+    function paintChips(st) {
+      if (!chipsBox) return;
+      var all = st.b.concat(st.s);
+      Array.prototype.forEach.call(chipsBox.querySelectorAll('.fp-chip'), function (b) {
+        var nm = b.getAttribute('data-p');
+        var on = all.indexOf(nm) >= 0;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.textContent = (on ? '✓ ' : '') + nm;
+      });
+      if (chipCnt) chipCnt.textContent = all.length + '명 선택';
+    }
+    function toggleChip(name) {
+      var st = dedupeNames(namesInp.value, names2Inp.value);
+      var i = st.b.indexOf(name);
+      if (i >= 0) st.b.splice(i, 1);
+      else if ((i = st.s.indexOf(name)) >= 0) st.s.splice(i, 1);
+      else {
+        var g = genderMap[name] || (/[bBsS]$/.test(name) ? name.slice(-1).toLowerCase() : 'b');
+        if (g === 's') st.s.push(name); else st.b.push(name);
+      }
+      namesInp.value = st.b.join(', ');
+      names2Inp.value = st.s.join(', ');
+      render();
+    }
+    function setAllChips(on) {
+      var st = dedupeNames(namesInp.value, names2Inp.value);
+      if (on) {
+        memberPool.forEach(function (nm) {
+          if (st.b.indexOf(nm) >= 0 || st.s.indexOf(nm) >= 0) return;
+          var g = genderMap[nm] || (/[bBsS]$/.test(nm) ? nm.slice(-1).toLowerCase() : 'b');
+          if (g === 's') st.s.push(nm); else st.b.push(nm);
+        });
+      } else {
+        st.b = st.b.filter(function (n) { return memberPool.indexOf(n) < 0; });
+        st.s = st.s.filter(function (n) { return memberPool.indexOf(n) < 0; });
+      }
+      namesInp.value = st.b.join(', ');
+      names2Inp.value = st.s.join(', ');
+      render();
+    }
 
     /* ---------- 5) 단체사진 (최대 4장) + 사진 설명 ---------- */
     var s5 = fs('단체사진'); formCol.appendChild(s5.box);
@@ -272,12 +379,16 @@
     }
 
     /* ---------- 8) 교제록 서버 저장 (권한 있을 때만) ---------- */
+    var dbSaveB = null, dbMsg = null;
     if (opt.canSave) {
-      var s8 = el('div', 'fp-savebox');
-      var dbSaveB = el('button', 'btn primary fp-dbsave', opt.saveLabel || (isNew ? '💾 교제록 저장' : '💾 수정 저장'), 'fpDbSave'); dbSaveB.type = 'button';
-      var dbMsg = el('span', 'fp-dbmsg', '', 'fpDbMsg'); dbMsg.setAttribute('role', 'status');
-      s8.appendChild(dbSaveB); s8.appendChild(dbMsg);
-      formCol.appendChild(s8);
+      dbSaveB = el('button', 'btn primary fp-dbsave', opt.saveLabel || (isNew ? '💾 교제록 저장' : '💾 수정 저장'), 'fpDbSave'); dbSaveB.type = 'button';
+      dbMsg = el('span', 'fp-dbmsg', '', 'fpDbMsg'); dbMsg.setAttribute('role', 'status');
+      if (unified) { footActs.appendChild(dbSaveB); footMsg.appendChild(dbMsg); }
+      else {
+        var s8 = el('div', 'fp-savebox');
+        s8.appendChild(dbSaveB); s8.appendChild(dbMsg);
+        formCol.appendChild(s8);
+      }
       dbSaveB.onclick = function () {
         var dv = validDate(dateInp.value);
         if (!dv) { C.toast('날짜를 선택하세요.', 'error'); return; }
@@ -356,13 +467,18 @@
     cR.in.appendChild(pPrayList);
     pv.appendChild(cR.cd);
 
-    /* 이미지 저장 버튼 */
-    var savRow = el('div', 'fp-savrow');
-    var saveImgB = el('button', 'btn primary fp-saveimg', '포스터 이미지로 저장', 'fpSaveImg'); saveImgB.type = 'button';
+    /* 이미지 저장 버튼 — 통합 화면은 하단 고정 바, 그 외 포스터는 미리보기 아래 */
+    var saveImgB = el('button', 'btn ' + (unified ? 'ghost' : 'primary') + ' fp-saveimg', '포스터 이미지로 저장', 'fpSaveImg'); saveImgB.type = 'button';
     var saveMsg = el('p', 'fp-savemsg', '', 'fpSaveMsg'); saveMsg.setAttribute('role', 'status');
-    savRow.appendChild(saveImgB);
-    pvCol.appendChild(savRow);
-    pvCol.appendChild(saveMsg);
+    if (unified) {
+      if (dbSaveB) footActs.insertBefore(saveImgB, dbSaveB); else footActs.appendChild(saveImgB);
+      footMsg.insertBefore(saveMsg, dbMsg || null);
+    } else {
+      var savRow = el('div', 'fp-savrow');
+      savRow.appendChild(saveImgB);
+      pvCol.appendChild(savRow);
+      pvCol.appendChild(saveMsg);
+    }
 
     /* ---------- 동작 ---------- */
     function fit() {
@@ -401,8 +517,15 @@
     function render() {
       var org = trim(orgInp.value) || opt.defaultOrg || '교제록';
       var dn = trim(deptNameInp.value);
-      deptW.hidden = state.type !== '부서별교제';
-      pKind.textContent = state.type === '부서별교제' ? (dn ? dn + ' 부서별교제' : '부서별교제') : '전체교제';
+      if (unified) {
+        dn = dn || '동행부';
+        deptW.hidden = false;
+        pKind.textContent = dn + ' 부서별교제';
+        if (titleInp) titleInp.placeholder = '비우면 "' + org + ' 부서별교제"';
+      } else {
+        deptW.hidden = state.type !== '부서별교제';
+        pKind.textContent = state.type === '부서별교제' ? (dn ? dn + ' 부서별교제' : '부서별교제') : '전체교제';
+      }
       pOrg.textContent = org;
       var dv = validDate(dateInp.value);
       if (dv) {
@@ -428,7 +551,8 @@
       var cp = trim(capInp.value);
       if (cp && photos.length) { pCap.hidden = false; pCap.textContent = cp; } else { pCap.hidden = true; pCap.textContent = ''; }
 
-      var a = splitNames(namesInp.value), b = splitNames(names2Inp.value), n = a.length + b.length;
+      var ns = dedupeNames(namesInp.value, names2Inp.value), a = ns.b, b = ns.s, n = a.length + b.length;
+      paintChips(ns);
       cntEl.textContent = n ? n + '명' : '';
       pAtt.hidden = !n;
       pL1.hidden = !a.length; pL1.textContent = a.length ? '형제 : ' + a.join(', ') : '';
@@ -449,26 +573,38 @@
     }
 
     function collect() {
-      return {
+      var ns = dedupeNames(namesInp.value, names2Inp.value);
+      var o = {
         org: trim(orgInp.value),
         date: validDate(dateInp.value),
-        type: state.type,
-        deptName: state.type === '부서별교제' ? trim(deptNameInp.value) : '',
+        type: unified ? '부서별교제' : state.type,
+        deptName: unified ? (trim(deptNameInp.value) || '동행부') : (state.type === '부서별교제' ? trim(deptNameInp.value) : ''),
         speaker: trim(speakerInp.value),
         topic: trim(topicInp.value),
         design: state.design,
         theme: state.theme,
-        names: trim(namesInp.value),
-        names2: trim(names2Inp.value),
+        names: ns.b.join(', '),
+        names2: ns.s.join(', '),
         cap: trim(capInp.value),
         content: trim(contentInp.value),
         pray: getPray()
       };
+      if (unified) {
+        o.title = titleInp ? trim(titleInp.value) : '';
+        o.place = placeInp ? trim(placeInp.value) : '';
+        var sel = document.getElementById('fExistingEvent');
+        o.eventId = (opt.linkedEventId || '') || (sel && sel.value ? sel.value : '');
+        var also = document.getElementById('fAlsoEvent');
+        o.alsoEvent = !o.eventId && !!(also && also.checked);
+        var et = document.getElementById('fEventType');
+        o.eventTypeId = o.alsoEvent && et ? et.value : '';
+      }
+      return o;
     }
     opt.collect = collect; /* 검증용 */
 
-    /* 교제 유형 세그먼트 */
-    typeBox.addEventListener('click', function (ev) {
+    /* 교제 유형 세그먼트 (통합 부서 교제록은 부서별교제 고정 — 버튼 없음) */
+    if (typeBox) typeBox.addEventListener('click', function (ev) {
       var b = ev.target && ev.target.closest ? ev.target.closest('button[data-val]') : null;
       if (!b) return;
       state.type = b.getAttribute('data-val') === '부서별교제' ? '부서별교제' : '전체교제';

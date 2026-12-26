@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-48';
+  C.VERSION = '1225-49';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -101,7 +101,7 @@ window.TG = window.TG || {};
     var tabs = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'];
     if (tabs.indexOf(r.tab) >= 0) C.ui.tab = r.tab;
     if (['mine', 'all', 'config'].indexOf(r.mView) >= 0) C.ui.mView = r.mView;
-    if (['events', 'dept', 'officer', 'visit'].indexOf(r.fellowshipType) >= 0) C.ui.fellowshipType = r.fellowshipType;
+    if (['events', 'monthly', 'dept', 'officer', 'visit'].indexOf(r.fellowshipType) >= 0) C.ui.fellowshipType = r.fellowshipType;
     if (['check', 'stats'].indexOf(r.aView) >= 0) C.ui.aView = r.aView;
     if (['me', 'users', 'backup', 'rules'].indexOf(r.adView) >= 0) C.ui.adView = r.adView;
     if (['ledger', 'dues'].indexOf(r.accView) >= 0) C.ui.accView = r.accView;
@@ -861,7 +861,7 @@ window.TG = window.TG || {};
   /* ---------------- 큰 탭 안 좌우 스와이프 → 세부 탭 이동 ---------------- */
   C.SUBTAB_ORDER = function (tab) {
     if (tab === 'mission') return (C.missions && C.missions.canOpenConfig && C.missions.canOpenConfig()) ? ['mine', 'all', 'config'] : ['mine', 'all'];
-    if (tab === 'fellowship') return ['events', 'dept', 'officer', 'visit'];
+    if (tab === 'fellowship') return ['events', 'monthly', 'dept', 'officer', 'visit'];
     if (tab === 'meeting') return ['check', 'stats'];
     if (tab === 'admin') return (C.auth && C.auth.isAdmin && C.auth.isAdmin()) ? ['me', 'users', 'backup', 'rules'] : ['me', 'users', 'backup'];
     if (tab === 'accounting') return ['ledger', 'dues'];

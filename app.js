@@ -139,7 +139,7 @@
     if (!tab && data.open && ['mcheyne', 'prayer', 'piece', 'thanks'].indexOf(data.open) >= 0) tab = 'mission';
     if (data.subtab) {
       if (tab === 'mission' && ['mine', 'all', 'config'].indexOf(data.subtab) >= 0) C.ui.mView = data.subtab;
-      else if (tab === 'fellowship' && ['events', 'dept', 'officer', 'visit'].indexOf(data.subtab) >= 0) C.ui.fellowshipType = data.subtab;
+      else if (tab === 'fellowship' && ['events', 'monthly', 'dept', 'officer', 'visit'].indexOf(data.subtab) >= 0) C.ui.fellowshipType = data.subtab;
       else if (tab === 'meeting' && ['check', 'stats'].indexOf(data.subtab) >= 0) C.ui.aView = data.subtab;
       else if (tab === 'admin' && ['me', 'users', 'backup', 'rules'].indexOf(data.subtab) >= 0) C.ui.adView = data.subtab;
       else if (tab === 'accounting' && ['ledger', 'dues'].indexOf(data.subtab) >= 0) C.ui.accView = data.subtab;
@@ -439,7 +439,7 @@
     if (C.missions && C.missions.setView) C.missions.setView('all');
   };
   C.home.goFellowship = function (type) {
-    if (['events', 'dept', 'officer', 'visit'].indexOf(type) >= 0) C.ui.fellowshipType = type;
+    if (['events', 'monthly', 'dept', 'officer', 'visit'].indexOf(type) >= 0) C.ui.fellowshipType = type;
     C.saveRoute();
     G.go('fellowship');
   };
