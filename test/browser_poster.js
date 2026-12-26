@@ -231,7 +231,7 @@ function stubPage(seed) {
     else await page.waitForSelector('.f-section', { timeout: 6000 });
     await sleep(250);
   };
-  const shot = async (page, name) => { const p = path.join(OUT, name); await page.screenshot({ path: p }); results.shots.push(path.relative(ROOT, p)); return p; };
+  const shot = async (page, name, opts) => { const p = path.join(OUT, name); await page.screenshot(Object.assign({ path: p }, opts || {})); results.shots.push(path.relative(ROOT, p)); return p; };
   const setVal = async (page, sel, val) => {
     await page.waitForSelector(sel, { timeout: 6000 });
     await page.$eval(sel, (el, v) => { const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, val);
@@ -845,7 +845,7 @@ function stubPage(seed) {
       !!c28 && c28.items.filter((i) => /fm-it-dept/.test(i.cls)).length === 1 &&
       !!c07 && c07.items.some((i) => i.text === '임원교제' && /fm-it-officer/.test(i.cls) && i.color === 'rgb(29, 78, 216)'), { c13: c13 && c13.items, c28: c28 && c28.items, c07: c07 && c07.items });
     await page.evaluate(() => window.scrollTo(0, 0)); await sleep(250);
-    if (w === 390) await shot(page, 'monthly_1225_51_390.png'); else await shot(page, 'monthly_1225_51_' + tag + '.png');
+    if (w === 390) { await page.setViewport({ width: w, height: 1500, deviceScaleFactor: 1 }); await sleep(400); await page.evaluate(() => window.scrollTo(0, 0)); await sleep(200); await shot(page, 'monthly_1225_51_390.png'); await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 }); await sleep(400); } else await shot(page, 'monthly_1225_51_' + tag + '.png');
 
     /* M3) 월 이동 · 직접 수정·저장·복원 · ↻ 달력에서 다시 불러오기 */
     await page.click('#fmNext'); await sleep(400);
