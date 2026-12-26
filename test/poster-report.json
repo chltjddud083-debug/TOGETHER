@@ -1,0 +1,379 @@
+{
+  "checks": [
+    {
+      "name": "390px T1-1 교제록 부서 탭: 카드 2개(f3 최신·f1) · 서브탭 4개(일정/부서/임원/심방) · 가로 넘침 0",
+      "ok": true
+    },
+    {
+      "name": "390px T1-2 카드 펼침: 🖼 포스터 버튼(화면 안·가로 넘침 0) · 예전 교제록 카드에도 포스터 버튼",
+      "ok": true
+    },
+    {
+      "name": "390px T1-3 f3 카드에 교제 유형·강사·말씀·기도 부탁 표시",
+      "ok": true
+    },
+    {
+      "name": "390px T1-4 임원 교제록 카드 🖼 포스터 → 열림 · 모임 이름=제목 · people 자동 분류(형제/자매)",
+      "ok": true
+    },
+    {
+      "name": "390px T1-5 심방 교제록 카드 🖼 포스터 → 열림 · 자매 자동 분류",
+      "ok": true
+    },
+    {
+      "name": "390px T2-1 f3 포스터: 저장된 값 복원(design dark·색 하늘·names/names2·pray 2줄·강사·주제·사진 설명·date 26.12.23 (수))",
+      "ok": true
+    },
+    {
+      "name": "390px T2-2 모던다크 날짜 뱃지 대비: 어두운 글씨 rgb(20, 33, 58) · 대비 11.90:1 (≥ 4.5)",
+      "ok": true
+    },
+    {
+      "name": "390px T2-3 모달 가로 넘침 0 (문서·패널·본문·포스터)",
+      "ok": true
+    },
+    {
+      "name": "390px T2-4 닫기 → 포스터 오버레이 닫힘 · 레이어 해제 · 목록 유지",
+      "ok": true
+    },
+    {
+      "name": "390px T3-1 예전 교제록 f1: people b→형제·s→자매 자동 분류 · 제목=모임 이름 · 전체교제 · 본문 · 값 없는 섹션 숨김",
+      "ok": true
+    },
+    {
+      "name": "390px T4-1 모임 이름 변경 → 포스터 반영",
+      "ok": true
+    },
+    {
+      "name": "390px T4-2 「부서별교제」 → 부서 이름 칸 표시 · 유형만 먼저 표시",
+      "ok": true
+    },
+    {
+      "name": "390px T4-3 부서 이름 입력 → 「찬양부 부서별교제」",
+      "ok": true
+    },
+    {
+      "name": "390px T4-4 강사 입력(실제 타이핑) → 오늘의 말씀 섹션 표시(주제 아직 빈칸)",
+      "ok": true
+    },
+    {
+      "name": "390px T4-5 말씀 주제 반영",
+      "ok": true
+    },
+    {
+      "name": "390px T4-6 자매 명단 추가 → 줄·총 인원 4명",
+      "ok": true
+    },
+    {
+      "name": "390px T4-7 교제 내용 변경 반영",
+      "ok": true
+    },
+    {
+      "name": "390px T4-8 + 기도 부탁 추가 → 행 2개·포스터 목록 2줄(이름 굵게 — 제목)·datalist 부서원 4명",
+      "ok": true
+    },
+    {
+      "name": "390px T4-9 기도 부탁 행 삭제 → 1줄만 남김",
+      "ok": true
+    },
+    {
+      "name": "390px T5-1 사진 2장 선택 → 미리보기 사진 2장·\"2장 선택됨\"·지우기 버튼·사진 설명",
+      "ok": true
+    },
+    {
+      "name": "390px T5-2 사진 5장 넣어도 최대 4장까지만",
+      "ok": true
+    },
+    {
+      "name": "390px T5-3 사진 지우기 → 사진·미리보기 사진 카드·캡션 사라짐",
+      "ok": true
+    },
+    {
+      "name": "390px T6-1 디자인 타입 4종 버튼",
+      "ok": true
+    },
+    {
+      "name": "390px T6-2 미니멀 → data-design=\"minimal\" · 흰 배경",
+      "ok": true
+    },
+    {
+      "name": "390px T6-3 파스텔 → data-design=\"pastel\" · 그라데이션 배경",
+      "ok": true
+    },
+    {
+      "name": "390px T6-4 모던다크 → data-design=\"dark\" · 어두운 배경 · 날짜 뱃지 대비 13.02:1",
+      "ok": true
+    },
+    {
+      "name": "390px T6-5 색상 프리셋 6종(노랑·하늘·연두·분홍·보라·주황) + 직접 고르기 input[type=color]",
+      "ok": true
+    },
+    {
+      "name": "390px T6-6 보라 선택 → --am #8A62D6 · 제목 색 rgb(138,98,214) · 스와치 aria-checked",
+      "ok": true
+    },
+    {
+      "name": "390px T6-7 직접 고르기 #2e86de → --am #2e86de · 제목 색 rgb(46,134,222) · 프리셋 해제",
+      "ok": true
+    },
+    {
+      "name": "390px T7-1 첫 저장 전에는 html2canvas 없음 → 버튼을 누르면 동적으로 불러와 저장",
+      "ok": true
+    },
+    {
+      "name": "390px T7-2 고해상도 PNG 생성(너비 1080 이상 · PNG · 10KB 이상)",
+      "ok": true
+    },
+    {
+      "name": "390px T8-1 💾 수정 저장 → together_fellowship/f1 새 필드(org·meetType·deptName·speaker·topic·design·theme·names·names2·cap·pray·body·people) 저장 · 기존 type·place·author 유지 · 사진(base64) 미저장",
+      "ok": true
+    },
+    {
+      "name": "390px T8-2 저장 후 포스터 닫힘 · 카드에 새 내용(찬양부 부서별교제·강사·말씀·기도 부탁) 표시 · 넘침 0",
+      "ok": true
+    },
+    {
+      "name": "390px T8-3 포스터에서 적은 말씀 주제·기도 부탁도 교제록 검색에 걸림 (평화의 왕: f1·f3 / 기도 부탁: f1)",
+      "ok": true
+    },
+    {
+      "name": "390px T9-1 폼 모달의 🖼 포스터 → 폼 위에 포스터 열림(레이어 2칸: modal→fposter) · 폼에 적은 값 초안으로 채움 · 새 기록이라 \"💾 교제록 저장\"",
+      "ok": true
+    },
+    {
+      "name": "390px T9-2 💾 교제록 저장 → 새 기록(together_fellowship) 저장(org·title·body·people·topic·speaker·type dept) · 포스터·폼 닫힘 · 임시저장 삭제",
+      "ok": true
+    },
+    {
+      "name": "390px T10-1 f3 포스터 다시 열림(레이어 fposter)",
+      "ok": true
+    },
+    {
+      "name": "390px T10-2 page.goBack() → 포스터만 닫히고 교제록 화면 유지(앱 이탈 없음·레이어 0)",
+      "ok": true
+    },
+    {
+      "name": "390px T10-3 폼 위 포스터에서 뒤로가기 → 포스터만 닫히고 작성 폼 유지(레이어 modal)",
+      "ok": true
+    },
+    {
+      "name": "390px T11-1 교제록 목록 가로 넘침 없음 (390 ≤ 390)",
+      "ok": true
+    },
+    {
+      "name": "390px T11-2 외부 API 호출 없음 (script.google.com 없음 · alongside 외부 fetch 0)",
+      "ok": true
+    },
+    {
+      "name": "390px T11-3 콘솔 에러 0",
+      "ok": true
+    },
+    {
+      "name": "360px T1-1 교제록 부서 탭: 카드 2개(f3 최신·f1) · 서브탭 4개(일정/부서/임원/심방) · 가로 넘침 0",
+      "ok": true
+    },
+    {
+      "name": "360px T1-2 카드 펼침: 🖼 포스터 버튼(화면 안·가로 넘침 0) · 예전 교제록 카드에도 포스터 버튼",
+      "ok": true
+    },
+    {
+      "name": "360px T1-3 f3 카드에 교제 유형·강사·말씀·기도 부탁 표시",
+      "ok": true
+    },
+    {
+      "name": "360px T1-4 임원 교제록 카드 🖼 포스터 → 열림 · 모임 이름=제목 · people 자동 분류(형제/자매)",
+      "ok": true
+    },
+    {
+      "name": "360px T1-5 심방 교제록 카드 🖼 포스터 → 열림 · 자매 자동 분류",
+      "ok": true
+    },
+    {
+      "name": "360px T2-1 f3 포스터: 저장된 값 복원(design dark·색 하늘·names/names2·pray 2줄·강사·주제·사진 설명·date 26.12.23 (수))",
+      "ok": true
+    },
+    {
+      "name": "360px T2-2 모던다크 날짜 뱃지 대비: 어두운 글씨 rgb(20, 33, 58) · 대비 11.90:1 (≥ 4.5)",
+      "ok": true
+    },
+    {
+      "name": "360px T2-3 모달 가로 넘침 0 (문서·패널·본문·포스터)",
+      "ok": true
+    },
+    {
+      "name": "360px T2-4 닫기 → 포스터 오버레이 닫힘 · 레이어 해제 · 목록 유지",
+      "ok": true
+    },
+    {
+      "name": "360px T3-1 예전 교제록 f1: people b→형제·s→자매 자동 분류 · 제목=모임 이름 · 전체교제 · 본문 · 값 없는 섹션 숨김",
+      "ok": true
+    },
+    {
+      "name": "360px T4-1 모임 이름 변경 → 포스터 반영",
+      "ok": true
+    },
+    {
+      "name": "360px T4-2 「부서별교제」 → 부서 이름 칸 표시 · 유형만 먼저 표시",
+      "ok": true
+    },
+    {
+      "name": "360px T4-3 부서 이름 입력 → 「찬양부 부서별교제」",
+      "ok": true
+    },
+    {
+      "name": "360px T4-4 강사 입력(실제 타이핑) → 오늘의 말씀 섹션 표시(주제 아직 빈칸)",
+      "ok": true
+    },
+    {
+      "name": "360px T4-5 말씀 주제 반영",
+      "ok": true
+    },
+    {
+      "name": "360px T4-6 자매 명단 추가 → 줄·총 인원 4명",
+      "ok": true
+    },
+    {
+      "name": "360px T4-7 교제 내용 변경 반영",
+      "ok": true
+    },
+    {
+      "name": "360px T4-8 + 기도 부탁 추가 → 행 2개·포스터 목록 2줄(이름 굵게 — 제목)·datalist 부서원 4명",
+      "ok": true
+    },
+    {
+      "name": "360px T4-9 기도 부탁 행 삭제 → 1줄만 남김",
+      "ok": true
+    },
+    {
+      "name": "360px T5-1 사진 2장 선택 → 미리보기 사진 2장·\"2장 선택됨\"·지우기 버튼·사진 설명",
+      "ok": true
+    },
+    {
+      "name": "360px T5-2 사진 5장 넣어도 최대 4장까지만",
+      "ok": true
+    },
+    {
+      "name": "360px T5-3 사진 지우기 → 사진·미리보기 사진 카드·캡션 사라짐",
+      "ok": true
+    },
+    {
+      "name": "360px T6-1 디자인 타입 4종 버튼",
+      "ok": true
+    },
+    {
+      "name": "360px T6-2 미니멀 → data-design=\"minimal\" · 흰 배경",
+      "ok": true
+    },
+    {
+      "name": "360px T6-3 파스텔 → data-design=\"pastel\" · 그라데이션 배경",
+      "ok": true
+    },
+    {
+      "name": "360px T6-4 모던다크 → data-design=\"dark\" · 어두운 배경 · 날짜 뱃지 대비 13.02:1",
+      "ok": true
+    },
+    {
+      "name": "360px T6-5 색상 프리셋 6종(노랑·하늘·연두·분홍·보라·주황) + 직접 고르기 input[type=color]",
+      "ok": true
+    },
+    {
+      "name": "360px T6-6 보라 선택 → --am #8A62D6 · 제목 색 rgb(138,98,214) · 스와치 aria-checked",
+      "ok": true
+    },
+    {
+      "name": "360px T6-7 직접 고르기 #2e86de → --am #2e86de · 제목 색 rgb(46,134,222) · 프리셋 해제",
+      "ok": true
+    },
+    {
+      "name": "360px T7-1 첫 저장 전에는 html2canvas 없음 → 버튼을 누르면 동적으로 불러와 저장",
+      "ok": true
+    },
+    {
+      "name": "360px T7-2 고해상도 PNG 생성(너비 1080 이상 · PNG · 10KB 이상)",
+      "ok": true
+    },
+    {
+      "name": "360px T8-1 💾 수정 저장 → together_fellowship/f1 새 필드(org·meetType·deptName·speaker·topic·design·theme·names·names2·cap·pray·body·people) 저장 · 기존 type·place·author 유지 · 사진(base64) 미저장",
+      "ok": true
+    },
+    {
+      "name": "360px T8-2 저장 후 포스터 닫힘 · 카드에 새 내용(찬양부 부서별교제·강사·말씀·기도 부탁) 표시 · 넘침 0",
+      "ok": true
+    },
+    {
+      "name": "360px T8-3 포스터에서 적은 말씀 주제·기도 부탁도 교제록 검색에 걸림 (평화의 왕: f1·f3 / 기도 부탁: f1)",
+      "ok": true
+    },
+    {
+      "name": "360px T9-1 폼 모달의 🖼 포스터 → 폼 위에 포스터 열림(레이어 2칸: modal→fposter) · 폼에 적은 값 초안으로 채움 · 새 기록이라 \"💾 교제록 저장\"",
+      "ok": true
+    },
+    {
+      "name": "360px T9-2 💾 교제록 저장 → 새 기록(together_fellowship) 저장(org·title·body·people·topic·speaker·type dept) · 포스터·폼 닫힘 · 임시저장 삭제",
+      "ok": true
+    },
+    {
+      "name": "360px T10-1 f3 포스터 다시 열림(레이어 fposter)",
+      "ok": true
+    },
+    {
+      "name": "360px T10-2 page.goBack() → 포스터만 닫히고 교제록 화면 유지(앱 이탈 없음·레이어 0)",
+      "ok": true
+    },
+    {
+      "name": "360px T10-3 폼 위 포스터에서 뒤로가기 → 포스터만 닫히고 작성 폼 유지(레이어 modal)",
+      "ok": true
+    },
+    {
+      "name": "360px T11-1 교제록 목록 가로 넘침 없음 (360 ≤ 360)",
+      "ok": true
+    },
+    {
+      "name": "360px T11-2 외부 API 호출 없음 (script.google.com 없음 · alongside 외부 fetch 0)",
+      "ok": true
+    },
+    {
+      "name": "360px T11-3 콘솔 에러 0",
+      "ok": true
+    },
+    {
+      "name": "1280 T12-1 넓은 화면: 폼·미리보기 두 열(미리보기 왼쪽 ≥ 폼 오른쪽) · 가로 넘침 0",
+      "ok": true
+    },
+    {
+      "name": "1280 T12-2 f3 값 복원 + 모던다크 날짜 뱃지 대비",
+      "ok": true
+    },
+    {
+      "name": "1280 T12-3 클립보드 + 노랑 전환 반영",
+      "ok": true
+    },
+    {
+      "name": "1280 T12-4 포스터 열림 가로 넘침 없음 (1280 ≤ 1280)",
+      "ok": true
+    },
+    {
+      "name": "1280 T12-5 콘솔 에러 0",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/poster_cards_390.png",
+    "test/shots/poster_dark_390px.png",
+    "test/shots/poster_form_390px.png",
+    "test/shots/poster_design_color_390.png",
+    "test/shots/poster_cards_360px.png",
+    "test/shots/poster_dark_360px.png",
+    "test/shots/poster_form_360px.png",
+    "test/shots/poster_design_color_360px.png",
+    "test/shots/poster_form_preview_1280.png"
+  ],
+  "summary": {
+    "passed": 89,
+    "failed": 0,
+    "total": 89,
+    "errors": 0,
+    "shots": 9
+  }
+}

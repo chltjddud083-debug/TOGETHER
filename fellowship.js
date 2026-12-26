@@ -111,7 +111,10 @@
     var q = String(st.q || '').trim().toLowerCase();
     return F.entries(type).filter(function (e) {
       if (q) {
-        var hay = [e.title, e.place, e.body, e.author, (e.people || []).join(' '), e.date].join(' ').toLowerCase();
+        /* 1225-48: 포스터에서 적은 모임 이름·말씀·강사·명단·기도 부탁도 검색에 걸린다 */
+        var prayTxt = (Array.isArray(e.pray) ? e.pray : []).map(function (p) { return Array.isArray(p) ? p.join(' ') : ''; }).join(' ');
+        var hay = [e.title, e.place, e.body, e.author, (e.people || []).join(' '), e.date,
+          e.org, e.topic, e.speaker, e.deptName, e.names, e.names2, e.cap, e.meetType, prayTxt].join(' ').toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
       return true;
@@ -345,6 +348,7 @@
       var evBtn = F.eventBtnHtml(e, officer);
       var people = (e.people || []).filter(Boolean);
       var open = !!F.open[e.id];
+      var xmeta = F.entryXmeta(e);
       return '<div class="card fcard ' + (open ? 'open' : 'collapsed') + '" data-id="' + C.esc(e.id) + '">' +
         '<button type="button" class="fcard-sum" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="TG.fellowship.toggleCard(this)">' +
         '<span class="fcard-sum-main"><span class="fcard-title">' + (orderMap[e.id] ? '<span class="entry-no">' + orderMap[e.id] + '번</span> ' : '') + C.esc(e.title || '(제목 없음)') + '</span>' +
@@ -353,9 +357,16 @@
         '</button>' +
         '<div class="fcard-detail"' + (open ? '' : ' hidden') + '>' +
         '<div class="fcard-meta">' + (people.length ? '👤 ' + people.map(function (p) { return '<span class="person-chip' + F.personCls(p) + '">' + C.esc(memberDisplay(p)) + '</span>'; }).join(' ') : '') + (e.place ? ' <span class="muted">📍 ' + C.esc(e.place) + '</span>' : '') + '</div>' +
+        /* 1225-48: 포스터에서 적은 교제 유형·강사·말씀 주제·기도 부탁 (예전 교제록은 없음) */
+        (xmeta ? '<div class="fp-xmeta">' + C.esc(xmeta) + '</div>' : '') +
         (e.body ? '<div class="fcard-body">' + C.esc(e.body) + '</div>' : '') +
+        F.entryPrayHtml(e) +
         '<div class="fcard-foot-row"><span class="fcard-foot">' + C.esc(e.author || '') + (e.updatedAt ? ' · 수정 ' + C.tsFmt(e.updatedAt) : (e.createdAt ? ' · ' + C.tsFmt(e.createdAt) : '')) + '</span>' +
-        ((evBtn || canEdit) ? '<span class="entry-acts">' + evBtn + (canEdit ? '<button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'' + type + '\',\'' + C.esc(e.id) + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button>' : '') + '</span>' : '') +
+        /* 🖼 포스터: 열람할 수 있으면 누구나 포스터 미리보기·이미지 저장 가능 (DB 저장은 아래 편집 권한일 때만) */
+        '<span class="entry-acts">' +
+        '<button type="button" class="mini-btn fp-card-bt" id="fPosterBtn_' + C.esc(e.id) + '" title="교제록 포스터 미리보기 · 이미지로 저장" onclick="TG.fellowship.openPoster(\'' + F.jsq(e.id) + '\')">🖼 포스터</button>' +
+        evBtn + (canEdit ? '<button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'' + type + '\',\'' + C.esc(e.id) + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button>' : '') +
+        '</span>' +
         '</div></div>' +
         '</div>';
     }).join('');
@@ -543,7 +554,10 @@
       '<textarea class="input textarea" id="fBody" rows="5" placeholder="나눈 이야기, 기도제목, 은혜를 적어 주세요">' + C.esc(initBody) + '</textarea>' +
       (linkedEv ? '<div class="foot-note">📅 연결된 일정: ' + C.esc(F.eventLabel(linkedEv)) + '</div>' : F.alsoEventHtml(!id, draft)) +
       (draft ? '<div class="foot-note" id="fDraftNote">💾 임시저장된 내용을 불러왔어요. <button type="button" class="linklike" id="fDraftClear" onclick="TG.fellowship.clearDraft()">임시저장 지우기</button></div>' : '') +
-      '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button><button type="button" class="btn primary" id="fSaveBtn" onclick="TG.fellowship.saveForm()">' + (id ? '수정 저장' : '저장') + '</button></div>';
+      '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button>' +
+      /* 1225-48: 지금 폼에 적은 값 그대로 포스터 편집기로 넘어간다(저장 전 미리보기) */
+      '<button type="button" class="btn ghost" id="fPosterBtn" onclick="TG.fellowship.posterFromForm()" title="이 내용으로 포스터 미리보기 · 이미지로 저장">🖼 포스터</button>' +
+      '<button type="button" class="btn primary" id="fSaveBtn" onclick="TG.fellowship.saveForm()">' + (id ? '수정 저장' : '저장') + '</button></div>';
     C.modal((id ? '✏️ ' : '➕ ') + t.label, html, { wide: true, onClose: function () { F.saveDraft(); } });
     F.bindDraftAutosave();
   };
@@ -657,6 +671,172 @@
       if (!e.code) C.toast(e.message || '오류', 'error');
       var b = C.$('fSaveBtn'); if (b) b.disabled = false;
     }
+  };
+
+  /* ---------- 1225-48: 교제록 포스터 ----------
+     참고 페이지(youth-fellowship-poster)의 기능을 fellowship-poster.js 로 옮겼다.
+     · 카드의 「🖼 포스터」: 열람 가능한 교제록이면 누구나 포스터 생성·이미지 저장. DB 저장은 편집 권한(임원 또는 본인 글)일 때만.
+     · 폼의 「🖼 포스터」: 지금 적은 값(초안)으로 포스터를 연다. 저장하면 같은 id 로 갱신하거나 새 기록을 만든다.
+     · 단체사진은 기기에만 쓰고 DB 에는 저장하지 않는다(사진 설명 cap 만 저장). */
+  F.entryXmeta = function (e) {
+    if (!e) return '';
+    var xm = [];
+    if (e.meetType === '부서별교제') xm.push((e.deptName ? e.deptName + ' ' : '') + '부서별교제');
+    if (e.speaker) xm.push('강사 ' + e.speaker);
+    if (e.topic) xm.push('말씀 ' + e.topic);
+    return xm.join(' · ');
+  };
+  F.entryPrayHtml = function (e) {
+    var px = (Array.isArray(e && e.pray) ? e.pray : []).filter(function (p) { return Array.isArray(p) && (p[0] || p[1]); });
+    if (!px.length) return '';
+    return '<div class="fp-xpray">' + px.map(function (p) {
+      return '<div class="fp-xpray-li">🙏 ' + C.esc(String(p[0] || '') + (p[0] && p[1] ? ' — ' : '') + String(p[1] || '')) + '</div>';
+    }).join('') + '</div>';
+  };
+  function splitNames(v) {
+    var out = [], seen = {};
+    String(v == null ? '' : v).split(/[\s,，、;]+/).forEach(function (s) {
+      s = s.trim(); if (!s || seen[s]) return; seen[s] = 1; out.push(s);
+    });
+    return out;
+  }
+  F.defaultOrg = function (type) { return type === 'officer' ? '동행부 임원' : '동행부'; };
+  /* 참석자를 together_members 의 b(형제)/s(자매) 구분으로 나눈다 — 모르는 이름은 형제 칸으로 */
+  F.namesFromPeople = function (people) {
+    var b = [], s = [];
+    (people || []).forEach(function (p) {
+      var nm = String(p || '').trim(); if (!nm) return;
+      var g = memberGender(nm);
+      if (g === 's') { if (s.indexOf(nm) < 0) s.push(nm); }
+      else if (b.indexOf(nm) < 0) b.push(nm);
+    });
+    return { names: b.join(', '), names2: s.join(', ') };
+  };
+  /* 교제록 기록(+폼 초안) → 포스터에 채울 값. 저장된 names/names2 가 있으면 그 값 우선 */
+  F.posterEntry = function (type, rec, seed) {
+    var src = {};
+    if (rec) Object.keys(rec).forEach(function (k) { src[k] = rec[k]; });
+    if (seed) ['date', 'title', 'body', 'place', 'people'].forEach(function (k) { if (seed[k] !== undefined) src[k] = seed[k]; });
+    var hasNames = (typeof src.names === 'string' || typeof src.names2 === 'string');
+    var nm = hasNames ? { names: src.names || '', names2: src.names2 || '' } : F.namesFromPeople(src.people || []);
+    return {
+      org: src.org || src.title || F.defaultOrg(type),
+      date: C.isYmd(src.date) ? src.date : C.today(),
+      type: src.meetType === '부서별교제' ? '부서별교제' : '전체교제',
+      deptName: src.deptName || '',
+      speaker: src.speaker || '',
+      topic: src.topic || '',
+      design: src.design || 'clipboard',
+      theme: src.theme || '',
+      names: nm.names, names2: nm.names2,
+      cap: src.cap || '',
+      content: src.body || src.content || '',
+      pray: Array.isArray(src.pray) ? src.pray : []
+    };
+  };
+  F.openPoster = function (arg) {
+    if (!window.TGPoster) { C.toast('포스터 기능을 불러오지 못했습니다.', 'error'); return; }
+    if (document.querySelector && document.querySelector('.fp-ov')) return;
+    var draft = (arg && typeof arg === 'object') ? arg : null;
+    var id = draft ? (draft.id || null) : arg;
+    var orig = id ? (C.data.together_fellowship || {})[id] : null;
+    if (id && !orig) { C.toast('교제록을 찾을 수 없습니다.', 'error'); return; }
+    var type = orig ? orig.type : ((draft && draft.type) || C.ui.fellowshipType || 'dept');
+    if (['dept', 'officer', 'visit'].indexOf(type) < 0) type = 'dept';
+    var seed = draft && draft.seed ? draft.seed : null;
+    var me = C.auth.me();
+    var canSave = orig ? (C.auth.isOfficer() || !!(me && orig.authorKey === me.key)) : C.auth.isOfficer();
+    var roster = F.peoplePoolFor(type).slice();
+    function addRoster(list) {
+      (list || []).forEach(function (n) { n = String(n || '').trim(); if (n && roster.indexOf(n) < 0) roster.push(n); });
+    }
+    addRoster(orig && orig.people); addRoster(seed && seed.people);
+    window.TGPoster.open({
+      entry: F.posterEntry(type, orig, seed), id: id || null, roster: roster,
+      defaultOrg: F.defaultOrg(type), canSave: !!canSave,
+      saveLabel: orig ? '💾 수정 저장' : '💾 교제록 저장',
+      onSave: function (fields) { return F.savePoster(id || null, type, fields, seed, orig); },
+      onSaved: function (savedId) {
+        /* 폼의 「🖼 포스터」에서 넘어왔고 저장까지 했으면 폼을 닫고 임시저장을 지운다.
+           포스터의 히스토리 되돌림(popstate)이 끝난 다음에 폼 모달을 닫아야
+           모달의 히스토리도 한 번에 정리된다. */
+        if (draft && F.form) {
+          if (F.form.draftKey && C.lsDel) C.lsDel(F.form.draftKey);
+          F.form = null;
+          var closedForm = false;
+          var closeForm = function () {
+            if (closedForm) return; closedForm = true;
+            window.removeEventListener('popstate', closeForm);
+            if (C.closeModal) C.closeModal();
+            F.renderCurrent();
+          };
+          window.addEventListener('popstate', closeForm);
+          setTimeout(closeForm, 320);
+        }
+        if (savedId) F.open[savedId] = true;
+        F.renderCurrent();
+      }
+    });
+  };
+  F.savePoster = function (id, type, fields, seed, orig) {
+    var me = C.auth.me();
+    if (!me) return Promise.reject(new Error('로그인이 필요합니다.'));
+    if (orig && !(C.auth.isOfficer() || orig.authorKey === me.key)) return Promise.reject(new Error('본인이 작성한 교제록만 수정할 수 있습니다.'));
+    if (!orig && !C.auth.isOfficer()) return Promise.reject(new Error('교제록 작성·수정은 임원 이상만 할 수 있습니다.'));
+    var dv = fields && fields.date;
+    if (!C.isYmd(dv)) return Promise.reject(new Error('날짜를 선택하세요.'));
+    var org = String(fields.org || '').trim();
+    var title = org || (orig && orig.title) || (seed && seed.title) || F.defaultOrg(type);
+    var merged = [];
+    splitNames(fields.names).concat(splitNames(fields.names2)).forEach(function (n) { if (merged.indexOf(n) < 0) merged.push(n); });
+    var seedPeople = seed && Array.isArray(seed.people) ? seed.people.slice() : [];
+    var origPeople = orig && Array.isArray(orig.people) ? orig.people.slice() : [];
+    var people = merged.length ? merged : (seedPeople.length ? seedPeople : origPeople);
+    var pray = (Array.isArray(fields.pray) ? fields.pray : []).filter(function (p) {
+      return Array.isArray(p) && (String(p[0] || '').trim() || String(p[1] || '').trim());
+    }).map(function (p) { return [String(p[0] || '').trim(), String(p[1] || '').trim()]; });
+    var rec = {
+      org: org || title,
+      meetType: fields.type === '부서별교제' ? '부서별교제' : '전체교제',
+      deptName: fields.type === '부서별교제' ? String(fields.deptName || '') : '',
+      speaker: String(fields.speaker || ''),
+      topic: String(fields.topic || ''),
+      design: fields.design || 'clipboard',
+      theme: fields.theme || '#E8B63A',
+      names: String(fields.names == null ? '' : fields.names),
+      names2: String(fields.names2 == null ? '' : fields.names2),
+      cap: String(fields.cap || ''),
+      pray: pray,
+      date: dv,
+      title: title,
+      body: String(fields.content || ''),
+      people: people
+    };
+    if (seed && typeof seed.place === 'string') rec.place = seed.place;
+    return (async function () {
+      if (orig) {
+        rec.updatedAt = Date.now(); rec.updatedBy = me.name || me.id;
+        await C.db.patch('together_fellowship/' + id, rec);
+        C.toast('수정되었습니다.', 'success');
+        return id;
+      }
+      rec.type = type; rec.author = me.name || me.id; rec.authorKey = me.key; rec.createdAt = Date.now();
+      if (seed && seed.eventId) rec.eventId = seed.eventId;
+      var key = await C.db.post('together_fellowship', rec);
+      if (rec.eventId && key) { try { await C.db.patch('together_events/' + rec.eventId, { fellowshipId: key }); } catch (err) {} }
+      C.toast('교제록이 저장되었습니다.', 'success');
+      return key;
+    })();
+  };
+  /* 폼 모달의 「🖼 포스터」: 지금 적은 값 그대로 포스터를 연다(폼은 그대로 두어 닫으면 이어서 작성) */
+  F.posterFromForm = function () {
+    if (!F.form) return;
+    var seed = {
+      date: C.val('fDate'), title: C.val('fTitle'), place: C.val('fPlace'), body: C.val('fBody'),
+      people: (F.form.people || []).slice(), eventId: F.form.eventId || null
+    };
+    F.saveDraft();
+    F.openPoster({ id: F.form.id || null, type: F.form.type, seed: seed });
   };
 
   F.confirmDelete = function (type, id) {
