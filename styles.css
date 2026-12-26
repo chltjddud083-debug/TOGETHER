@@ -2077,17 +2077,10 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom { display: 
 .fm-sec { margin: 0 0 9px; }
 .fm-h { font-weight: 800; font-size: 13px; margin: 0 0 4px; color: #111827; letter-spacing: -0.2px; }
 .fm-sub { font-weight: 700; font-size: 12.5px; margin: 6px 0 2px; color: #111827; }
-.fm-auto { min-height: 0; }
-.fm-li { font-size: 12.5px; margin: 1px 0 1px 2px; color: #111827; white-space: pre-wrap; word-break: break-word; }
-.fm-supp { display: block; width: 100%; box-sizing: border-box; margin: 3px 0 2px; padding: 3px 4px; border: 1px dashed #cbd5e1; border-radius: 6px; background: #f8fafc; font: inherit; font-size: 12.5px; line-height: 1.5; color: #111827; resize: none; overflow: hidden; min-height: 26px; }
-.fm-supp:focus { outline: none; border-color: #93c5fd; background: #fff; }
-.fm-supp::placeholder { color: #94a3b8; }
-.fm-supp:disabled { background: transparent; border-color: #e2e8f0; color: #111827; }
-/* 1225-50: 부서교제 내용 — 직접 적는 입력칸(자동 나열 없음) */
-.fm-manual { display: block; width: 100%; box-sizing: border-box; margin: 3px 0 4px; padding: 5px 6px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font: inherit; font-size: 12.5px; line-height: 1.5; color: #111827; resize: none; overflow: hidden; min-height: 52px; }
-.fm-manual:focus { outline: none; border-color: #93c5fd; }
-.fm-manual::placeholder { color: #94a3b8; }
-.fm-manual:disabled { background: #f8fafc; border-color: #e2e8f0; color: #111827; }
+.fm-ta { display: block; width: 100%; box-sizing: border-box; margin: 3px 0 4px; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font: inherit; font-size: 12.5px; line-height: 1.5; color: #111827; resize: none; overflow: hidden; min-height: 26px; white-space: pre-wrap; word-break: break-word; }
+.fm-ta:focus { outline: none; border-color: #93c5fd; }
+.fm-ta::placeholder { color: #94a3b8; }
+.fm-ta:disabled { background: #f8fafc; border-color: #e2e8f0; color: #111827; }
 .fm-cal { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
 .fm-cal th, .fm-cal td { border: 1px solid #4b5563; padding: 3px 2px; vertical-align: top; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
 .fm-cal thead th { background: #e5e7eb; font-weight: 800; font-size: 11.5px; padding: 4px 2px; }
@@ -2114,7 +2107,7 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom { display: 
   .fm-badge { font-size: 12.5px; padding: 4px 8px; }
   .fm-titlebar { font-size: 12.5px; padding: 4px 6px; letter-spacing: -0.6px; }
   .fm-h { font-size: 12px; }
-  .fm-sub, .fm-li, .fm-note-no, .fm-note-in, .fm-manual { font-size: 11.5px; }
+  .fm-sub, .fm-note-no, .fm-note-in, .fm-ta { font-size: 11.5px; }
   .fm-cal { font-size: 9.5px; }
   .fm-cal .fm-wk { width: 29px; font-size: 9px; }
   .fm-cal thead th { font-size: 9.5px; padding: 3px 0; }
@@ -2143,12 +2136,9 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom { display: 
   #fmSheet .fm-sec { margin-bottom: 2.4mm; }
   #fmSheet .fm-h { font-size: 10.5pt; margin-bottom: 1mm; }
   #fmSheet .fm-sub { font-size: 9.5pt; margin: 1.2mm 0 .5mm; }
-  #fmSheet .fm-li { font-size: 9.5pt; margin: 0 0 .4mm 1mm; }
-  #fmSheet .fm-supp { border: 0 !important; background: transparent !important; padding: 0 0 0 1mm !important; margin: .6mm 0 1mm !important; min-height: 0 !important; height: auto !important; overflow: visible !important; font-size: 9.5pt !important; line-height: 1.42; resize: none; }
-  #fmSheet .fm-supp::placeholder { color: transparent !important; }
-  #fmSheet .fm-manual { border: 0 !important; background: transparent !important; padding: 0 0 0 1mm !important; margin: .6mm 0 1mm !important; min-height: 0 !important; overflow: hidden !important; font-size: 9.5pt !important; line-height: 1.42; resize: none; }
-  #fmSheet .fm-manual::placeholder { color: transparent !important; }
-  #fmSheet .fm-manual:placeholder-shown { height: 0 !important; padding: 0 !important; margin: 0 !important; }
+  #fmSheet .fm-ta { border: 0 !important; background: transparent !important; padding: 0 0 0 1mm !important; margin: .6mm 0 1mm !important; min-height: 0 !important; height: auto !important; overflow: hidden !important; font-size: 9.5pt !important; line-height: 1.42; resize: none; field-sizing: content; }
+  #fmSheet .fm-ta::placeholder { color: transparent !important; }
+  #fmSheet .fm-ta:placeholder-shown { height: 0 !important; padding: 0 !important; margin: 0 !important; }
   #fmSheet .fm-it-visit { color: #dc2626 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #fmSheet .fm-cal { font-size: 8.5pt; }
   #fmSheet .fm-cal th, #fmSheet .fm-cal td { padding: .8mm .6mm; border-color: #333; }

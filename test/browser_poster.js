@@ -137,7 +137,10 @@ const SEED = {
     e5: { title: '가정 방문', note: '박인혜s 심방 일정', typeId: 'together', start: '2026-12-25', end: '', place: '', author: '최성영b', createdAt: 14 },
     e6: { title: '김OO 성도 가정 심방', typeId: 'together', start: '2026-12-18', end: '', place: '', author: '최성영b', createdAt: 15 },
     e7: { title: '교회 심방', typeId: 'church', start: '2026-12-22', end: '', place: '', author: '최성영b', createdAt: 16 },
-    e8: { title: '11월 부서심방', typeId: 'together', start: '2026-11-07', end: '', place: '', author: '최성영b', createdAt: 17 }
+    e8: { title: '11월 부서심방', typeId: 'together', start: '2026-11-07', end: '', place: '', author: '최성영b', createdAt: 17 },
+    /* 1225-51: 부서교제 일정(달력·월간교제 자동 끌어오기) · 임원 포함 동행부 일정(임원 기도모임) */
+    e9: { title: '12월 부서교제', typeId: 'together', start: '2026-12-13', end: '', place: '청년부실', author: '최성영b', createdAt: 18 },
+    e10: { title: '12월 임원 기도모임', typeId: 'together', start: '2026-12-07', end: '', place: '', author: '최성영b', createdAt: 19 }
   },
   /* 1225-50: 같은 날짜 출석부 참석자 자동 연동 — 12/19(토): 손탁안b true·선가영s present·박인혜s absent(최성영b 미체크) / 12/23(수): 최성영b true·박인혜s late·손탁안b absent(선가영s 미체크) */
   together_attendance: {
@@ -363,6 +366,14 @@ function stubPage(seed) {
       curOffAuto: q('fmCurOfficerAuto') ? q('fmCurOfficerAuto').textContent : '',
       prevDeptVal: q('fmPrevDept') ? q('fmPrevDept').value : '',
       curDeptVal: q('fmCurDept') ? q('fmCurDept').value : '',
+      prevVisitVal: q('fmPrevVisit') ? q('fmPrevVisit').value : '',
+      curVisitVal: q('fmCurVisit') ? q('fmCurVisit').value : '',
+      curOfficerVal: q('fmCurOfficer') ? q('fmCurOfficer').value : '',
+      prevVisitN: q('fmPrevVisitN') ? q('fmPrevVisitN').textContent : '',
+      curVisitN: q('fmCurVisitN') ? q('fmCurVisitN').textContent : '',
+      hasReload: !!q('fmReload'), reloadLabel: q('fmReload') ? q('fmReload').textContent : '',
+      taClass: q('fmPrevDept') ? q('fmPrevDept').className : '',
+      taDisabled: q('fmCurDept') ? q('fmCurDept').disabled : null,
       noteVals: Array.from(document.querySelectorAll('.fm-note-in')).map((el) => el.value),
       noteRows: document.querySelectorAll('.fm-note-row').length,
       over: document.documentElement.scrollWidth <= innerWidth + 1,
@@ -781,25 +792,31 @@ function stubPage(seed) {
     await page.evaluate(() => document.getElementById('fpClose').click()); await sleep(350);
     await goFellowship(page, 'dept');
 
-    /* ===== M) 월간교제록 (서브탭 맨 마지막) ===== */
+    /* ===== M) 월간교제록 (서브탭 맨 마지막) — 1225-51: 3종 자동 끌어오기 → 수정 가능한 textarea ===== */
     await page.click('.f-seg .seg-btn[data-ft="monthly"]'); await page.waitForSelector('#fmCard', { timeout: 6000 }); await sleep(450);
     let fm = await fmState(page);
-    ck(tag + ' M1-1 📋 월간교제 탭(맨 마지막) 클릭 → 월간 정리 화면(2026년 12월) · 서브탭 순서(일정|부서|임원|심방|월간) 이모지 포함 · 잘림 0 · 가로 넘침 0',
-      fm.card && fm.sheet && fm.activeTab === 'monthly' && fm.ym === '2026년 12월' && fm.hasNav && fm.hasPrint && fm.hasSave &&
-      fm.segIds.join(',') === 'events,dept,officer,visit,monthly' && fm.segLabels.join('|') === '📅일정|👥부서교제|🤝임원교제|❤️심방교제|📋월간교제' && !fm.segClipped && fm.over, { ym: fm.ym, segs: fm.segIds, labels: fm.segLabels, segClipped: fm.segClipped, over: fm.over, active: fm.activeTab, sheet: fm.sheet });
+    ck(tag + ' M1-1 📋 월간교제 탭(맨 마지막) 클릭 → 월간 정리 화면(2026년 12월) · 서브탭 순서(일정|부서|임원|심방|월간) 이모지 포함 · 잘림 0 · 가로 넘침 0 · 다시 불러오기 버튼',
+      fm.card && fm.sheet && fm.activeTab === 'monthly' && fm.ym === '2026년 12월' && fm.hasNav && fm.hasPrint && fm.hasSave && fm.hasReload &&
+      fm.segIds.join(',') === 'events,dept,officer,visit,monthly' && fm.segLabels.join('|') === '📅일정|👥부서교제|🤝임원교제|❤️심방교제|📋월간교제' && !fm.segClipped && fm.over, { ym: fm.ym, segs: fm.segIds, labels: fm.segLabels, segClipped: fm.segClipped, over: fm.over, active: fm.activeTab, sheet: fm.sheet, reload: fm.hasReload });
     ck(tag + ' M1-2 상단 제목: 파란 배지 동행부 하나 + 회색 바 「12월 교제/심방 월간 정리」(동행부 중복 없음) · 섹션 제목 · 헤더(주차|일~토) · 12월 주차 5행',
       fm.badge === '동행부' && fm.titlebar === '12월 교제/심방 월간 정리' && fm.titlebar.indexOf('동행부') < 0 &&
       fm.sheetText.indexOf('○ 지난 달 내용(교제 및 심방 내용)') >= 0 && fm.sheetText.indexOf('○ 이번 달 내용 및 계획(교제 내용 및 심방, 임원교제 계획 수립)') >= 0 &&
       fm.sheetText.indexOf('○ 12월 일정') >= 0 && fm.sheetText.indexOf('○ 특이사항 및 건의사항') >= 0 && fm.heads.join(',') === '주차,일,월,화,수,목,금,토' && fm.rows === 5 && fm.weekLabels.join(',') === '1주차,2주차,3주차,4주차,5주차', { badge: fm.badge, titlebar: fm.titlebar, heads: fm.heads, rows: fm.rows, wk: fm.weekLabels });
-    ck(tag + ' M1-3 지난 달(11월): 부서교제 내용 = 직접 입력칸(textarea·빈칸) · 부서심방 자동 가져오기 2회 진행(11/7 부서심방 일정 + 11/21 선가영s)',
-      fm.prevDeptTag === 'TEXTAREA' && fm.prevDeptClass.split(' ').indexOf('fm-manual') >= 0 && !fm.hasPrevDeptAuto && fm.prevDeptVal === '' &&
-      fm.prevVisitSub.indexOf('2) 부서심방: 2회 진행') >= 0 && fm.prevVisitAuto.indexOf('11/7 (토) 11월 부서심방') >= 0 && fm.prevVisitAuto.indexOf('11/21 (토) 선가영s') >= 0, { tag: fm.prevDeptTag, cls: fm.prevDeptClass, auto: fm.hasPrevDeptAuto, val: fm.prevDeptVal, sub: fm.prevVisitSub, pv: fm.prevVisitAuto });
-    ck(tag + ' M1-4 이번 달(12월): 부서교제 내용 = 직접 입력칸 · 부서심방 계획 3회(12/11 부서심방·12/18 선가영s·12/25 가정 방문) · 임원교제 계획(임원교제록+일정)',
-      fm.curDeptTag === 'TEXTAREA' && !fm.hasCurDeptAuto && fm.curDeptVal === '' &&
-      fm.curVisitSub.indexOf('2) 부서심방 계획: 3회 계획(심방 일정 표시)') >= 0 && fm.curVisitAuto.indexOf('12/11 (금) 부서심방') >= 0 && fm.curVisitAuto.indexOf('12/18 (금) 선가영s') >= 0 && fm.curVisitAuto.indexOf('12/25 (금) 가정 방문') >= 0 &&
-      fm.curOffAuto.indexOf('12월 임원 교제') >= 0 && fm.curOffAuto.indexOf('12월 임원교제') >= 0, { tag: fm.curDeptTag, auto: fm.hasCurDeptAuto, cv: fm.curVisitSub, lines: fm.curVisitAuto, co: fm.curOffAuto.slice(0, 160) });
+    ck(tag + ' M1-3 1225-51 지난 달(11월): 부서교제 textarea에 달력·교제록 자동 채움(11/14 생활교제) · 부서심방 textarea 2줄 자동 채움(11/7·11/21) · 회수 2회 진행 · 읽기 전용 목록 없음',
+      fm.taClass === 'fm-ta' && fm.prevDeptTag === 'TEXTAREA' && !fm.hasPrevDeptAuto && !fm.hasPrevVisitAuto &&
+      fm.prevDeptVal === '- 11/14 (토) 생활교제 — 11월 나눔' &&
+      fm.prevVisitVal === '- 11/7 (토) 11월 부서심방\n- 11/21 (토) 선가영s' &&
+      fm.prevVisitSub.indexOf('2) 부서심방: 2회 진행') >= 0 && fm.prevVisitN === '2', { cls: fm.taClass, pd: fm.prevDeptVal, pv: fm.prevVisitVal, sub: fm.prevVisitSub, n: fm.prevVisitN, auto: fm.hasPrevDeptAuto });
+    ck(tag + ' M1-4 1225-51 이번 달(12월): 부서교제 textarea 자동 채움(교제록 12/10·12/16·12/23·12/27·12/28 + 부서교제 일정 12/13) · 부서심방 3줄·회수 3회 · 임원교제 4줄(임원 일정+교제록)',
+      fm.curDeptTag === 'TEXTAREA' && !fm.hasCurDeptAuto && !fm.hasCurVisitAuto && !fm.hasCurOfficerAuto &&
+      ['- 12/10 (목) 예전 전체교제 글 — 예전 본문', '- 12/13 (일) 12월 부서교제', '- 12/16 (수) 12월 부서 교제 "평화의 왕"', '- 12/23 (수) 성탄 교제 "평화의 왕"', '- 12/27 (일) 동행부 부서별교제 "감사함으로"', '12/28 (월) 일정 연동 교제'].every((x) => fm.curDeptVal.indexOf(x) >= 0) &&
+      fm.curDeptVal.split('\n').filter((l) => l.indexOf('12/28 (월)') >= 0).length === 1 &&
+      fm.curVisitVal === '- 12/11 (금) 부서심방\n- 12/18 (금) 선가영s\n- 12/25 (금) 가정 방문' &&
+      fm.curVisitSub.indexOf('2) 부서심방 계획: 3회 계획(심방 일정 표시)') >= 0 && fm.curVisitN === '3' &&
+      fm.curOfficerVal === '- 12/7 (월) 12월 임원 기도모임\n- 12/8 (화) 12월 임원 교제\n- 12/9 (수) 12월 임원교제\n- 12/21 (월) 12월 임원 교제',
+      { cls: fm.curDeptTag, cd: fm.curDeptVal, cv: fm.curVisitVal, cvs: fm.curVisitSub, co: fm.curOfficerVal });
 
-    /* 달력 칸: 동행부 일정 + 임원교제(파랑 굵게) + 부서심방(빨강 굵게) + 부서교제 · 동행부 외 일정 제외 */
+    /* 달력 칸: 동행부 일정 + 임원교제(파랑 굵게) + 부서심방(빨강 굵게) + 부서교제(기존 색) · 동행부 외 일정 제외 */
     const c15 = await cellInfo(page, '2026-12-15');
     const c20 = await cellInfo(page, '2026-12-20');
     const c21 = await cellInfo(page, '2026-12-21');
@@ -809,6 +826,9 @@ function stubPage(seed) {
     const c11 = await cellInfo(page, '2026-12-11');
     const c25 = await cellInfo(page, '2026-12-25');
     const c22 = await cellInfo(page, '2026-12-22');
+    const c13 = await cellInfo(page, '2026-12-13');
+    const c28 = await cellInfo(page, '2026-12-28');
+    const c07 = await cellInfo(page, '2026-12-07');
     ck(tag + ' M2-1 달력 12/15: 동행부 일정 「동행부 기도회」 표시 · 12/20 교회 일정·12/22 교회 심방 일정은 표시 안 함', !!c15 && c15.items.some((i) => i.text === '동행부 기도회' && /fm-it-event/.test(i.cls)) && !!c20 && c20.items.length === 0 && !!c22 && c22.items.length === 0, { c15, c20, c22 });
     ck(tag + ' M2-2 달력 12/21·12/09: 임원교제 파랑(rgb(29,78,216)) 굵게(700+) — 임원교제록·임원교제 일정 모두',
       !!c21 && c21.items.some((i) => i.text === '임원교제' && /fm-it-officer/.test(i.cls) && i.color === 'rgb(29, 78, 216)' && parseInt(i.weight, 10) >= 700) &&
@@ -816,20 +836,24 @@ function stubPage(seed) {
     ck(tag + ' M2-3 달력 12/18: 심방 빨강(rgb(220,38,38)) 굵게(800) · 같은 날 같은 제목 심방 일정(e6)+심방 교제록(f4)은 하나로 합침(중복 0) · 12/23 부서교제',
       !!c18 && c18.items.some((i) => i.text === '선가영s' && /fm-it-visit/.test(i.cls) && i.color === 'rgb(220, 38, 38)' && parseInt(i.weight, 10) >= 700) &&
       c18.items.filter((i) => /fm-it-visit/.test(i.cls)).length === 1 &&
-      !!c23 && c23.items.some((i) => i.text === '부서교제' && /fm-it-dept/.test(i.cls)), { c18: c18 && c18.items, c23: c23 && c23.items });
+      !!c23 && c23.items.some((i) => i.text === '부서교제' && /fm-it-dept/.test(i.cls) && i.color === 'rgb(154, 52, 18)' && parseInt(i.weight, 10) >= 700), { c18: c18 && c18.items, c23: c23 && c23.items });
     ck(tag + ' M2-4 달력 12/11 동행부 태그+제목 「부서심방」 · 12/25 내용에 심방 단어 「가정 방문」 → 둘 다 빨강(rgb(220,38,38)) 굵게 표시',
       !!c11 && c11.items.some((i) => i.text === '부서심방' && /fm-it-visit/.test(i.cls) && i.color === 'rgb(220, 38, 38)' && parseInt(i.weight, 10) >= 700) &&
       !!c25 && c25.items.some((i) => i.text === '가정 방문' && /fm-it-visit/.test(i.cls) && i.color === 'rgb(220, 38, 38)' && parseInt(i.weight, 10) >= 700), { c11: c11 && c11.items, c25: c25 && c25.items });
+    ck(tag + ' M2-5 1225-51 달력: 12/13 동행부 「12월 부서교제」 → dept 기존 색(rgb(154,52,18)) 굵게 · 12/28 부서교제(일정+교제록) 하나로 합침 · 12/07 「임원 기도모임」 → officer 파랑',
+      !!c13 && c13.items.some((i) => i.text === '부서교제' && /fm-it-dept/.test(i.cls) && i.color === 'rgb(154, 52, 18)' && parseInt(i.weight, 10) >= 700) &&
+      !!c28 && c28.items.filter((i) => /fm-it-dept/.test(i.cls)).length === 1 &&
+      !!c07 && c07.items.some((i) => i.text === '임원교제' && /fm-it-officer/.test(i.cls) && i.color === 'rgb(29, 78, 216)'), { c13: c13 && c13.items, c28: c28 && c28.items, c07: c07 && c07.items });
     await page.evaluate(() => window.scrollTo(0, 0)); await sleep(250);
-    if (w === 390) await shot(page, 'monthly_1225_50_390.png'); else await shot(page, 'monthly_1225_50_' + tag + '.png');
+    if (w === 390) await shot(page, 'monthly_1225_51_390.png'); else await shot(page, 'monthly_1225_51_' + tag + '.png');
 
-    /* M3) 월 이동 · 직접 입력 저장/복원 */
+    /* M3) 월 이동 · 직접 수정·저장·복원 · ↻ 달력에서 다시 불러오기 */
     await page.click('#fmNext'); await sleep(400);
     fm = await fmState(page);
     ck(tag + ' M3-1 ▶ 다음 달 → 2027년 1월 · 월간 정리 갱신 · 제목 바 「1월 교제/심방 월간 정리」', fm.ym === '2027년 1월' && fm.sheetText.indexOf('○ 1월 일정') >= 0 && fm.titlebar === '1월 교제/심방 월간 정리', { ym: fm.ym, tb: fm.titlebar });
     await page.click('#fmPrev'); await sleep(400);
     fm = await fmState(page);
-    ck(tag + ' M3-2 ◀ 이전 달 → 2026년 12월 복귀 · 제목 바 「12월 교제/심방 월간 정리」', fm.ym === '2026년 12월' && fm.titlebar === '12월 교제/심방 월간 정리', { ym: fm.ym, tb: fm.titlebar });
+    ck(tag + ' M3-2 ◀ 이전 달 → 2026년 12월 복귀 · 제목 바 「12월 교제/심방 월간 정리」 · 자동 채움 유지', fm.ym === '2026년 12월' && fm.titlebar === '12월 교제/심방 월간 정리' && fm.curDeptVal.indexOf('- 12/13 (일) 12월 부서교제') >= 0, { ym: fm.ym, tb: fm.titlebar, cd: fm.curDeptVal.slice(0, 60) });
     await setVal(page, '#fmPrevDept', '11월 부서교제 직접 입력');
     await setVal(page, '#fmCurDept', '12월 부서교제 직접 입력');
     await setVal(page, '#fmCurVisit', '12월 심방 보충: 12/27 박인혜s');
@@ -838,14 +862,35 @@ function stubPage(seed) {
     await page.evaluate(() => { const els = document.querySelectorAll('.fm-note-in'); const last = els[els.length - 1]; last.value = '심방 일정 추가 조정'; last.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(150);
     fm = await fmState(page);
     ck(tag + ' M3-3 특이사항 줄 추가 → 3줄(1) 2) 3)) · 번호 순서', fm.noteRows === 3 && fm.noteVals[0] === '12월 교제 잘 진행됨' && fm.noteVals[1] === '' && fm.noteVals[2] === '심방 일정 추가 조정', fm.noteVals);
+    ck(tag + ' M3-3b 1225-51 부서심방 textarea를 1줄로 수정 → 회수 표기 실시간 1회 계획으로 연동', fm.curVisitVal === '12월 심방 보충: 12/27 박인혜s' && fm.curVisitN === '1' && fm.curVisitSub.indexOf('2) 부서심방 계획: 1회 계획') >= 0, { n: fm.curVisitN, sub: fm.curVisitSub });
     await page.click('#fmSave'); await sleep(900);
     const fmDb = await page.evaluate(() => (window.__db.together_meta || {}).monthly_fellowship ? window.__db.together_meta.monthly_fellowship['2026-12'] : null);
-    ck(tag + ' M3-4 💾 저장 → together_meta/monthly_fellowship/2026-12 (prevDept·curDept 직접 입력·curVisit·notes 줄바꿈·updatedBy)',
+    ck(tag + ' M3-4 💾 저장 → together_meta/monthly_fellowship/2026-12 (prevDept·curDept 직접 수정·curVisit·notes 줄바꿈·updatedBy)',
       !!fmDb && fmDb.prevDept === '11월 부서교제 직접 입력' && fmDb.curDept === '12월 부서교제 직접 입력' && fmDb.curVisit === '12월 심방 보충: 12/27 박인혜s' && fmDb.notes === '12월 교제 잘 진행됨\n심방 일정 추가 조정' && fmDb.updatedBy === '최성영', fmDb);
     await page.click('#fmNext'); await sleep(350); await page.click('#fmPrev'); await sleep(400);
     fm = await fmState(page);
-    ck(tag + ' M3-5 달을 넘겼다 돌아와도 저장값 복원(부서교제 직접 입력 prevDept·curDept·심방 보충·특이사항 2줄)',
-      fm.prevDeptVal === '11월 부서교제 직접 입력' && fm.curDeptVal === '12월 부서교제 직접 입력' && fm.noteVals.length === 2 && fm.noteVals[0] === '12월 교제 잘 진행됨' && fm.noteVals[1] === '심방 일정 추가 조정', { pd: fm.prevDeptVal, cd: fm.curDeptVal, notes: fm.noteVals });
+    ck(tag + ' M3-5 달을 넘겼다 돌아와도 저장값 복원(부서교제 직접 수정 prevDept·curDept·심방 보충·특이사항 2줄)',
+      fm.prevDeptVal === '11월 부서교제 직접 입력' && fm.curDeptVal === '12월 부서교제 직접 입력' && fm.curVisitVal === '12월 심방 보충: 12/27 박인혜s' && fm.noteVals.length === 2 && fm.noteVals[0] === '12월 교제 잘 진행됨' && fm.noteVals[1] === '심방 일정 추가 조정', { pd: fm.prevDeptVal, cd: fm.curDeptVal, cv: fm.curVisitVal, notes: fm.noteVals });
+    /* 1225-51: 새로고침(다른 세션) 가정 — DB에서 다시 불러와 렌더해도 수정·저장본 유지(달력 자동 줄로 덮어쓰지 않음) */
+    await page.evaluate(async () => { await TG.db.load(); TG.fellowship.render(document.getElementById('app')); }); await sleep(500);
+    fm = await fmState(page);
+    ck(tag + ' M3-6 1225-51 새로고침(다른 세션) 가정: DB에서 다시 불러와도 수정·저장한 값 유지(자동 줄 덮어쓰기 없음) · 저장된 임원교제 줄 유지',
+      fm.prevDeptVal === '11월 부서교제 직접 입력' && fm.curDeptVal === '12월 부서교제 직접 입력' && fm.curVisitVal === '12월 심방 보충: 12/27 박인혜s' &&
+      fm.curDeptVal.indexOf('12/13 (일) 12월 부서교제') < 0 && fm.curOfficerVal.indexOf('- 12/7 (월) 12월 임원 기도모임') >= 0, { pd: fm.prevDeptVal, cd: fm.curDeptVal, cv: fm.curVisitVal, co: fm.curOfficerVal.slice(0, 90) });
+    /* 1225-51: ↻ 달력에서 다시 불러오기 → 덮어쓰기 확인 → 5개 칸 최신 달력·교제록 줄로 재채움 */
+    await page.click('#fmReload'); await sleep(350);
+    const cf = await page.evaluate(() => ({ modal: !!document.getElementById('confirmOk'), msg: (document.getElementById('modalRoot') || {}).textContent || '', cd: document.getElementById('fmCurDept').value }));
+    ck(tag + ' M3-7 1225-51 ↻ 달력에서 다시 불러오기 → 적어 둔 글이 있으면 덮어쓰기 확인 모달 · 확인 전엔 값 유지',
+      cf.modal && cf.msg.indexOf('덮어써집니다') >= 0 && cf.cd === '12월 부서교제 직접 입력', { modal: cf.modal, msg: cf.msg.slice(0, 120), cd: cf.cd });
+    await page.click('#confirmOk'); await sleep(450);
+    fm = await fmState(page);
+    ck(tag + ' M3-8 1225-51 다시 불러오기 확인 → 5개 칸이 달력·교제록 자동 줄로 재채움(부서교제 12/13 일정·12/28 합침 포함, 직접 쓴 글 교체) · 회수 표기 3회',
+      fm.curDeptVal.indexOf('- 12/13 (일) 12월 부서교제') >= 0 && fm.curDeptVal.indexOf('12월 부서교제 직접 입력') < 0 &&
+      fm.prevDeptVal === '- 11/14 (토) 생활교제 — 11월 나눔' &&
+      fm.prevVisitVal === '- 11/7 (토) 11월 부서심방\n- 11/21 (토) 선가영s' &&
+      fm.curVisitVal === '- 12/11 (금) 부서심방\n- 12/18 (금) 선가영s\n- 12/25 (금) 가정 방문' && fm.curVisitN === '3' &&
+      fm.curOfficerVal.indexOf('- 12/7 (월) 12월 임원 기도모임') >= 0,
+      { cd: fm.curDeptVal, pd: fm.prevDeptVal, pv: fm.prevVisitVal, cv: fm.curVisitVal, co: fm.curOfficerVal, n: fm.curVisitN });
 
     /* M4) 인쇄 / PDF 저장 */
     await page.evaluate(() => { window.__printed = 0; window.__printOrig = window.print; window.print = function () { window.__printed++; }; });
@@ -861,6 +906,13 @@ function stubPage(seed) {
       const r = sh ? sh.getBoundingClientRect() : null;
       const pvs = Array.from(document.querySelectorAll('#fmCal .fm-it-visit'));
       const pcs = pvs.length ? getComputedStyle(pvs[0]) : null;
+      const tas = ['fmPrevDept', 'fmPrevVisit', 'fmCurDept', 'fmCurVisit', 'fmCurOfficer'].map((id) => {
+        const el = document.getElementById(id);
+        if (!el) return { id, missing: true };
+        const cs = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        return { id, value: el.value, lines: el.value.split('\n').length, border: cs.borderTopWidth, bg: cs.backgroundColor, h: Math.round(rect.height), sh: el.scrollHeight, ch: el.clientHeight, clipped: el.scrollHeight > el.clientHeight + 1, fsz: cs.getPropertyValue('field-sizing'), fs: cs.fontSize };
+      });
       const md = document.getElementById('fmCurDept');
       const mcs = md ? getComputedStyle(md) : null;
       return {
@@ -869,15 +921,16 @@ function stubPage(seed) {
         visitColor: pcs ? pcs.color : '', visitWeight: pcs ? pcs.fontWeight : '', visitTxt: pvs.map((x) => x.textContent).join('|'),
         visitAllRed: pvs.length === 3 && pvs.every((el) => { const cs = getComputedStyle(el); return cs.color === 'rgb(220, 38, 38)' && parseInt(cs.fontWeight, 10) >= 700; }),
         manualBorder: mcs ? mcs.borderTopWidth : '', manualValue: md ? md.value : '', manualH: md ? Math.round(md.getBoundingClientRect().height) : 0,
+        tas, allTaNoClip: tas.every((t) => !t.missing && !t.clipped && t.h > 0), allTaBorder0: tas.every((t) => !t.missing && t.border === '0px'),
+        allTaBgClear: tas.every((t) => !t.missing && (t.bg === 'rgba(0, 0, 0, 0)' || t.bg === 'transparent')), allTaFsContent: tas.every((t) => !t.missing && t.fsz === 'content'),
         w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0, iw: innerWidth,
-        bodyBg: getComputedStyle(document.body).backgroundColor,
-        text: sh ? sh.innerText.replace(/\s+/g, ' ').trim().slice(0, 120) : ''
+        bodyBg: getComputedStyle(document.body).backgroundColor
       };
     });
     ck(tag + ' M4-3 인쇄 미디어: 월간 정리 시트만 표시(상단바·하단탭·서브탭·버튼·줄추가 숨김) · 시트 폭이 화면 폭에 맞춤',
       printM.sheet && !printM.topbar && !printM.bnav && !printM.seg && !printM.toolbar && !printM.noteAdd && !printM.noteDel && !printM.nav && printM.w >= printM.iw - 2, printM);
-    ck(tag + ' M4-4 인쇄 미디어: 부서심방 3건 모두 빨강(rgb(220,38,38)) 굵게 유지 · 부서교제 내용 입력칸 테두리 0·내용 표시',
-      printM.visitTxt.indexOf('부서심방') >= 0 && printM.visitTxt.indexOf('선가영s') >= 0 && printM.visitTxt.indexOf('가정 방문') >= 0 && printM.visitColor === 'rgb(220, 38, 38)' && parseInt(printM.visitWeight, 10) >= 700 && printM.visitAllRed && printM.manualBorder === '0px' && printM.manualValue === '12월 부서교제 직접 입력' && printM.manualH > 0, { vc: printM.visitColor, vw: printM.visitWeight, vt: printM.visitTxt, allRed: printM.visitAllRed, mb: printM.manualBorder, mv: printM.manualValue, mh: printM.manualH });
+    ck(tag + ' M4-4 인쇄 미디어: 부서심방 3건 빨강 유지 · 5개 textarea 테두리 0·배경 투명·내용높이 자동 확장(field-sizing: content)으로 잘림 0',
+      printM.visitTxt.indexOf('부서심방') >= 0 && printM.visitTxt.indexOf('선가영s') >= 0 && printM.visitTxt.indexOf('가정 방문') >= 0 && printM.visitColor === 'rgb(220, 38, 38)' && parseInt(printM.visitWeight, 10) >= 700 && printM.visitAllRed && printM.manualBorder === '0px' && printM.manualValue.indexOf('12월 부서교제') >= 0 && printM.manualH > 0 && printM.allTaNoClip && printM.allTaBorder0 && printM.allTaBgClear && printM.allTaFsContent, { vc: printM.visitColor, vw: printM.visitWeight, allRed: printM.visitAllRed, mb: printM.manualBorder, mv: printM.manualValue.slice(0, 60), noClip: printM.allTaNoClip, b0: printM.allTaBorder0, bg: printM.allTaBgClear, fsz: printM.allTaFsContent, tas: printM.tas });
     if (w === 390) await shot(page, 'monthly_print_390.png');
     await page.emulateMediaType(null); await sleep(200);
     if (w === 390) {
@@ -917,24 +970,42 @@ function stubPage(seed) {
     let fm = await fmState(page);
     ck('1280 M5-1 월간교제록: A4 미리보기 시트(최대 794px 이내·화면 안) · 달력 5행 · 제목 동행부 배지 + 「12월 교제/심방 월간 정리」 · 가로 넘침 0',
       fm.sheet && fm.sheetW <= 794 && fm.sheetRight <= fm.vw && fm.over && fm.rows === 5 && fm.badge === '동행부' && fm.titlebar === '12월 교제/심방 월간 정리', { w: fm.sheetW, right: fm.sheetRight, vw: fm.vw, rows: fm.rows, badge: fm.badge, tb: fm.titlebar });
+    ck('1280 M5-1b 1225-51 5개 칸 모두 수정 가능한 textarea로 자동 채움(부서교제 12/13 일정 포함 · 부서심방 3줄 · 임원교제 4줄)',
+      fm.taClass === 'fm-ta' && !fm.taDisabled && fm.prevDeptVal === '- 11/14 (토) 생활교제 — 11월 나눔' &&
+      fm.curDeptVal.indexOf('- 12/13 (일) 12월 부서교제') >= 0 && fm.curDeptVal.indexOf('- 12/23 (수) 성탄 교제 "평화의 왕"') >= 0 &&
+      fm.curVisitVal === '- 12/11 (금) 부서심방\n- 12/18 (금) 선가영s\n- 12/25 (금) 가정 방문' && fm.curVisitN === '3' &&
+      fm.curOfficerVal === '- 12/7 (월) 12월 임원 기도모임\n- 12/8 (화) 12월 임원 교제\n- 12/9 (수) 12월 임원교제\n- 12/21 (월) 12월 임원 교제',
+      { cd: fm.curDeptVal, cv: fm.curVisitVal, co: fm.curOfficerVal });
     const c21 = await cellInfo(page, '2026-12-21');
     const c11 = await cellInfo(page, '2026-12-11');
-    ck('1280 M5-2 달력 임원교제 파랑 굵게 · 12/11 부서심방 빨강(rgb(220,38,38)) 굵게', !!c21 && c21.items.some((i) => i.text === '임원교제' && i.color === 'rgb(29, 78, 216)' && parseInt(i.weight, 10) >= 700) && !!c11 && c11.items.some((i) => i.text === '부서심방' && i.color === 'rgb(220, 38, 38)' && parseInt(i.weight, 10) >= 700), { c21: c21 && c21.items, c11: c11 && c11.items });
+    const c13 = await cellInfo(page, '2026-12-13');
+    ck('1280 M5-2 달력 임원교제 파랑 굵게 · 12/11 부서심방 빨강(rgb(220,38,38)) 굵게 · 12/13 부서교제 일정 dept 기존 색(rgb(154,52,18))',
+      !!c21 && c21.items.some((i) => i.text === '임원교제' && i.color === 'rgb(29, 78, 216)' && parseInt(i.weight, 10) >= 700) &&
+      !!c11 && c11.items.some((i) => i.text === '부서심방' && i.color === 'rgb(220, 38, 38)' && parseInt(i.weight, 10) >= 700) &&
+      !!c13 && c13.items.some((i) => i.text === '부서교제' && /fm-it-dept/.test(i.cls) && i.color === 'rgb(154, 52, 18)'), { c21: c21 && c21.items, c11: c11 && c11.items, c13: c13 && c13.items });
     await setVal(page, '#fmPrevDept', '11월 14일 생활교제 — 감사 나눔');
     await setVal(page, '#fmCurDept', '12월 23일 성탄 교제 — 평화의 왕, 은혜로운 나눔');
     fm = await fmState(page);
-    ck('1280 M5-3 부서교제 내용 직접 입력칸(prevDept·curDept)에 적은 내용이 표시됨 · 자동 목록 없음', fm.prevDeptTag === 'TEXTAREA' && fm.prevDeptVal === '11월 14일 생활교제 — 감사 나눔' && fm.curDeptVal === '12월 23일 성탄 교제 — 평화의 왕, 은혜로운 나눔' && !fm.hasPrevDeptAuto && !fm.hasCurDeptAuto, { p: fm.prevDeptVal, c: fm.curDeptVal });
+    ck('1280 M5-3 부서교제 textarea(prevDept·curDept)를 직접 수정하면 값이 그대로 표시됨 · 자동 목록 없음',
+      fm.prevDeptTag === 'TEXTAREA' && fm.prevDeptVal === '11월 14일 생활교제 — 감사 나눔' && fm.curDeptVal === '12월 23일 성탄 교제 — 평화의 왕, 은혜로운 나눔' && !fm.hasPrevDeptAuto && !fm.hasCurDeptAuto, { p: fm.prevDeptVal, c: fm.curDeptVal });
     await shot(page, 'monthly_1280.png');
     await page.emulateMediaType('print'); await sleep(350);
     const print1280 = await page.evaluate(() => {
       const pv = document.querySelector('#fmCal .fm-it-visit'); const pcs = pv ? getComputedStyle(pv) : null;
       const md = document.getElementById('fmCurDept'); const mcs = md ? getComputedStyle(md) : null;
-      const mp = document.getElementById('fmPrevDept'); const mpcs = mp ? getComputedStyle(mp) : null;
-      return { visit: pv ? pv.textContent : '', visitColor: pcs ? pcs.color : '', visitWeight: pcs ? pcs.fontWeight : '', curBorder: mcs ? mcs.borderTopWidth : '', curVal: md ? md.value : '', prevVal: mp ? mp.value : '', curH: md ? Math.round(md.getBoundingClientRect().height) : 0 };
+      const mp = document.getElementById('fmPrevDept');
+      const tas = ['fmPrevDept', 'fmPrevVisit', 'fmCurDept', 'fmCurVisit', 'fmCurOfficer'].map((id) => {
+        const el = document.getElementById(id);
+        if (!el) return { id, missing: true };
+        const cs = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        return { id, lines: el.value.split('\n').length, value: el.value.slice(0, 60), border: cs.borderTopWidth, h: Math.round(rect.height), sh: el.scrollHeight, ch: el.clientHeight, clipped: el.scrollHeight > el.clientHeight + 1, fsz: cs.getPropertyValue('field-sizing') };
+      });
+      return { visit: pv ? pv.textContent : '', visitColor: pcs ? pcs.color : '', visitWeight: pcs ? pcs.fontWeight : '', curBorder: mcs ? mcs.borderTopWidth : '', curVal: md ? md.value : '', prevVal: mp ? mp.value : '', curH: md ? Math.round(md.getBoundingClientRect().height) : 0, tas, allTaNoClip: tas.every((t) => !t.missing && !t.clipped && t.h > 0), allTaBorder0: tas.every((t) => !t.missing && t.border === '0px'), allTaFsContent: tas.every((t) => !t.missing && t.fsz === 'content') };
     });
-    ck('1280 M5-4 인쇄 미리보기: 빨간 심방(12/11 부서심방) · 부서교제 내용 직접 입력값이 인쇄 시트에 표시(테두리 0)',
-      print1280.visit === '부서심방' && print1280.visitColor === 'rgb(220, 38, 38)' && parseInt(print1280.visitWeight, 10) >= 700 && print1280.curBorder === '0px' && print1280.curVal !== '' && print1280.prevVal !== '' && print1280.curH > 0, print1280);
-    await shot(page, 'monthly_1225_50_print_1280.png');
+    ck('1280 M5-4 인쇄 미리보기: 빨간 심방(12/11 부서심방) · 5개 textarea 모두 테두리 0·내용높이 자동 확장(field-sizing: content)으로 잘림 0(모든 줄 출력) · 직접 수정값 표시',
+      print1280.visit === '부서심방' && print1280.visitColor === 'rgb(220, 38, 38)' && parseInt(print1280.visitWeight, 10) >= 700 && print1280.curBorder === '0px' && print1280.curVal === '12월 23일 성탄 교제 — 평화의 왕, 은혜로운 나눔' && print1280.prevVal === '11월 14일 생활교제 — 감사 나눔' && print1280.curH > 0 && print1280.allTaNoClip && print1280.allTaBorder0 && print1280.allTaFsContent, print1280);
+    await shot(page, 'monthly_1225_51_print_1280.png');
     const pdfBuf = await page.pdf({ preferCSSPageSize: true, printBackground: true, timeout: 120000 });
     const pi = pdfInfo(pdfBuf);
     ck('1280 M5-5 인쇄 PDF: A4 세로 1장(portrait · 1페이지) — 사진 양식과 같은 A4 1장', pi.pages === 1 && pi.portrait, pi);

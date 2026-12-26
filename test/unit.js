@@ -2578,11 +2578,11 @@ function makeFirebase() {
     has(cssP, '.fp-pv[data-design="dark"] .fp-pill { color: #14213a;', '모던다크 날짜 뱃지 어두운 글씨색(#14213a) 대비 규칙 유지');
     has(cssP, '.fp-pv[data-design="pastel"] { background: linear-gradient(160deg,#FDF3E3,#FDE8EF 55%,#E6F0FD); }', '파스텔 그라데이션 배경');
     has(cssP, '.fp-ov [hidden] { display: none !important; }', '포스터 내부 hidden 강제 숨김');
-    has(idxP, 'fellowship-poster.js?v=1225-50"></script>\n<script src="fellowship.js?v=1225-50', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-50');
-    has(idxP, 'styles.css?v=1225-50', 'index.html: styles.css?v=1225-50');
-    has(swP, "var CACHE = 'together-v1225-50'", 'sw.js CACHE 1225-50');
+    has(idxP, 'fellowship-poster.js?v=1225-51"></script>\n<script src="fellowship.js?v=1225-51', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-51');
+    has(idxP, 'styles.css?v=1225-51', 'index.html: styles.css?v=1225-51');
+    has(swP, "var CACHE = 'together-v1225-51'", 'sw.js CACHE 1225-51');
     has(swP, "'fellowship-poster.js'", 'sw.js 프리캐시 목록에 fellowship-poster.js');
-    eq(C.VERSION, '1225-50', 'core VERSION 1225-50');
+    eq(C.VERSION, '1225-51', 'core VERSION 1225-51');
     has(cssP, '@page fmportrait { size: A4 portrait; margin: 10mm; }', '월간교제록 @page A4 portrait · 여백 10mm');
     has(cssP, 'body:has(#fmSheet) .fm-toolbar, body:has(#fmSheet) .fm-noprint { display: none !important; }', '월간교제록 인쇄 시 버튼·도구 숨김');
     has(cssP, '.f-seg5 .seg-btn', '교제록 5개 서브탭 스타일');
@@ -2844,8 +2844,8 @@ function makeFirebase() {
     ok(!!doc.getElementById('fpSaveImg'), '보기 전용에서도 포스터 이미지 저장 버튼 있음');
     await closeFp();
     C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'monthly'; F.setMonthlyYm('2026-10'); await flush(2); F.render(doc.getElementById('app'));
-    ok(!!doc.getElementById('fmSheet') && !doc.getElementById('fmSave') && !!doc.getElementById('fmRo'), '부서원: 월간교제록 열람 전용(저장 버튼 없음)');
-    ok(doc.getElementById('fmPrevDept').disabled === true && doc.querySelector('.fm-note-in').disabled === true, '부서원: 월간교제록 입력칸 비활성');
+    ok(!!doc.getElementById('fmSheet') && !doc.getElementById('fmSave') && !!doc.getElementById('fmRo') && !doc.getElementById('fmReload'), '부서원: 월간교제록 열람 전용(저장·다시 불러오기 버튼 없음)');
+    ok(doc.getElementById('fmPrevDept').disabled === true && doc.getElementById('fmPrevVisit').disabled === true && doc.getElementById('fmCurDept').disabled === true && doc.getElementById('fmCurVisit').disabled === true && doc.getElementById('fmCurOfficer').disabled === true && doc.querySelector('.fm-note-in').disabled === true, '부서원: 월간교제록 5개 입력칸·특이사항 비활성');
     Auth._doLogout(); await Auth.login('choe', '5678', true);
 
     /* ---------- 월간교제록: 일정 옆 탭 · 전월/당월 자동 집계 · 주차 달력 · 저장/복원 ---------- */
@@ -2882,11 +2882,14 @@ function makeFirebase() {
 
     const md = F.monthlyData('2026-10');
     eq(md.prevYm, '2026-09', '전월 = 2026-09');
-    eq([md.prevDeptLines, md.curDeptLines], [undefined, undefined], '부서교제 내용은 자동 나열하지 않음(prevDeptLines/curDeptLines 없음)');
-    ok(!doc.getElementById('fmPrevDeptAuto') && !doc.getElementById('fmCurDeptAuto'), '부서교제 내용 자동 목록 DOM 없음');
-    eq([doc.getElementById('fmPrevDept').tagName, doc.getElementById('fmPrevDept').className], ['TEXTAREA', 'fm-manual'], '지난 달 부서교제 내용 = 직접 적는 입력칸(textarea)');
-    eq([doc.getElementById('fmCurDept').tagName, doc.getElementById('fmCurDept').className], ['TEXTAREA', 'fm-manual'], '이번 달 부서교제 내용 = 직접 적는 입력칸(textarea)');
-    eq([doc.getElementById('fmPrevDept').value, doc.getElementById('fmCurDept').value], ['', ''], '부서교제 내용 입력칸은 자동으로 채우지 않음(빈칸 시작)');
+    eq(md.prevDeptLines, ['9/12 (토) 생활교제 — 식사하고 나눔', '9/26 (토) 주제교제 "한 해를 돌아보며"'], '1225-51: 전월 부서교제 자동 목록 — 부서 교제록(dept) 날짜순 · 제목/주제/내용');
+    eq(md.curDeptLines, ['10/10 (토) 주제교제 "나에게 27년은 어떤 한 해가 되길 원하는가?"'], '1225-51: 이번 달 부서교제 자동 목록 — 부서 교제록(dept) 날짜순');
+    ok(!doc.getElementById('fmPrevDeptAuto') && !doc.getElementById('fmCurDeptAuto') && !doc.getElementById('fmPrevVisitAuto') && !doc.getElementById('fmCurVisitAuto') && !doc.getElementById('fmCurOfficerAuto'), '1225-51: 읽기 전용 자동 목록 DOM 없음(단일 textarea)');
+    eq([doc.getElementById('fmPrevDept').tagName, doc.getElementById('fmPrevDept').className], ['TEXTAREA', 'fm-ta'], '지난 달 부서교제 = 수정 가능한 textarea(fm-ta)');
+    eq([doc.getElementById('fmCurDept').tagName, doc.getElementById('fmCurDept').className], ['TEXTAREA', 'fm-ta'], '이번 달 부서교제 = 수정 가능한 textarea(fm-ta)');
+    eq([doc.getElementById('fmPrevVisit').className, doc.getElementById('fmCurVisit').className, doc.getElementById('fmCurOfficer').className], ['fm-ta', 'fm-ta', 'fm-ta'], '1225-51: 부서심방(전월·당월)·임원교제도 같은 textarea(fm-ta)');
+    eq(doc.getElementById('fmPrevDept').value, '- 9/12 (토) 생활교제 — 식사하고 나눔\n- 9/26 (토) 주제교제 "한 해를 돌아보며"', '1225-51: 저장값 없는 지난 달 부서교제 textarea에 달력·교제록 줄 자동 채움("- M/D (요일) …")');
+    eq(doc.getElementById('fmCurDept').value, '- 10/10 (토) 주제교제 "나에게 27년은 어떤 한 해가 되길 원하는가?"', '1225-51: 저장값 없는 이번 달 부서교제 textarea에 달력·교제록 줄 자동 채움');
     eq([md.prevVisitCount, md.prevVisitLines], [2, ['9/5 (토) 박부서원s', '9/19 (토) 9월 부서심방']], '전월 부서심방(지난달 자동 가져오기): 날짜+이름/제목 · 2회 진행(심방 교제록+동행부 심방 일정)');
     eq([md.curVisitCount, md.curVisitLines], [3, ['10/17 (토) 박부서원s, 이지각b', '10/24 (토) 부서심방', '10/31 (토) 가정 방문']], '이번 달 부서심방 계획: 날짜(M/D (요일))+이름/제목 · 같은 날짜·제목 중복 합침 · 3회 계획');
     eq(md.curOfficerLines, ['10/6 (화) 10월 임원 교제', '10/20 (화) 10월 임원교제'], '이번 달 임원교제 계획: 임원교제록 + 임원교제 일정');
@@ -2906,11 +2909,13 @@ function makeFirebase() {
     eq(md.weeks[4].cells[6].date, '2026-10-31', '토요일 칸 날짜 2026-10-31');
     eq(Array.from(doc.querySelectorAll('#fmCal thead th')).map(th => th.textContent).join(','), '주차,일,월,화,수,목,금,토', '달력 헤더: 주차 | 일 월 화 수 목 금 토');
     eq(doc.querySelectorAll('#fmCal tbody tr').length, 5, '달력 행 5개(5주차)');
-    has(doc.getElementById('fmPrevVisitAuto').textContent, '- 9/19 (토) 9월 부서심방', '지난 달 부서심방 자동 줄: 날짜 + 제목');
+    has(doc.getElementById('fmPrevVisit').value, '- 9/19 (토) 9월 부서심방', '지난 달 부서심방 textarea 자동 줄: 날짜 + 제목');
     has(doc.getElementById('fmCurVisitSub').textContent, '2) 부서심방 계획: 3회 계획(심방 일정 표시)', '부서심방 계획 개수 표시(3회 계획 · 집계와 일치)');
     has(doc.getElementById('fmPrevVisitSub').textContent, '2) 부서심방: 2회 진행', '지난 달 부서심방 회수 표시(2회 진행 · 집계와 일치)');
-    has(doc.getElementById('fmCurVisitAuto').textContent, '- 10/24 (토) 부서심방', '이번 달 부서심방 계획 자동 줄: 날짜 + 제목');
-    has(doc.getElementById('fmCurOfficerAuto').textContent, '10월 임원 교제', '임원교제 계획 자동 줄 표시');
+    has(doc.getElementById('fmCurVisit').value, '- 10/24 (토) 부서심방', '이번 달 부서심방 계획 textarea 자동 줄: 날짜 + 제목');
+    has(doc.getElementById('fmCurOfficer').value, '- 10/6 (화) 10월 임원 교제', '임원교제 계획 textarea 자동 줄(임원 교제록)');
+    has(doc.getElementById('fmCurOfficer').value, '- 10/20 (화) 10월 임원교제', '임원교제 계획 textarea 자동 줄(동행부 임원 일정)');
+    eq([doc.getElementById('fmPrevVisit').value, doc.getElementById('fmCurVisit').value], ['- 9/5 (토) 박부서원s\n- 9/19 (토) 9월 부서심방', '- 10/17 (토) 박부서원s, 이지각b\n- 10/24 (토) 부서심방\n- 10/31 (토) 가정 방문'], '1225-51: 전월·당월 부서심방 textarea 전체 자동 채움 확인');
     const calOff = doc.querySelector('#fmCal td[data-date="2026-10-20"] .fm-it-officer');
     ok(!!calOff && calOff.textContent === '임원교제', '달력 칸: 임원교제(파랑 클래스)');
     const calVisit = doc.querySelector('#fmCal td[data-date="2026-10-17"] .fm-it-visit');
@@ -2923,8 +2928,8 @@ function makeFirebase() {
     has(cssP, '.fm-it-officer { color: #1d4ed8; font-weight: 800; }', '임원교제 파란색 굵게');
     has(cssP, '.fm-it-visit { color: #dc2626; font-weight: 800; }', '부서심방 빨간색(#dc2626) 굵게');
     has(cssP, '#fmSheet .fm-it-visit { color: #dc2626 !important;');
-    has(cssP, '.fm-manual { display: block; width: 100%;', '부서교제 내용 직접 입력칸 스타일');
-    has(cssP, '#fmSheet .fm-manual { border: 0 !important; background: transparent !important;', '인쇄 시 부서교제 내용 입력칸 테두리 제거');
+    has(cssP, '.fm-ta { display: block; width: 100%;', '1225-51: 통일 textarea(fm-ta) 스타일');
+    has(cssP, '#fmSheet .fm-ta { border: 0 !important; background: transparent !important;', '인쇄 시 부서교제 내용 입력칸 테두리 제거');
 
     /* 월 이동 */
     F.shiftMonthly(-1); await flush(2);
@@ -3084,6 +3089,116 @@ function makeFirebase() {
     C.ui.tab = 'home'; C.ui.fellowshipType = 'events';
   }
 
+
+  /* ============ 30.7. 1225-51: 월간교제 3종 자동 채움 → 수정 가능한 textarea · 다시 불러오기 · 회수 연동 ============ */
+  console.log('30.7) 1225-51 월간교제 자동 채움(부서교제·임원교제·심방) → 수정 가능한 textarea');
+  {
+    const css51 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const idx51 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw51 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const setI = (id, v) => { const e = doc.getElementById(id); e.value = v; e.dispatchEvent(new win.Event('input', { bubbles: true })); };
+
+    /* 캐시 1225-51 */
+    has(idx51, 'fellowship.js?v=1225-51', 'index.html: fellowship.js?v=1225-51');
+    has(idx51, 'styles.css?v=1225-51', 'index.html: styles.css?v=1225-51');
+    has(sw51, "var CACHE = 'together-v1225-51'", 'sw.js CACHE 1225-51');
+    eq(C.VERSION, '1225-51', 'core VERSION 1225-51');
+
+    /* 데이터(2027-02·2027-03 — 다른 절이 쓰지 않는 달): 2월 부서교제 기록+일정 / 3월 부서교제 일정+중복 기록 · 기도회(제외) · 임원 일정(임원 단어) · 심방 */
+    await C.db.set('together_fellowship/fm51_n_dept', { type: 'dept', date: '2027-02-13', title: '2월 생활교제', people: ['김임원b'], body: '나눔', createdAt: 10 });
+    await C.db.set('together_events/fm51_ev_n_dept', { title: '2월 부서별교제', typeId: 'together', start: '2027-02-20', end: '', place: '청년부실', author: '최성영', createdAt: 11 });
+    await C.db.set('together_events/fm51_ev_dept', { title: '3월 부서교제', typeId: 'together', start: '2027-03-19', end: '', place: '청년부실', author: '최성영', createdAt: 12 });
+    await C.db.set('together_fellowship/fm51_c_dept_dup', { type: 'dept', date: '2027-03-19', title: '부서교제', people: ['김임원b'], body: '', createdAt: 13 });
+    await C.db.set('together_events/fm51_ev_pray', { title: '3월 동행부 기도회', typeId: 'together', start: '2027-03-13', end: '', place: '', author: '최성영', createdAt: 14 });
+    await C.db.set('together_events/fm51_ev_off', { title: '3월 임원 모임', typeId: 'together', start: '2027-03-09', end: '', place: '', author: '최성영', createdAt: 15 });
+    await C.db.set('together_fellowship/fm51_c_off', { type: 'officer', date: '2027-03-21', title: '3월 임원 교제', people: ['김임원b'], body: '', createdAt: 16 });
+    await C.db.set('together_events/fm51_ev_off2', { title: '3월 임원교제', typeId: 'together', start: '2027-03-21', end: '', place: '', author: '최성영', createdAt: 17 });
+    await C.db.set('together_events/fm51_ev_visit', { title: '부서심방', typeId: 'together', start: '2027-03-11', end: '', place: '', author: '최성영', createdAt: 18 });
+    await C.db.set('together_fellowship/fm51_c_visit', { type: 'visit', date: '2027-03-20', title: '심방', people: ['선가영s'], body: '', createdAt: 19 });
+    await flush(4);
+
+    const md51 = F.monthlyData('2027-03');
+    eq(md51.prevDeptLines, ['2/13 (토) 2월 생활교제 — 나눔', '2/20 (토) 2월 부서별교제'], '1225-51: 전월 부서교제 = 부서 교제록 + 동행부 교제 일정 날짜순');
+    eq(md51.curDeptLines, ['3/19 (금) 3월 부서교제'], '1225-51: 이번 달 부서교제 = 동행부 교제 일정 + 부서 교제록 같은 날 같은 모임 합침(중복 0) · 기도회는 제외');
+    eq(md51.curOfficerLines, ['3/9 (화) 3월 임원 모임', '3/21 (일) 3월 임원 교제'], '1225-51: 이번 달 임원교제 = 동행부 임원 일정(임원 포함) + 임원 교제록 · 같은 날 같은 모임 합침(중복 0)');
+    eq(md51.curVisitLines, ['3/11 (목) 부서심방', '3/20 (토) 선가영s'], '1225-51: 부서심방 = 기존 1225-50 기준 유지(동행부 심방 일정 + 심방 교제록)');
+    eq(md51.prevVisitLines, [], '1225-51: 전월 심방 없음 → 빈 목록');
+
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'monthly'; F.setMonthlyYm('2027-03'); await flush(2); F.render(doc.getElementById('app')); await flush(2);
+    eq(doc.getElementById('fmPrevDept').value, '- 2/13 (토) 2월 생활교제 — 나눔\n- 2/20 (토) 2월 부서별교제', '1225-51: 지난 달 부서교제 textarea 자동 채움(저장값 없음)');
+    eq(doc.getElementById('fmPrevVisit').value, '', '1225-51: 지난 달 부서심방 textarea — 끌어올 일정·기록 없으면 빈칸');
+    eq(doc.getElementById('fmCurDept').value, '- 3/19 (금) 3월 부서교제', '1225-51: 이번 달 부서교제 textarea 자동 채움(중복 합침)');
+    eq(doc.getElementById('fmCurVisit').value, '- 3/11 (목) 부서심방\n- 3/20 (토) 선가영s', '1225-51: 이번 달 부서심방 textarea 자동 채움');
+    eq(doc.getElementById('fmCurOfficer').value, '- 3/9 (화) 3월 임원 모임\n- 3/21 (일) 3월 임원 교제', '1225-51: 이번 달 임원교제 textarea 자동 채움');
+    eq([doc.getElementById('fmPrevDept').readOnly, doc.getElementById('fmCurOfficer').readOnly], [false, false], '1225-51: 5개 칸 모두 직접 수정 가능(읽기 전용 아님)');
+    eq(doc.getElementById('fmPrevVisitSub').textContent, '2) 부서심방: 0회 진행', '1225-51: 빈 부서심방 textarea → 0회 진행');
+    eq(doc.getElementById('fmCurVisitSub').textContent, '2) 부서심방 계획: 2회 계획(심방 일정 표시)', '1225-51: 부서심방 계획 회수 = textarea 줄 수(2줄 → 2회)');
+    ok(!!doc.getElementById('fmReload') && doc.getElementById('fmReload').textContent.indexOf('달력에서 다시 불러오기') >= 0, '1225-51: 「↻ 달력에서 다시 불러오기」 버튼 있음');
+
+    /* 달력 표시 */
+    ok(md51.days['2027-03-19'].length === 1 && md51.days['2027-03-19'][0].kind === 'dept' && md51.days['2027-03-19'][0].text === '부서교제', '1225-51: 달력 — 부서교제 일정·교제록 합쳐 dept(기존 색) 하나');
+    ok(md51.days['2027-03-09'][0].kind === 'officer' && md51.days['2027-03-09'][0].text === '임원교제', '1225-51: 달력 — 임원 포함 동행부 일정 → officer(파랑)');
+    ok(md51.days['2027-03-21'].length === 1 && md51.days['2027-03-13'][0].kind === 'event' && md51.days['2027-03-13'][0].text === '3월 동행부 기도회', '1225-51: 달력 — 임원교제록·일정 중복 합침 · 교제 무관 기도회는 일반 일정(event)으로 제외');
+    has(css51, '.fm-it-dept { color: #9a3412; font-weight: 800; }', '1225-51: 부서교제 색 유지(#9a3412)');
+    has(css51, '.fm-it-officer { color: #1d4ed8; font-weight: 800; }', '1225-51: 임원교제 파랑(#1d4ed8)');
+    has(css51, '.fm-it-visit { color: #dc2626; font-weight: 800; }', '1225-51: 부서심방 빨강(#dc2626)');
+
+    /* 회수 실시간 연동 — 빈 줄은 세지 않음 */
+    setI('fmCurVisit', '- 3/11 (목) 부서심방\n\n   \n- 3/20 (토) 선가영s\n- 3/24 (수) 박인혜s'); F.fmInput(doc.getElementById('fmCurVisit')); await flush(1);
+    eq(doc.getElementById('fmCurVisitN').textContent, '3', '1225-51: 부서심방 textarea 입력 → 빈 줄 제외 3줄 → 회수 3 실시간 반영');
+    has(doc.getElementById('fmCurVisitSub').textContent, '2) 부서심방 계획: 3회 계획', '1225-51: 회수 표기 갱신(3회 계획)');
+    setI('fmPrevVisit', '- 2/7 (일) 2월 부서심방'); F.fmInput(doc.getElementById('fmPrevVisit')); await flush(1);
+    eq(doc.getElementById('fmPrevVisitSub').textContent, '2) 부서심방: 1회 진행', '1225-51: 지난 달 부서심방 회수도 textarea 줄 수와 연동(1회 진행)');
+
+    /* 직접 수정·저장 → 재진입 시 수정본 유지(달력이 바뀌어도 덮어쓰지 않음) */
+    setI('fmCurDept', '- 3/19 (금) 3월 부서교제 — 은혜 나눔\n- 3/26 (금) 송별 교제');
+    setI('fmCurVisit', '- 3/11 (목) 부서심방\n- 3/20 (토) 선가영s\n- 3/24 (수) 박인혜s');
+    setI('fmCurOfficer', '- 3/21 (일) 임원교제 (장소 추후)');
+    setI('fmPrevDept', '- 2월 부서교제: 생활교제·부서별교제');
+    await flush(1);
+    await F.saveMonthly(); await flush(16);
+    const meta51 = ((fb.db.together_meta || {}).monthly_fellowship || {})['2027-03'] || {};
+    eq([meta51.prevDept, meta51.curDept, meta51.curVisit, meta51.curOfficer], ['- 2월 부서교제: 생활교제·부서별교제', '- 3/19 (금) 3월 부서교제 — 은혜 나눔\n- 3/26 (금) 송별 교제', '- 3/11 (목) 부서심방\n- 3/20 (토) 선가영s\n- 3/24 (수) 박인혜s', '- 3/21 (일) 임원교제 (장소 추후)'], '1225-51: 저장 → 수정한 5개 칸 텍스트가 together_meta/monthly_fellowship/2027-03에 저장');
+    /* 달력에 새 부서교제 일정이 추가돼도 저장한 수정본 유지 */
+    await C.db.set('together_events/fm51_ev_dept2', { title: '봄맞이 부서교제', typeId: 'together', start: '2027-03-27', end: '', place: '', author: '최성영', createdAt: 20 }); await flush(4);
+    F.render(doc.getElementById('app')); await flush(2);
+    eq(doc.getElementById('fmCurDept').value, '- 3/19 (금) 3월 부서교제 — 은혜 나눔\n- 3/26 (금) 송별 교제', '1225-51: 저장값이 있으면 다시 열어도 달력 자동 줄로 덮어쓰지 않음');
+    eq(doc.getElementById('fmCurVisit').value, '- 3/11 (목) 부서심방\n- 3/20 (토) 선가영s\n- 3/24 (수) 박인혜s', '1225-51: 재진입 시 수정본 유지(부서심방)');
+    eq(doc.getElementById('fmCurOfficer').value, '- 3/21 (일) 임원교제 (장소 추후)', '1225-51: 재진입 시 수정본 유지(임원교제)');
+    /* 저장값이 있어도 새로고침(다른 세션) 가정 → DB에서 다시 읽어도 저장본 유지 */
+    await C.db.load(); await flush(8); C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'monthly'; F.render(doc.getElementById('app')); await flush(2);
+    eq([doc.getElementById('fmPrevDept').value, doc.getElementById('fmCurDept').value], ['- 2월 부서교제: 생활교제·부서별교제', '- 3/19 (금) 3월 부서교제 — 은혜 나눔\n- 3/26 (금) 송별 교제'], '1225-51: DB에서 다시 불러와도 저장한 수정본 유지');
+
+    /* ↻ 달력에서 다시 불러오기 → 적어 둔 글이 있으면 confirm 후 덮어씀 */
+    const rl1 = F.reloadMonthly(); await flush(2);
+    eq(rl1, 'confirm', '1225-51: 다시 불러오기 — 적어 둔 글이 있으면 덮어쓰기 확인');
+    ok(!!doc.getElementById('confirmOk') && doc.getElementById('modalRoot').textContent.indexOf('덮어써집니다') >= 0, '1225-51: 덮어쓰기 확인 모달 문구');
+    eq(doc.getElementById('fmCurDept').value, '- 3/19 (금) 3월 부서교제 — 은혜 나눔\n- 3/26 (금) 송별 교제', '1225-51: 확인 전에는 아직 덮어쓰지 않음');
+    doc.getElementById('confirmOk').click(); await flush(4);
+    eq(doc.getElementById('fmCurDept').value, '- 3/19 (금) 3월 부서교제\n- 3/27 (토) 봄맞이 부서교제', '1225-51: 다시 불러오기 확인 → 최신 달력·교제록 기준 5개 칸 재채움(새 일정 포함)');
+    eq(doc.getElementById('fmCurOfficer').value, '- 3/9 (화) 3월 임원 모임\n- 3/21 (일) 3월 임원 교제', '1225-51: 다시 불러오기 → 임원교제 칸도 자동 줄로 재채움');
+    eq(doc.getElementById('fmCurVisit').value, '- 3/11 (목) 부서심방\n- 3/20 (토) 선가영s', '1225-51: 다시 불러오기 → 부서심방 칸도 자동 줄로 재채움');
+    eq(doc.getElementById('fmCurVisitN').textContent, '2', '1225-51: 다시 불러오기 후 회수 표기도 2회로 갱신');
+    has(doc.getElementById('toastRoot').textContent, '달력·교제록에서 다시 불러왔습니다', '1225-51: 다시 불러오기 토스트');
+    /* 빈 칸이면 confirm 없이 바로 채움 */
+    for (const id of ['fmPrevDept', 'fmPrevVisit', 'fmCurDept', 'fmCurVisit', 'fmCurOfficer']) { doc.getElementById(id).value = ''; }
+    const rl2 = F.reloadMonthly(); await flush(2);
+    eq(rl2, true, '1225-51: 빈 칸이면 확인 없이 바로 다시 불러오기');
+    eq(doc.getElementById('fmPrevDept').value, '- 2/13 (토) 2월 생활교제 — 나눔\n- 2/20 (토) 2월 부서별교제', '1225-51: 빈 칸 다시 불러오기 → 지난 달 부서교제 재채움');
+    eq(doc.getElementById('fmCurVisit').value, '- 3/11 (목) 부서심방\n- 3/20 (토) 선가영s', '1225-51: 빈 칸 다시 불러오기 → 부서심방 재채움');
+    eq([doc.getElementById('fmCurVisitN').textContent, doc.getElementById('fmPrevVisitN').textContent], ['2', '0'], '1225-51: 빈 칸 다시 불러오기 → 회수 표기도 자동 줄 수로 갱신');
+
+    /* 인쇄 CSS: 테두리 제거 · 높이 자동 확장 · 모든 줄 표시 */
+    has(css51, '#fmSheet .fm-ta { border: 0 !important; background: transparent !important;', '1225-51: 인쇄 시 월간교제 textarea 테두리/배경 제거');
+    has(css51, 'height: auto !important; overflow: hidden !important; font-size: 9.5pt !important; line-height: 1.42; resize: none; field-sizing: content;', '1225-51: 인쇄 시 textarea height auto·overflow hidden');
+    has(css51, 'field-sizing: content;', '1225-51: 인쇄 시 내용 높이만큼 자동 확장(field-sizing: content)');
+
+    /* 정리 */
+    for (const k of ['fm51_n_dept', 'fm51_c_dept_dup', 'fm51_c_off', 'fm51_c_visit']) await C.db.del('together_fellowship/' + k);
+    for (const k of ['fm51_ev_n_dept', 'fm51_ev_dept', 'fm51_ev_pray', 'fm51_ev_off', 'fm51_ev_off2', 'fm51_ev_visit', 'fm51_ev_dept2']) await C.db.del('together_events/' + k);
+    await C.db.del('together_meta/monthly_fellowship'); await flush(4);
+    F.monthlyYm = ''; C.ui.tab = 'home'; C.ui.fellowshipType = 'events';
+  }
 
   /* ============ 16. 1223-10: 0초 낙관적 반영·복사·창 6:9·장 표시·알림 딥링크·개인 알림 설정 ============ */
   console.log('16) 1223-10 개선 사항');

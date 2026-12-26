@@ -1048,12 +1048,15 @@
     F.openPoster({ id: F.form.id || null, type: F.form.type, seed: seed });
   };
 
-  /* ---------- 1225-49 → 1225-50: 월간교제록 (일정 옆 탭 · together_meta/monthly_fellowship · A4 1장 인쇄) ----------
-     · 지난 달/이번 달 부서심방은 together_fellowship(심방 교제록) + 동행부 분류 일정 중 제목·내용에 '심방'이 들어간 일정을
-       날짜순 「M/D (요일) 제목/이름」으로 자동 집계한다(같은 날짜·같은 제목은 하나로 합침 · 회수 표기도 이 집계와 일치).
-     · 부서교제 내용(지난 달/이번 달)은 자동 나열하지 않고 직접 입력칸(textarea)에 적는다.
-     · 달력은 일요일 시작 주차 표(주차 | 일~토): 동행부 일정 + 교제록 — 부서심방은 빨강 굵게(#dc2626) · 임원교제 파랑(#1d4ed8) · 부서교제.
-     · 열람 전원 · 저장은 오너/관리자/임원. */
+  /* ---------- 1225-49 → 1225-50 → 1225-51: 월간교제록 (일정 옆 탭 · together_meta/monthly_fellowship · A4 1장 인쇄) ----------
+     · 지난 달/이번 달 부서교제(동행부 교제 일정 + 부서 교제록) · 부서심방(동행부 심방 일정 + 심방 교제록) ·
+       이번 달 임원교제(동행부 임원 일정 + 임원 교제록)를 날짜순 「M/D (요일) 제목/이름」으로 끌어와
+       다섯 칸 모두 수정 가능한 textarea(fmPrevDept/fmPrevVisit/fmCurDept/fmCurVisit/fmCurOfficer)에 채운다.
+     · 저장해 둔 글이 비어 있을 때만 자동으로 채우고, 저장된 글이 있으면 그대로 유지.
+       「↻ 달력에서 다시 불러오기」로 5개 칸을 최신 달력·교제록 기준으로 다시 채울 수 있다(덮어쓰기 확인).
+     · 회수 표기(N회 진행/계획)는 각 textarea의 비어 있지 않은 줄 수와 실시간 연동.
+     · 달력은 일요일 시작 주차 표(주차 | 일~토): 동행부 일정 + 교제록 — 부서심방 빨강 굵게(#dc2626) · 임원교제 파랑(#1d4ed8) · 부서교제(기존 색 #9a3412).
+     · 열람 전원 · 저장/다시 불러오기는 오너/관리자/임원. */
   F.MONTHLY_PATH = 'together_meta/monthly_fellowship';
   F.monthlyYm = '';
   function fmPad(n) { return (n < 10 ? '0' : '') + n; }
@@ -1105,12 +1108,23 @@
     var t = (C.events && C.events.typeOf) ? C.events.typeOf(ev) : { id: (ev && ev.typeId) || '', name: '' };
     return t.id === 'together' || t.name === '동행부';
   };
-  F.isOfficerTitle = function (s) { return /임원\s*교제/.test(String(s || '')); };
+  /* 1225-51: 동행부 일정 판별 — '임원' 포함 → 임원교제 · '심방' 포함 → 부서심방 · 심방·임원이 아닌 '교제' 포함 → 부서교제 */
+  F.isOfficerWord = function (s) { return /임원/.test(String(s || '')); };
+  F.isOfficerTitle = function (s) { return F.isOfficerWord(s); };
+  F.isDeptWord = function (s) { return /교제/.test(String(s || '')); };
   /* 1225-50: 부서심방 판별 — 동행부 분류 일정의 제목 또는 내용(note)에 '심방'이라는 단어가 들어가면 부서심방 일정 */
   F.isVisitWord = function (s) { return /심방/.test(String(s || '')); };
   F.isVisitEvent = function (ev) {
     if (!F.isTogetherEvent(ev)) return false;
     return F.isVisitWord(ev.title) || F.isVisitWord(ev.note) || F.isVisitWord(ev.body);
+  };
+  F.isOfficerEvent = function (ev) {
+    if (!F.isTogetherEvent(ev) || F.isVisitEvent(ev)) return false;
+    return F.isOfficerWord(ev.title) || F.isOfficerWord(ev.note) || F.isOfficerWord(ev.body);
+  };
+  F.isDeptEvent = function (ev) {
+    if (!F.isTogetherEvent(ev) || F.isVisitEvent(ev) || F.isOfficerEvent(ev)) return false;
+    return F.isDeptWord(ev.title) || F.isDeptWord(ev.note) || F.isDeptWord(ev.body);
   };
   F._fmNormTitle = function (s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); };
   F._fmVisitText = function (it) { return (it.names && it.names.length) ? it.names.join(', ') : (it.title || '심방'); };
@@ -1158,6 +1172,74 @@
     out.forEach(function (it) { it.text = F._fmVisitText(it); });
     return out;
   };
+  /* 1225-51: 부서교제·임원교제 항목 합치기 — 같은 날짜·같은 내용(제목 정규화·포함관계·대표 낱말)은 하나로 합침 */
+  F._fmMergeItems = function (raw, genericRe) {
+    raw.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) || (a.createdAt || 0) - (b.createdAt || 0); });
+    function same(a, b) {
+      if (a.date !== b.date) return false;
+      if (a.eventId && b.eventId && a.eventId === b.eventId) return true;
+      var na = F._fmNormTitle(a.title), nb = F._fmNormTitle(b.title);
+      if (!na || !nb) return false;
+      if (na === nb) return true;
+      if (genericRe && (genericRe.test(na) || genericRe.test(nb))) return true;
+      return na.indexOf(nb) >= 0 || nb.indexOf(na) >= 0;
+    }
+    var out = [];
+    raw.forEach(function (it) {
+      var hit = null;
+      for (var i = 0; i < out.length; i++) { if (same(out[i], it)) { hit = out[i]; break; } }
+      if (!hit) { out.push({ date: it.date, title: it.title, text: it.text, eventId: it.eventId || null, recId: it.recId || null, createdAt: it.createdAt || 0 }); return; }
+      var ht = F._fmNormTitle(hit.title), itN = F._fmNormTitle(it.title);
+      /* 제목은 구체적인 쪽을 남긴다(예: '부서교제' 기록 + '12월 부서교제' 일정 → '12월 부서교제') */
+      if (genericRe && genericRe.test(ht) && itN && !genericRe.test(itN)) { hit.title = it.title; hit.text = it.text; }
+      if (!hit.eventId && it.eventId) hit.eventId = it.eventId;
+      if (!hit.recId && it.recId) hit.recId = it.recId;
+      if (it.createdAt && (!hit.createdAt || it.createdAt < hit.createdAt)) hit.createdAt = it.createdAt;
+    });
+    return out;
+  };
+  /* 그 달의 부서교제 목록: 동행부 부서교제 일정 + 부서 교제록(dept) → 날짜순 · 같은 날짜·같은 모임은 하나로 합침 */
+  F.fmDeptItems = function (ym, evs) {
+    var raw = [];
+    var evList = evs || F.monthEvents(ym);
+    evList.forEach(function (ev) {
+      if (!F.isDeptEvent(ev)) return;
+      var t = String(ev.title || '').trim();
+      var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
+      while (cur <= e && guard < 40) {
+        if (cur.slice(0, 7) === ym) raw.push({ date: cur, title: t, text: t, eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });
+        if (cur.slice(0, 7) > ym) break;
+        cur = fmNextDay(cur); guard++;
+      }
+    });
+    F._fmByYm(F.entries('dept'), ym).forEach(function (e) {
+      if (!C.isYmd(e.date)) return;
+      var t = String(e.title || e.org || '').trim() || F.deptAutoTitle(e.org);
+      raw.push({ date: e.date, title: t, text: F.deptRecLine(e), eventId: e.eventId || null, recId: e.id || null, createdAt: e.createdAt || 0 });
+    });
+    return F._fmMergeItems(raw, /^(부서|부서별|전체)?교제$/);
+  };
+  /* 그 달의 임원교제 목록: 동행부 임원 일정 + 임원 교제록(officer) → 날짜순 · 같은 날짜·같은 모임은 하나로 합침 */
+  F.fmOfficerItems = function (ym, evs) {
+    var raw = [];
+    var evList = evs || F.monthEvents(ym);
+    evList.forEach(function (ev) {
+      if (!F.isOfficerEvent(ev)) return;
+      var t = String(ev.title || '').trim() || '임원교제';
+      var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
+      while (cur <= e && guard < 40) {
+        if (cur.slice(0, 7) === ym) raw.push({ date: cur, title: t, text: t, eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });
+        if (cur.slice(0, 7) > ym) break;
+        cur = fmNextDay(cur); guard++;
+      }
+    });
+    F._fmByYm(F.entries('officer'), ym).forEach(function (e) {
+      if (!C.isYmd(e.date)) return;
+      var t = String(e.title || e.org || '').trim() || '임원교제';
+      raw.push({ date: e.date, title: t, text: t, eventId: e.eventId || null, recId: e.id || null, createdAt: e.createdAt || 0 });
+    });
+    return F._fmMergeItems(raw, /^임원\s*교제$/);
+  };
   F.monthEvents = function (ym) {
     var out = [], evs = (C.data && C.data.together_events) || {};
     for (var k in evs) {
@@ -1190,57 +1272,56 @@
     }
     return weeks;
   };
-  /* 월간 자동 집계 — 지난 달/이번 달 부서심방(동행부 심방 일정 + 심방 교제록) · 임원교제 + 동행부 일정 달력 */
+  /* 1225-51: 월간 자동 집계 — 지난 달/이번 달 부서교제(동행부 교제 일정 + 부서 교제록) · 부서심방(동행부 심방 일정 + 심방 교제록) · 임원교제(동행부 임원 일정 + 임원 교제록) + 동행부 일정 달력 */
   F.monthlyData = function (ym) {
     ym = fmValidYm(ym) ? ym : F.monthlyYmGet();
     var prevYm = F.monthShift(ym, -1);
-    function asc(a, b) { return String(a.date || '').localeCompare(String(b.date || '')) || (a.createdAt || 0) - (b.createdAt || 0); }
-    var deptC = F._fmByYm(F.entries('dept'), ym).sort(asc);
-    var offC = F._fmByYm(F.entries('officer'), ym).sort(asc);
     var evs = F.monthEvents(ym);
     var evsPrev = F.monthEvents(prevYm);
-    var officerEvs = evs.filter(function (ev) { return F.isTogetherEvent(ev) && !F.isVisitEvent(ev) && F.isOfficerTitle(ev.title); });
 
-    /* 부서심방: 동행부 일정(제목·내용에 심방) + 심방 교제록 → 날짜순 「M/D (요일) 제목/이름」 */
+    /* 세 종류 모두 동행부 일정 + 교제록을 날짜순 「M/D (요일) 제목/이름」으로 끌어와 같은 날짜·같은 내용은 하나로 합침 */
+    var prevDepts = F.fmDeptItems(prevYm, evsPrev);
+    var curDepts = F.fmDeptItems(ym, evs);
     var prevVisits = F.fmVisitItems(prevYm, evsPrev);
     var curVisits = F.fmVisitItems(ym, evs);
-    var prevVisitLines = prevVisits.map(function (it) { return F._fmMd(it.date) + ' ' + it.text; });
-    var curVisitLines = curVisits.map(function (it) { return F._fmMd(it.date) + ' ' + it.text; });
+    var prevOfficers = F.fmOfficerItems(prevYm, evsPrev);
+    var curOfficers = F.fmOfficerItems(ym, evs);
+
+    function toLines(list) { return list.map(function (it) { return F._fmMd(it.date) + ' ' + it.text; }); }
+    var prevDeptLines = toLines(prevDepts), curDeptLines = toLines(curDepts);
+    var prevVisitLines = toLines(prevVisits), curVisitLines = toLines(curVisits);
+    var prevOfficerLines = toLines(prevOfficers), curOfficerLines = toLines(curOfficers);
     var curVisitNames = [];
     curVisits.forEach(function (it) { it.names.forEach(function (n) { if (curVisitNames.indexOf(n) < 0) curVisitNames.push(n); }); });
 
-    var offPlan = [];
-    offC.forEach(function (e) { offPlan.push({ date: e.date, text: F._fmMd(e.date) + ' ' + (String(e.title || e.org || '').trim() || '임원교제') }); });
-    officerEvs.forEach(function (ev) { offPlan.push({ date: ev.start, text: F._fmMd(ev.start) + ' ' + ev.title }); });
-    offPlan.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
-    var curOfficerLines = offPlan.map(function (x) { return x.text; });
-
     var days = {};
     function add(date, item) { if (!days[date]) days[date] = []; days[date].push(item); }
-    /* 1) 동행부 분류 일정 — 심방 단어가 있으면 아래 심방 목록에서(빨강) · 임원교제(파랑) · 나머지 일정 */
+    /* 1) 동행부 분류 일정 — 심방·임원교제·부서교제는 아래 합친 목록에서 한 번만 표시하고, 나머지 일정만 여기서 표시 */
     evs.forEach(function (ev) {
       if (!F.isTogetherEvent(ev)) return;
-      if (F.isVisitEvent(ev)) return; /* 심방 일정은 기록과 합쳐 한 번만 표시 */
-      var kind = F.isOfficerTitle(ev.title) ? 'officer' : 'event';
-      var text = kind === 'officer' ? '임원교제' : ev.title;
+      if (F.isVisitEvent(ev) || F.isOfficerEvent(ev) || F.isDeptEvent(ev)) return;
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
       while (cur <= e && guard < 40) {
-        if (cur.slice(0, 7) === ym) add(cur, { kind: kind, text: text, title: ev.title });
+        if (cur.slice(0, 7) === ym) add(cur, { kind: 'event', text: ev.title, title: ev.title });
         if (cur.slice(0, 7) > ym) break;
         cur = fmNextDay(cur); guard++;
       }
     });
-    /* 2) 이번 달 부서심방(빨강) · 임원교제(파랑) · 부서교제 */
+    /* 2) 합친 목록 — 부서교제(기존 색 #9a3412) · 임원교제(파랑 #1d4ed8) · 부서심방(빨강 #dc2626) */
+    curDepts.forEach(function (it) { add(it.date, { kind: 'dept', text: '부서교제', title: it.title }); });
+    curOfficers.forEach(function (it) { add(it.date, { kind: 'officer', text: '임원교제', title: it.title }); });
     curVisits.forEach(function (it) { add(it.date, { kind: 'visit', text: it.text, title: it.title }); });
-    offC.forEach(function (e) { if (C.isYmd(e.date)) add(e.date, { kind: 'officer', text: '임원교제', title: String(e.title || '') }); });
-    deptC.forEach(function (e) { if (C.isYmd(e.date)) add(e.date, { kind: 'dept', text: '부서교제', title: String(e.title || '') }); });
 
     var weeks = F.monthWeeks(ym, days);
     return {
       ym: ym, prevYm: prevYm,
+      prevDeptCount: prevDepts.length, prevDeptLines: prevDeptLines, prevDeptItems: prevDepts,
+      curDeptCount: curDepts.length, curDeptLines: curDeptLines, curDeptItems: curDepts,
       prevVisitCount: prevVisits.length, prevVisitLines: prevVisitLines, prevVisits: prevVisits,
       curVisitCount: curVisits.length, curVisitNames: curVisitNames, curVisitLines: curVisitLines, curVisits: curVisits,
-      curOfficerLines: curOfficerLines, days: days, weeks: weeks
+      prevOfficerCount: prevOfficers.length, prevOfficerLines: prevOfficerLines, prevOfficerItems: prevOfficers,
+      curOfficerCount: curOfficers.length, curOfficerLines: curOfficerLines, curOfficerItems: curOfficers,
+      days: days, weeks: weeks
     };
   };
   F._fmNoteRowHtml = function (i, val, can) {
@@ -1262,13 +1343,75 @@
     if (v.length <= 1) v = ['']; else v.splice(i, 1);
     F._fmRenderNotes(v);
   };
+  /* 1225-51: 월간교제 5개 칸 — 저장값이 비어 있으면 달력·교제록에서 끌어온 줄("- M/D (요일) …")로 기본값을 채우고,
+     저장된 글이 있으면 그대로 유지한다. 모든 칸은 수정 가능한 textarea 하나로 통일. */
+  F.FM_FIELDS = [
+    { id: 'fmPrevDept', key: 'prevDept', lines: 'prevDeptLines' },
+    { id: 'fmPrevVisit', key: 'prevVisit', lines: 'prevVisitLines' },
+    { id: 'fmCurDept', key: 'curDept', lines: 'curDeptLines' },
+    { id: 'fmCurVisit', key: 'curVisit', lines: 'curVisitLines' },
+    { id: 'fmCurOfficer', key: 'curOfficer', lines: 'curOfficerLines' }
+  ];
+  F.fmAutoText = function (lines) {
+    return (lines || []).filter(function (l) { return String(l).trim(); }).map(function (l) { return '- ' + l; }).join('\n');
+  };
+  F.fmLineCount = function (text) {
+    return String(text == null ? '' : text).split(/\r?\n/).filter(function (s) { return String(s).trim().length > 0; }).length;
+  };
+  F.fmFieldText = function (meta, md, f) {
+    var saved = (meta && meta[f.key] != null) ? String(meta[f.key]) : '';
+    return saved.trim().length ? saved : F.fmAutoText(md[f.lines]);
+  };
   F.fmGrow = function (el) {
     if (!el || !el.style) return;
     try { el.style.height = 'auto'; if (el.scrollHeight) el.style.height = (el.scrollHeight + 2) + 'px'; } catch (e) {}
   };
+  F.fmInput = function (el) { F.fmGrow(el); F.fmUpdateCounts(); };
+  /* 회수 표기(2) 부서심방 N회 진행 / N회 계획)를 textarea의 비어 있지 않은 실제 줄 수와 실시간 연동 */
+  F.fmUpdateCounts = function () {
+    var p = C.$('fmPrevVisit'), c = C.$('fmCurVisit');
+    var pn = C.$('fmPrevVisitN'), cn = C.$('fmCurVisitN');
+    if (p && pn) pn.textContent = String(F.fmLineCount(p.value));
+    if (c && cn) cn.textContent = String(F.fmLineCount(c.value));
+  };
   F.fmInitSheet = function () {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
-    Array.prototype.forEach.call(document.querySelectorAll('.fm-supp, .fm-manual'), F.fmGrow);
+    Array.prototype.forEach.call(document.querySelectorAll('.fm-ta'), F.fmGrow);
+    F.fmUpdateCounts();
+  };
+  /* ↻ 달력에서 다시 불러오기 — 5개 칸을 최신 달력·교제록 기준으로 다시 채움(적어 둔 글이 있으면 덮어쓰기 확인) */
+  F.fmAutoValues = function (ym) {
+    var md = F.monthlyData(fmValidYm(ym) ? ym : F.monthlyYmGet());
+    var out = {};
+    F.FM_FIELDS.forEach(function (f) { out[f.id] = F.fmAutoText(md[f.lines]); });
+    return out;
+  };
+  F._fmApplyAuto = function (vals) {
+    var n = 0;
+    F.FM_FIELDS.forEach(function (f) {
+      var el = C.$(f.id); if (!el) return;
+      el.value = (vals && vals[f.id]) || '';
+      try { el.rows = Math.max(1, String(el.value).split('\n').length); } catch (e) {}
+      F.fmGrow(el); n++;
+    });
+    F.fmUpdateCounts();
+    return n;
+  };
+  F.reloadMonthly = function () {
+    if (!C.auth.isOfficer()) { C.toast('달력에서 다시 불러오기는 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    var vals = F.fmAutoValues(F.monthlyYmGet());
+    var hasText = false;
+    F.FM_FIELDS.forEach(function (f) { var el = C.$(f.id); if (el && String(el.value || '').trim()) hasText = true; });
+    if (hasText) {
+      C.confirmBox('달력·교제록에서 5개 칸을 다시 불러옵니다. 지금 적어 둔 글이 덮어써집니다.', function () {
+        F._fmApplyAuto(vals);
+        C.toast('달력·교제록에서 다시 불러왔습니다.', 'success');
+      });
+      return 'confirm';
+    }
+    F._fmApplyAuto(vals);
+    C.toast('달력·교제록에서 다시 불러왔습니다.', 'success');
+    return true;
   };
   F.monthlyHtml = function () {
     var ym = F.monthlyYmGet();
@@ -1277,15 +1420,12 @@
     var can = C.auth.isOfficer();
     var dis = can ? '' : ' disabled';
     var y = +ym.slice(0, 4), mo = +ym.slice(5, 7);
-    function linesHtml(lines, id) {
-      return '<div class="fm-auto" id="' + id + '">' + (lines || []).map(function (l) { return '<div class="fm-li">- ' + C.esc(l) + '</div>'; }).join('') + '</div>';
-    }
-    function supp(id, val) {
-      return '<textarea class="fm-supp" id="' + id + '" rows="1" placeholder="직접 보충할 내용 (선택)" oninput="TG.fellowship.fmGrow(this)"' + dis + '>' + C.esc(val || '') + '</textarea>';
-    }
-    /* 1225-50: 부서교제 내용 — 자동 나열 없이 직접 적는 입력칸 */
-    function manual(id, val, ph) {
-      return '<textarea class="fm-manual" id="' + id + '" rows="3" placeholder="' + C.esc(ph) + '" oninput="TG.fellowship.fmGrow(this)"' + dis + '>' + C.esc(val || '') + '</textarea>';
+    var texts = {};
+    F.FM_FIELDS.forEach(function (f) { texts[f.id] = F.fmFieldText(meta, md, f); });
+    function area(id, ph) {
+      var val = texts[id] || '';
+      var rows = Math.max(1, String(val).split('\n').length);
+      return '<textarea class="fm-ta" id="' + id + '" rows="' + rows + '" placeholder="' + C.esc(ph) + '" oninput="TG.fellowship.fmInput(this)"' + dis + '>' + C.esc(val) + '</textarea>';
     }
     var noteLines = String(meta.notes || '').split('\n');
     if (!noteLines.some(function (s) { return String(s).trim(); })) noteLines = ['', ''];
@@ -1307,6 +1447,7 @@
           '<button type="button" class="mini-btn fm-navb" id="fmNext" aria-label="다음 달" onclick="TG.fellowship.shiftMonthly(1)">▶</button>' +
         '</div>' +
         '<div class="fm-tools">' +
+          (can ? '<button type="button" class="btn small ghost" id="fmReload" title="달력·교제록에서 5개 칸을 다시 불러옵니다" onclick="TG.fellowship.reloadMonthly()">↻ 달력에서 다시 불러오기</button>' : '') +
           '<button type="button" class="btn small ghost" id="fmPrint" onclick="TG.fellowship.printMonthly()">🖨 인쇄 / PDF 저장</button>' +
           (can ? '<button type="button" class="btn small primary" id="fmSave" onclick="TG.fellowship.saveMonthly()">💾 저장</button>' : '<span class="muted small" id="fmRo">🔒 열람 전용</span>') +
         '</div>' +
@@ -1316,18 +1457,18 @@
         '<section class="fm-sec">' +
           '<div class="fm-h">○ 지난 달 내용(교제 및 심방 내용)</div>' +
           '<div class="fm-sub">1) 부서교제 내용</div>' +
-          manual('fmPrevDept', meta.prevDept, '부서교제 내용을 직접 적어 주세요') +
-          '<div class="fm-sub" id="fmPrevVisitSub">2) 부서심방: ' + md.prevVisitCount + '회 진행</div>' +
-          linesHtml(md.prevVisitLines, 'fmPrevVisitAuto') + supp('fmPrevVisit', meta.prevVisit) +
+          area('fmPrevDept', '부서교제 내용 (달력·교제록에서 자동으로 채워집니다)') +
+          '<div class="fm-sub" id="fmPrevVisitSub">2) 부서심방: <span id="fmPrevVisitN">' + F.fmLineCount(texts.fmPrevVisit) + '</span>회 진행</div>' +
+          area('fmPrevVisit', '부서심방 내용 (달력·교제록에서 자동으로 채워집니다)') +
         '</section>' +
         '<section class="fm-sec">' +
           '<div class="fm-h">○ 이번 달 내용 및 계획(교제 내용 및 심방, 임원교제 계획 수립)</div>' +
           '<div class="fm-sub">1) 부서교제 내용</div>' +
-          manual('fmCurDept', meta.curDept, '부서교제 내용을 직접 적어 주세요') +
-          '<div class="fm-sub" id="fmCurVisitSub">2) 부서심방 계획: ' + md.curVisitCount + '회 계획(심방 일정 표시)</div>' +
-          linesHtml(md.curVisitLines, 'fmCurVisitAuto') + supp('fmCurVisit', meta.curVisit) +
+          area('fmCurDept', '부서교제 내용 (달력·교제록에서 자동으로 채워집니다)') +
+          '<div class="fm-sub" id="fmCurVisitSub">2) 부서심방 계획: <span id="fmCurVisitN">' + F.fmLineCount(texts.fmCurVisit) + '</span>회 계획(심방 일정 표시)</div>' +
+          area('fmCurVisit', '부서심방 계획 (달력·교제록에서 자동으로 채워집니다)') +
           '<div class="fm-sub">3) 부서임원교제 계획(임원교제 일정 표시)</div>' +
-          linesHtml(md.curOfficerLines, 'fmCurOfficerAuto') + supp('fmCurOfficer', meta.curOfficer) +
+          area('fmCurOfficer', '부서임원교제 계획 (달력·교제록에서 자동으로 채워집니다)') +
         '</section>' +
         '<section class="fm-sec">' +
           '<div class="fm-h">○ ' + mo + '월 일정</div>' +
@@ -1363,7 +1504,10 @@
     }
   };
   F.printMonthly = function () {
-    if (typeof document !== 'undefined' && document.querySelectorAll) Array.prototype.forEach.call(document.querySelectorAll('.fm-manual, .fm-supp'), F.fmGrow);
+    if (typeof document !== 'undefined' && document.querySelectorAll) {
+      Array.prototype.forEach.call(document.querySelectorAll('.fm-ta'), F.fmGrow);
+      F.fmUpdateCounts();
+    }
     try { window.print(); } catch (e) {}
   };
 
@@ -1375,5 +1519,9 @@
   /* 1225-50: 창 크기가 바뀌면 카드 속 정적 포스터 글자 크기를 다시 맞춘다 */
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('resize', function () { if (window.TGPoster && TGPoster.fitStatic) TGPoster.fitStatic(document); });
+    /* 1225-51: 인쇄 직전(Ctrl+P 포함)에도 월간교제 textarea 높이를 내용에 맞춰 펼쳐 잘림 없이 출력 */
+    window.addEventListener('beforeprint', function () {
+      if (typeof document !== 'undefined' && document.querySelectorAll) Array.prototype.forEach.call(document.querySelectorAll('.fm-ta'), F.fmGrow);
+    });
   }
 })();
