@@ -1,11 +1,12 @@
-/* 교제록 포스터 (1225-48 → 1225-49)
+/* 교제록 포스터 (1225-48 → 1225-50)
    참고 페이지(youth-fellowship-poster)의 입력 항목·실시간 포스터 미리보기·디자인 4종·색상 6종+직접 선택·
    단체사진(최대 4장)·기도 부탁 행 추가/삭제·PNG 이미지 저장/공유를 TOGETHER 교제록에 그대로 옮긴다.
    1225-49: opt.unifiedDept — 부서 교제록은 포스터 만들기가 메인인 단일 통합 화면.
      · 교제 유형 선택(전체교제/부서별교제) 없음 → 부서별교제 고정 · 제목(카드 표시)·장소·일정 연결을 모임 정보에 통합
      · 참석자 섹션에 부서원 선택 칩(together_members) — 칩 ↔ 형제/자매 명단 양방향 실시간 연동(중복 제거)
      · 하단 고정 액션 바: 포스터 이미지로 저장(PNG) + 💾 저장(권한자만)
-     · 기존 카드의 🖼 포스터 / ✏️ 수정 / + 새 기록 모두 이 화면 하나로 연다.
+   1225-50: 부서 교제록은 「부서 이름」 입력칸 하나로 통일(기본값 동행부 · 포스터 큰 제목과 저장 deptName/org 에 함께 연동).
+     · 카드 펼침에는 완성된 포스터 미리보기만 표시(staticPvHtml · 사진·설명 텍스트 없이 포스터 DOM 재사용).
    · 겉모습은 TOGETHER 기존 스타일(흰 카드 · #e2e8f0 테두리 · 왼쪽 4px 파랑 띠 · 연회색 트랙 세그먼트 탭,
      흰 알약 · 파란 글씨 · .btn/.input)을 따르고, 포스터 본체는 참고 페이지 디자인 4종을 그대로 쓴다.
    · 뒤로가기(popstate)면 포스터만 닫힌다 — TG.pushLayer('fposter') 로 히스토리 스택에 올린다.
@@ -36,6 +37,8 @@
     ['주황', '#FDDDB8', '#F2BA81', '#EE8A2A']
   ];
   var DEF_THEME = '#E8B63A';
+  /* 1225-50: 단체사진 강한 압축 후 Firebase(photos 배열)에 함께 저장 — 긴 변 800px · JPEG 0.65 · 1장 ~120KB 이하 · 4장 합계 ~480KB 안전 상한 */
+  var PHOTO = { maxSide: 800, quality: 0.65, oneMax: 160000, totalMax: 640000, fallbackSide: 640, fallbackQ: 0.45 };
   var H2C_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
   var h2cP = null;
   var DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -60,6 +63,12 @@
       s = s.trim(); if (!s || seen[s]) return; seen[s] = 1; out.push(s);
     });
     return out;
+  }
+  /* 직접 고른 색이 프리셋이면 그 세트, 아니면 흰색을 섞어 --y/--yb/--am 세트를 만든다 */
+  function themeVars(am) {
+    var hit = null;
+    THEMES.forEach(function (t) { if (low(t[3]) === low(am)) hit = t; });
+    return hit ? { y: hit[1], yb: hit[2], am: hit[3] } : { y: mix(am, 0.65), yb: mix(am, 0.35), am: am };
   }
   function validDate(s) {
     var v = String(s || '');
@@ -92,12 +101,165 @@
     return h2cP;
   }
 
+  function downloadBlob(blob, fname) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = fname;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (x) {} if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
+  }
+
+  /* 포스터 DOM(미리보기·카드 정적 포스터 공통)을 PNG 로 내보낸다 — html2canvas 는 처음 필요할 때만 CDN 에서 불러온다 */
+  function exportPng(pv, fname) {
+    return loadH2C().then(function (h2c) {
+      var scale = Math.max(2, 1080 / (pv.clientWidth || 360));
+      return h2c(pv, { scale: scale, backgroundColor: null, useCORS: true });
+    }).then(function (canvas) {
+      return new Promise(function (res) { canvas.toBlob(res, 'image/png'); });
+    }).then(function (blob) {
+      if (!blob) throw new Error('empty');
+      var file = null;
+      try { file = new File([blob], fname, { type: 'image/png' }); } catch (x) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        return navigator.share({ files: [file] }).then(function () {
+          return '공유 창에서 ‘이미지 저장’을 누르면 사진첩에 저장돼요.';
+        }, function (err) {
+          if (err && err.name === 'AbortError') return '';
+          downloadBlob(blob, fname);
+          return '저장했어요.';
+        });
+      }
+      downloadBlob(blob, fname);
+      return '저장했어요.';
+    });
+  }
+  /* 1225-50: 저장된 교제록 값으로 완성된 포스터 DOM 을 만든다(카드 펼침 전용 · 모달의 id 와 겹치지 않게 id 없이) */
+  function staticPv(entry) {
+    entry = entry || {};
+    var design = 'clipboard';
+    DESIGNS.forEach(function (d) { if (d[0] === entry.design) design = d[0]; });
+    var am = hex6(entry.theme) || DEF_THEME;
+    var tv = themeVars(am);
+    var pv = el('div', 'fp-pv fp-pv-static');
+    pv.setAttribute('data-design', design);
+    pv.setAttribute('data-static', '1');
+    pv.setAttribute('role', 'img');
+    pv.setAttribute('aria-label', '교제록 포스터');
+    pv.style.setProperty('--y', tv.y); pv.style.setProperty('--yb', tv.yb); pv.style.setProperty('--am', tv.am);
+    function mkCard() {
+      var cd = el('div', 'fp-cd'); var inn = el('div', 'fp-in'); cd.appendChild(inn); pv.appendChild(cd); return inn;
+    }
+    /* 1) 날짜·부서(큰 제목)·교제록·유형·참석자 */
+    var inn1 = mkCard();
+    var pill = el('span', 'fp-pill');
+    var dv = validDate(entry.date);
+    if (dv) {
+      var y = +dv.slice(0, 4), m = +dv.slice(5, 7), d = +dv.slice(8, 10);
+      pill.textContent = p2(y % 100) + '.' + p2(m) + '.' + p2(d) + ' (' + DOW[new Date(y, m - 1, d).getDay()] + ')';
+    } else pill.textContent = '--.--.--';
+    inn1.appendChild(pill);
+    var org = trim(entry.org) || trim(entry.deptName) || '동행부';
+    var deptVal = trim(entry.deptName) || org;
+    inn1.appendChild(el('div', 'fp-t1', org));
+    inn1.appendChild(el('div', 'fp-t2', '교제록'));
+    inn1.appendChild(el('div', 'fp-kind', deptVal + ' 부서별교제'));
+    var seen = {}, a = [], b = [];
+    splitNames(entry.names || '').forEach(function (n) { if (!seen[n]) { seen[n] = 1; a.push(n); } });
+    splitNames(entry.names2 || '').forEach(function (n) { if (!seen[n]) { seen[n] = 1; b.push(n); } });
+    var n = a.length + b.length;
+    if (n) {
+      var att = el('div', 'fp-att');
+      att.appendChild(el('span', 'fp-dk', '함께해 주신 형제자매님들'));
+      if (a.length) att.appendChild(el('p', 'fp-nm', '형제 : ' + a.join(', ')));
+      if (b.length) att.appendChild(el('p', 'fp-nm', '자매 : ' + b.join(', ')));
+      att.appendChild(el('p', 'fp-nm fp-pn', '총 ' + n + '명'));
+      inn1.appendChild(att);
+    }
+    /* 2) 오늘의 말씀 */
+    var tp = trim(entry.topic), sp = trim(entry.speaker);
+    if (tp || sp) {
+      var innW = mkCard(); innW.appendChild(el('span', 'fp-pill', '오늘의 말씀'));
+      if (tp) innW.appendChild(el('h4', 'fp-topic', tp));
+      if (sp) innW.appendChild(el('p', 'fp-spk', '강사 ' + sp));
+    }
+    /* 3) 단체사진 — 저장된 photos(data URL 배열)가 있으면 카드 포스터에도 그대로 보여 준다(1225-50) */
+    var ph = Array.isArray(entry.photos) ? entry.photos.filter(function (u) { return typeof u === 'string' && u; }).slice(0, 4) : [];
+    if (ph.length) {
+      var innP = mkCard(); innP.appendChild(el('span', 'fp-pill', '단체사진'));
+      var pics = el('div', 'fp-pics');
+      ph.forEach(function (u) {
+        var d = el('div', 'fp-ph'); var im = document.createElement('img'); im.src = u; im.alt = '단체사진';
+        d.appendChild(im); pics.appendChild(d);
+      });
+      innP.appendChild(pics);
+      var cp = trim(entry.cap);
+      if (cp) innP.appendChild(el('p', 'fp-cap', cp));
+    }
+    /* 4) 교제 내용 */
+    var ct = trim(entry.content);
+    if (ct) { var innC = mkCard(); innC.appendChild(el('span', 'fp-pill', '교제 내용')); innC.appendChild(el('p', 'fp-bd', ct)); }
+    /* 5) 기도 부탁 */
+    var items = (Array.isArray(entry.pray) ? entry.pray : []).filter(function (p) { return Array.isArray(p) && (trim(p[0]) || trim(p[1])); });
+    if (items.length) {
+      var innR = mkCard(); innR.appendChild(el('span', 'fp-pill', '기도 부탁'));
+      var ul = el('ul', 'fp-pray');
+      items.forEach(function (it) {
+        var li = document.createElement('li');
+        var nm = trim(it[0]), q = trim(it[1]);
+        if (nm) { var bb = document.createElement('b'); bb.textContent = nm; li.appendChild(bb); }
+        li.appendChild(document.createTextNode((nm && q ? ' — ' : '') + q));
+        ul.appendChild(li);
+      });
+      innR.appendChild(ul);
+    }
+    return pv;
+  }
+  function staticPvHtml(entry) { return staticPv(entry).outerHTML; }
+  /* .fp-pv-static 글자 크기를 카드 폭에 맞춘다(본문 포스터와 같은 clientWidth/28 규칙) */
+  function fitOne(pv) { var w = pv && pv.clientWidth; if (w) pv.style.fontSize = (w / 28) + 'px'; }
+  function fitStatic(root) {
+    var scope = root || document;
+    if (scope && scope.classList && scope.classList.contains('fp-pv-static')) fitOne(scope);
+    var list = scope && scope.querySelectorAll ? scope.querySelectorAll('.fp-pv-static') : [];
+    Array.prototype.forEach.call(list, function (pv) {
+      if (pv.closest && pv.closest('[hidden]')) return;
+      fitOne(pv);
+    });
+  }
+  function saveImage(pv, fname) { return exportPng(pv, fname); }
+  /* 1225-50: 사진을 정해진 긴 변·품질로 다시 압축(JPEG). 이미지가 아니거나 실패하면 원본을 돌려준다. */
+  function shrinkDataUrl(u, maxSide, q) {
+    return new Promise(function (res) {
+      try {
+        var im = new Image();
+        im.onload = function () {
+          try {
+            var r = Math.min(1, maxSide / Math.max(im.width, im.height, 1));
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(im.width * r)); c.height = Math.max(1, Math.round(im.height * r));
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            res(c.toDataURL('image/jpeg', q));
+          } catch (x) { res(u); }
+        };
+        im.onerror = function () { res(u); };
+        im.src = u;
+      } catch (x) { res(u); }
+    });
+  }
+  /* 용량 안전망: 4장 합계가 너무 크면(약 480KB 초과) 640px·품질 0.45 로 한 번 더 압축해 Firebase 저장 실패를 막는다 */
+  function fitPhotosTotal(arr) {
+    arr = Array.isArray(arr) ? arr.filter(function (u) { return typeof u === 'string' && u; }) : [];
+    var total = arr.reduce(function (s, u) { return s + u.length; }, 0);
+    if (total <= PHOTO.totalMax) return Promise.resolve(arr);
+    return Promise.all(arr.map(function (u) { return shrinkDataUrl(u, PHOTO.fallbackSide, PHOTO.fallbackQ); }));
+  }
+
   function open(opt) {
     opt = opt || {};
     var e0 = opt.entry || {};
     var isNew = !opt.id;
     var unified = !!opt.unifiedDept;   /* 1225-49: 부서 교제록 통합 화면 — 부서별교제 고정 */
-    var photos = [];
+    /* 1225-50: 저장된 단체사진(photos 배열)이 있으면 불러와 보여 주고, 수정·삭제 후 다시 저장하면 반영된다(옛 기록에 photos 없어도 빈 배열) */
+    var photos = Array.isArray(e0.photos) ? e0.photos.filter(function (u) { return typeof u === 'string' && u; }).slice(0, 4) : [];
     var state = {
       type: unified ? '부서별교제' : (e0.type === '부서별교제' ? '부서별교제' : '전체교제'),
       design: 'clipboard',
@@ -183,8 +345,9 @@
       titleInp = textInput('fpTitle', e0.title || '', '비우면 기본 제목 자동');
       s1.box.appendChild(lab('제목 (카드 표시)', titleInp));
     }
-    var orgInp = textInput('fpOrg', e0.org || opt.defaultOrg || '동행부', '예: 동행부');
-    s1.box.appendChild(lab('모임 이름', orgInp));
+    var orgInp = textInput('fpOrg', e0.org || e0.deptName || e0.meetingName || opt.defaultOrg || '동행부', unified ? '예: 동행부' : '예: 동행부');
+    /* 1225-50: 부서 교제록은 「부서 이름」 하나 — 별도 부서 이름 칸 없이 포스터 큰 제목·저장 deptName/org 에 연동 */
+    s1.box.appendChild(lab(unified ? '부서 이름' : '모임 이름', orgInp));
     var dateInp = el('input', 'input fp-inp'); dateInp.type = 'date'; dateInp.id = 'fpDate';
     dateInp.value = validDate(e0.date) || today();
     s1.box.appendChild(lab('날짜', dateInp));
@@ -194,10 +357,13 @@
       s1.box.appendChild(el('div', 'fp-lt fp-vt', '교제 유형'));
       s1.box.appendChild(typeBox);
     }
-    var deptNameInp = textInput('fpDeptName', e0.deptName || (unified ? '동행부' : ''), unified ? '예: 동행부' : '예: 찬양부');
-    var deptW = lab('부서 이름', deptNameInp, 'fp-dw'); deptW.id = 'fpDeptW';
-    deptW.hidden = unified ? false : state.type !== '부서별교제';
-    s1.box.appendChild(deptW);
+    var deptNameInp = null, deptW = null;
+    if (!unified) {
+      deptNameInp = textInput('fpDeptName', e0.deptName || '', '예: 찬양부');
+      deptW = lab('부서 이름', deptNameInp, 'fp-dw'); deptW.id = 'fpDeptW';
+      deptW.hidden = state.type !== '부서별교제';
+      s1.box.appendChild(deptW);
+    }
     if (unified) {
       placeInp = textInput('fpPlace', e0.place || '', '예: 교회 2층 청년부실');
       s1.box.appendChild(lab('장소 (선택)', placeInp));
@@ -265,6 +431,18 @@
       allB.onclick = function () { setAllChips(true); };
       noneB.onclick = function () { setAllChips(false); };
     }
+    /* 1225-50: 출석부 자동 연동 — 같은 날짜 출석부 참석자(출석·지각)만 칩·명단·총 인원·포스터에 반영 */
+    var attMsg = null, attBtn = null;
+    if (unified) {
+      var attRow = el('div', 'fp-attrow');
+      if (opt.attendanceFor && opt.canSave) {
+        attBtn = el('button', 'btn small ghost fp-attload', '📋 출석부 불러오기', 'fpAttLoad'); attBtn.type = 'button';
+        attRow.appendChild(attBtn);
+      }
+      attMsg = el('span', 'fp-attmsg', '', 'fpAttMsg'); attMsg.setAttribute('role', 'status');
+      attRow.appendChild(attMsg);
+      s4.box.appendChild(attRow);
+    }
     var namesInp = area('fpNames', e0.names || '', '최성영b, 손탁안b', 2);
     s4.box.appendChild(lab('형제 명단', namesInp));
     var names2Inp = area('fpNames2', e0.names2 || '', '선가영s, 박인혜s', 2);
@@ -318,6 +496,37 @@
       names2Inp.value = st.s.join(', ');
       render();
     }
+    /* 1225-50: 출석부 연동 — replaceMembers=true 면 부서원 이름을 그 날짜 출석자로 바꾸되 손님(비부서원) 이름은 유지 */
+    var lastAttDate = '';
+    function applyAttendance(date, replaceMembers) {
+      if (!unified || !opt.attendanceFor) return false;
+      var dv = validDate(date) || date;
+      var info = opt.attendanceFor(dv) || { date: dv, names: [], hasMarks: false };
+      if (!info.hasMarks) { if (attMsg) attMsg.textContent = '해당 날짜 출석 기록이 없어요'; return false; }
+      if (attMsg) attMsg.textContent = info.date + ' 출석부에서 ' + info.names.length + '명 불러옴';
+      var cur = dedupeNames(namesInp.value, names2Inp.value);
+      var b = cur.b.filter(function (n) { return !replaceMembers || memberPool.indexOf(n) < 0; });
+      var s = cur.s.filter(function (n) { return !replaceMembers || memberPool.indexOf(n) < 0; });
+      var add = { b: [], s: [] };
+      info.names.forEach(function (nm) {
+        var g = genderMap[nm] || (/[bBsS]$/.test(nm) ? nm.slice(-1).toLowerCase() : 'b');
+        var arr = g === 's' ? add.s : add.b;
+        if (arr.indexOf(nm) < 0) arr.push(nm);
+      });
+      add.b.forEach(function (n) { if (b.indexOf(n) < 0) b.push(n); });
+      add.s.forEach(function (n) { if (s.indexOf(n) < 0) s.push(n); });
+      namesInp.value = b.join(', ');
+      names2Inp.value = s.join(', ');
+      render();
+      return true;
+    }
+    function syncAttOnDate() {
+      var dv = validDate(dateInp.value);
+      if (!dv || dv === lastAttDate) return;
+      lastAttDate = dv;
+      applyAttendance(dv, true);
+    }
+    if (attBtn) attBtn.onclick = function () { applyAttendance(validDate(dateInp.value), true); };
 
     /* ---------- 5) 단체사진 (최대 4장) + 사진 설명 ---------- */
     var s5 = fs('단체사진'); formCol.appendChild(s5.box);
@@ -333,7 +542,7 @@
     s5.box.appendChild(prow);
     var capInp = textInput('fpCap', e0.cap || '', '예: 12월 교제 후 단체사진');
     s5.box.appendChild(lab('사진 설명 (선택)', capInp));
-    s5.box.appendChild(el('p', 'fp-hint', '사진은 이 기기에서만 쓰이고 서버에는 저장되지 않아요.'));
+    s5.box.appendChild(el('p', 'fp-hint', '사진은 작게 압축해 함께 저장돼요 (최대 4장)')).id = 'fpPhotoHint';
 
     /* ---------- 6) 교제 내용 (기존 교제록 body 와 같은 칸) ---------- */
     var s6 = fs('교제 내용'); formCol.appendChild(s6.box);
@@ -393,7 +602,10 @@
         var dv = validDate(dateInp.value);
         if (!dv) { C.toast('날짜를 선택하세요.', 'error'); return; }
         dbSaveB.disabled = true; dbMsg.textContent = '저장하는 중…';
-        Promise.resolve().then(function () { return opt.onSave(collect()); }).then(function (res) {
+        fitPhotosTotal(photos).then(function (safePhotos) {
+          photos = safePhotos; syncPhotos();
+          return opt.onSave(collect());
+        }).then(function (res) {
           dbMsg.textContent = '저장했어요.';
           savedOk = true;
           closeNow(false);
@@ -516,13 +728,13 @@
 
     function render() {
       var org = trim(orgInp.value) || opt.defaultOrg || '교제록';
-      var dn = trim(deptNameInp.value);
       if (unified) {
-        dn = dn || '동행부';
-        deptW.hidden = false;
-        pKind.textContent = dn + ' 부서별교제';
-        if (titleInp) titleInp.placeholder = '비우면 "' + org + ' 부서별교제"';
+        /* 1225-50: 부서 이름(입력칸) 하나가 포스터 큰 제목(pOrg)·「N 부서별교제」 문구에 함께 반영 */
+        var dnOrg = org || '동행부';
+        pKind.textContent = dnOrg + ' 부서별교제';
+        if (titleInp) titleInp.placeholder = '비우면 "' + dnOrg + ' 부서별교제"';
       } else {
+        var dn = deptNameInp ? trim(deptNameInp.value) : '';
         deptW.hidden = state.type !== '부서별교제';
         pKind.textContent = state.type === '부서별교제' ? (dn ? dn + ' 부서별교제' : '부서별교제') : '전체교제';
       }
@@ -578,7 +790,8 @@
         org: trim(orgInp.value),
         date: validDate(dateInp.value),
         type: unified ? '부서별교제' : state.type,
-        deptName: unified ? (trim(deptNameInp.value) || '동행부') : (state.type === '부서별교제' ? trim(deptNameInp.value) : ''),
+        deptName: unified ? (trim(orgInp.value) || '동행부') : (state.type === '부서별교제' ? trim(deptNameInp.value) : ''),
+        meetingName: unified ? (trim(orgInp.value) || '동행부') : '',
         speaker: trim(speakerInp.value),
         topic: trim(topicInp.value),
         design: state.design,
@@ -587,7 +800,8 @@
         names2: ns.s.join(', '),
         cap: trim(capInp.value),
         content: trim(contentInp.value),
-        pray: getPray()
+        pray: getPray(),
+        photos: photos.slice()
       };
       if (unified) {
         o.title = titleInp ? trim(titleInp.value) : '';
@@ -610,7 +824,7 @@
       state.type = b.getAttribute('data-val') === '부서별교제' ? '부서별교제' : '전체교제';
       paintSeg(typeBox, b);
       render();
-      if (state.type === '부서별교제') { try { deptNameInp.focus(); } catch (x) {} }
+      if (state.type === '부서별교제' && deptNameInp) { try { deptNameInp.focus(); } catch (x) {} }
     });
     /* 디자인 타입 세그먼트 */
     designBox.addEventListener('click', function (ev) {
@@ -622,19 +836,22 @@
       fit();
     });
 
-    /* 단체사진: 긴 변 1400px 이하로 줄여 JPEG 0.85 → 미리보기 (DB에 저장하지 않음) */
+    /* 단체사진: 강하게 압축해 JPEG data URL 로(긴 변 800px · 품질 0.65 · 1장 ~120KB 이하 목표) → 미리보기·저장 */
     function resizePhoto(file) {
       return new Promise(function (res) {
         var u, im;
         try { u = URL.createObjectURL(file); im = new Image(); } catch (x) { res(''); return; }
         im.onload = function () {
           try {
-            var r = Math.min(1, 1400 / Math.max(im.width, im.height, 1));
+            var r = Math.min(1, PHOTO.maxSide / Math.max(im.width, im.height, 1));
             var c = document.createElement('canvas');
             c.width = Math.max(1, Math.round(im.width * r)); c.height = Math.max(1, Math.round(im.height * r));
             c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
             try { URL.revokeObjectURL(u); } catch (x) {}
-            res(c.toDataURL('image/jpeg', 0.85));
+            var out = c.toDataURL('image/jpeg', PHOTO.quality);
+            /* 한 장이 너무 크면(약 120KB 초과) 품질을 더 낮춰 한 번 더 압축 */
+            if (out.length > PHOTO.oneMax) out = c.toDataURL('image/jpeg', PHOTO.fallbackQ);
+            res(out);
           } catch (x) { res(''); }
         };
         im.onerror = function () { try { URL.revokeObjectURL(u); } catch (x) {} res(''); };
@@ -660,37 +877,13 @@
     saveImgB.onclick = function () {
       saveMsg.textContent = '';
       saveImgB.disabled = true; saveMsg.textContent = '이미지를 만드는 중…';
-      loadH2C().then(function (h2c) {
-        var scale = Math.max(2, 1080 / (pv.clientWidth || 360));
-        return h2c(pv, { scale: scale, backgroundColor: null, useCORS: true });
-      }).then(function (canvas) {
-        return new Promise(function (res) { canvas.toBlob(res, 'image/png'); });
-      }).then(function (blob) {
-        if (!blob) throw new Error('empty');
-        var fname = '교제록_' + (validDate(dateInp.value) || 'poster') + '.png';
-        var file = null;
-        try { file = new File([blob], fname, { type: 'image/png' }); } catch (x) {}
-        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-          return navigator.share({ files: [file] }).then(function () {
-            saveMsg.textContent = '공유 창에서 ‘이미지 저장’을 누르면 사진첩에 저장돼요.';
-          }, function (err) {
-            if (err && err.name === 'AbortError') { saveMsg.textContent = ''; return; }
-            downloadBlob(blob, fname);
-            saveMsg.textContent = '저장했어요.';
-          });
-        }
-        downloadBlob(blob, fname);
-        saveMsg.textContent = '저장했어요.';
-      }).catch(function () {
+      var fname = '교제록_' + (validDate(dateInp.value) || 'poster') + '.png';
+      exportPng(pv, fname).then(function (msg) {
+        saveMsg.textContent = msg;
+      }, function () {
         saveMsg.textContent = '이미지를 만들지 못했어요. 화면을 캡처해 저장해 주세요.';
       }).then(function () { saveImgB.disabled = false; });
     };
-    function downloadBlob(blob, fname) {
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = fname;
-      document.body.appendChild(a); a.click();
-      setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (x) {} if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
-    }
 
     formCol.addEventListener('input', render);
     formCol.addEventListener('change', render);
@@ -722,8 +915,17 @@
     window.addEventListener('resize', onResize);
 
     render();
+    syncPhotos();
+    /* 1225-50: 새 기록은 기본 날짜 출석부 참석자를 처음부터 자동 등록, 기존 글은 열자마자 덮어쓰지 않고 날짜 변경·출석부 불러오기 때만 연동 */
+    if (unified && opt.attendanceFor) {
+      dateInp.addEventListener('change', syncAttOnDate);
+      dateInp.addEventListener('input', syncAttOnDate);
+      var d0 = validDate(dateInp.value) || '';
+      lastAttDate = d0;
+      if (isNew && d0) applyAttendance(d0, true);
+    }
     try { body.scrollTop = 0; } catch (x) {}
   }
 
-  window.TGPoster = { open: open, THEMES: THEMES, DESIGNS: DESIGNS, mix: mix, splitNames: splitNames };
+  window.TGPoster = { open: open, THEMES: THEMES, DESIGNS: DESIGNS, mix: mix, splitNames: splitNames, staticPv: staticPv, staticPvHtml: staticPvHtml, fitStatic: fitStatic, saveImage: saveImage, PHOTO: PHOTO, fitPhotos: fitPhotosTotal, shrinkDataUrl: shrinkDataUrl };
 })();

@@ -7,12 +7,13 @@
 
   F.TYPES = {
     events: { label: '일정', icon: '📅', tag: '일정', sub: '교회·청년회·동행부 일정' },
-    monthly: { label: '월간교제록', icon: '🗓', tag: '월간', sub: '월간 교제·심방 정리 (A4 1장 인쇄)' },
-    dept: { label: '부서 교제록', icon: '⛪', tag: '부서교제', sub: '부서 모임·행사에서 나눈 교제 기록' },
-    officer: { label: '임원 교제록', icon: '👥', tag: '임원교제', sub: '임원 모임에서 나눈 교제와 기도제목' },
-    visit: { label: '심방 교제록', icon: '💌', tag: '심방', sub: '부서원을 찾아가 나눈 심방 기록' }
+    dept: { label: '부서교제', icon: '👥', tag: '부서교제', sub: '부서 모임·행사에서 나눈 교제 기록' },
+    officer: { label: '임원교제', icon: '🤝', tag: '임원교제', sub: '임원 모임에서 나눈 교제와 기도제목' },
+    visit: { label: '심방교제', icon: '❤️', tag: '심방', sub: '부서원을 찾아가 나눈 심방 기록' },
+    monthly: { label: '월간교제', icon: '📋', tag: '월간', sub: '월간 교제·심방 정리 (A4 1장 인쇄)' }
   };
-  F.ORDER = ['events', 'monthly', 'dept', 'officer', 'visit'];
+  /* 1225-50: 서브탭 순서 — 일정 | 부서교제 | 임원교제 | 심방교제 | 월간교제(맨 마지막) · 탭마다 이모지 1개 */
+  F.ORDER = ['events', 'dept', 'officer', 'visit', 'monthly'];
   F.state = {
     events: { q: '', from: '', to: '' },
     monthly: { q: '', from: '', to: '' },
@@ -198,12 +199,13 @@
     return range + ' · ' + (ev.title || '(제목 없음)');
   };
   /* 카드 상세 버튼: 연결 있으면 누구나 보기(열람 전용 포함), 없으면 임원 이상만 등록/기존 일정 선택 */
-  F.eventBtnHtml = function (e, officer) {
+  F.eventBtnHtml = function (e, officer, compact) {
     var linked = F.linkedEvent(e);
     if (!linked && !officer) return '';
     var btn = '<button type="button" class="mini-btn" id="fEventBtn_' + C.esc(e.id) + '" onclick="TG.fellowship.openEvent(\'' + F.jsq(e.id) + '\')">' +
       (linked ? '📅 일정 보기' : '📅 일정 등록') + '</button>';
-    if (!linked) btn += '<button type="button" class="mini-btn" id="fEventPick_' + C.esc(e.id) + '" onclick="TG.fellowship.pickEvent(\'' + F.jsq(e.id) + '\')">📅 기존 일정 선택</button>';
+    /* 1225-50: 펼친 부서 교제록 카드의 아이콘 줄은 한 줄 — 기존 일정 연결은 ✏️ 수정 화면의 「등록된 일정 선택」에서 한다 */
+    if (!linked && !compact) btn += '<button type="button" class="mini-btn" id="fEventPick_' + C.esc(e.id) + '" onclick="TG.fellowship.pickEvent(\'' + F.jsq(e.id) + '\')">📅 기존 일정 선택</button>';
     return btn;
   };
   /* 일정 태그(종류) — 선택 목록 필터·그룹용. 삭제된 종류는 미분류로 본다 */
@@ -320,6 +322,7 @@
       : (type === 'monthly' ? F.monthlyHtml() : F.sectionHtml(type));
     root.innerHTML = '<div class="page">' + seg + body + '</div>';
     if (type === 'monthly') F.fmInitSheet();
+    else if (type === 'dept' && window.TGPoster && TGPoster.fitStatic) TGPoster.fitStatic(root);
   };
 
   F.sectionHtml = function (type) {
@@ -338,6 +341,34 @@
       '</div>';
   };
 
+  /* 1225-50: 펼친 부서 교제록 카드 — 중복 텍스트 대신 완성된 포스터 미리보기만 + 한 줄 아이콘(일정·이미지 저장·수정·삭제) */
+  F.deptCardDetailHtml = function (e, opt) {
+    var poster = (window.TGPoster && TGPoster.staticPvHtml) ? TGPoster.staticPvHtml(F.posterEntry('dept', e, null)) : '';
+    var evBtn = F.eventBtnHtml(e, opt && opt.officer, true);
+    var imgBtn = '<button type="button" class="mini-btn fp-card-img" id="fPosterImg_' + C.esc(e.id) + '" title="포스터 이미지로 저장" onclick="TG.fellowship.saveCardPoster(\'' + F.jsq(e.id) + '\',this)">🖼 저장</button>';
+    var editBtn = (opt && opt.canEdit)
+      ? '<button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'dept\',\'' + C.esc(e.id) + '\')">✏️ 수정</button>' +
+        '<button type="button" class="mini-btn danger" title="삭제" aria-label="삭제" onclick="TG.fellowship.confirmDelete(\'dept\',\'' + C.esc(e.id) + '\')">🗑</button>'
+      : '';
+    return '<div class="fcard-poster" id="fCardPoster_' + C.esc(e.id) + '">' + poster + '</div>' +
+      '<div class="fcard-acts-single"><span class="entry-acts">' + evBtn + imgBtn + editBtn + '</span></div>';
+  };
+  /* 카드 포스터 이미지로 저장 — html2canvas 는 TGPoster.saveImage 가 필요할 때 동적으로 불러온다 */
+  F.saveCardPoster = function (id, btn) {
+    if (!window.TGPoster || !TGPoster.saveImage) { C.toast('포스터 기능을 불러오지 못했습니다.', 'error'); return; }
+    var card = document.querySelector ? document.querySelector('.fcard[data-id="' + String(id).replace(/"/g, '\\"') + '"]') : null;
+    var pv = card ? card.querySelector('.fp-pv-static') : null;
+    if (!pv) { C.toast('포스터를 찾을 수 없습니다.', 'error'); return; }
+    var e = (C.data.together_fellowship || {})[id] || {};
+    var fname = '교제록_' + (C.isYmd(e.date) ? e.date : 'poster') + '.png';
+    var old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
+    TGPoster.saveImage(pv, fname).then(function (msg) {
+      if (msg) C.toast(msg, 'success');
+    }, function () {
+      C.toast('이미지를 만들지 못했어요. 화면을 캡처해 저장해 주세요.', 'error');
+    }).then(function () { if (btn) { btn.disabled = false; btn.textContent = old; } });
+  };
   F.listHtml = function (type) {
     var t = F.TYPES[type] || F.TYPES.officer;
     var list = F.filtered(type);
@@ -355,14 +386,9 @@
       var open = !!F.open[e.id];
       var xmeta = F.cardXmeta(e);
       var cap = String(e.cap || '').trim();
-      return '<div class="card fcard ' + (open ? 'open' : 'collapsed') + '" data-id="' + C.esc(e.id) + '">' +
-        '<button type="button" class="fcard-sum" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="TG.fellowship.toggleCard(this)">' +
-        '<span class="fcard-sum-main"><span class="fcard-title">' + (orderMap[e.id] ? '<span class="entry-no">' + orderMap[e.id] + '번</span> ' : '') + C.esc(e.title || '(제목 없음)') + '</span>' +
-        '<span class="fcard-sumline"><span class="tag t-' + type + '">' + t.tag + '</span><span class="fcard-date">' + C.fmtDay(e.date) + '</span>' + (e.author ? '<span class="fcard-author' + F.personCls(e.author) + '">· ' + C.esc(e.author) + '</span>' : '') + '</span></span>' +
-        '<span class="fcard-chev" aria-hidden="true">' + (open ? '▴' : '▾') + '</span>' +
-        '</button>' +
-        '<div class="fcard-detail"' + (open ? '' : ' hidden') + '>' +
-        '<div class="fcard-meta">' + (people.length ? '👤 ' + people.map(function (p) { return '<span class="person-chip' + F.personCls(p) + '">' + C.esc(memberDisplay(p)) + '</span>'; }).join(' ') + ' <span class="fp-xcount">총 ' + people.length + '명</span>' : '') + (e.place ? ' <span class="muted">📍 ' + C.esc(e.place) + '</span>' : '') + '</div>' +
+      var detail;
+      if (type === 'dept') detail = F.deptCardDetailHtml(e, { canEdit: canEdit, officer: officer });
+      else detail = '<div class="fcard-meta">' + (people.length ? '👤 ' + people.map(function (p) { return '<span class="person-chip' + F.personCls(p) + '">' + C.esc(memberDisplay(p)) + '</span>'; }).join(' ') + ' <span class="fp-xcount">총 ' + people.length + '명</span>' : '') + (e.place ? ' <span class="muted">📍 ' + C.esc(e.place) + '</span>' : '') + '</div>' +
         /* 1225-48/49: 포스터에서 적은 교제 유형·강사·말씀 주제·사진 설명·기도 부탁 (제목과 같은 문구는 빼서 중복 없이) */
         (xmeta ? '<div class="fp-xmeta">' + C.esc(xmeta) + '</div>' : '') +
         (cap ? '<div class="fp-xcap">📷 ' + C.esc(cap) + '</div>' : '') +
@@ -374,7 +400,14 @@
         '<button type="button" class="mini-btn fp-card-bt" id="fPosterBtn_' + C.esc(e.id) + '" title="교제록 포스터 미리보기 · 이미지로 저장" onclick="TG.fellowship.openPoster(\'' + F.jsq(e.id) + '\')">🖼 포스터</button>' +
         evBtn + (canEdit ? '<button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'' + type + '\',\'' + C.esc(e.id) + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button>' : '') +
         '</span>' +
-        '</div></div>' +
+        '</div>';
+      return '<div class="card fcard ' + (open ? 'open' : 'collapsed') + '" data-id="' + C.esc(e.id) + '">' +
+        '<button type="button" class="fcard-sum" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="TG.fellowship.toggleCard(this)">' +
+        '<span class="fcard-sum-main"><span class="fcard-title">' + (orderMap[e.id] ? '<span class="entry-no">' + orderMap[e.id] + '번</span> ' : '') + C.esc(e.title || '(제목 없음)') + '</span>' +
+        '<span class="fcard-sumline"><span class="tag t-' + type + '">' + t.tag + '</span><span class="fcard-date">' + C.fmtDay(e.date) + '</span>' + (e.author ? '<span class="fcard-author' + F.personCls(e.author) + '">· ' + C.esc(e.author) + '</span>' : '') + '</span></span>' +
+        '<span class="fcard-chev" aria-hidden="true">' + (open ? '▴' : '▾') + '</span>' +
+        '</button>' +
+        '<div class="fcard-detail"' + (open ? '' : ' hidden') + '>' + detail + '</div>' +
         '</div>';
     }).join('');
   };
@@ -388,7 +421,7 @@
     if (isOpen) F.open[id] = true; else delete F.open[id];
     if (detail) {
       detail.hidden = !isOpen;
-      if (isOpen) { detail.classList.remove('fcard-anim'); void detail.offsetWidth; detail.classList.add('fcard-anim'); }
+      if (isOpen) { detail.classList.remove('fcard-anim'); void detail.offsetWidth; detail.classList.add('fcard-anim'); if (window.TGPoster && TGPoster.fitStatic) TGPoster.fitStatic(card); }
     }
     card.classList.toggle('open', isOpen);
     card.classList.toggle('collapsed', !isOpen);
@@ -403,7 +436,7 @@
 
   F.refreshList = function (type) {
     var box = C.$('fList_' + type);
-    if (box) box.innerHTML = F.listHtml(type);
+    if (box) { box.innerHTML = F.listHtml(type); if (type === 'dept' && window.TGPoster && TGPoster.fitStatic) TGPoster.fitStatic(box); }
     // 헤더 건수 갱신
     var sec = box ? box.closest('.f-section') : null;
     if (sec) { var sub = sec.querySelector('.card-sub'); if (sub) { var t = F.TYPES[type]; sub.textContent = t.sub + ' · ' + F.filtered(type).length + '건'; } }
@@ -455,6 +488,52 @@
   F.peoplePoolFor = function (type) {
     if (type === 'officer') return F.officerPool();
     return F.peoplePool();
+  };
+  /* 1225-50: 같은 날짜 출석부에서 참석(출석·지각)한 부서원 이름 — 결석·미체크 제외.
+     together_attendance/<YYYY-MM-DD>/<session>/<memberId> = true|'present'|'late'|'absent' (세션: wed/sat/sun)
+     그 날짜의 요일 기본 모임(수·토·일)에 기록이 있으면 그 세션을, 없으면 체크가 있는 세션을 모두 본다. */
+  F.attendanceFor = function (date) {
+    var out = { date: C.isYmd(date) ? date : '', names: [], hasMarks: false };
+    if (!C.isYmd(date)) return out;
+    var att = (C.data && C.data.together_attendance) || {};
+    var day = att[date];
+    if (!day || typeof day !== 'object') return out;
+    var A = C.attendance;
+    var sessKeys = (A && A.SESSIONS) ? A.SESSIONS.map(function (s) { return s.k; }) : ['wed', 'sat', 'sun'];
+    function marked(k) {
+      if (A && A.hasMarks) return A.hasMarks(date, k);
+      var rec = day[k]; if (!rec || typeof rec !== 'object') return false;
+      for (var id in rec) { var v = rec[id]; if (v === true || v === 'present' || v === 'late' || v === 'absent') return true; }
+      return false;
+    }
+    var def = (A && A.defaultSessionFor) ? A.defaultSessionFor(date) : null;
+    var use = [];
+    if (def && marked(def)) use = [def];
+    else sessKeys.forEach(function (k) { if (marked(k)) use.push(k); });
+    if (!use.length) return out;
+    out.hasMarks = true;
+    var picked = {};
+    use.forEach(function (k) {
+      var rec = day[k] || {};
+      for (var id in rec) {
+        if (id === '_reasons') continue;
+        var v = rec[id];
+        /* 출석(true·'present')와 지각은 참석으로 본다 — 결석('absent')·미체크(null)는 제외 */
+        if (v === true || v === 'present' || v === 'late') picked[id] = true;
+      }
+    });
+    var mems = (A && A.members) ? A.members(true) : [];
+    if (!mems.length) {
+      var src = C.data.together_members || {};
+      for (var mk in src) if (src[mk]) mems.push(Object.assign({ id: mk }, src[mk]));
+    }
+    mems.forEach(function (m) {
+      if (!picked[m.id]) return;
+      var dn = (A && A.displayName) ? A.displayName(m) : (m.name || '');
+      dn = String(dn || '').trim();
+      if (dn && out.names.indexOf(dn) < 0) out.names.push(dn);
+    });
+    return out;
   };
 
   /* 교제록 폼의 일정 연결: 등록된 일정 선택 또는 (새 등록일 때) 일정도 함께 등록 */
@@ -757,14 +836,17 @@
     if (hasNames) { var st0 = F.nameState(src.names || '', src.names2 || ''); nm = { names: st0.b.join(', '), names2: st0.s.join(', ') }; }
     else nm = F.namesFromPeople(src.people || []);
     var isDept = type === 'dept';
+    /* 1225-50: 부서 교제록은 부서 이름 하나로 통일 — 기존 데이터의 deptName / meetingName 우선 호환, 없으면 org, 비어 있으면 '동행부' */
+    var deptVal = isDept ? (String(src.deptName || '').trim() || String(src.meetingName || '').trim() || String(src.org || '').trim() || F.DEPT_DEFAULT) : (src.deptName || '');
     return {
-      org: src.org || src.title || F.defaultOrg(type),
+      org: isDept ? deptVal : (src.org || src.title || F.defaultOrg(type)),
+      meetingName: isDept ? deptVal : '',
       title: src.title || '',
       place: src.place || '',
       date: C.isYmd(src.date) ? src.date : C.today(),
       /* 1225-49: 부서 교제록은 부서별교제 고정 — 예전 meetType: '전체교제' 데이터도 자연스럽게 호환 */
       type: isDept ? '부서별교제' : (src.meetType === '부서별교제' ? '부서별교제' : '전체교제'),
-      deptName: isDept ? (src.deptName || F.DEPT_DEFAULT) : (src.deptName || ''),
+      deptName: deptVal,
       speaker: src.speaker || '',
       topic: src.topic || '',
       design: src.design || 'clipboard',
@@ -772,7 +854,9 @@
       names: nm.names, names2: nm.names2,
       cap: src.cap || '',
       content: src.body || src.content || '',
-      pray: Array.isArray(src.pray) ? src.pray : []
+      pray: Array.isArray(src.pray) ? src.pray : [],
+      /* 1225-50: 단체사진(작게 압축한 data URL 배열 · 최대 4장)은 함께 저장·복원한다(옛 기록은 빈 배열) */
+      photos: Array.isArray(src.photos) ? src.photos.filter(function (u) { return typeof u === 'string' && u; }).slice(0, 4) : []
     };
   };
   /* 1225-49: 부서 교제록 통합 화면 열기 — 새 기록·수정·포스터 모두 이 한 화면 */
@@ -839,6 +923,7 @@
       opt.saveLabel = '💾 저장';
       opt.memberPool = F.peoplePool();
       opt.memberGenders = F.memberGenderMap(opt.memberPool);
+      opt.attendanceFor = F.attendanceFor;   /* 1225-50: 같은 날짜 출석부 참석자 자동 연동 */
       var linkedEv = orig ? F.linkedEvent(Object.assign({ id: id }, orig))
         : ((seed && seed.eventId) ? F.linkedEvent({ id: null, eventId: seed.eventId }) : null);
       opt.linkedEventId = linkedEv ? linkedEv.id : ((seed && seed.eventId) || '');
@@ -865,17 +950,20 @@
     var pray = (Array.isArray(fields.pray) ? fields.pray : []).filter(function (p) {
       return Array.isArray(p) && (String(p[0] || '').trim() || String(p[1] || '').trim());
     }).map(function (p) { return [String(p[0] || '').trim(), String(p[1] || '').trim()]; });
+    /* 1225-50: 단체사진은 작게 압축된 data URL 배열 그대로 저장(수정 중 지우면 빈 배열로 덮어씀) — 최대 4장 */
+    var photos = (Array.isArray(fields.photos) ? fields.photos : []).filter(function (u) { return typeof u === 'string' && u; }).slice(0, 4);
     var rec;
     if (unified) {
       /* 1225-49: 부서 교제록 — 부서별교제 고정 · people/names/names2 항상 일치 · 제목 비우면 자동 */
       var ns = F.nameState(fields.names, fields.names2);
-      var orgFinal = org || (orig && orig.org) || (seed && seed.title) || F.DEPT_DEFAULT;
+      var orgFinal = org || (orig && (orig.deptName || orig.meetingName || orig.org)) || (seed && seed.title) || F.DEPT_DEFAULT;
       var titleFinal = String(fields.title || '').trim() || F.deptAutoTitle(orgFinal);
       rec = {
         org: orgFinal,
         title: titleFinal,
         meetType: '부서별교제',
-        deptName: String(fields.deptName || '').trim() || F.DEPT_DEFAULT,
+        deptName: orgFinal,
+        meetingName: orgFinal,
         speaker: String(fields.speaker || '').trim(),
         topic: String(fields.topic || '').trim(),
         design: fields.design || 'clipboard',
@@ -887,7 +975,8 @@
         date: dv,
         body: String(fields.content || ''),
         people: ns.b.concat(ns.s),
-        place: String(fields.place || '').trim()
+        place: String(fields.place || '').trim(),
+        photos: photos
       };
       if (fields.eventId) rec.eventId = fields.eventId;
     } else {
@@ -910,7 +999,8 @@
         date: dv,
         title: title,
         body: String(fields.content || ''),
-        people: people
+        people: people,
+        photos: photos
       };
       if (seed && typeof seed.place === 'string') rec.place = seed.place;
     }
@@ -958,10 +1048,12 @@
     F.openPoster({ id: F.form.id || null, type: F.form.type, seed: seed });
   };
 
-  /* ---------- 1225-49: 월간교제록 (일정 옆 탭 · together_meta/monthly_fellowship · A4 1장 인쇄) ----------
-     · 지난 달/이번 달 부서교제·부서심방·임원교제는 together_fellowship 기록과 together_events 일정에서 자동 집계하고,
-       필요하면 칸마다 직접 보충해 저장한다(열람 전원 · 저장은 오너/관리자/임원).
-     · 달력은 일요일 시작 주차 표(주차 | 일~토)로 동행부 분류 일정 + 교제록(임원교제 파랑 굵게 · 심방 이름 초록 굵게 · 부서교제)을 표시. */
+  /* ---------- 1225-49 → 1225-50: 월간교제록 (일정 옆 탭 · together_meta/monthly_fellowship · A4 1장 인쇄) ----------
+     · 지난 달/이번 달 부서심방은 together_fellowship(심방 교제록) + 동행부 분류 일정 중 제목·내용에 '심방'이 들어간 일정을
+       날짜순 「M/D (요일) 제목/이름」으로 자동 집계한다(같은 날짜·같은 제목은 하나로 합침 · 회수 표기도 이 집계와 일치).
+     · 부서교제 내용(지난 달/이번 달)은 자동 나열하지 않고 직접 입력칸(textarea)에 적는다.
+     · 달력은 일요일 시작 주차 표(주차 | 일~토): 동행부 일정 + 교제록 — 부서심방은 빨강 굵게(#dc2626) · 임원교제 파랑(#1d4ed8) · 부서교제.
+     · 열람 전원 · 저장은 오너/관리자/임원. */
   F.MONTHLY_PATH = 'together_meta/monthly_fellowship';
   F.monthlyYm = '';
   function fmPad(n) { return (n < 10 ? '0' : '') + n; }
@@ -1014,6 +1106,58 @@
     return t.id === 'together' || t.name === '동행부';
   };
   F.isOfficerTitle = function (s) { return /임원\s*교제/.test(String(s || '')); };
+  /* 1225-50: 부서심방 판별 — 동행부 분류 일정의 제목 또는 내용(note)에 '심방'이라는 단어가 들어가면 부서심방 일정 */
+  F.isVisitWord = function (s) { return /심방/.test(String(s || '')); };
+  F.isVisitEvent = function (ev) {
+    if (!F.isTogetherEvent(ev)) return false;
+    return F.isVisitWord(ev.title) || F.isVisitWord(ev.note) || F.isVisitWord(ev.body);
+  };
+  F._fmNormTitle = function (s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); };
+  F._fmVisitText = function (it) { return (it.names && it.names.length) ? it.names.join(', ') : (it.title || '심방'); };
+  /* 그 달의 부서심방 목록: 동행부 심방 일정 + 심방 교제록 → 날짜순 · 같은 날짜·같은 제목(또는 같은 심방)은 하나로 합침 */
+  F.fmVisitItems = function (ym, evs) {
+    var raw = [];
+    var evList = evs || F.monthEvents(ym);
+    evList.forEach(function (ev) {
+      if (!F.isVisitEvent(ev)) return;
+      var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
+      while (cur <= e && guard < 40) {
+        if (cur.slice(0, 7) === ym) raw.push({ date: cur, title: String(ev.title || '').trim(), names: [], eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });
+        if (cur.slice(0, 7) > ym) break;
+        cur = fmNextDay(cur); guard++;
+      }
+    });
+    F._fmByYm(F.entries('visit'), ym).forEach(function (e) {
+      if (!C.isYmd(e.date)) return;
+      raw.push({ date: e.date, title: String(e.title || '').trim(), names: F.visitPersonNames(e), eventId: e.eventId || null, recId: e.id || null, createdAt: e.createdAt || 0 });
+    });
+    raw.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) || (a.createdAt || 0) - (b.createdAt || 0); });
+    function same(a, b) {
+      if (a.date !== b.date) return false;
+      if (a.eventId && b.eventId && a.eventId === b.eventId) return true;
+      var na = F._fmNormTitle(a.title), nb = F._fmNormTitle(b.title);
+      if (!na || !nb) return false;
+      if (na === nb) return true;
+      var gen = /^(부서)?심방$/;
+      if (gen.test(na) || gen.test(nb)) return true;
+      return na.indexOf(nb) >= 0 || nb.indexOf(na) >= 0;
+    }
+    var out = [];
+    raw.forEach(function (it) {
+      var hit = null;
+      for (var i = 0; i < out.length; i++) { if (same(out[i], it)) { hit = out[i]; break; } }
+      if (!hit) { out.push({ date: it.date, title: it.title, names: it.names.slice(), eventId: it.eventId, recId: it.recId, createdAt: it.createdAt }); return; }
+      it.names.forEach(function (n) { if (hit.names.indexOf(n) < 0) hit.names.push(n); });
+      var ht = F._fmNormTitle(hit.title), itN = F._fmNormTitle(it.title);
+      /* 제목은 구체적인 쪽을 남긴다(예: '심방' 기록 + '부서심방' 일정 → '부서심방') */
+      if (/^(부서)?심방$/.test(ht) && itN && !/^(부서)?심방$/.test(itN)) hit.title = it.title;
+      if (!hit.eventId && it.eventId) hit.eventId = it.eventId;
+      if (!hit.recId && it.recId) hit.recId = it.recId;
+      if (it.createdAt && (!hit.createdAt || it.createdAt < hit.createdAt)) hit.createdAt = it.createdAt;
+    });
+    out.forEach(function (it) { it.text = F._fmVisitText(it); });
+    return out;
+  };
   F.monthEvents = function (ym) {
     var out = [], evs = (C.data && C.data.together_events) || {};
     for (var k in evs) {
@@ -1046,30 +1190,24 @@
     }
     return weeks;
   };
-  /* 월간 자동 집계 — 지난 달/이번 달 교제·심방·임원교제 + 동행부 일정 달력 */
+  /* 월간 자동 집계 — 지난 달/이번 달 부서심방(동행부 심방 일정 + 심방 교제록) · 임원교제 + 동행부 일정 달력 */
   F.monthlyData = function (ym) {
     ym = fmValidYm(ym) ? ym : F.monthlyYmGet();
     var prevYm = F.monthShift(ym, -1);
     function asc(a, b) { return String(a.date || '').localeCompare(String(b.date || '')) || (a.createdAt || 0) - (b.createdAt || 0); }
-    var deptP = F._fmByYm(F.entries('dept'), prevYm).sort(asc);
-    var visitP = F._fmByYm(F.entries('visit'), prevYm).sort(asc);
     var deptC = F._fmByYm(F.entries('dept'), ym).sort(asc);
-    var visitC = F._fmByYm(F.entries('visit'), ym).sort(asc);
     var offC = F._fmByYm(F.entries('officer'), ym).sort(asc);
     var evs = F.monthEvents(ym);
-    var officerEvs = evs.filter(function (ev) { return F.isOfficerTitle(ev.title); });
+    var evsPrev = F.monthEvents(prevYm);
+    var officerEvs = evs.filter(function (ev) { return F.isTogetherEvent(ev) && !F.isVisitEvent(ev) && F.isOfficerTitle(ev.title); });
 
-    var prevDeptLines = deptP.map(F.deptRecLine);
-    var prevVisitLines = visitP.map(F.visitRecLine);
-    var curDeptLines = deptC.map(F.deptRecLine);
-
+    /* 부서심방: 동행부 일정(제목·내용에 심방) + 심방 교제록 → 날짜순 「M/D (요일) 제목/이름」 */
+    var prevVisits = F.fmVisitItems(prevYm, evsPrev);
+    var curVisits = F.fmVisitItems(ym, evs);
+    var prevVisitLines = prevVisits.map(function (it) { return F._fmMd(it.date) + ' ' + it.text; });
+    var curVisitLines = curVisits.map(function (it) { return F._fmMd(it.date) + ' ' + it.text; });
     var curVisitNames = [];
-    visitC.forEach(function (e) {
-      var ns = F.visitPersonNames(e);
-      if (ns.length) ns.forEach(function (n) { if (curVisitNames.indexOf(n) < 0) curVisitNames.push(n); });
-      else if (e.title) curVisitNames.push(String(e.title).trim());
-    });
-    var curVisitLines = curVisitNames.length ? [curVisitNames.join(', ')] : [];
+    curVisits.forEach(function (it) { it.names.forEach(function (n) { if (curVisitNames.indexOf(n) < 0) curVisitNames.push(n); }); });
 
     var offPlan = [];
     offC.forEach(function (e) { offPlan.push({ date: e.date, text: F._fmMd(e.date) + ' ' + (String(e.title || e.org || '').trim() || '임원교제') }); });
@@ -1079,9 +1217,10 @@
 
     var days = {};
     function add(date, item) { if (!days[date]) days[date] = []; days[date].push(item); }
-    /* 1) 동행부 분류 일정 전부 */
+    /* 1) 동행부 분류 일정 — 심방 단어가 있으면 아래 심방 목록에서(빨강) · 임원교제(파랑) · 나머지 일정 */
     evs.forEach(function (ev) {
       if (!F.isTogetherEvent(ev)) return;
+      if (F.isVisitEvent(ev)) return; /* 심방 일정은 기록과 합쳐 한 번만 표시 */
       var kind = F.isOfficerTitle(ev.title) ? 'officer' : 'event';
       var text = kind === 'officer' ? '임원교제' : ev.title;
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
@@ -1091,16 +1230,16 @@
         cur = fmNextDay(cur); guard++;
       }
     });
-    /* 2) 이번 달 교제록 — 임원교제(파랑) · 심방(초록) · 부서교제 */
+    /* 2) 이번 달 부서심방(빨강) · 임원교제(파랑) · 부서교제 */
+    curVisits.forEach(function (it) { add(it.date, { kind: 'visit', text: it.text, title: it.title }); });
     offC.forEach(function (e) { if (C.isYmd(e.date)) add(e.date, { kind: 'officer', text: '임원교제', title: String(e.title || '') }); });
-    visitC.forEach(function (e) { if (C.isYmd(e.date)) { var ns = F.visitPersonNames(e); add(e.date, { kind: 'visit', text: ns.length ? ns.join(', ') : String(e.title || '심방'), title: String(e.title || '') }); } });
     deptC.forEach(function (e) { if (C.isYmd(e.date)) add(e.date, { kind: 'dept', text: '부서교제', title: String(e.title || '') }); });
 
     var weeks = F.monthWeeks(ym, days);
     return {
       ym: ym, prevYm: prevYm,
-      prevDeptLines: prevDeptLines, prevVisitCount: visitP.length, prevVisitLines: prevVisitLines,
-      curDeptLines: curDeptLines, curVisitCount: curVisitNames.length, curVisitNames: curVisitNames, curVisitLines: curVisitLines,
+      prevVisitCount: prevVisits.length, prevVisitLines: prevVisitLines, prevVisits: prevVisits,
+      curVisitCount: curVisits.length, curVisitNames: curVisitNames, curVisitLines: curVisitLines, curVisits: curVisits,
       curOfficerLines: curOfficerLines, days: days, weeks: weeks
     };
   };
@@ -1129,7 +1268,7 @@
   };
   F.fmInitSheet = function () {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
-    Array.prototype.forEach.call(document.querySelectorAll('.fm-supp'), F.fmGrow);
+    Array.prototype.forEach.call(document.querySelectorAll('.fm-supp, .fm-manual'), F.fmGrow);
   };
   F.monthlyHtml = function () {
     var ym = F.monthlyYmGet();
@@ -1143,6 +1282,10 @@
     }
     function supp(id, val) {
       return '<textarea class="fm-supp" id="' + id + '" rows="1" placeholder="직접 보충할 내용 (선택)" oninput="TG.fellowship.fmGrow(this)"' + dis + '>' + C.esc(val || '') + '</textarea>';
+    }
+    /* 1225-50: 부서교제 내용 — 자동 나열 없이 직접 적는 입력칸 */
+    function manual(id, val, ph) {
+      return '<textarea class="fm-manual" id="' + id + '" rows="3" placeholder="' + C.esc(ph) + '" oninput="TG.fellowship.fmGrow(this)"' + dis + '>' + C.esc(val || '') + '</textarea>';
     }
     var noteLines = String(meta.notes || '').split('\n');
     if (!noteLines.some(function (s) { return String(s).trim(); })) noteLines = ['', ''];
@@ -1169,18 +1312,18 @@
         '</div>' +
       '</div>' +
       '<div class="fm-sheet" id="fmSheet">' +
-        '<div class="fm-head"><span class="fm-badge">동행부</span><span class="fm-titlebar">동행부 교제/심방 월간 정리</span></div>' +
+        '<div class="fm-head"><span class="fm-badge" id="fmBadge">동행부</span><span class="fm-titlebar" id="fmTitlebar">' + mo + '월 교제/심방 월간 정리</span></div>' +
         '<section class="fm-sec">' +
           '<div class="fm-h">○ 지난 달 내용(교제 및 심방 내용)</div>' +
           '<div class="fm-sub">1) 부서교제 내용</div>' +
-          linesHtml(md.prevDeptLines, 'fmPrevDeptAuto') + supp('fmPrevDept', meta.prevDept) +
+          manual('fmPrevDept', meta.prevDept, '부서교제 내용을 직접 적어 주세요') +
           '<div class="fm-sub" id="fmPrevVisitSub">2) 부서심방: ' + md.prevVisitCount + '회 진행</div>' +
           linesHtml(md.prevVisitLines, 'fmPrevVisitAuto') + supp('fmPrevVisit', meta.prevVisit) +
         '</section>' +
         '<section class="fm-sec">' +
           '<div class="fm-h">○ 이번 달 내용 및 계획(교제 내용 및 심방, 임원교제 계획 수립)</div>' +
           '<div class="fm-sub">1) 부서교제 내용</div>' +
-          linesHtml(md.curDeptLines, 'fmCurDeptAuto') + supp('fmCurDept', meta.curDept) +
+          manual('fmCurDept', meta.curDept, '부서교제 내용을 직접 적어 주세요') +
           '<div class="fm-sub" id="fmCurVisitSub">2) 부서심방 계획: ' + md.curVisitCount + '회 계획(심방 일정 표시)</div>' +
           linesHtml(md.curVisitLines, 'fmCurVisitAuto') + supp('fmCurVisit', meta.curVisit) +
           '<div class="fm-sub">3) 부서임원교제 계획(임원교제 일정 표시)</div>' +
@@ -1219,11 +1362,18 @@
       return false;
     }
   };
-  F.printMonthly = function () { try { window.print(); } catch (e) {} };
+  F.printMonthly = function () {
+    if (typeof document !== 'undefined' && document.querySelectorAll) Array.prototype.forEach.call(document.querySelectorAll('.fm-manual, .fm-supp'), F.fmGrow);
+    try { window.print(); } catch (e) {}
+  };
 
   F.confirmDelete = function (type, id) {
     C.confirmBox('이 교제록을 삭제할까요? 삭제하면 되돌릴 수 없습니다.', async function () {
       try { await C.db.del('together_fellowship/' + id); if (C.lsDel) C.lsDel(F.draftKeyFor(type, id, null)); C.toast('삭제되었습니다.'); F.renderCurrent(); } catch (e) {}
     });
   };
+  /* 1225-50: 창 크기가 바뀌면 카드 속 정적 포스터 글자 크기를 다시 맞춘다 */
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('resize', function () { if (window.TGPoster && TGPoster.fitStatic) TGPoster.fitStatic(document); });
+  }
 })();

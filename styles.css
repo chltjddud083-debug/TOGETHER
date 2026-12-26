@@ -2012,14 +2012,36 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom { display: 
 .fp-xpray { margin: 0 0 7px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #f8fafc; }
 .fp-xpray-li { font-size: 12.5px; color: #475569; line-height: 1.5; word-break: break-word; }
 
-/* ===== 1225-49: 교제록 5개 서브탭 (일정 | 월간교제록 | 부서 | 임원 | 심방) =====
-   좁은 화면(≤520px)에서는 아이콘을 숨겨 5개 라벨이 한 줄에 잘림·줄바꿈 없이 들어간다 */
-.f-seg5 .seg-btn { font-size: 11px; padding: 8px 1px; letter-spacing: -0.3px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
-.f-seg5 .seg-btn .seg-ico { flex: none; }
+/* ===== 1225-49 → 1225-50: 교제록 5개 서브탭 (📅 일정 | 👥 부서교제 | 🤝 임원교제 | ❤️ 심방교제 | 📋 월간교제) =====
+   1225-50: 록 제거 · 월간교제 맨 마지막 · 좁은 화면에서도 이모지 1개씩 표시(한 줄 · 잘림 0) */
+.f-seg5 .seg-btn { font-size: 11px; padding: 8px 1px; letter-spacing: -0.3px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; min-width: 0; }
+.f-seg5 .seg-btn .seg-ico { flex: none; font-size: 11px; line-height: 1; }
+.f-seg5 .seg-btn .seg-tx { min-width: 0; }
 @media (max-width: 520px) {
-  .f-seg5 .seg-btn { padding: 7px 0; letter-spacing: -0.4px; gap: 0; font-size: 11.5px; }
-  .f-seg5 .seg-ico { display: none; }
+  .f-seg5 .seg-btn { padding: 7px 0; letter-spacing: -0.5px; gap: 1px; font-size: 11px; }
+  .f-seg5 .seg-btn .seg-ico { display: inline; font-size: 10.5px; }
 }
+@media (max-width: 375px) {
+  .f-seg5 .seg-btn { font-size: 10.5px; letter-spacing: -0.6px; }
+  .f-seg5 .seg-btn .seg-ico { font-size: 10px; }
+}
+
+/* ===== 1225-50: 펼친 부서 교제록 카드 — 완성된 포스터만 + 한 줄 아이콘(일정·이미지 저장·수정·삭제) ===== */
+.fcard-poster { min-width: 0; }
+.fcard-poster .fp-pv-static { max-width: 100%; margin: 0 auto; }
+.fcard-acts-single { display: flex; align-items: center; flex-wrap: nowrap; width: 100%; min-width: 0; margin-top: 8px; }
+.fcard-acts-single .entry-acts { flex: 1 1 auto; display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 4px; margin-left: 0; min-width: 0; max-width: 100%; }
+.fcard-acts-single .entry-acts .mini-btn { flex: 0 1 auto; min-width: 0; min-height: 28px; padding: 3px 6px; font-size: 11px; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 375px) {
+  .fcard-acts-single .entry-acts { gap: 3px; }
+  .fcard-acts-single .entry-acts .mini-btn { padding: 3px 5px; font-size: 10.5px; letter-spacing: -0.4px; }
+}
+
+/* ===== 1225-50: 부서 교제록 — 같은 날짜 출석부 참석자 자동 연동 ===== */
+.fp-attrow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.fp-attrow .btn { min-height: 30px; padding: 3px 8px; font-size: 12px; }
+.fp-attmsg { font-size: 11.5px; color: #64748b; line-height: 1.35; }
+.fp-attmsg:empty { display: none; }
 
 /* ===== 1225-49: 부서 교제록 — 포스터 통합 화면(부서원 칩 · 하단 고정 저장 바 · 일정 연결) ===== */
 .fp-chiptools { margin: 2px 0 6px; }
@@ -2061,6 +2083,11 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom { display: 
 .fm-supp:focus { outline: none; border-color: #93c5fd; background: #fff; }
 .fm-supp::placeholder { color: #94a3b8; }
 .fm-supp:disabled { background: transparent; border-color: #e2e8f0; color: #111827; }
+/* 1225-50: 부서교제 내용 — 직접 적는 입력칸(자동 나열 없음) */
+.fm-manual { display: block; width: 100%; box-sizing: border-box; margin: 3px 0 4px; padding: 5px 6px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font: inherit; font-size: 12.5px; line-height: 1.5; color: #111827; resize: none; overflow: hidden; min-height: 52px; }
+.fm-manual:focus { outline: none; border-color: #93c5fd; }
+.fm-manual::placeholder { color: #94a3b8; }
+.fm-manual:disabled { background: #f8fafc; border-color: #e2e8f0; color: #111827; }
 .fm-cal { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
 .fm-cal th, .fm-cal td { border: 1px solid #4b5563; padding: 3px 2px; vertical-align: top; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
 .fm-cal thead th { background: #e5e7eb; font-weight: 800; font-size: 11.5px; padding: 4px 2px; }
@@ -2072,7 +2099,7 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom { display: 
 .fm-it-event { color: #374151; }
 .fm-it-dept { color: #9a3412; font-weight: 800; }
 .fm-it-officer { color: #1d4ed8; font-weight: 800; }
-.fm-it-visit { color: #15803d; font-weight: 800; }
+.fm-it-visit { color: #dc2626; font-weight: 800; }
 .fm-notes { display: grid; gap: 4px; }
 .fm-note-row { display: flex; align-items: center; gap: 4px; }
 .fm-note-no { flex: 0 0 auto; font-size: 12.5px; font-weight: 700; min-width: 18px; }
@@ -2087,7 +2114,7 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom { display: 
   .fm-badge { font-size: 12.5px; padding: 4px 8px; }
   .fm-titlebar { font-size: 12.5px; padding: 4px 6px; letter-spacing: -0.6px; }
   .fm-h { font-size: 12px; }
-  .fm-sub, .fm-li, .fm-note-no, .fm-note-in { font-size: 11.5px; }
+  .fm-sub, .fm-li, .fm-note-no, .fm-note-in, .fm-manual { font-size: 11.5px; }
   .fm-cal { font-size: 9.5px; }
   .fm-cal .fm-wk { width: 29px; font-size: 9px; }
   .fm-cal thead th { font-size: 9.5px; padding: 3px 0; }
@@ -2119,6 +2146,10 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom { display: 
   #fmSheet .fm-li { font-size: 9.5pt; margin: 0 0 .4mm 1mm; }
   #fmSheet .fm-supp { border: 0 !important; background: transparent !important; padding: 0 0 0 1mm !important; margin: .6mm 0 1mm !important; min-height: 0 !important; height: auto !important; overflow: visible !important; font-size: 9.5pt !important; line-height: 1.42; resize: none; }
   #fmSheet .fm-supp::placeholder { color: transparent !important; }
+  #fmSheet .fm-manual { border: 0 !important; background: transparent !important; padding: 0 0 0 1mm !important; margin: .6mm 0 1mm !important; min-height: 0 !important; overflow: hidden !important; font-size: 9.5pt !important; line-height: 1.42; resize: none; }
+  #fmSheet .fm-manual::placeholder { color: transparent !important; }
+  #fmSheet .fm-manual:placeholder-shown { height: 0 !important; padding: 0 !important; margin: 0 !important; }
+  #fmSheet .fm-it-visit { color: #dc2626 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #fmSheet .fm-cal { font-size: 8.5pt; }
   #fmSheet .fm-cal th, #fmSheet .fm-cal td { padding: .8mm .6mm; border-color: #333; }
   #fmSheet .fm-cal thead th, #fmSheet .fm-cal .fm-wk { background: #e5e7eb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 8.5pt; }
