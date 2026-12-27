@@ -20,7 +20,6 @@ function makeFirebase() {
   const db = {}; const log = []; let seq = 0;
   function get(p) { let cur = db; for (const s of p.split('/').filter(Boolean)) { if (cur == null || typeof cur !== 'object') return null; cur = cur[s]; } return cur === undefined ? null : JSON.parse(JSON.stringify(cur)); }
   function set(p, v) { const seg = p.split('/').filter(Boolean); let cur = db; for (let i = 0; i < seg.length - 1; i++) { if (cur[seg[i]] == null || typeof cur[seg[i]] !== 'object') cur[seg[i]] = {}; cur = cur[seg[i]]; } if (v == null) delete cur[seg[seg.length - 1]]; else cur[seg[seg.length - 1]] = JSON.parse(JSON.stringify(v)); }
-  function mergeInto(obj, patch) { for (const k of Object.keys(patch)) { const v = patch[k]; if (v === null) delete obj[k]; else if (v && typeof v === 'object' && !Array.isArray(v)) { if (!obj[k] || typeof obj[k] !== 'object') obj[k] = {}; mergeInto(obj[k], v); } else obj[k] = JSON.parse(JSON.stringify(v)); } }
   function fetchMock(url, opt) {
     const u = String(url); const m = (opt && opt.method) || 'GET';
     if (u.indexOf('firebaseio.com/') < 0) {
@@ -35,7 +34,8 @@ function makeFirebase() {
     let body = null;
     if (m === 'GET') body = get(p);
     else if (m === 'PUT') { const v = opt.body ? JSON.parse(opt.body) : null; set(p, v); body = v; }
-    else if (m === 'PATCH') { const v = JSON.parse(opt.body); const cur = get(p); const base = cur && typeof cur === 'object' ? cur : {}; mergeInto(base, v); set(p, base); body = get(p); }
+    /* 1225-55: 실제 Firebase RTDB PATCH와 동일하게 얕은(shallow) multi-path 덮어쓰기 — 값이 객체면 그 경로를 통째로 교체한다(과거 mock의 깊은 병합은 덮어쓰기 버그를 가렸다) */
+    else if (m === 'PATCH') { const v = JSON.parse(opt.body); for (const k of Object.keys(v)) set(p + '/' + k, v[k]); body = get(p); }
     else if (m === 'DELETE') { set(p, null); body = null; }
     else if (m === 'POST') { const v = JSON.parse(opt.body); const key = 'p' + String(++seq).padStart(3, '0'); set(p + '/' + key, v); body = { name: key }; }
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(JSON.stringify(body))) });
@@ -2589,11 +2589,11 @@ function makeFirebase() {
     has(cssP, '.fp-pv[data-design="dark"] .fp-pill { color: #14213a;', '모던다크 날짜 뱃지 어두운 글씨색(#14213a) 대비 규칙 유지');
     has(cssP, '.fp-pv[data-design="pastel"] { background: linear-gradient(160deg,#FDF3E3,#FDE8EF 55%,#E6F0FD); }', '파스텔 그라데이션 배경');
     has(cssP, '.fp-ov [hidden] { display: none !important; }', '포스터 내부 hidden 강제 숨김');
-    has(idxP, 'fellowship-poster.js?v=1225-54"></script>\n<script src="fellowship.js?v=1225-54', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
-    has(idxP, 'styles.css?v=1225-54', 'index.html: styles.css?v=1225-54');
-    has(swP, "var CACHE = 'together-v1225-54'", 'sw.js CACHE 1225-54');
+    has(idxP, 'fellowship-poster.js?v=1225-55"></script>\n<script src="fellowship.js?v=1225-55', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
+    has(idxP, 'styles.css?v=1225-55', 'index.html: styles.css?v=1225-55');
+    has(swP, "var CACHE = 'together-v1225-55'", 'sw.js CACHE 1225-54');
     has(swP, "'fellowship-poster.js'", 'sw.js 프리캐시 목록에 fellowship-poster.js');
-    eq(C.VERSION, '1225-54', 'core VERSION 1225-54');
+    eq(C.VERSION, '1225-55', 'core VERSION 1225-54');
     has(cssP, '@page fmportrait { size: A4 portrait; margin: 10mm; }', '월간교제록 @page A4 portrait · 여백 10mm');
     has(cssP, 'body:has(#fmSheet) .fm-toolbar, body:has(#fmSheet) .fm-noprint { display: none !important; }', '월간교제록 인쇄 시 버튼·도구 숨김');
     has(cssP, '.f-seg5 .seg-btn', '교제록 5개 서브탭 스타일');
@@ -3110,10 +3110,10 @@ function makeFirebase() {
     const setI = (id, v) => { const e = doc.getElementById(id); e.value = v; e.dispatchEvent(new win.Event('input', { bubbles: true })); };
 
     /* 캐시 1225-51 */
-    has(idx51, 'fellowship.js?v=1225-54', 'index.html: fellowship.js?v=1225-54');
-    has(idx51, 'styles.css?v=1225-54', 'index.html: styles.css?v=1225-54');
-    has(sw51, "var CACHE = 'together-v1225-54'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-54', 'core VERSION 1225-54');
+    has(idx51, 'fellowship.js?v=1225-55', 'index.html: fellowship.js?v=1225-55');
+    has(idx51, 'styles.css?v=1225-55', 'index.html: styles.css?v=1225-55');
+    has(sw51, "var CACHE = 'together-v1225-55'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-55', 'core VERSION 1225-54');
 
     /* 데이터(2027-02·2027-03 — 다른 절이 쓰지 않는 달): 2월 부서교제 기록+일정 / 3월 부서교제 일정+중복 기록 · 기도회(제외) · 임원 일정(임원 단어) · 심방 */
     await C.db.set('together_fellowship/fm51_n_dept', { type: 'dept', date: '2027-02-13', title: '2월 생활교제', people: ['김임원b'], body: '나눔', createdAt: 10 });
@@ -3220,10 +3220,10 @@ function makeFirebase() {
     const sw52 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
     /* 캐시 1225-53 */
-    has(idx52, 'styles.css?v=1225-54', 'index.html: styles.css?v=1225-54');
-    has(idx52, 'events.js?v=1225-54', 'index.html: events.js?v=1225-54');
-    has(sw52, "var CACHE = 'together-v1225-54'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-54', 'core VERSION 1225-54');
+    has(idx52, 'styles.css?v=1225-55', 'index.html: styles.css?v=1225-55');
+    has(idx52, 'events.js?v=1225-55', 'index.html: events.js?v=1225-55');
+    has(sw52, "var CACHE = 'together-v1225-55'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-55', 'core VERSION 1225-54');
 
     /* 카드 HTML: 체크리스트 있는 일정 → 접힌 요약(.ev-card-sum) 안에 바로 표시 */
     const evChk = { id: 'e_52_chk', title: '겨울 수련회 준비', typeId: 'youth', start: '2027-01-09', end: '', time: '18:00', place: '본당', note: '', author: '최성영', checklist: [{ text: '차량 준비', done: true }, { text: '식사 준비', done: false }, { text: '기도제목 나누기', done: false }] };
@@ -3261,11 +3261,11 @@ function makeFirebase() {
     const css53 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx53 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw53 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx53, 'fellowship.js?v=1225-54', 'index.html: fellowship.js?v=1225-54');
-    has(idx53, 'attendance.js?v=1225-54', 'index.html: attendance.js?v=1225-54');
-    has(idx53, 'styles.css?v=1225-54', 'index.html: styles.css?v=1225-54');
-    has(sw53, "var CACHE = 'together-v1225-54'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-54', 'core VERSION 1225-54');
+    has(idx53, 'fellowship.js?v=1225-55', 'index.html: fellowship.js?v=1225-55');
+    has(idx53, 'attendance.js?v=1225-55', 'index.html: attendance.js?v=1225-55');
+    has(idx53, 'styles.css?v=1225-55', 'index.html: styles.css?v=1225-55');
+    has(sw53, "var CACHE = 'together-v1225-55'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-55', 'core VERSION 1225-54');
     has(css53, '.member-order-bar[hidden] { display: none !important; }', 'CSS: 부서원 순서 저장 바 hidden 숨김');
     has(css53, '.f-offfilters', 'CSS: 임원교제 분류 필터 칩');
 
@@ -3512,11 +3512,11 @@ function makeFirebase() {
     const css54 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx54 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw54 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx54, 'fellowship.js?v=1225-54', 'index.html: fellowship.js?v=1225-54');
-    has(idx54, 'styles.css?v=1225-54', 'index.html: styles.css?v=1225-54');
-    has(idx54, 'attendance.js?v=1225-54', 'index.html: attendance.js?v=1225-54');
-    has(sw54, "var CACHE = 'together-v1225-54'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-54', 'core VERSION 1225-54');
+    has(idx54, 'fellowship.js?v=1225-55', 'index.html: fellowship.js?v=1225-55');
+    has(idx54, 'styles.css?v=1225-55', 'index.html: styles.css?v=1225-55');
+    has(idx54, 'attendance.js?v=1225-55', 'index.html: attendance.js?v=1225-55');
+    has(sw54, "var CACHE = 'together-v1225-55'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-55', 'core VERSION 1225-54');
     has(css54, '.off-dot', 'CSS: 임원교제 태그 색상 점');
     has(css54, '.f-photo-grid', 'CSS: 임원/심방 사진 썸네일 그리드');
     has(css54, '.att-badge.att-birth', 'CSS: 출석부 구원생일 배지');
@@ -3853,6 +3853,156 @@ function makeFirebase() {
     F.state.officer = { q: '', from: '', to: '', kind: '' };
     F.state.visit = { q: '', from: '', to: '' };
     C.ui.tab = 'home'; C.ui.fellowshipType = 'events'; C.ui.aView = 'check';
+    await flush(4);
+  }
+
+  /* ============ 30.11. 1225-55 긴급: PATCH 얕은 덮어쓰기 버그 수정 — 평탄한 multi-path 키 · 껍데기 레코드 안전 ============ */
+  console.log('30.11) 1225-55 긴급 PATCH 덮어쓰기 수정 — saveOfficerTypes·applyOrder 평탄 키 · 껍데기 레코드 안전');
+  {
+    const idx55 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw55 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const fel55 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
+    const att55 = fs.readFileSync(path.join(ROOT, 'attendance.js'), 'utf8');
+    const core55 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+    /* ---------- ① 버전 1225-55 ---------- */
+    has(idx55, 'fellowship.js?v=1225-55', '1225-55: index.html fellowship.js?v=1225-55');
+    has(idx55, 'attendance.js?v=1225-55', '1225-55: index.html attendance.js?v=1225-55');
+    has(sw55, "var CACHE = 'together-v1225-55'", '1225-55: sw.js CACHE together-v1225-55');
+    eq(C.VERSION, '1225-55', '1225-55: core VERSION');
+    /* ---------- ② 정적 감사: PATCH 페이로드에 중첩 객체 패턴 제거 ---------- */
+    has(fel55, "patches[e.id + '/officerTypeId'] = target.id;", '1225-55: saveOfficerTypes 평탄 키 e.id/officerTypeId');
+    has(fel55, "patches[e.id + '/officerType'] = target.name;", '1225-55: saveOfficerTypes 평탄 키 e.id/officerType');
+    ok(fel55.indexOf('patches[e.id] = patch') < 0, '1225-55: saveOfficerTypes 중첩 객체 patches[e.id] = patch 제거');
+    has(att55, "patch[id + '/order'] = next;", '1225-55: applyOrder 평탄 키 id/order');
+    has(att55, "patch[id + '/updatedAt'] = now;", '1225-55: applyOrder 평탄 키 id/updatedAt');
+    ok(att55.indexOf('patch[id] = { order') < 0, '1225-55: applyOrder 중첩 객체 patch[id] = { order } 제거');
+    has(core55, 'function applyPatch(base, segs, patch)', '1225-55: core 로컬 미러 PATCH 가 multi-path 키(/)를 해석');
+    /* 저장소 전체 C.db.patch 호출의 두 번째 인자가 평탄한 객체 리터럴인지 검사 — 중첩 객체 리터럴 값이 있으면 실패 */
+    const jsFiles55 = ['accounting.js', 'admin.js', 'app.js', 'attendance.js', 'auth.js', 'core.js', 'events.js', 'fellowship-poster.js', 'fellowship.js', 'missions.js', 'push.js'];
+    const nested55 = [];
+    for (const f of jsFiles55) {
+      const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      let i = 0;
+      while ((i = src.indexOf('C.db.patch(', i)) >= 0) {
+        let j = i + 'C.db.patch('.length, depth = 1;
+        while (j < src.length && depth > 0) { const ch = src[j]; if (ch === '(') depth++; else if (ch === ')') depth--; j++; }
+        const call = src.slice(i, j); i = j;
+        /* 3번째 인자(페이로드)가 객체 리터럴이면 깊이 1의 프로퍼티 값에 '{' 가 있으면 중첩 */
+        const argStart = call.indexOf(',', call.indexOf(',')); // 두 번째 인자 시작(두 콤마 사이는 문자열에 없다고 가정 — 경로는 문자열 리터럴)
+        const rest = call.slice(argStart + 1);
+        const lit = rest.trim().charAt(0) === '{' ? rest.trim() : '';
+        if (!lit) continue;
+        let d = 0, inStr = null, nested = false;
+        for (let k = 0; k < lit.length; k++) {
+          const c = lit[k];
+          if (inStr) { if (c === '\\') { k++; continue; } if (c === inStr) inStr = null; continue; }
+          if (c === "'" || c === '"' || c === '`') { inStr = c; continue; }
+          if (c === '{' || c === '[' || c === '(') { d++; continue; }
+          if (c === '}' || c === ']' || c === ')') { d--; continue; }
+          if (c === ':' && d === 1) {
+            let m = k + 1; while (m < lit.length && /\s/.test(lit[m])) m++;
+            if (lit[m] === '{') nested = true;
+          }
+        }
+        if (nested) nested55.push(f + ': ' + call.replace(/\s+/g, ' ').slice(0, 90));
+      }
+    }
+    eq(nested55, [], '1225-55: 전체 소스 C.db.patch 객체 리터럴 페이로드에 중첩 객체 없음 (중첩이면 PATCH 가 자식을 통째로 덮어씀)');
+
+    /* ---------- ③ mock PATCH 가 실제 Firebase RTDB처럼 얕게 덮어쓴다 ---------- */
+    await C.db.set('together_fellowship/sh55_shallow', { type: 'officer', date: '2027-09-01', title: 't', body: 'b', people: ['김임원b'], photos: [], createdAt: 55 }); await flush(2);
+    await C.db.patch('together_fellowship', { 'sh55_shallow/officerType': '동행부' }); await flush(4);
+    eq([fb.db.together_fellowship.sh55_shallow.type, fb.db.together_fellowship.sh55_shallow.date, fb.db.together_fellowship.sh55_shallow.title, fb.db.together_fellowship.sh55_shallow.body, fb.db.together_fellowship.sh55_shallow.createdAt], ['officer', '2027-09-01', 't', 'b', 55], '1225-55: multi-path 평탄 키 PATCH → 기존 필드 100% 보존');
+    await C.db.set('together_fellowship/sh55_bug', { type: 'officer', date: '2027-09-01', title: 't', createdAt: 56 }); await flush(2);
+    await C.db.patch('together_fellowship', { sh55_bug: { officerType: '동행부' } }); await flush(4);
+    eq(Object.keys(fb.db.together_fellowship.sh55_bug), ['officerType'], '1225-55: mock PATCH 중첩 객체 → 자식 통째로 덮어씀(실제 RTDB와 동일 · 옛 버그 재현 확인)');
+    await C.db.del('together_fellowship/sh55_shallow'); await C.db.del('together_fellowship/sh55_bug'); await flush(2);
+
+    /* ---------- ④ saveOfficerTypes — 평탄 페이로드 · 기존 필드 100% 보존 · 껍데기 레코드 안전 ---------- */
+    if (!C.auth.me() || C.auth.me().id !== 'choe') { try { Auth._doLogout(); } catch (err) {} await Auth.login('choe', '5678', true); }
+    const me55 = C.auth.me();
+    await C.db.del('together_meta/officer_types'); await flush(2);
+    for (const k of ['sh55_a', 'sh55_b', 'sh55_shell']) { try { await C.db.del('together_fellowship/' + k); } catch (err) {} }
+    await C.db.set('together_fellowship/sh55_a', { type: 'officer', date: '2027-09-05', title: '동행부 임원교제', body: '본문 A', place: '청년부실', people: ['김임원b', '박부서원s'], photos: ['data:image/jpeg;base64,AAA'], author: '최성영', authorKey: me55.key, createdAt: 101, eventId: 'ev55_a', officerType: '동행부 임원교제' });
+    await C.db.set('together_fellowship/sh55_b', { type: 'officer', date: '2027-09-12', title: '청년전체 임원교제', body: '본문 B', place: '', people: ['이지각b'], photos: [], author: '최성영', authorKey: me55.key, createdAt: 102, officerType: '청년전체 임원교제', officerTypeId: 'all_off' });
+    /* 1225-54 버그로 남은 껍데기 레코드 모양 — type·date·title·body·people 등이 없고 officerType 만 */
+    await C.db.set('together_fellowship/sh55_shell', { officerType: '동행부' });
+    await flush(4);
+    const before55a = JSON.parse(JSON.stringify(fb.db.together_fellowship.sh55_a));
+    const before55b = JSON.parse(JSON.stringify(fb.db.together_fellowship.sh55_b));
+    F.openOfficerTypes(); await flush(2);
+    F.setOfficerTypeDraftName(0, '동행부'); F.setOfficerTypeDraftName(1, '청년전체'); await flush(1);
+    const realFetch55 = win.fetch;
+    let sentPatch55 = null;
+    win.fetch = (u, opt) => {
+      if (String(u).indexOf('firebaseio.com') >= 0 && ((opt && opt.method) || 'GET') === 'PATCH' && String(u).indexOf('together_fellowship') >= 0) sentPatch55 = JSON.parse(opt.body);
+      return realFetch55(u, opt);
+    };
+    const omLog55 = fb.log.length;
+    eq(await F.saveOfficerTypes(), true, '1225-55: 임원교제 태그 이름 변경 저장 성공'); await flush(10);
+    win.fetch = realFetch55;
+    eq(fb.log.slice(omLog55).filter(l => l.m === 'PATCH').map(l => l.p), ['together_fellowship'], '1225-55: together_fellowship PATCH 1회');
+    ok(!!sentPatch55, '1225-55: together_fellowship PATCH 페이로드 캡처');
+    const keys55 = Object.keys(sentPatch55 || {}).sort();
+    eq(keys55, ['sh55_a/officerType', 'sh55_a/officerTypeId', 'sh55_b/officerType'].sort(), '1225-55: PATCH 키 = 전부 e.id/필드 평탄 multi-path 키(중첩 없음)');
+    ok(keys55.every(k => typeof sentPatch55[k] === 'string'), '1225-55: PATCH 값은 전부 문자열 — 중첩 객체 0개');
+    const after55a = fb.db.together_fellowship.sh55_a, after55b = fb.db.together_fellowship.sh55_b;
+    eq(Object.keys(after55a).sort(), Object.keys(before55a).concat(['officerTypeId']).sort(), '1225-55: sh55_a — officerTypeId 만 추가되고 기존 키 전부 그대로');
+    eq([after55a.type, after55a.date, after55a.title, after55a.body, after55a.place, after55a.people, after55a.photos, after55a.createdAt, after55a.author, after55a.authorKey, after55a.eventId],
+      [before55a.type, before55a.date, before55a.title, before55a.body, before55a.place, before55a.people, before55a.photos, before55a.createdAt, before55a.author, before55a.authorKey, before55a.eventId], '1225-55: sh55_a 기존 필드(type·date·title·body·place·people·photos·createdAt·author·eventId) 100% 보존');
+    eq([after55a.officerType, after55a.officerTypeId], ['동행부', 'dept_off'], '1225-55: sh55_a 새 태그 이름·id 반영');
+    eq([after55b.type, after55b.date, after55b.title, after55b.body, after55b.people, after55b.photos, after55b.createdAt, after55b.officerType, after55b.officerTypeId],
+      [before55b.type, before55b.date, before55b.title, before55b.body, before55b.people, before55b.photos, before55b.createdAt, '청년전체', 'all_off'], '1225-55: sh55_b 기존 필드 100% 보존 + officerType 만 변경');
+    eq(Object.keys(after55b).sort(), Object.keys(before55b).sort(), '1225-55: sh55_b 키 집합 변화 없음');
+    /* 로컬 미러도 즉시 반영 — '/' 키가 문자 그대로 최상위에 박히지 않는다 */
+    eq([C.data.together_fellowship.sh55_a.officerType, C.data.together_fellowship.sh55_a.officerTypeId, C.data.together_fellowship.sh55_b.officerType], ['동행부', 'dept_off', '청년전체'], '1225-55: 로컬 미러 즉시 반영(officerType·officerTypeId)');
+    ok(!Object.prototype.hasOwnProperty.call(C.data.together_fellowship, 'sh55_a/officerType') && !Object.prototype.hasOwnProperty.call(C.data.together_fellowship, 'sh55_a/officerTypeId'), '1225-55: 로컬 미러에 "id/필드" 리터럴 키 없음');
+    /* 껍데기 레코드: DB 그대로 · 목록/렌더/집계에서 안전하게 무시 */
+    eq(fb.db.together_fellowship.sh55_shell, { officerType: '동행부' }, '1225-55: 껍데기 레코드는 DB에서 수정·삭제하지 않음');
+    eq(F.entries('officer').map(e => e.id).sort(), ['sh55_a', 'sh55_b'], '1225-55: 껍데기 레코드는 entries(officer)에서 제외');
+    ok(['dept', 'officer', 'visit'].every(t => !F.entries(t).some(e => e.id === 'sh55_shell')), '1225-55: 껍데기 레코드는 어느 교제록 목록에도 안 나옴');
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'officer'; F.state.officer = { q: '', from: '', to: '', kind: '' };
+    let renderErr55 = null; try { F.render(doc.getElementById('app')); } catch (err) { renderErr55 = err; }
+    ok(!renderErr55, '1225-55: 껍데기 레코드가 있어도 임원교제 화면 렌더 정상');
+    let listErr55 = null, listHtml55 = ''; try { listHtml55 = F.listHtml('officer'); } catch (err) { listErr55 = err; }
+    ok(!listErr55 && listHtml55.indexOf('sh55_shell') < 0 && listHtml55.indexOf('sh55_a') >= 0, '1225-55: 껍데기 레코드는 목록 카드에 안 나오고 정상 기록만 표시');
+    let aggErr55 = null; try { F.orderMap('officer'); F.officerNumberMap(); F._fmByYm(F.entries('officer'), '2027-09'); F.officerCounts(); } catch (err) { aggErr55 = err; }
+    ok(!aggErr55, '1225-55: 껍데기 레코드가 있어도 번호·집계·월간 필터 함수 안전');
+    eq(C.events.linkedFellowship({ id: 'ev55_none', fellowshipId: 'sh55_shell', title: 'x', start: '2027-09-01' }), null, '1225-55: 일정에 껍데기가 연결돼도 linkedFellowship 은 null(무시)');
+    ok(!C.events.unlinkedFellowships().some(f => f.id === 'sh55_shell'), '1225-55: 연결 선택 목록에도 껍데기 레코드 없음');
+    eq(A.visitCount({ name: '동행부', gender: '' }), 0, '1225-55: 심방 횟수 집계도 껍데기 무시');
+
+    /* ---------- ⑤ applyOrder — 부서원 순서 저장도 평탄 키 · 기존 필드 보존 ---------- */
+    const memIds55 = A.members(true).map(m => m.id);
+    ok(memIds55.length >= 2, '1225-55: applyOrder 테스트용 부서원 2명 이상');
+    const memSnap55 = JSON.parse(JSON.stringify(fb.db.together_members));
+    const rev55 = memIds55.slice().reverse();
+    let sentOrder55 = null;
+    win.fetch = (u, opt) => {
+      if (String(u).indexOf('firebaseio.com') >= 0 && ((opt && opt.method) || 'GET') === 'PATCH' && String(u).indexOf('together_members') >= 0) sentOrder55 = JSON.parse(opt.body);
+      return realFetch55(u, opt);
+    };
+    const nOrd55 = await A.applyOrder(rev55); await flush(8);
+    win.fetch = realFetch55;
+    ok(nOrd55 > 0, '1225-55: applyOrder 변경 인원 반환(' + nOrd55 + '명)');
+    const okeys55 = Object.keys(sentOrder55 || {});
+    ok(okeys55.length > 0 && okeys55.every(k => /^[^/]+\/(order|updatedAt)$/.test(k)), '1225-55: applyOrder PATCH 키 = 전부 id/order·id/updatedAt 평탄 키');
+    ok(okeys55.filter(k => k.endsWith('/order')).every(k => typeof sentOrder55[k] === 'number'), '1225-55: applyOrder PATCH order 값은 전부 숫자(중첩 객체 없음)');
+    const m0after55 = fb.db.together_members[memIds55[0]], m0before55 = memSnap55[memIds55[0]];
+    eq([m0after55.name, m0after55.gender, m0after55.role, m0after55.phone, m0after55.birth, m0after55.duesType, m0after55.active, m0after55.createdAt],
+      [m0before55.name, m0before55.gender, m0before55.role, m0before55.phone, m0before55.birth, m0before55.duesType, m0before55.active, m0before55.createdAt], '1225-55: applyOrder 후에도 부서원 기존 필드(name·gender·role·phone·birth·duesType·active·createdAt) 100% 보존');
+    eq(memIds55.map(id => fb.db.together_members[id].order), memIds55.map((_, i) => memIds55.length - i), '1225-55: applyOrder → 뒤집은 순서 1..N 반영');
+    /* 원래 순서·updatedAt 복원 */
+    const restore55 = {};
+    memIds55.forEach(id => { const o = memSnap55[id]; if (o && o.order !== undefined) restore55[id + '/order'] = o.order; if (o && o.updatedAt !== undefined) restore55[id + '/updatedAt'] = o.updatedAt; });
+    await C.db.patch('together_members', restore55); await flush(6);
+    eq(memIds55.map(id => fb.db.together_members[id].order), memIds55.map(id => memSnap55[id].order), '1225-55: 부서원 order 원복');
+
+    /* 정리 */
+    for (const k of ['sh55_a', 'sh55_b', 'sh55_shell']) { try { await C.db.del('together_fellowship/' + k); } catch (err) {} }
+    await C.db.del('together_meta/officer_types'); await flush(4);
+    F.state.officer = { q: '', from: '', to: '', kind: '' };
+    C.ui.tab = 'home'; C.ui.fellowshipType = 'events';
     await flush(4);
   }
 

@@ -770,7 +770,8 @@
     for (var i = 0; i < (ids || []).length; i++) {
       var id = ids[i], m = src[id]; if (!m) continue;
       var next = i + 1;
-      if (Number(m.order) !== next) { patch[id] = { order: next, updatedAt: now }; changed++; }
+      /* 1225-55 긴급: PATCH는 얕게 덮어쓴다 → 'id/필드' 평탄한 multi-path 키로 보낸다(부서원 기존 필드 보존) */
+      if (Number(m.order) !== next) { patch[id + '/order'] = next; patch[id + '/updatedAt'] = now; changed++; }
     }
     if (!changed) return 0;
     await C.db.patch('together_members', patch);

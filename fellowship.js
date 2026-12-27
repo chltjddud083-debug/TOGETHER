@@ -684,10 +684,10 @@
       var target = null;
       for (var k = 0; k < clean.length; k++) if (clean[k].id === oldId) { target = clean[k]; break; }
       if (!target) target = clean[0];
-      var patch = {};
-      if (String(e.officerTypeId || '') !== target.id) patch.officerTypeId = target.id;
-      if (String(e.officerType || '') !== target.name) patch.officerType = target.name;
-      if (patch.officerTypeId || patch.officerType) patches[e.id] = patch;
+      /* 1225-55 긴급: Firebase RTDB PATCH는 얕게(shallow) 덮어쓴다 → 중첩 객체 { id: { field } } 대신
+         'id/필드' 평탄한 multi-path 키만 보낸다(기존 필드 type·date·title·body·people·photos·createdAt 보존). */
+      if (String(e.officerTypeId || '') !== target.id) patches[e.id + '/officerTypeId'] = target.id;
+      if (String(e.officerType || '') !== target.name) patches[e.id + '/officerType'] = target.name;
     });
     var btn = C.$('offTypesSave'); if (btn) btn.disabled = true;
     try {

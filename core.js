@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-54';
+  C.VERSION = '1225-55';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -642,6 +642,21 @@ window.TG = window.TG || {};
     else cur[segs[segs.length - 1]] = C.clone(val);
   }
   function delDeep(obj, segs) { if (!obj || typeof obj !== 'object') return; setDeep(obj, segs, null); }
+  /* 1225-55: Firebase RTDB PATCH 와 같은 얕은(shallow) multi-path 반영 — 키에 '/' 가 있으면 그 경로의 값을 통째로 교체한다 */
+  function applyPatch(base, segs, patch) {
+    if (!patch || typeof patch !== 'object') return;
+    var node = base;
+    for (var i = 0; i < segs.length; i++) {
+      if (!node || typeof node !== 'object') return;
+      if (node[segs[i]] == null || typeof node[segs[i]] !== 'object') node[segs[i]] = {};
+      node = node[segs[i]];
+    }
+    for (var k in patch) {
+      if (!Object.prototype.hasOwnProperty.call(patch, k)) continue;
+      var ks = String(k).split('/').filter(Boolean);
+      if (ks.length) setDeep(node, ks, patch[k]);
+    }
+  }
   function mergeDeep(obj, segs, patch) {
     if (segs.length === 0) {
       for (var k in patch) {
@@ -687,12 +702,12 @@ window.TG = window.TG || {};
         if (!TG.data[top] || typeof TG.data[top] !== 'object') TG.data[top] = {};
         setDeep(TG.data[top], segs.slice(1), val); saveCache(); return;
       }
-      if (segs.length > 1) { if (!TG.data[top] || typeof TG.data[top] !== 'object') TG.data[top] = {}; setDeep(TG.data[top], segs.slice(1), val); } else mergeDeep(TG.data[top] || (TG.data[top] = {}), [], val);
+      applyPatch(TG.data[top] || (TG.data[top] = {}), segs.slice(1), val);
       saveCache(); return;
     }
     var base = ensureBase(top);
     if (method === 'PUT') { if (segs.length === 1) TG.data[top] = val == null ? {} : C.clone(val); else setDeep(base, segs.slice(1), val); }
-    else if (method === 'PATCH') mergeDeep(base, segs.slice(1), val);
+    else if (method === 'PATCH') applyPatch(base, segs.slice(1), val);
     else if (method === 'DELETE') { if (segs.length === 1) TG.data[top] = {}; else delDeep(base, segs.slice(1)); }
     else if (method === 'POST') setDeep(base, segs.slice(1).concat(key), val);
     saveCache();
