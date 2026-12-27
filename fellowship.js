@@ -411,7 +411,7 @@
   };
   F.eventLabel = function (ev) {
     var range = ev.start + (ev.end && ev.end !== ev.start ? ' ~ ' + ev.end : '');
-    return range + ' · ' + (ev.title || '(제목 없음)');
+    return range + ' · ' + F.eventDisplayTitle(ev);
   };
   /* ---------------- 1225-61: 연결된 일정 교체·연동 해제 ----------------
      · 교제록(eventId) ↔ 달력 일정 연결을 언제든 해제(null)하거나 다른 일정으로 교체할 수 있다.
@@ -429,7 +429,7 @@
   };
   F.eventLinkLine = function (ev) {
     if (!ev || !F.eventLinkValid(ev)) return '연결된 일정 없음 (삭제됨)';
-    return '📅 ' + F._fmMd(ev.start) + ' ' + String(ev.title || '(제목 없음)');
+    return '📅 ' + F._fmMd(ev.start) + ' ' + F.eventDisplayTitle(ev);
   };
   /* 교체 후보 — 현재 연결 일정 제외 · 다른 교제록에 이미 연결된 일정 제외.
      같은 교제 분류(F.classifyEvent.type === type) 일정을 먼저, 나머지는 「전체 일정」 그룹으로. */
@@ -453,7 +453,7 @@
     return { same: same, other: other };
   };
   F.eventPickOptionHtml = function (ev) {
-    return '<option value="' + C.esc(ev.id) + '">' + C.esc(F._fmMd(ev.start) + ' ' + (ev.title || '(제목 없음)')) + '</option>';
+    return '<option value="' + C.esc(ev.id) + '">' + C.esc(F._fmMd(ev.start) + ' ' + F.eventDisplayTitle(ev)) + '</option>';
   };
   /* 선택 드롭다운 옵션 — 현재 연결(있으면 맨 위 선택) · 연결 안 함 · 같은 분류 일정 · 전체 일정 */
   F.eventLinkOptionsHtml = function (ctx) {
@@ -461,7 +461,7 @@
     var st = F.eventLinkStateOf(ctx.pendingId);
     var groups = F.replaceEventGroups(ctx.type, ctx.picking ? st.eventId : '', ctx.recordId || null);
     var html = '';
-    if (st.status === 'linked') html += '<option value="' + C.esc(st.eventId) + '" selected disabled>현재 연결 · ' + C.esc(F._fmMd(st.ev.start) + ' ' + (st.ev.title || '(제목 없음)')) + '</option>';
+    if (st.status === 'linked') html += '<option value="' + C.esc(st.eventId) + '" selected disabled>현재 연결 · ' + C.esc(F._fmMd(st.ev.start) + ' ' + F.eventDisplayTitle(st.ev)) + '</option>';
     else if (st.status === 'dangling') html += '<option value="' + C.esc(st.eventId) + '" selected disabled>연결된 일정 없음 (삭제됨)</option>';
     html += '<option value=""' + (st.status === 'none' ? ' selected' : '') + '>연결 안 함</option>';
     if (groups.same.length) html += '<optgroup label="' + C.esc((F.TYPES[ctx.type] ? F.TYPES[ctx.type].label : '이 교제') + ' 일정') + '">' + groups.same.map(F.eventPickOptionHtml).join('') + '</optgroup>';
@@ -985,8 +985,8 @@
       var titleHtml;
       /* 1225-63: 순번 배지 위치를 부서교제와 동일하게 제목 맨 앞으로 통일([1번] 제목) · 배지는 카드 태그색과 같은 톤 */
       if (type === 'officer') titleHtml = '<span class="entry-no off-no" id="fOffNo_' + C.esc(e.id) + '">' + (offMap[e.id] || 1) + '번</span> ' + '<i class="off-dot" style="background:' + C.esc(offRec.color) + '" aria-hidden="true"></i>' + C.esc(offRec.name);
-      else if (type === 'visit') titleHtml = (visitMap && visitMap[e.id] ? '<span class="entry-no" id="fVisitNo_' + C.esc(e.id) + '">' + visitMap[e.id] + '번</span> ' : '') + C.esc(e.title || '(제목 없음)');
-      else titleHtml = ((orderMap && orderMap[e.id] ? '<span class="entry-no">' + orderMap[e.id] + '번</span> ' : '') + C.esc(e.title || '(제목 없음)'));
+      else if (type === 'visit') titleHtml = (visitMap && visitMap[e.id] ? '<span class="entry-no" id="fVisitNo_' + C.esc(e.id) + '">' + visitMap[e.id] + '번</span> ' : '') + C.esc(F.recordDisplayTitle(e));
+      else titleHtml = ((orderMap && orderMap[e.id] ? '<span class="entry-no">' + orderMap[e.id] + '번</span> ' : '') + C.esc(F.recordDisplayTitle(e)));
       var noStyle = offRec ? ('--offdot:' + offRec.color + ';--no-fg:' + offRec.color + ';--no-bg:' + F.officerTint(offRec.color) + ';--no-bd:' + F.officerTint(offRec.color, 0.55) + ';border-left-color:' + offRec.color) : '';
       return '<div class="card fcard ' + (open ? 'open' : 'collapsed') + ' fcard-' + type + (offRec ? ' fcard-officer' : '') + '"' + (offRec ? ' style="' + C.esc(noStyle) + '"' : '') + ' data-id="' + C.esc(e.id) + '">' +
         '<button type="button" class="fcard-sum" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="TG.fellowship.toggleCard(this)">' +
@@ -2113,27 +2113,90 @@
     var k = ev ? (ev.fellowshipKind || ev.fellowshipPrefix || '') : '';
     return (k === 'dept' || k === 'officer' || k === 'visit') ? k : '';
   };
-  F.parseEventTitle = function (ev) {
-    var title = String((ev && ev.title) || '').trim();
-    var kind = F.eventPrefixKind(ev);
-    if (kind) {
-      var w = F.eventPrefixWord(kind), rest = title;
-      if (w && title.indexOf(w) === 0) rest = title.slice(w.length);
-      return { kind: kind, extra: rest.replace(/^\s+/, '').trim() };
+  /* 1225-64: 추가글 바깥 괄호 1겹 제거 — '(동계준비)' → '동계준비' · '((x))' → 'x'
+     짝이 안 맞으면('(a) (b)' 등) 그대로 둔다 */
+  F.stripEventExtraParens = function (s) {
+    var x = String(s == null ? '' : s).trim();
+    while (x.length >= 2) {
+      var open = x.charAt(0), close = x.charAt(x.length - 1);
+      if (!((open === '(' && close === ')') || (open === '（' && close === '）'))) break;
+      var depth = 0, ok = true;
+      for (var i = 0; i < x.length; i++) {
+        var ch = x.charAt(i);
+        if (ch === '(' || ch === '（') depth++;
+        else if (ch === ')' || ch === '）') { depth--; if (depth <= 0 && i < x.length - 1) { ok = false; break; } }
+        if (depth < 0) { ok = false; break; }
+      }
+      if (!ok || depth !== 0) break;
+      x = x.slice(1, -1).trim();
     }
-    for (var i = 0; i < F.EV_PREFIXES.length; i++) {
-      var p = F.EV_PREFIXES[i];
-      if (title.indexOf(p.word) === 0) return { kind: p.kind, extra: title.slice(p.word.length).replace(/^\s+/, '').trim() };
-    }
-    return { kind: '', extra: title };
+    return x;
   };
+  /* 1225-64: 머리말 + 추가글 → '<머리말> (<추가글>)' 괄호 형식 (추가글 비면 머리말만)
+     · 추가글에 이미 바깥 괄호를 적었으면 1겹만: '(동계준비)' → '임원교제 (동계준비)'
+     · 추가글에 머리말을 또 적었으면 중복 제거: '부서심방 김OO' → '부서심방 (김OO)' */
   F.composeEventTitle = function (kind, extra) {
     var w = F.eventPrefixWord(kind);
     var x = String(extra == null ? '' : extra).trim();
     if (!w) return x;
     if (!x) return w;
-    if (x === w || x.indexOf(w + ' ') === 0) return x;
-    return w + ' ' + x;
+    if (x.indexOf(w) === 0) {
+      var after = x.slice(w.length);
+      if (!after.trim()) return w;
+      if (/^[\s(（]/.test(after)) x = after.trim();
+    }
+    x = F.stripEventExtraParens(x);
+    if (!x || x === w) return w;
+    return w + ' (' + x + ')';
+  };
+  /* 1225-64: 제목에서 머리말의 종류·추가글을 안전하게 분리
+     · 새 괄호 형식 '임원교제 (동계준비)' · 기존 공백 형식 '임원교제 동계준비' · 붙여쓴 '임원교제(최)' 모두
+       { kind: 'officer', extra: '동계준비' | '최' } 로 분리
+     · 인자는 { title, fellowshipKind } 객체 또는 (title 문자열, kind 문자열) 둘 다 허용 */
+  F.parseEventTitle = function (evOrTitle, kindArg) {
+    var title, kind = '';
+    if (evOrTitle && typeof evOrTitle === 'object') {
+      title = String(evOrTitle.title == null ? '' : evOrTitle.title).trim();
+      kind = F.eventPrefixKind(evOrTitle);
+    } else {
+      title = String(evOrTitle == null ? '' : evOrTitle).trim();
+      kind = (kindArg === 'dept' || kindArg === 'officer' || kindArg === 'visit') ? kindArg : '';
+    }
+    var prefixKind = '', rest = title;
+    for (var i = 0; i < F.EV_PREFIXES.length; i++) {
+      var p = F.EV_PREFIXES[i];
+      if (title.indexOf(p.word) === 0) { prefixKind = p.kind; rest = title.slice(p.word.length); break; }
+    }
+    if (!kind && prefixKind) kind = prefixKind;
+    if (!kind) return { kind: '', extra: title };
+    var w = F.eventPrefixWord(kind);
+    if (w) {
+      if (prefixKind === kind) { /* rest 는 이미 머리말 뒤 */ }
+      else if (title.indexOf(w) === 0) rest = title.slice(w.length);
+      else rest = title;
+    } else rest = title;
+    rest = F.stripEventExtraParens(rest);
+    return { kind: kind, extra: rest };
+  };
+  /* 1225-64: 일정 제목 표시용 정규화 — 머리말로 시작하면 '머리말 (추가글)' 괄호 형식으로 (교제내용 제외) */
+  F.eventPrefixTitle = function (evOrTitle) {
+    var title = (evOrTitle && typeof evOrTitle === 'object') ? evOrTitle.title : evOrTitle;
+    var raw = String(title == null ? '' : title).trim();
+    if (!raw) return '';
+    var p = F.parseEventTitle({ title: raw });
+    if (!p.kind) return raw;
+    return F.composeEventTitle(p.kind, p.extra);
+  };
+  /* 1225-64: 일정 제목 표시 대표 헬퍼 — E.displayTitle(ev) 우선(교제내용 괄호 포함), 없으면 머리말 정규화 */
+  F.eventDisplayTitle = function (ev) {
+    if (C.events && C.events.displayTitle) return C.events.displayTitle(ev);
+    return F.eventPrefixTitle(ev) || '(제목 없음)';
+  };
+  /* 1225-64: 교제록 카드·선택 목록의 기록 제목 표시 — 머리말로 시작하면 괄호 형식으로 정규화(원본 e.title 불변) */
+  F.recordDisplayTitle = function (e) {
+    var title = (e && typeof e === 'object') ? e.title : e;
+    var norm = F.eventPrefixTitle(title);
+    return norm || '(제목 없음)';
   };
   F.classifyEvent = function (ev) {
     if (!ev || typeof ev !== 'object') return null;
@@ -2402,7 +2465,7 @@
     return '<label class="f-sync-row' + (checked ? ' on' : '') + '" for="fSyncChk_' + C.esc(eid) + '" data-sync-eid="' + C.esc(eid) + '">' +
       '<input type="checkbox" class="f-sync-chk" id="fSyncChk_' + C.esc(eid) + '" data-eid="' + C.esc(eid) + '"' + (checked ? ' checked' : '') + ' onchange="TG.fellowship.toggleSyncPick(this.getAttribute(\'data-eid\'),this.checked)">' +
       '<span class="f-sync-date">' + C.esc(F._fmMd(ev.start)) + '</span>' +
-      '<span class="f-sync-title">' + C.esc(ev.title || '(제목 없음)') + '</span>' +
+      '<span class="f-sync-title">' + C.esc(F.eventDisplayTitle(ev)) + '</span>' +
       (it.match ? '<span class="f-sync-link">연결</span>' : '') +
     '</label>';
   };
@@ -2541,7 +2604,7 @@
       /* 1225-63: 월간교제 부서심방은 「동행부」 태그 일정만 — 다른 태그(청년회·교회·전국)는 fellowshipKind 가 있어도 제외 */
       if (!F.isTogetherEvent(ev)) return;
       if (!F.isVisitEvent(ev)) return;
-      var title = String(ev.title || '').trim();
+      var title = F.eventPrefixTitle(ev);
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
       while (cur <= e && guard < 40) {
         if (cur.slice(0, 7) === ym) raw.push({ date: cur, kind: 'event', title: title, names: [], content: '', eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });
@@ -2623,7 +2686,7 @@
       /* 1225-63: 월간교제록은 전부 「동행부」 태그 일정만 — 다른 태그는 fellowshipKind 가 있어도 제외 */
       if (!F.isTogetherEvent(ev)) return;
       if (!F.isDeptEvent(ev)) return;
-      var t = String(ev.title || '').trim();
+      var t = F.eventPrefixTitle(ev);
       var content = F.oneLineContent(String(ev.fellowshipNote || '').trim(), 60);
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
       while (cur <= e && guard < 40) {
@@ -2633,6 +2696,18 @@
       }
     });
     return F._fmMergeDeptItems(raw);
+  };
+  /* 1225-64: 월간 부서교제 줄 — 제목 + (교제내용). 제목의 추가글 괄호와 교제내용이 같으면 중복으로 붙이지 않는다 */
+  F.fmTitleWithContent = function (title, content) {
+    var t = String(title == null ? '' : title).trim();
+    var c = String(content == null ? '' : content).trim();
+    if (!t) return c ? ('(' + c + ')') : '';
+    if (!c) return t;
+    var p = F.parseEventTitle({ title: t });
+    if (p.kind && p.extra && F._fmNormText(p.extra) === F._fmNormText(c)) return t;
+    var suffix = ' (' + c + ')';
+    if (t.slice(-suffix.length) === suffix) return t;
+    return t + suffix;
   };
   F._fmMergeDeptItems = function (raw) {
     var genericRe = /^(부서|부서별|전체)?교제$/;
@@ -2680,8 +2755,9 @@
       if (h.eventTitle) {
         /* 달력 일정 제목·교제내용이 최우선 — 교제록 제목은 덮어쓰지 않는다 */
         title = h.eventTitle;
-        /* 1225-62: 월간 부서교제 줄은 교제내용을 괄호로 — 「제목 (교제내용)」, 내용이 없으면 제목만 */
-        text = content ? (h.eventTitle + ' (' + content + ')') : h.eventTitle;
+        /* 1225-62: 월간 부서교제 줄은 교제내용을 괄호로 — 「제목 (교제내용)」, 내용이 없으면 제목만
+           1225-64: 제목이 이미 바깥 괄호로 정규화된 머리말 제목이면 같은 교제내용 중복 괄호 금지 */
+        text = content ? F.fmTitleWithContent(h.eventTitle, content) : h.eventTitle;
       } else {
         title = h.recTitle;
         text = h.recText || h.recTitle;
@@ -2699,7 +2775,7 @@
       /* 1225-63: 월간교제 부서임원교제는 「동행부」 태그 일정만 — 다른 태그(청년회·교회·전국)는 fellowshipKind 가 있어도 제외 */
       if (!F.isTogetherEvent(ev)) return;
       if (!F.isOfficerEvent(ev)) return;
-      var t = String(ev.title || '').trim() || '임원교제';
+      var t = F.eventPrefixTitle(ev) || '임원교제';
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
       while (cur <= e && guard < 40) {
         if (cur.slice(0, 7) === ym) raw.push({ date: cur, kind: 'event', title: t, text: t, content: '', eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });

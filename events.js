@@ -293,28 +293,39 @@
     });
     return list;
   };
-  /* 1225-63: 일정 제목 표시 헬퍼 — 부서교제 일정에 적은 교제내용(fellowshipNote)을 「제목 (교제내용)」로 괄호 표시.
-     · 원본 ev.title 은 절대 수정하지 않는다(편집 폼은 제목·교제내용을 따로 보여 준다).
-     · 임원교제·부서심방(fellowshipKind officer/visit)은 교제내용 숨김 정책이므로 제목만.
-     · fellowshipKind 가 없는 기존 일정은 F.classifyEvent 로 부서교제(dept) 판정될 때만 괄호.
-     · 이미 같은 괄호가 붙어 있으면 중복으로 붙이지 않는다. */
+  /* 1225-64 → 1225-63: 일정 제목 표시 헬퍼
+     · 머리말 뒤 추가글은 괄호 형식으로 정규화 — '임원교제 동계준비'/'임원교제(최)' → '임원교제 (동계준비)'/'임원교제 (최)'
+       (이미 '임원교제 (동계준비)' 면 그대로. 원본 ev.title 은 절대 수정하지 않는다)
+     · 부서교제(dept)에 교제내용(fellowshipNote)이 있으면 괄호로 덧붙인다 — 추가글과 같으면 중복 금지,
+       다르면 '부서교제 (추가글) (교제내용)'. 임원교제·부서심방(officer/visit)은 교제내용 숨김 정책(제목만).
+     · fellowshipKind 가 없는 기존 일정은 F.classifyEvent 로 부서교제(dept) 판정될 때만 교제내용 괄호. */
   E.displayTitle = function (ev) {
     if (!ev) return '(제목 없음)';
     var raw = String(ev.title == null ? '' : ev.title).trim();
-    var t = raw || '(제목 없음)';
+    var rawTitle = raw || '(제목 없음)';
     var note = String(ev.fellowshipNote == null ? '' : ev.fellowshipNote).replace(/\s+/g, ' ').trim();
-    if (!note) return t;
+    var parsed = null, base = rawTitle, extra = '';
+    if (C.fellowship && C.fellowship.parseEventTitle) {
+      parsed = C.fellowship.parseEventTitle({ title: raw });
+      if (parsed && parsed.kind) {
+        extra = String(parsed.extra || '').trim();
+        base = (C.fellowship.composeEventTitle) ? C.fellowship.composeEventTitle(parsed.kind, extra) : rawTitle;
+      }
+    }
+    if (!note) return base;
     var kind = String(ev.fellowshipKind || ev.fellowshipPrefix || '').trim();
-    if (kind && kind !== 'dept') return t;
-    var isDept = (kind === 'dept');
-    if (!isDept && !kind && C.fellowship && C.fellowship.classifyEvent) {
+    var effKind = kind || ((parsed && parsed.kind) || '');
+    var isDept = (effKind === 'dept');
+    if (!isDept && !effKind && C.fellowship && C.fellowship.classifyEvent) {
       var cls = C.fellowship.classifyEvent(ev);
       isDept = !!(cls && cls.type === 'dept');
     }
-    if (!isDept) return t;
+    if (!isDept) return base;
+    var norm = function (s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); };
+    if (extra && norm(extra) === note) return base;
     var suffix = ' (' + note + ')';
-    if (raw.slice(-suffix.length) === suffix) return raw;
-    return t + suffix;
+    if (base.slice(-suffix.length) === suffix) return base;
+    return base + suffix;
   };
   /* 홈의 다가오는 일정 항목 탭 → 교제록 › 일정 탭으로 이동해 해당 일정 카드 펼침·강조 */
   E.openFromHome = function (id) {
@@ -349,7 +360,7 @@
       if (st.typeIds && st.typeIds.length) { if (st.typeIds.indexOf(t.id || '') < 0) return false; }
       if (q) {
         var chk = E.checklistOf(ev).map(function (x) { return x.text; }).join(' ');
-        var hay = [ev.title, ev.place, ev.note, ev.time, t.name, chk, ev.author].join(' ').toLowerCase();
+        var hay = [ev.title, E.displayTitle(ev), ev.place, ev.note, ev.time, t.name, chk, ev.author].join(' ').toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
       return true;
@@ -666,7 +677,8 @@
   };
   E.fellowshipLabel = function (f) {
     var labels = { dept: '부서 교제록', officer: '임원 교제록', visit: '심방 교제록' };
-    return (f.date || '') + ' · ' + (labels[f.type] || '교제록') + ' · ' + (f.title || '(제목 없음)');
+    var tt = (C.fellowship && C.fellowship.recordDisplayTitle) ? C.fellowship.recordDisplayTitle(f) : (f.title || '(제목 없음)');
+    return (f.date || '') + ' · ' + (labels[f.type] || '교제록') + ' · ' + tt;
   };
   /* 카드 상세 버튼: 연결 있으면 누구나 바로 보기(열람 전용 포함), 없으면 임원 이상만 등록/교제록 선택.
      fromDay=true면 달력 날짜 팝업용 — 누르면 팝업을 먼저 닫고 이동/등록/선택한다 */
@@ -762,7 +774,8 @@
     var cls = (C.fellowship.classifyEvent) ? C.fellowship.classifyEvent(evObj) : null;
     var ft = cls ? cls.type : 'dept';
     var autoBody = (C.fellowship.autoBodyForEvent) ? C.fellowship.autoBodyForEvent(evObj, ft) : (ev.note || '');
-    C.fellowship.openForm(ft, null, { title: ev.title || '', date: ev.start || '', place: ev.place || '', body: autoBody, eventId: id, officerType: cls && cls.officerType || '', fellowshipNote: ev.fellowshipNote || '' });
+    var dispTitle = (C.fellowship.eventPrefixTitle) ? C.fellowship.eventPrefixTitle(evObj) : (ev.title || '');
+    C.fellowship.openForm(ft, null, { title: dispTitle, date: ev.start || '', place: ev.place || '', body: autoBody, eventId: id, officerType: cls && cls.officerType || '', fellowshipNote: ev.fellowshipNote || '' });
   };
   /* 달력 날짜 팝업에서 바로 교제록으로 — 팝업이 교제록 화면/폼을 가리지 않게 먼저 닫는다 */
   E.openFellowshipFromDay = function (id) { E.closeDay(); E.openFellowship(id); };
@@ -1104,7 +1117,7 @@
   };
 
   /* 1225-60: 일정 머리말 칩(세그먼트) — 없음 | 부서교제 | 임원교제 | 부서심방
-     · 머리말을 고르고 #evTitle 에 추가글을 적으면 저장 제목은 '<머리말> <추가글>'(추가글이 비면 머리말만)
+     · 머리말을 고르고 #evTitle 에 추가글을 적으면 저장 제목은 '<머리말> (<추가글>)' 괄호 형식(추가글이 비면 머리말만)
      · fellowshipKind('' | 'dept' | 'officer' | 'visit') 도 함께 저장 — F.classifyEvent 가 태그와 무관하게 최우선 분류 */
   E.PREFIXES = [
     { kind: '', label: '없음' },
@@ -1131,7 +1144,9 @@
     if (C.fellowship && C.fellowship.composeEventTitle) return C.fellowship.composeEventTitle(kind, extra);
     var w = E.prefixWord(kind), x = String(extra == null ? '' : extra).trim();
     if (!w) return x;
-    return x ? (w + ' ' + x) : w;
+    if (!x) return w;
+    x = x.replace(/^\(([\s\S]*)\)$/, '$1').trim();
+    return x ? (w + ' (' + x + ')') : w;
   };
   E.setPrefix = function (kind) {
     if (['dept', 'officer', 'visit'].indexOf(kind) < 0) kind = '';
@@ -1256,7 +1271,7 @@
       if (!E.form) return;
       var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
       var rawTitle = C.val('evTitle'), start = C.val('evStart'), end = C.val('evEnd');
-      /* 1225-60: 머리말 칩 + 추가글 → 저장 제목 '<머리말> <추가글>' (없음이면 입력 제목 그대로) */
+      /* 1225-60 → 1225-64: 머리말 칩 + 추가글 → 저장 제목 '<머리말> (<추가글>)' 괄호 형식 (없음이면 입력 제목 그대로) */
       var prefixKind = (E.form && E.form.prefixKind) || '';
       if (['dept', 'officer', 'visit'].indexOf(prefixKind) < 0) prefixKind = '';
       var title = prefixKind ? E.composeTitle(prefixKind, rawTitle) : rawTitle;

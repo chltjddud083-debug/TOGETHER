@@ -578,6 +578,8 @@
         var eid = (typeof opt.getEventId === 'function') ? (opt.getEventId() || '') : (opt.linkedEventId || '');
         var ev = eid ? ((C.data && C.data.together_events) || {})[eid] : null;
         var et = ev && typeof ev.title === 'string' ? trim(ev.title) : '';
+        /* 1225-64: 머리말 뒤 추가글은 괄호 형식으로 — '부서교제 동계준비' → '부서교제 (동계준비)' (원본 ev.title 불변) */
+        if (et && C.fellowship && C.fellowship.eventPrefixTitle) et = C.fellowship.eventPrefixTitle(ev) || et;
         if (et) return et;
         var o = trim(orgInp.value) || opt.defaultOrg || '동행부';
         return o + ' 부서별교제';
