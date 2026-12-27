@@ -293,6 +293,29 @@
     });
     return list;
   };
+  /* 1225-63: 일정 제목 표시 헬퍼 — 부서교제 일정에 적은 교제내용(fellowshipNote)을 「제목 (교제내용)」로 괄호 표시.
+     · 원본 ev.title 은 절대 수정하지 않는다(편집 폼은 제목·교제내용을 따로 보여 준다).
+     · 임원교제·부서심방(fellowshipKind officer/visit)은 교제내용 숨김 정책이므로 제목만.
+     · fellowshipKind 가 없는 기존 일정은 F.classifyEvent 로 부서교제(dept) 판정될 때만 괄호.
+     · 이미 같은 괄호가 붙어 있으면 중복으로 붙이지 않는다. */
+  E.displayTitle = function (ev) {
+    if (!ev) return '(제목 없음)';
+    var raw = String(ev.title == null ? '' : ev.title).trim();
+    var t = raw || '(제목 없음)';
+    var note = String(ev.fellowshipNote == null ? '' : ev.fellowshipNote).replace(/\s+/g, ' ').trim();
+    if (!note) return t;
+    var kind = String(ev.fellowshipKind || ev.fellowshipPrefix || '').trim();
+    if (kind && kind !== 'dept') return t;
+    var isDept = (kind === 'dept');
+    if (!isDept && !kind && C.fellowship && C.fellowship.classifyEvent) {
+      var cls = C.fellowship.classifyEvent(ev);
+      isDept = !!(cls && cls.type === 'dept');
+    }
+    if (!isDept) return t;
+    var suffix = ' (' + note + ')';
+    if (raw.slice(-suffix.length) === suffix) return raw;
+    return t + suffix;
+  };
   /* 홈의 다가오는 일정 항목 탭 → 교제록 › 일정 탭으로 이동해 해당 일정 카드 펼침·강조 */
   E.openFromHome = function (id) {
     C.ui.fellowshipType = 'events';
@@ -566,8 +589,8 @@
         var ev = b.ev, t = E.typeOf(ev), past = E.isPast(ev, today);
         var cls = 'ev-cal-bar' + (past ? ' past' : '') + (b.contL ? ' cont-l' : '') + (b.contR ? ' cont-r' : '');
         var style = 'grid-column:' + b.colStart + ' / span ' + b.colSpan + ';grid-row:' + (b.lane + 1) + ';background:' + C.esc(t.bg) + ';border-left-color:' + C.esc(t.color) + ';color:' + C.esc(t.color);
-        return '<button type="button" class="' + cls + '" data-date="' + b.startK + '" data-eid="' + C.esc(ev.id) + '" data-start="' + b.startK + '" data-end="' + b.endK + '" data-colstart="' + b.colStart + '" data-colspan="' + b.colSpan + '" data-lane="' + b.lane + '" style="' + style + '" title="' + C.esc(t.name + ' · ' + (ev.title || '') + ' · ' + ev.start + (E.endsOn(ev) !== ev.start ? ' ~ ' + E.endsOn(ev) : '')) + '" onclick="event.stopPropagation();TG.events.openDay(\'' + b.startK + '\',\'' + E.jsq(ev.id) + '\')">' +
-          C.esc(ev.title || '(제목 없음)') + '</button>';
+        return '<button type="button" class="' + cls + '" data-date="' + b.startK + '" data-eid="' + C.esc(ev.id) + '" data-start="' + b.startK + '" data-end="' + b.endK + '" data-colstart="' + b.colStart + '" data-colspan="' + b.colSpan + '" data-lane="' + b.lane + '" style="' + style + '" title="' + C.esc(t.name + ' · ' + E.displayTitle(ev) + ' · ' + ev.start + (E.endsOn(ev) !== ev.start ? ' ~ ' + E.endsOn(ev) : '')) + '" onclick="event.stopPropagation();TG.events.openDay(\'' + b.startK + '\',\'' + E.jsq(ev.id) + '\')">' +
+          C.esc(E.displayTitle(ev)) + '</button>';
       }).join('');
       return '<div class="ev-cal-week' + (wkHoli ? ' has-holi' : '') + '" data-week="' + wi + '">' +
         '<div class="ev-cal-days">' + daysHtml + '</div>' +
@@ -791,7 +814,7 @@
       '<span class="ev-card-date">📅 ' + dateTxt + '</span>' +
       (ev.time ? '<span class="ev-card-time">⏰ ' + C.esc(ev.time) + '</span>' : '<span class="ev-card-time ev-all-day">종일</span>') +
       '</span>' +
-      '<span class="ev-card-title">' + C.esc(ev.title || '(제목 없음)') + '</span>' +
+      '<span class="ev-card-title">' + C.esc(E.displayTitle(ev)) + '</span>' +
       sumChk +
       '</span>' +
       '<span class="ev-card-chev" aria-hidden="true">' + (open ? '▴' : '▾') + '</span>' +
@@ -934,7 +957,7 @@
         (rep !== 'none' ? '<span class="ev-badge repeat">🔁 ' + C.esc(E.repeatLabel(rep)) + '</span>' : '') +
         '<button type="button" class="btn small ghost ev-day-go" aria-label="일정 카드로 이동" onclick="TG.events.goToCard(\'' + E.jsq(ev.id) + '\')">카드로 이동 ↓</button>' +
         '</div>' +
-        '<div class="ev-day-title">' + C.esc(ev.title || '(제목 없음)') + '</div>' +
+        '<div class="ev-day-title">' + C.esc(E.displayTitle(ev)) + '</div>' +
         '<div class="ev-day-line">' + spanTxt + '</div>' +
         (ev.time ? '<div class="ev-day-line">⏰ ' + C.esc(ev.time) + '</div>' : '<div class="ev-day-line ev-all-day">🕐 종일</div>') +
         (ev.place ? '<div class="ev-day-line">📍 ' + C.esc(ev.place) + '</div>' : '') +

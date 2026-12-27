@@ -742,7 +742,8 @@
     var list = F.filtered(type);
     return '<div class="card f-section" data-ftype="' + type + '">' +
       '<div class="card-head"><div><div class="card-title">' + t.icon + ' ' + t.label + '</div><div class="card-sub">' + t.sub + ' · ' + list.length + '건</div></div>' +
-      (can ? '<button type="button" class="btn primary small" id="fNew_' + type + '" onclick="TG.fellowship.openForm(\'' + type + '\')">➕ 새 기록</button>' : '<span class="muted small">🔒 열람 전용</span>') +
+      /* 1225-63: 일정 연동 없이는 새 교제록을 쓸 수 없으므로 「➕ 새 기록」 버튼 제거 — 「📅 달력 일정 불러오기」로만 작성 */
+      (can ? '' : '<span class="muted small">🔒 열람 전용</span>') +
       '</div>' +
       '<div class="f-tools">' +
       '<input class="input f-search" id="fQ_' + type + '" type="search" placeholder="🔍 제목·참여자·장소·내용 검색" value="' + C.esc(st.q) + '" oninput="TG.fellowship.setQuery(\'' + type + '\',this.value)">' +
@@ -937,7 +938,11 @@
     var list = F.filtered(type);
     if (!list.length) {
       var st = F.state[type] || {};
-      return '<div class="empty">' + ((st.q || (type === 'officer' && st.kind)) ? '검색·분류 조건에 맞는 기록이 없습니다.' : '아직 기록이 없습니다. 첫 교제를 남겨 보세요.') + '</div>';
+      var isFiltered = !!(st.q || (type === 'officer' && st.kind));
+      /* 1225-63: 빈 목록에서도 새 기록 작성 버튼 없이 「📅 달력 일정 불러오기」만 남긴다 */
+      var emptySync = (!isFiltered && C.auth.isOfficer())
+        ? '<div class="f-empty-act"><button type="button" class="btn primary small f-sync-btn" id="fSyncEmpty_' + type + '" onclick="TG.fellowship.openSyncPicker(\'' + type + '\')">📅 달력 일정 불러오기</button></div>' : '';
+      return '<div class="empty f-empty">' + (isFiltered ? '검색·분류 조건에 맞는 기록이 없습니다.' : '아직 기록이 없습니다. 달력 일정을 불러와 교제록을 시작해 보세요.') + emptySync + '</div>';
     }
     var me = C.auth.me();
     var officer = C.auth.isOfficer();
@@ -978,10 +983,12 @@
       /* 1225-54: 임원교제 카드 — 설정한 태그 색으로 왼쪽 컬러 띠·제목 앞 점을 칠한다 */
       var offRec = type === 'officer' ? F.officerTypeRecord(e) : null;
       var titleHtml;
-      if (type === 'officer') titleHtml = '<i class="off-dot" style="background:' + C.esc(offRec.color) + '" aria-hidden="true"></i>' + C.esc(offRec.name) + ' <span class="entry-no off-no" id="fOffNo_' + C.esc(e.id) + '">' + (offMap[e.id] || 1) + '번</span>';
+      /* 1225-63: 순번 배지 위치를 부서교제와 동일하게 제목 맨 앞으로 통일([1번] 제목) · 배지는 카드 태그색과 같은 톤 */
+      if (type === 'officer') titleHtml = '<span class="entry-no off-no" id="fOffNo_' + C.esc(e.id) + '">' + (offMap[e.id] || 1) + '번</span> ' + '<i class="off-dot" style="background:' + C.esc(offRec.color) + '" aria-hidden="true"></i>' + C.esc(offRec.name);
       else if (type === 'visit') titleHtml = (visitMap && visitMap[e.id] ? '<span class="entry-no" id="fVisitNo_' + C.esc(e.id) + '">' + visitMap[e.id] + '번</span> ' : '') + C.esc(e.title || '(제목 없음)');
       else titleHtml = ((orderMap && orderMap[e.id] ? '<span class="entry-no">' + orderMap[e.id] + '번</span> ' : '') + C.esc(e.title || '(제목 없음)'));
-      return '<div class="card fcard ' + (open ? 'open' : 'collapsed') + (offRec ? ' fcard-officer' : '') + '"' + (offRec ? ' style="--offdot:' + C.esc(offRec.color) + ';border-left-color:' + C.esc(offRec.color) + '"' : '') + ' data-id="' + C.esc(e.id) + '">' +
+      var noStyle = offRec ? ('--offdot:' + offRec.color + ';--no-fg:' + offRec.color + ';--no-bg:' + F.officerTint(offRec.color) + ';--no-bd:' + F.officerTint(offRec.color, 0.55) + ';border-left-color:' + offRec.color) : '';
+      return '<div class="card fcard ' + (open ? 'open' : 'collapsed') + ' fcard-' + type + (offRec ? ' fcard-officer' : '') + '"' + (offRec ? ' style="' + C.esc(noStyle) + '"' : '') + ' data-id="' + C.esc(e.id) + '">' +
         '<button type="button" class="fcard-sum" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="TG.fellowship.toggleCard(this)">' +
         '<span class="fcard-sum-main"><span class="fcard-title">' + titleHtml + '</span>' +
         '<span class="fcard-sumline"><span class="tag t-' + type + '">' + t.tag + '</span><span class="fcard-date">' + C.fmtDay(e.date) + '</span>' + (e.author ? '<span class="fcard-author' + F.personCls(e.author) + '">· ' + C.esc(e.author) + '</span>' : '') + linkBadge + '</span></span>' +
@@ -1235,8 +1242,17 @@
   };
 
   /* preset(선택): { title, date, place, body, people, eventId } — 새 등록 값을 미리 채우고 저장 시 eventId로 일정과 연결 */
+  /* 1225-63: 일정 연동 없이는 새 교제록을 작성할 수 없다. 기존 기록(편집 id)은 그대로 열 수 있다. */
+  F.NO_EVENT_MSG = '달력 일정 불러오기로 먼저 일정을 연결해 주세요.';
+  F.canCreateNew = function (preset) {
+    var eid = (preset && typeof preset === 'object') ? String(preset.eventId || '') : '';
+    if (!eid) return false;
+    return F.eventLinkValid((C.data.together_events || {})[eid]);
+  };
   F.openForm = function (type, id, preset) {
     if (!C.auth.isOfficer()) { C.toast('교제록 작성·수정은 임원 이상만 할 수 있습니다.', 'info'); return; }
+    /* 1225-63: 연결된 일정(eventId) 없는 새 기록 생성 차단 — 코드·콘솔에서 직접 불러도 막고 안내한다 */
+    if (!id && !F.canCreateNew(preset)) { C.toast(F.NO_EVENT_MSG, 'info'); return; }
     /* 1225-49: 부서 교제록은 별도 폼 모달 없이 통합 포스터 화면 하나로 바로 연다 (새 기록·수정·포스터 모두 같은 화면) */
     if (type === 'dept') { F.openDeptUnified(id, preset); return; }
     preset = (preset && typeof preset === 'object' && !Array.isArray(preset)) ? preset : null;
@@ -1414,6 +1430,8 @@
       /* 1225-61: 연결 일정은 폼 상태(F.form.eventId)가 유일한 기준 — 「연결 안 함」·「연동 해제」·「교체」 모두 여기 반영된다 */
       var newEventId = String(F.form.eventId || '');
       var origEventId = String(F.form.eventOrigId || '');
+      /* 1225-63: 일정 연동 없는 새 교제록 저장 차단(작성 중 연동 해제 포함) — 기존 기록 수정은 그대로 */
+      if (!id && !F.eventLinkValid((C.data.together_events || {})[newEventId])) throw new Error(F.NO_EVENT_MSG);
       if (newEventId) {
         var pickedEv = (C.data.together_events || {})[newEventId];
         if (!F.eventLinkValid(pickedEv)) {
@@ -1704,6 +1722,8 @@
     /* 1225-53: 포스터는 부서교제록(dept) 전용 — 임원교제·심방교제에서는 포스터 화면을 열지 않는다 */
     if (type !== 'dept') { C.toast('포스터는 부서교제록에서만 만들 수 있습니다.', 'info'); return; }
     var seed = draft && draft.seed ? draft.seed : null;
+    /* 1225-63: 일정 연동(eventId) 없는 새 부서교제록 열기 차단 — 기존 기록 수정·열람은 그대로 */
+    if (!id && !F.canCreateNew(seed)) { C.toast(F.NO_EVENT_MSG, 'info'); return; }
     var me = C.auth.me();
     var canSave = orig ? (C.auth.isOfficer() || !!(me && orig.authorKey === me.key)) : C.auth.isOfficer();
     var unified = true;   /* 1225-49/53: 부서 교제록만 언제나 통합 포스터 화면 */
@@ -1779,6 +1799,8 @@
     if (!C.isYmd(dv)) return Promise.reject(new Error('날짜를 선택하세요.'));
     var unified = true;
     var newEventId = String((fields && fields.eventId) || '');
+    /* 1225-63: 새 부서교제록은 연결된 일정이 있어야만 저장 — 작성 중 연동 해제 후 저장도 차단 */
+    if (!orig && !F.eventLinkValid((C.data.together_events || {})[newEventId])) return Promise.reject(new Error(F.NO_EVENT_MSG));
     var org = String(fields.org || '').trim();
     var seedPeople = seed && Array.isArray(seed.people) ? seed.people.slice() : [];
     var origPeople = orig && Array.isArray(orig.people) ? orig.people.slice() : [];
@@ -2393,6 +2415,9 @@
       return F.syncPickRowHtml(it, on);
     }).join('');
     return '<div class="f-sync-bar">' +
+      /* 1225-63: 불러올 일정이 있어도 새 일정을 바로 등록하러 갈 수 있는 작은 링크 */
+      '<button type="button" class="f-sync-newlink" id="fSyncNewEv" onclick="TG.fellowship.goRegisterEventFromSync(\'' + F.jsq(st.type) + '\')">＋ 새 일정 등록</button>' +
+      '<span class="f-sync-spacer"></span>' +
       '<button type="button" class="f-sync-txt" id="fSyncPickAll" onclick="TG.fellowship.setAllSyncPick(true)">전체</button>' +
       '<span class="f-sync-sep" aria-hidden="true">·</span>' +
       '<button type="button" class="f-sync-txt" id="fSyncPickNone" onclick="TG.fellowship.setAllSyncPick(false)">해제</button>' +
@@ -2403,11 +2428,42 @@
       '<button type="button" class="btn primary" id="fSyncPickGo" onclick="TG.fellowship.runSyncPick()"' + (n ? '' : ' disabled') + '>불러오기 (' + n + ')</button>' +
     '</div>';
   };
+  /* 1225-63: 불러올 새 일정이 0건일 때 안내 모달 — 「📅 일정 등록하러 가기」로 교제록 › 일정 탭 + 해당 분류 머리말 칩이 선택된 일정 추가 폼을 연다 */
+  F.SYNC_EMPTY_MSG = '불러올 새 일정이 없어요. 달력에서 먼저 일정을 등록해 주세요.';
+  F.SYNC_PREFIX_KIND = { dept: 'dept', officer: 'officer', visit: 'visit' };
+  F.syncEmptyHtml = function (type) {
+    return '<div class="f-sync-empty" id="fSyncEmptyBox">' +
+      '<div class="f-sync-empty-msg" id="fSyncEmptyMsg">' + C.esc(F.SYNC_EMPTY_MSG) + '</div>' +
+      '<div class="modal-actions">' +
+      '<button type="button" class="btn ghost" id="fSyncEmptyClose" onclick="TG.closeModal()">닫기</button>' +
+      '<button type="button" class="btn primary" id="fSyncEmptyGo" onclick="TG.fellowship.goRegisterEventFromSync(\'' + F.jsq(type) + '\')">📅 일정 등록하러 가기</button>' +
+      '</div></div>';
+  };
+  F.goRegisterEventFromSync = function (type) {
+    if (C.closeModal) C.closeModal();
+    F._syncPick = null;
+    if (!C.auth.isOfficer()) { C.toast('일정 추가·수정은 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    var kind = F.SYNC_PREFIX_KIND[type] || '';
+    /* 교제록 › 일정 탭으로 이동 */
+    C.ui.fellowshipType = 'events';
+    if (C.saveRoute) C.saveRoute();
+    if (C.ui.tab === 'fellowship') { if (C.app && C.app.render) C.app.render(); else F.render(C.$('app')); }
+    else if (C.app && C.app.go) C.app.go('fellowship');
+    else { C.ui.tab = 'fellowship'; F.render(C.$('app')); }
+    if (!C.events || !C.events.openForm) { C.toast('일정 모듈을 불러오지 못했습니다.', 'error'); return false; }
+    C.events.openForm(null, kind ? { fellowshipKind: kind } : null);
+    return true;
+  };
   F.openSyncPicker = function (type) {
     if (!C.auth.isOfficer()) { C.toast('달력 일정 불러오기는 임원 이상만 할 수 있습니다.', 'info'); return; }
     if (['dept', 'officer', 'visit'].indexOf(type) < 0) return;
     var items = F.syncCandidates(type);
-    if (!items.length) { C.toast('불러올 새 일정이 없어요.', 'info'); return; }
+    if (!items.length) {
+      /* 1225-63: 0건이면 토스트로 끝내지 않고 안내 모달(닫기 / 📅 일정 등록하러 가기) */
+      F._syncPick = null;
+      C.modal('달력 일정 불러오기', F.syncEmptyHtml(type), { id: 'fSyncEmptyModal' });
+      return;
+    }
     F._syncPick = { type: type, items: items, sel: {} };
     C.modal('달력 일정 불러오기', F.syncPickerHtml(), { wide: true, id: 'fSyncPickModal' });
   };
@@ -2482,6 +2538,8 @@
     var raw = [];
     var evList = evs || F.monthEvents(ym);
     evList.forEach(function (ev) {
+      /* 1225-63: 월간교제 부서심방은 「동행부」 태그 일정만 — 다른 태그(청년회·교회·전국)는 fellowshipKind 가 있어도 제외 */
+      if (!F.isTogetherEvent(ev)) return;
       if (!F.isVisitEvent(ev)) return;
       var title = String(ev.title || '').trim();
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
@@ -2562,6 +2620,8 @@
     var raw = [];
     var evList = evs || F.monthEvents(ym);
     evList.forEach(function (ev) {
+      /* 1225-63: 월간교제록은 전부 「동행부」 태그 일정만 — 다른 태그는 fellowshipKind 가 있어도 제외 */
+      if (!F.isTogetherEvent(ev)) return;
       if (!F.isDeptEvent(ev)) return;
       var t = String(ev.title || '').trim();
       var content = F.oneLineContent(String(ev.fellowshipNote || '').trim(), 60);
@@ -2636,6 +2696,8 @@
     var raw = [];
     var evList = evs || F.monthEvents(ym);
     evList.forEach(function (ev) {
+      /* 1225-63: 월간교제 부서임원교제는 「동행부」 태그 일정만 — 다른 태그(청년회·교회·전국)는 fellowshipKind 가 있어도 제외 */
+      if (!F.isTogetherEvent(ev)) return;
       if (!F.isOfficerEvent(ev)) return;
       var t = String(ev.title || '').trim() || '임원교제';
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
@@ -2709,8 +2771,9 @@
       if (!F.isTogetherEvent(ev)) return;
       if (F.isVisitEvent(ev) || F.isOfficerEvent(ev) || F.isDeptEvent(ev)) return;
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
+      var dtEv = (C.events && C.events.displayTitle) ? C.events.displayTitle(ev) : (ev.title || '(제목 없음)');
       while (cur <= e && guard < 40) {
-        if (cur.slice(0, 7) === ym) add(cur, { kind: 'event', text: ev.title, title: ev.title });
+        if (cur.slice(0, 7) === ym) add(cur, { kind: 'event', text: dtEv, title: dtEv });
         if (cur.slice(0, 7) > ym) break;
         cur = fmNextDay(cur); guard++;
       }

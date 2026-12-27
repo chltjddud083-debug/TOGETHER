@@ -356,7 +356,7 @@
       return '<button type="button" class="up-row" id="' + rowId + '" data-eid="' + C.esc(ev.id) + '" onclick="TG.events.openFromHome(\'' + Ev.jsq(ev.id) + '\')">' +
         '<i class="up-dot" style="background:' + C.esc(ty.color) + '" title="' + C.esc(ty.name) + '" aria-label="' + C.esc(ty.name) + '"></i>' +
         '<span class="up-date">' + dt + '</span>' +
-        '<span class="up-title">' + C.esc(ev.title || '(제목 없음)') + '</span>' +
+        '<span class="up-title">' + C.esc(Ev.displayTitle ? Ev.displayTitle(ev) : (ev.title || '(제목 없음)')) + '</span>' +
         (sb ? '<span class="up-dd up-' + sb.cls + '">' + C.esc(sb.text) + '</span>' : '') +
         '</button>';
     }).join('');
@@ -378,7 +378,7 @@
         '<button type="button" class="up-sum" id="homeUpSum" aria-expanded="' + (upOpen ? 'true' : 'false') + '" aria-controls="homeUpBody" onclick="TG.home.toggleUpcoming()">' +
           '<span class="up-sum-main">' +
             '<span class="up-sum-title">📅 다가오는 일정 <span class="up-range">2주</span> · ' + upList.length + '건</span>' +
-            '<span class="up-preview">· ' + C.esc(near.title || '(제목 없음)') + ' ' + nearDt + (nearSb ? ' ' + C.esc(nearSb.text) : '') + '</span>' +
+            '<span class="up-preview">· ' + C.esc(Ev.displayTitle ? Ev.displayTitle(near) : (near.title || '(제목 없음)')) + ' ' + nearDt + (nearSb ? ' ' + C.esc(nearSb.text) : '') + '</span>' +
           '</span>' +
           '<span class="up-chev" aria-hidden="true">' + (upOpen ? '▴' : '▾') + '</span>' +
         '</button>' +
