@@ -407,7 +407,7 @@
       evRow.appendChild(el('span', 'fp-map off', '포스터 미반영'));
       evBox.appendChild(evRow);
       evBox.appendChild(el('p', 'fp-hint', '달력 일정과 교제록을 연결해요. 포스터에는 그려지지 않아요.')).id = 'fpEventHint';
-      var evInner = el('div', 'fp-eventin'); evInner.innerHTML = opt.eventLinkHtml;
+      var evInner = el('div', 'fp-eventin'); evInner.id = 'fpEventIn'; evInner.innerHTML = opt.eventLinkHtml;
       evBox.appendChild(evInner);
       recBox.appendChild(evBox);
     }
@@ -904,7 +904,8 @@
         o.title = titleInp ? trim(titleInp.value) : '';
         o.place = placeInp ? trim(placeInp.value) : '';
         var sel = document.getElementById('fExistingEvent');
-        o.eventId = (opt.linkedEventId || '') || (sel && sel.value ? sel.value : '');
+        /* 1225-61: 연결 일정은 fellowship.js 의 연결 상태(해제·교체 반영)를 읽는다 */
+        o.eventId = (typeof opt.getEventId === 'function') ? (opt.getEventId() || '') : ((opt.linkedEventId || '') || (sel && sel.value ? sel.value : ''));
         var also = document.getElementById('fAlsoEvent');
         o.alsoEvent = !o.eventId && !!(also && also.checked);
         var et = document.getElementById('fEventType');

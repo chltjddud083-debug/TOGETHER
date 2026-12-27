@@ -64,7 +64,7 @@
       place: C.val('fPlace'), body: C.val('fBody'),
       people: (F.form.people || []).slice(),
       peopleAdd: C.val('fPeopleAdd'),
-      existingEventId: C.val('fExistingEvent') || '',
+      existingEventId: F.form.eventId || '',
       alsoEvent: !!(also && also.checked),
       eventTypeId: (also && also.checked) ? (C.val('fEventType') || '') : ''
     };
@@ -413,6 +413,195 @@
     var range = ev.start + (ev.end && ev.end !== ev.start ? ' ~ ' + ev.end : '');
     return range + ' · ' + (ev.title || '(제목 없음)');
   };
+  /* ---------------- 1225-61: 연결된 일정 교체·연동 해제 ----------------
+     · 교제록(eventId) ↔ 달력 일정 연결을 언제든 해제(null)하거나 다른 일정으로 교체할 수 있다.
+     · 연결 상태 표시: 「📅 M/D (요일) 제목」 · 일정이 사라진 끊긴 연결은 「연결된 일정 없음 (삭제됨)」
+     · 해제·교체는 eventId 연결 필드만 평탄 multi-path PATCH — 교제록 body·people·photos·일정 원본은 절대 건드리지 않는다. */
+  F.eventLinkValid = function (ev) {
+    return !!ev && typeof ev === 'object' && !Array.isArray(ev) && typeof ev.title === 'string' && C.isYmd(ev.start);
+  };
+  F.eventLinkStateOf = function (pendingId) {
+    var id = String(pendingId || '');
+    if (!id) return { status: 'none', eventId: '', ev: null };
+    var ev = (C.data.together_events || {})[id];
+    if (F.eventLinkValid(ev)) return { status: 'linked', eventId: id, ev: Object.assign({ id: id }, ev) };
+    return { status: 'dangling', eventId: id, ev: null };
+  };
+  F.eventLinkLine = function (ev) {
+    if (!ev || !F.eventLinkValid(ev)) return '연결된 일정 없음 (삭제됨)';
+    return '📅 ' + F._fmMd(ev.start) + ' ' + String(ev.title || '(제목 없음)');
+  };
+  /* 교체 후보 — 현재 연결 일정 제외 · 다른 교제록에 이미 연결된 일정 제외.
+     같은 교제 분류(F.classifyEvent.type === type) 일정을 먼저, 나머지는 「전체 일정」 그룹으로. */
+  F.replaceEventGroups = function (type, currentEventId, recordId) {
+    var events = C.data.together_events || {};
+    var same = [], other = [];
+    for (var k in events) {
+      if (!Object.prototype.hasOwnProperty.call(events, k) || k.charAt(0) === '_') continue;
+      var ev = events[k];
+      if (!F.eventLinkValid(ev)) continue;
+      if (currentEventId && k === currentEventId) continue;
+      var obj = Object.assign({ id: k }, ev);
+      var lf = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(obj) : null;
+      if (lf && lf.id !== recordId) continue;
+      if (ev.fellowshipId && ev.fellowshipId !== recordId) continue;
+      var cls = F.classifyEvent(obj);
+      if (cls && cls.type === type) same.push(obj); else other.push(obj);
+    }
+    var cmp = function (a, b) { return String(a.start || '').localeCompare(String(b.start || '')) || (a.createdAt || 0) - (b.createdAt || 0); };
+    same.sort(cmp); other.sort(cmp);
+    return { same: same, other: other };
+  };
+  F.eventPickOptionHtml = function (ev) {
+    return '<option value="' + C.esc(ev.id) + '">' + C.esc(F._fmMd(ev.start) + ' ' + (ev.title || '(제목 없음)')) + '</option>';
+  };
+  /* 선택 드롭다운 옵션 — 현재 연결(있으면 맨 위 선택) · 연결 안 함 · 같은 분류 일정 · 전체 일정 */
+  F.eventLinkOptionsHtml = function (ctx) {
+    ctx = ctx || {};
+    var st = F.eventLinkStateOf(ctx.pendingId);
+    var groups = F.replaceEventGroups(ctx.type, ctx.picking ? st.eventId : '', ctx.recordId || null);
+    var html = '';
+    if (st.status === 'linked') html += '<option value="' + C.esc(st.eventId) + '" selected disabled>현재 연결 · ' + C.esc(F._fmMd(st.ev.start) + ' ' + (st.ev.title || '(제목 없음)')) + '</option>';
+    else if (st.status === 'dangling') html += '<option value="' + C.esc(st.eventId) + '" selected disabled>연결된 일정 없음 (삭제됨)</option>';
+    html += '<option value=""' + (st.status === 'none' ? ' selected' : '') + '>연결 안 함</option>';
+    if (groups.same.length) html += '<optgroup label="' + C.esc((F.TYPES[ctx.type] ? F.TYPES[ctx.type].label : '이 교제') + ' 일정') + '">' + groups.same.map(F.eventPickOptionHtml).join('') + '</optgroup>';
+    if (groups.other.length) html += '<optgroup label="전체 일정">' + groups.other.map(F.eventPickOptionHtml).join('') + '</optgroup>';
+    if (!groups.same.length && !groups.other.length) html += '<option value="" disabled>교체할 다른 일정이 없습니다</option>';
+    return html;
+  };
+  /* 새 교제록일 때만: 일정도 함께 등록 체크박스 + 일정 종류 */
+  F.alsoEventRowHtml = function (draft) {
+    var types = (C.events && C.events.types) ? C.events.types() : [];
+    var opts = types.length
+      ? types.map(function (t) { return '<option value="' + C.esc(t.id) + '"' + (draft && draft.eventTypeId === t.id ? ' selected' : '') + '>' + C.esc(t.name) + '</option>'; }).join('')
+      : '<option value="">미분류</option>';
+    var on = !!(draft && draft.alsoEvent && !draft.existingEventId);
+    return '<div class="form-grid">' +
+      '<label class="keep-line"><input type="checkbox" id="fAlsoEvent"' + (on ? ' checked' : '') + ' onchange="TG.fellowship.toggleAlsoEvent(this.checked)"> 일정도 함께 등록</label>' +
+      '<label class="cfg-lab">일정 종류<select class="input" id="fEventType"' + (on ? '' : ' disabled') + '>' + opts + '</select></label>' +
+      '</div>';
+  };
+  /* 일정 연동 박스(폼 모달·부서 포스터 공용) — 현재 연결 표시 + 교체/연동 해제 + (교체 중이거나 미연결이면) 선택 드롭다운 */
+  F.eventLinkBoxHtml = function (ctx) {
+    ctx = ctx || {};
+    var st = F.eventLinkStateOf(ctx.pendingId);
+    var canEdit = ctx.canEdit !== false;
+    var picking = !!ctx.picking;
+    var origId = ctx.origId == null ? null : String(ctx.origId || '');
+    var curId = String(ctx.pendingId || '');
+    var changed = origId !== null && origId !== curId;
+    var html = '<div class="f-evlink' + (st.status === 'dangling' ? ' is-gone' : '') + '" id="fEventLink" data-status="' + st.status + '">';
+    if (st.status === 'none') {
+      html += '<div class="f-evcur none" id="fEvCur"><span class="f-evcur-txt muted" id="fEvCurTxt">연결 안 함</span></div>';
+    } else {
+      html += '<div class="f-evcur' + (st.status === 'dangling' ? ' gone' : '') + '" id="fEvCur">' +
+        '<span class="f-evcur-txt" id="fEvCurTxt">' + C.esc(st.status === 'linked' ? F.eventLinkLine(st.ev) : '연결된 일정 없음 (삭제됨)') + '</span>' +
+        (canEdit ? '<span class="f-evcur-acts">' +
+          '<button type="button" class="mini-btn" id="fEvReplaceBtn" onclick="TG.fellowship.eventLinkReplace()">교체</button>' +
+          '<button type="button" class="mini-btn danger" id="fEvUnlinkBtn" onclick="TG.fellowship.eventLinkUnlink()">연동 해제</button>' +
+        '</span>' : '') + '</div>';
+    }
+    if (changed && canEdit) {
+      html += '<div class="f-evlink-pending muted small" id="fEvPendingHint">' +
+        (curId ? (origId ? '저장하면 이 일정으로 교체돼요.' : '저장하면 이 일정과 연결돼요.') : '저장하면 일정 연동이 해제돼요. 교제록 내용·사진은 그대로 남아요.') + '</div>';
+    }
+    if (canEdit && (picking || st.status === 'none')) {
+      html += '<label class="cfg-lab" for="fExistingEvent">' + (picking ? '📅 교체할 일정 선택' : '📅 등록된 일정 선택') + '</label>' +
+        '<select class="input" id="fExistingEvent" onchange="TG.fellowship.pickExistingEvent(this.value)">' + F.eventLinkOptionsHtml(ctx) + '</select>';
+      if (picking) html += '<div class="f-evlink-hint muted small" id="fEvPickHint">다른 일정을 고르면 저장할 때 연결이 교체돼요.</div>';
+    }
+    if (canEdit && ctx.isNew && st.status === 'none') html += F.alsoEventRowHtml(ctx.draft);
+    html += '</div>';
+    return html;
+  };
+  F.currentFormLinkCtx = function () {
+    if (!F.form) return null;
+    return {
+      kind: 'form', type: F.form.type, recordId: F.form.id || null, isNew: !F.form.id,
+      pendingId: F.form.eventId || '', origId: F.form.eventOrigId || '', picking: !!F.form.linkPicking, canEdit: true,
+      draft: { alsoEvent: !!(C.$('fAlsoEvent') && C.$('fAlsoEvent').checked), eventTypeId: C.val('fEventType') || '', existingEventId: '' }
+    };
+  };
+  F.formLinkBoxHtml = function () {
+    var c = F.currentFormLinkCtx();
+    return c ? F.eventLinkBoxHtml(c) : '';
+  };
+  F._posterLink = null;
+  F.posterLinkBoxHtml = function () {
+    var s = F._posterLink;
+    if (!s) return '';
+    return F.eventLinkBoxHtml({
+      kind: 'poster', type: 'dept', recordId: s.recordId || null, isNew: !!s.isNew,
+      pendingId: s.pendingId || '', origId: s.origId || '', picking: !!s.picking, canEdit: s.canEdit !== false, draft: null
+    });
+  };
+  /* 지금 열려 있는 편집 화면(폼 모달 또는 부서 포스터)의 일정 연결 상태 핸들 */
+  F._linkHandle = function () {
+    var pbox = (typeof document !== 'undefined' && document.getElementById) ? document.getElementById('fpEventIn') : null;
+    if (pbox && F._posterLink) {
+      var s = F._posterLink;
+      return {
+        kind: 'poster',
+        getPending: function () { return s.pendingId || ''; }, setPending: function (v) { s.pendingId = v || ''; },
+        getPicking: function () { return !!s.picking; }, setPicking: function (b) { s.picking = !!b; },
+        recordId: s.recordId || null, type: 'dept', origId: s.origId || '',
+        render: function () { var b = document.getElementById('fpEventIn'); if (b) b.innerHTML = F.posterLinkBoxHtml(); }
+      };
+    }
+    if (F.form && F.form.type !== 'dept') {
+      return {
+        kind: 'form',
+        getPending: function () { return F.form.eventId || ''; }, setPending: function (v) { F.form.eventId = v || ''; },
+        getPicking: function () { return !!F.form.linkPicking; }, setPicking: function (b) { F.form.linkPicking = !!b; },
+        recordId: F.form.id || null, type: F.form.type, origId: F.form.eventOrigId || '',
+        render: function () { var b = C.$('fEventLinkBox'); if (b) b.innerHTML = F.formLinkBoxHtml(); }
+      };
+    }
+    return null;
+  };
+  F.eventLinkReplace = function () {
+    var h = F._linkHandle(); if (!h) return;
+    if (h.kind === 'poster' && F._posterLink && F._posterLink.canEdit === false) return;
+    h.setPicking(true); h.render();
+    try { var sel = C.$('fExistingEvent'); if (sel && sel.focus) sel.focus(); } catch (e) {}
+    if (h.kind === 'form') F.saveDraft();
+  };
+  F.eventLinkUnlink = function () {
+    var h = F._linkHandle(); if (!h) return;
+    if (h.kind === 'poster' && F._posterLink && F._posterLink.canEdit === false) return;
+    if (!h.getPending() && !h.getPicking()) return;
+    h.setPending(''); h.setPicking(false); h.render();
+    C.toast('저장하면 일정 연동이 해제됩니다. 교제록 내용·사진은 그대로 남아요.', 'info');
+    if (h.kind === 'form') F.saveDraft();
+  };
+  /* 1225-61: 연결 필드만 평탄 multi-path PATCH — 해제(null)·교체(newId) 공용.
+     together_fellowship: recId/eventId 만 변경. together_events: 옛 일정의 fellowshipId 가 이 교제록을 가리켰을 때만 null,
+     새 일정에는 fellowshipId=recId. 일정 원본(제목·날짜·장소·메모·교제내용·체크리스트)과 교제록 body·people·photos 는 그대로 둔다. */
+  F.writeEventFellowship = async function (eventId, recId) {
+    if (!eventId || !recId) return;
+    var ev = (C.data.together_events || {})[eventId];
+    if (ev && ev.fellowshipId === recId) return;
+    var p = {}; p[eventId + '/fellowshipId'] = recId;
+    try { await C.db.patch('together_events', p); } catch (err) {}
+  };
+  F.applyEventLinkPatch = async function (recId, oldEventId, newEventId) {
+    if (!recId) return false;
+    oldEventId = String(oldEventId || ''); newEventId = String(newEventId || '');
+    if (oldEventId === newEventId) return false;
+    var fp = {}; fp[recId + '/eventId'] = newEventId || null;
+    await C.db.patch('together_fellowship', fp);
+    var ep = {}, events = C.data.together_events || {};
+    if (oldEventId && oldEventId !== newEventId) {
+      var oldEv = events[oldEventId];
+      if (oldEv && oldEv.fellowshipId === recId) ep[oldEventId + '/fellowshipId'] = null;
+    }
+    if (newEventId) {
+      var newEv = events[newEventId];
+      if (newEv && newEv.fellowshipId !== recId) ep[newEventId + '/fellowshipId'] = recId;
+    }
+    if (Object.keys(ep).length) { try { await C.db.patch('together_events', ep); } catch (err) {} }
+    return true;
+  };
   /* 카드 상세 버튼: 연결 있으면 누구나 보기(열람 전용 포함), 없으면 임원 이상만 등록/기존 일정 선택 */
   F.eventBtnHtml = function (e, officer, compact) {
     var linked = F.linkedEvent(e);
@@ -484,8 +673,9 @@
       if (F.linkedEvent(Object.assign({ id: fid }, e))) throw new Error('이미 일정과 연결되어 있습니다.');
       var other = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(Object.assign({ id: eid }, ev)) : null;
       if (other || ev.fellowshipId) throw new Error('이미 다른 교제록과 연결된 일정입니다.');
-      await C.db.patch('together_fellowship/' + fid, { eventId: eid });
-      try { await C.db.patch('together_events/' + eid, { fellowshipId: fid }); } catch (err) {}
+      var linkP = {}; linkP[fid + '/eventId'] = eid;
+      await C.db.patch('together_fellowship', linkP);
+      await F.writeEventFellowship(eid, fid);
       C.closeModal();
       C.toast('일정과 연결되었습니다.', 'success');
       F.renderCurrent();
@@ -956,30 +1146,74 @@
         '<label class="cfg-lab">일정 종류<select class="input" id="fEventType"' + (draft && draft.alsoEvent && !draft.existingEventId ? '' : ' disabled') + '>' + opts + '</select></label>' +
         '</div>' : '');
   };
+  /* 1225-61: 일정 선택 드롭다운 변경 — '' = 연결 안 함(연동 해제), 일정 id = 연결(교체 포함)
+     선택은 폼 상태에만 반영하고 저장할 때 평탄 multi-path PATCH 로 기록한다. */
   F.pickExistingEvent = function (v) {
-    var box = C.$('fAlsoEvent'), s = C.$('fEventType');
-    if (v && box) box.checked = false;
-    if (s) s.disabled = !!v || !(box && box.checked);
-    /* 1225-58(추가): 새 교제록에서 일정을 고르면 그 일정의 제목+교제내용을 기본값으로 채운다(비어 있거나 직전 자동값일 때만) */
-    if (v && F.form && !F.form.id) {
-      var ev = (C.data.together_events || {})[v];
-      if (ev) {
-        var evObj = Object.assign({ id: v }, ev);
+    v = String(v == null ? '' : v);
+    var h = F._linkHandle(); if (!h) return;
+    var prev = h.getPending();
+    if (!v) {
+      var had = !!prev;
+      h.setPending(''); h.setPicking(false); h.render();
+      if (had) C.toast('저장하면 일정 연동이 해제됩니다.', 'info');
+      if (h.kind === 'form') F.saveDraft();
+      return;
+    }
+    var ev = (C.data.together_events || {})[v];
+    if (!F.eventLinkValid(ev)) { C.toast('선택한 일정을 찾을 수 없습니다.', 'error'); h.render(); return; }
+    var evObj = Object.assign({ id: v }, ev);
+    var otherF = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(evObj) : null;
+    if ((otherF && otherF.id !== h.recordId) || (ev.fellowshipId && ev.fellowshipId !== h.recordId)) {
+      C.toast('이미 다른 교제록과 연결된 일정입니다.', 'error'); h.render(); return;
+    }
+    var oldEv = prev ? (C.data.together_events || {})[prev] : null;
+    h.setPending(v); h.setPicking(false);
+    if (h.kind === 'form') {
+      var box = C.$('fAlsoEvent'); if (box) box.checked = false;
+      var s = C.$('fEventType'); if (s) s.disabled = true;
+      if (F.form && !F.form.id) {
+        /* 1225-58(추가): 새 교제록에서 일정을 고르면 그 일정의 제목+교제내용을 기본값으로 채운다(비어 있거나 직전 자동값일 때만) */
         var type = F.form.type;
         var autoBody = F.autoBodyForEvent(evObj, type);
         var bodyEl = C.$('fBody');
         if (bodyEl) {
-          var cur = String(bodyEl.value || '').trim(), prev = String(F.form.eventAutoBody || '').trim();
-          if (!cur || cur === prev) bodyEl.value = autoBody;
+          var cur = String(bodyEl.value || '').trim(), prevAuto = String(F.form.eventAutoBody || '').trim();
+          if (!cur || cur === prevAuto) bodyEl.value = autoBody;
         }
         F.form.eventAutoBody = autoBody;
         if (type !== 'officer') { var tEl = C.$('fTitle'); if (tEl && !String(tEl.value || '').trim()) tEl.value = ev.title || ''; }
-        var dEl = C.$('fDate'); if (dEl && (!String(dEl.value || '').trim() || dEl.value === C.today())) dEl.value = ev.start || '';
-        var pEl = C.$('fPlace'); if (pEl && !String(pEl.value || '').trim()) pEl.value = ev.place || '';
+        var dEl0 = C.$('fDate'); if (dEl0 && (!String(dEl0.value || '').trim() || dEl0.value === C.today())) dEl0.value = ev.start || '';
+        var pEl0 = C.$('fPlace'); if (pEl0 && !String(pEl0.value || '').trim()) pEl0.value = ev.place || '';
         if (type === 'officer') { var ot = F.officerTypeForEvent(evObj); if (ot && F.OFFICER_TYPES.indexOf(ot.name) >= 0) { F.form.officerType = ot.name; if (F.refreshOfficerChips) F.refreshOfficerChips(); } }
+      } else if (F.form && F.form.id) {
+        /* 1225-61: 교체 — 날짜는 새 일정에 맞추고, 장소는 비어 있거나 옛 일정 장소와 같을 때만 새 장소로. 본문·참석자·사진은 그대로 보존 */
+        var dEl = C.$('fDate'); if (dEl && C.isYmd(ev.start)) dEl.value = ev.start;
+        var pEl = C.$('fPlace');
+        if (pEl) {
+          var curP = String(pEl.value || '').trim();
+          if (!curP || (oldEv && curP === String(oldEv.place || '').trim())) pEl.value = ev.place || '';
+        }
+        C.toast('일정이 교체되었습니다. 날짜·장소는 새 일정에 맞췄고 본문·참석자·사진은 그대로예요.', 'success');
       }
+    } else if (h.kind === 'poster') {
+      /* 1225-61: 부서교제 포스터 교체 — 날짜·장소 입력칸을 새 일정에 맞춤(날짜가 바뀌면 포스터 첫 줄 자동 문구도 따라 갱신) */
+      var dEl2 = document.getElementById('fpDate');
+      if (dEl2 && C.isYmd(ev.start)) {
+        dEl2.value = ev.start;
+        try { dEl2.dispatchEvent(new Event('input', { bubbles: true })); dEl2.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+      }
+      var pEl2 = document.getElementById('fpPlace');
+      if (pEl2) {
+        var curP2 = String(pEl2.value || '').trim();
+        if (!curP2 || (oldEv && curP2 === String(oldEv.place || '').trim())) {
+          pEl2.value = ev.place || '';
+          try { pEl2.dispatchEvent(new Event('input', { bubbles: true })); pEl2.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+        }
+      }
+      C.toast('일정이 교체되었습니다. 날짜·장소는 새 일정에 맞췄고 본문·참석자·사진은 그대로예요.', 'success');
     }
-    F.saveDraft();
+    h.render();
+    if (h.kind === 'form') F.saveDraft();
   };
   F.toggleAlsoEvent = function (on) {
     var picked = C.val('fExistingEvent');
@@ -1028,9 +1262,13 @@
       eventId: null, draftKey: draftKey, restoredDraft: !!draft,
       basePreset: preset ? { date: preset.date, title: preset.title, place: preset.place, body: preset.body, people: preset.people, eventId: preset.eventId, officerType: preset.officerType } : null
     };
+    /* 1225-61: 연결 상태 — 원본 eventId(끊긴 연결 포함)를 보존하고, 연결 일정이 있으면 그 id를 쓴다 */
+    var rawEventId = id ? String((e && e.eventId) || '') : String((preset && preset.eventId) || '');
     var linkedEv = id ? F.linkedEvent(Object.assign({ id: id }, e || {}))
-      : ((preset && preset.eventId) ? F.linkedEvent({ id: null, eventId: preset.eventId }) : null);
-    F.form.eventId = linkedEv ? linkedEv.id : ((preset && preset.eventId) || null);
+      : (rawEventId ? F.linkedEvent({ id: null, eventId: rawEventId }) : null);
+    F.form.eventId = linkedEv ? linkedEv.id : rawEventId;
+    F.form.eventOrigId = id ? (linkedEv ? linkedEv.id : rawEventId) : '';
+    F.form.linkPicking = false;
     var baseDate = e && C.isYmd(e.date) ? e.date : (preset && C.isYmd(preset.date) ? preset.date : C.today());
     var basePlace = e ? (e.place || '') : (preset ? (preset.place || '') : '');
     var baseTitle = isOff53 ? baseOfficerType : (e ? (e.title || '') : (preset ? (preset.title || '') : ''));
@@ -1041,9 +1279,9 @@
     var initBody = draft ? draft.body : baseBody;
     F.form.baseSnapshot = {
       type: type, date: baseDate, title: baseTitle, officerType: baseOfficerType, place: basePlace, body: baseBody,
-      people: basePeople.slice(), peopleAdd: '', existingEventId: '', alsoEvent: false, eventTypeId: ''
+      people: basePeople.slice(), peopleAdd: '', existingEventId: F.form.eventId || '', alsoEvent: false, eventTypeId: ''
     };
-    F.form.snapshot = draft ? Object.assign({}, draft, { type: type, date: initDate, title: initTitle, officerType: initOfficerType, people: initPeople.slice() }) : Object.assign({}, F.form.baseSnapshot);
+    F.form.snapshot = draft ? Object.assign({}, draft, { type: type, date: initDate, title: initTitle, officerType: initOfficerType, people: initPeople.slice(), existingEventId: F.form.eventId || '' }) : Object.assign({}, F.form.baseSnapshot);
     /* 일정 카드에서 등록할 때만 종류 선택(부서/임원/심방) — 탭에서 직접 열면 그 탭 종류 그대로 */
     var typeSel = (!id && F.form.eventId)
       ? '<div class="form-grid"><label class="cfg-lab">교제록 종류<select class="input" id="fTypeSel" onchange="TG.fellowship.setFormType(this.value)">' +
@@ -1083,7 +1321,8 @@
       '<label class="flabel" for="fBody">본문 (교제 내용·기도제목)</label>' +
       '<textarea class="input textarea" id="fBody" rows="5" placeholder="나눈 이야기, 기도제목, 은혜를 적어 주세요">' + C.esc(initBody) + '</textarea>' +
       photoSectionHtml +
-      (linkedEv ? '<div class="foot-note">📅 연결된 일정: ' + C.esc(F.eventLabel(linkedEv)) + '</div>' : F.alsoEventHtml(!id, draft)) +
+      /* 1225-61: 연결된 일정 표시(📅 M/D (요일) 제목) + 교체·연동 해제 버튼 + 미연결/교체 시 선택 드롭다운 */
+      '<div class="f-evlink-wrap" id="fEventLinkBox">' + F.formLinkBoxHtml() + '</div>' +
       (draft ? '<div class="foot-note" id="fDraftNote">💾 임시저장된 내용을 불러왔어요. <button type="button" class="linklike" id="fDraftClear" onclick="TG.fellowship.clearDraft()">임시저장 지우기</button></div>' : '') +
       '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button>' +
       /* 1225-53: 포스터 기능은 부서교제록에만 — 임원교제·심방교제 폼에는 포스터 버튼 없음 */
@@ -1171,17 +1410,21 @@
       if (!C.isYmd(date)) throw new Error('날짜를 선택하세요.');
       if (!title) throw new Error('제목을 입력하세요.');
       var people = F.dedupePeople(F.form.people || []);
-      var existingEventId = C.val('fExistingEvent') || null;
-      var eventId = F.form.eventId || existingEventId || null;
-      if (existingEventId) {
-        var pickedEv = (C.data.together_events || {})[existingEventId];
-        if (!pickedEv) throw new Error('선택한 일정을 찾을 수 없습니다.');
-        var otherF = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(Object.assign({ id: existingEventId }, pickedEv)) : null;
-        if ((otherF && otherF.id !== id) || (pickedEv.fellowshipId && pickedEv.fellowshipId !== id)) throw new Error('이미 다른 교제록과 연결된 일정입니다.');
+      /* 1225-61: 연결 일정은 폼 상태(F.form.eventId)가 유일한 기준 — 「연결 안 함」·「연동 해제」·「교체」 모두 여기 반영된다 */
+      var newEventId = String(F.form.eventId || '');
+      var origEventId = String(F.form.eventOrigId || '');
+      if (newEventId) {
+        var pickedEv = (C.data.together_events || {})[newEventId];
+        if (!F.eventLinkValid(pickedEv)) {
+          if (newEventId !== origEventId) throw new Error('선택한 일정을 찾을 수 없습니다.');
+        } else {
+          var otherF = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(Object.assign({ id: newEventId }, pickedEv)) : null;
+          if ((otherF && otherF.id !== id) || (pickedEv.fellowshipId && pickedEv.fellowshipId !== id)) throw new Error('이미 다른 교제록과 연결된 일정입니다.');
+        }
       }
       /* 동시 등록은 새 등록 + 아직 연결 없음일 때만 */
       var alsoBox = C.$('fAlsoEvent');
-      var alsoEvent = !id && !eventId && !!(alsoBox && alsoBox.checked);
+      var alsoEvent = !id && !newEventId && !!(alsoBox && alsoBox.checked);
       var eventTypeId = alsoEvent ? C.val('fEventType') : '';
       if (alsoEvent && C.events && C.events.types) {
         var evTypes = C.events.types();
@@ -1190,19 +1433,22 @@
       var btn = C.$('fSaveBtn'); if (btn) btn.disabled = true;
       /* 1225-54: 임원교제·심방교제는 사진(최대 4장 · 압축 data URL)도 함께 저장 */
       var photos = F.entryPhotos({ photos: (F.form.photos || []) });
-      var savedId = id;
       if (id) {
         var patch = { date: date, title: title, people: people, place: place, body: body, photos: photos, updatedAt: Date.now(), updatedBy: me.name || me.id };
         if (type === 'officer') { patch.officerType = title; patch.officerTypeId = F.officerTypeIdFromName(title) || F.officerDefaultId(); }
-        if (eventId) patch.eventId = eventId;
-        await C.db.patch('together_fellowship/' + id, patch);
+        /* 1225-61: 본문·참석자·사진은 평탄 multi-path 키로 저장 — eventId 연결은 아래 전용 평탄 PATCH */
+        var flat = {};
+        Object.keys(patch).forEach(function (k) { flat[id + '/' + k] = patch[k]; });
+        await C.db.patch('together_fellowship', flat);
+        if (origEventId !== newEventId) await F.applyEventLinkPatch(id, origEventId, newEventId);
+        /* 1225-61: 교제록에 적은 순수 교제내용 → 연결 일정 fellowshipNote 평탄 PATCH (양방향 연동) */
+        if (newEventId) await F.syncRecordContentToEvent({ title: title, body: body, officerType: type === 'officer' ? title : '' }, newEventId);
         C.toast('수정되었습니다.', 'success');
       } else {
         var rec = { type: type, date: date, title: title, people: people, place: place, body: body, photos: photos, author: me.name || me.id, authorKey: me.key, createdAt: Date.now() };
         if (type === 'officer') { rec.officerType = title; rec.officerTypeId = F.officerTypeIdFromName(title) || F.officerDefaultId(); }
-        if (eventId) rec.eventId = eventId;
+        if (newEventId) rec.eventId = newEventId;
         var key = await C.db.post('together_fellowship', rec);
-        savedId = key;
         var alsoErr = null;
         if (alsoEvent) {
           try {
@@ -1217,8 +1463,11 @@
         if (alsoErr) C.toast('교제록은 저장됐지만 일정 동시 등록에 실패했습니다. 교제록 카드에서 일정을 따로 등록할 수 있습니다.', 'error');
         else if (alsoEvent) C.toast('교제록과 일정이 함께 저장되었습니다.', 'success');
         else C.toast('교제록이 저장되었습니다.', 'success');
+        if (newEventId && key) {
+          await F.writeEventFellowship(newEventId, key);
+          await F.syncRecordContentToEvent(rec, newEventId);
+        }
       }
-      if (eventId && savedId) { try { await C.db.patch('together_events/' + eventId, { fellowshipId: savedId }); } catch (err) {} }
       if (C.lsDel) C.lsDel(F.form.draftKey);
       F.form = null;
       C.closeModal();
@@ -1499,10 +1748,19 @@
       opt.attendanceFor = F.attendanceFor;   /* 1225-50: 같은 날짜 출석부 참석자 자동 연동 */
       var linkedEv = orig ? F.linkedEvent(Object.assign({ id: id }, orig))
         : ((seed && seed.eventId) ? F.linkedEvent({ id: null, eventId: seed.eventId }) : null);
-      opt.linkedEventId = linkedEv ? linkedEv.id : ((seed && seed.eventId) || '');
-      opt.eventLinkHtml = linkedEv
-        ? '<div class="foot-note" id="fpLinkedEvent">📅 연결된 일정: ' + C.esc(F.eventLabel(linkedEv)) + '</div>'
-        : F.alsoEventHtml(!id, null);
+      /* 1225-61: 부서교제 포스터 일정 연결 상태 — 해제·교체 가능(저장 시 저장된 교제록·일정 원본은 보존) */
+      var rawEvId = orig ? String(orig.eventId || '') : '';
+      var seedEvId = (!orig && seed && seed.eventId) ? String(seed.eventId) : '';
+      var origLinkId = orig ? (linkedEv ? linkedEv.id : rawEvId) : '';
+      var posterLink = {
+        recordId: id || null, isNew: !id, canEdit: !!canSave,
+        pendingId: orig ? origLinkId : seedEvId, origId: origLinkId, picking: false
+      };
+      F._posterLink = posterLink;
+      opt.getEventId = function () { return posterLink.pendingId || ''; };
+      opt.linkedEventId = posterLink.pendingId;
+      opt.eventLinkHtml = F.posterLinkBoxHtml();
+      opt.onClose = function () { if (F._posterLink === posterLink) F._posterLink = null; };
       /* 기도 부탁 자동완성에는 참석자로 적은 이름도 넣는다 */
       var nsx = F.nameState(entry.names, entry.names2);
       addRoster(nsx.b); addRoster(nsx.s);
@@ -1519,6 +1777,7 @@
     var dv = fields && fields.date;
     if (!C.isYmd(dv)) return Promise.reject(new Error('날짜를 선택하세요.'));
     var unified = true;
+    var newEventId = String((fields && fields.eventId) || '');
     var org = String(fields.org || '').trim();
     var seedPeople = seed && Array.isArray(seed.people) ? seed.people.slice() : [];
     var origPeople = orig && Array.isArray(orig.people) ? orig.people.slice() : [];
@@ -1553,7 +1812,6 @@
         place: String(fields.place || '').trim(),
         photos: photos
       };
-      if (fields.eventId) rec.eventId = fields.eventId;
     } else {
       var title = org || (orig && orig.title) || (seed && seed.title) || F.defaultOrg(type);
       var merged = [];
@@ -1582,15 +1840,26 @@
     return (async function () {
       if (orig) {
         rec.updatedAt = Date.now(); rec.updatedBy = me.name || me.id;
-        await C.db.patch('together_fellowship/' + id, rec);
-        if (unified && rec.eventId && rec.eventId !== (orig.eventId || '')) { try { await C.db.patch('together_events/' + rec.eventId, { fellowshipId: id }); } catch (err) {} }
+        /* 1225-61: 교제록 내용은 평탄 multi-path 키로 저장 — 일정 연결(eventId)은 아래 전용 평탄 PATCH */
+        var flat = {};
+        Object.keys(rec).forEach(function (k) { flat[id + '/' + k] = rec[k]; });
+        await C.db.patch('together_fellowship', flat);
+        var origLinked = F.linkedEvent(Object.assign({ id: id }, orig));
+        var oldEventId = origLinked ? origLinked.id : String(orig.eventId || '');
+        if (oldEventId !== newEventId) await F.applyEventLinkPatch(id, oldEventId, newEventId);
+        /* 1225-61: 부서교제록에 적은 순수 교제내용 → 연결 일정 fellowshipNote 평탄 PATCH */
+        if (newEventId) await F.syncRecordContentToEvent(rec, newEventId);
         C.toast('수정되었습니다.', 'success');
         return id;
       }
       rec.type = type; rec.author = me.name || me.id; rec.authorKey = me.key; rec.createdAt = Date.now();
       if (!unified && seed && seed.eventId) rec.eventId = seed.eventId;
+      else if (newEventId) rec.eventId = newEventId;
       var key = await C.db.post('together_fellowship', rec);
-      if (rec.eventId && key) { try { await C.db.patch('together_events/' + rec.eventId, { fellowshipId: key }); } catch (err) {} }
+      if (rec.eventId && key) {
+        await F.writeEventFellowship(rec.eventId, key);
+        await F.syncRecordContentToEvent(rec, rec.eventId);
+      }
       if (unified && fields.alsoEvent && !rec.eventId && key) {
         try {
           var evTypes = (C.events && C.events.types) ? C.events.types() : [];
@@ -1665,6 +1934,66 @@
   /* 1225-54: 교제록 body 에서 실제 내용만 뽑는다 — 포스터 교제 내용 첫 줄에 자동으로 들어간
      「YYYY년 M월 D일 (요일) 제목」 헤더 줄은 내용이 아니므로 떼어 낸다. 주제(topic)가 있으면 주제 우선. */
   F.deptAutoHeaderRe = /^\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*\([일월화수목금토]\)/;
+  /* 1225-61: 교제록 body 에서 순수 「교제내용」만 뽑는다 — 자동 첫 줄(날짜·요일·제목)과 제목 반복 줄 제거.
+     일정 fellowshipNote ↔ 교제록 body 양방향 연동·월간교제록 표시가 같은 기준을 쓴다. */
+  F.pureRecordContent = function (e, ev) {
+    if (!e) return '';
+    var body = String(e.body || e.content || '').replace(/\r\n?/g, '\n');
+    if (!body.trim()) return '';
+    var lines = body.split('\n');
+    while (lines.length && !lines[0].trim()) lines.shift();
+    if (lines.length && F.deptAutoHeaderRe.test(lines[0].trim())) {
+      lines.shift();
+      while (lines.length && !lines[0].trim()) lines.shift();
+    }
+    var names = [];
+    function addName(s) { s = String(s || '').trim(); if (s && names.indexOf(s) < 0) names.push(s); }
+    addName(e.title); addName(e.officerType); addName(ev && ev.title);
+    if (lines.length && names.indexOf(lines[0].trim()) >= 0) {
+      lines.shift();
+      while (lines.length && !lines[0].trim()) lines.shift();
+    }
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    return lines.join('\n').trim();
+  };
+  F.oneLineContent = function (s, max) {
+    var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    max = max || 0;
+    return (max && t.length > max) ? t.slice(0, max) + '…' : t;
+  };
+  /* 1225-61: 일정에 연결된 교제록 — eventId 일치(또는 일정.fellowshipId) · 월간교제록·교제내용 연동 공용 */
+  F.linkedRecordForEvent = function (ev, type) {
+    if (!ev) return null;
+    var list = C.data.together_fellowship || {};
+    if (ev.id) {
+      for (var k in list) {
+        if (!Object.prototype.hasOwnProperty.call(list, k)) continue;
+        var f = list[k];
+        if (!f || typeof f !== 'object' || Array.isArray(f)) continue;
+        if (type && f.type !== type) continue;
+        if (f.eventId === ev.id) return Object.assign({ id: k }, f);
+      }
+    }
+    if (ev.fellowshipId) {
+      var f2 = list[ev.fellowshipId];
+      if (f2 && typeof f2 === 'object' && !Array.isArray(f2) && (!type || f2.type === type)) return Object.assign({ id: ev.fellowshipId }, f2);
+    }
+    return null;
+  };
+  /* 1225-61: 교제록 저장/수정 → 연결 일정 fellowshipNote 평탄 PATCH (eventId/fellowshipNote 만 · 값이 다를 때 1회) */
+  F.syncRecordContentToEvent = async function (rec, eventId) {
+    if (!rec || !eventId) return false;
+    var ev = (C.data.together_events || {})[eventId];
+    if (!F.eventLinkValid(ev)) return false;
+    var bodyRaw = String(rec.body || rec.content || '');
+    if (!bodyRaw.trim()) return false;   /* 교제록에 적은 내용이 없으면 일정 교제내용을 지우지 않는다 */
+    var pure = F.pureRecordContent(rec, ev);
+    var cur = String(ev.fellowshipNote || '').replace(/\r\n?/g, '\n').trim();
+    if (cur === pure) return false;
+    var p = {}; p[eventId + '/fellowshipNote'] = pure;
+    await C.db.patch('together_events', p);
+    return true;
+  };
   F.deptBodyText = function (e, max) {
     var topic = String((e && e.topic) || '').trim();
     if (topic) return topic;
@@ -1868,9 +2197,11 @@
     if (Array.isArray(e.pray) && e.pray.some(function (p) { return Array.isArray(p) && (String(p[0] || '').trim() || String(p[1] || '').trim()); })) return true;
     return false;
   };
-  /* 일정 수정 → 연결 교제록 동기화. date·title·place·updatedAt·updatedBy 만 평탄 multi-path PATCH.
-     1225-58(추가): body 가 비어 있거나 직전 자동 기입본(prevEv 기준)과 같을 때만 새 제목+교제내용으로 갱신,
-     사용자가 직접 쓴 본문은 덮어쓰지 않는다. people·photos·officerType(수동 변경)은 절대 건드리지 않는다.
+  /* 1225-61: 일정 수정 → 연결 교제록 동기화 — 평탄 multi-path PATCH.
+     · date·title·place·updatedAt·updatedBy 를 맞추고,
+     · 일정 fellowshipNote 가 바뀌면 연결 교제록 body 도 새 일정 기준(부서=포스터 자동 첫 줄+교제내용 / 임원·심방=제목+교제내용)으로 맞춘다.
+     · fellowshipNote 가 그대로면 본문이 비어 있거나 직전 자동 본문(prevEv 기준)일 때만 날짜·제목 변화를 따라 갱신 — 직접 쓴 본문은 유지.
+     · people·photos·officerType(수동 변경)은 절대 건드리지 않는다.
      분류가 바뀌었고 자동 본문 외에 사람이 쓴 내용이 없을 때만 type(·officerType) 전환, 있으면 kept=true */
   F.syncLinkedRecord = async function (linked, ev, me, prevEv) {
     if (!linked || !linked.id) return null;
@@ -1901,8 +2232,9 @@
       } else kept = true;
     }
     var nextAuto = F.autoBodyForEvent(ev, targetType);
+    var noteChanged = !!prevEv && normB(prevEv.fellowshipNote) !== normB(ev.fellowshipNote);
     var bodyKept = false;
-    if (isAutoBody) {
+    if (noteChanged || isAutoBody) {
       if (normB(nextAuto) !== curBody) patches[fid + '/body'] = nextAuto;
     } else bodyKept = true;
     await C.db.patch('together_fellowship', patches);
@@ -2132,22 +2464,24 @@
     return lines.join(' ').replace(/\s+/g, ' ').trim();
   };
   F._fmVisitText = function (it) { return (it.names && it.names.length) ? it.names.join(', ') : (it.title || '심방'); };
-  /* 그 달의 부서심방 목록: 동행부 심방 일정 + 심방 교제록 → 날짜순 · 같은 날짜·같은 제목(또는 같은 심방)은 하나로 합침 */
+  /* 1225-61: 그 달의 부서심방 목록 — 달력 일정(동행부 심방)만! eventId 연결이 없는 심방 교제록은 월간교제록에 넣지 않는다.
+     대상자 이름은 연결 교제록의 참석자(people), 내용은 연결 교제록의 순수 교제내용 → 없으면 일정 fellowshipNote. */
   F.fmVisitItems = function (ym, evs) {
     var raw = [];
     var evList = evs || F.monthEvents(ym);
     evList.forEach(function (ev) {
       if (!F.isVisitEvent(ev)) return;
+      var rec = F.linkedRecordForEvent(ev, 'visit');
+      var names = rec ? F.visitPersonNames(rec) : [];
+      var content = rec ? F.oneLineContent(F.pureRecordContent(rec, ev)) : '';
+      if (!content) content = F.oneLineContent(ev.fellowshipNote);
+      var title = String(ev.title || '').trim();
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
       while (cur <= e && guard < 40) {
-        if (cur.slice(0, 7) === ym) raw.push({ date: cur, kind: 'event', title: String(ev.title || '').trim(), names: [], content: String(ev.fellowshipNote || '').trim(), eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });
+        if (cur.slice(0, 7) === ym) raw.push({ date: cur, kind: 'event', title: title, names: names.slice(), content: content, eventId: ev.id || null, recId: rec ? rec.id : null, createdAt: ev.createdAt || 0 });
         if (cur.slice(0, 7) > ym) break;
         cur = fmNextDay(cur); guard++;
       }
-    });
-    F._fmByYm(F.entries('visit'), ym).forEach(function (e) {
-      if (!C.isYmd(e.date)) return;
-      raw.push({ date: e.date, kind: 'rec', title: String(e.title || '').trim(), names: F.visitPersonNames(e), content: e.eventId ? F.recNoteText(e) : '', eventId: e.eventId || null, recId: e.id || null, createdAt: e.createdAt || 0 });
     });
     raw.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) || (a.createdAt || 0) - (b.createdAt || 0); });
     function same(a, b) {
@@ -2164,12 +2498,10 @@
     raw.forEach(function (it) {
       var hit = null;
       for (var i = 0; i < out.length; i++) { if (same(out[i], it)) { hit = out[i]; break; } }
-      if (!hit) { out.push({ date: it.date, title: it.title, names: it.names.slice(), eventId: it.eventId, recId: it.recId, createdAt: it.createdAt, evContent: it.kind === 'event' ? (it.content || '') : '', recContent: it.kind === 'rec' ? (it.content || '') : '' }); return; }
+      if (!hit) { out.push({ date: it.date, title: it.title, names: it.names.slice(), content: it.content || '', eventId: it.eventId, recId: it.recId, createdAt: it.createdAt }); return; }
       it.names.forEach(function (n) { if (hit.names.indexOf(n) < 0) hit.names.push(n); });
-      if (it.kind === 'event' && it.content) hit.evContent = it.content;
-      if (it.kind === 'rec' && it.content && !hit.recContent) hit.recContent = it.content;
+      if (it.content && !hit.content) hit.content = it.content;
       var ht = F._fmNormTitle(hit.title), itN = F._fmNormTitle(it.title);
-      /* 제목은 구체적인 쪽을 남긴다(예: '심방' 기록 + '부서심방' 일정 → '부서심방') */
       if (/^(부서)?심방$/.test(ht) && itN && !/^(부서)?심방$/.test(itN)) hit.title = it.title;
       if (!hit.eventId && it.eventId) hit.eventId = it.eventId;
       if (!hit.recId && it.recId) hit.recId = it.recId;
@@ -2177,8 +2509,7 @@
     });
     out.forEach(function (it) {
       var base = F._fmVisitText(it);
-      var c = F._fmCombineContent(it.evContent, it.recContent);
-      it.content = c;
+      var c = it.content;
       it.text = (c && F._fmNormText(base).indexOf(F._fmNormText(c)) < 0) ? (base + ' — ' + c) : base;
     });
     return out;
@@ -2217,30 +2548,23 @@
     });
     return out;
   };
-  /* 1225-54: 그 달의 부서교제 목록 — 달력(일정) 우선 병합
-     ① 달력 일정과 교제록이 같은 모임으로 매칭 → 달력 제목이 무조건 우선, 교제록 내용(topic/본문)은 제목 옆에「 — 내용」으로 붙임
-        (교제 내용 앞의 자동 날짜·요일·제목 첫 줄은 F.deptBodyText 가 미리 때어 낸다) · 내용이 없으면 달력 제목만
-     ② 달력에 없는 교제록 → 교제록 제목 + 내용(F.deptRecLine)
-     ③ 교제록이 없는 달력 일정 → 달력 제목만 */
+  /* 1225-61: 그 달의 부서교제 목록 — 달력 일정(부서교제)만! eventId 연결이 없는 부서 교제록은 월간교제록에 넣지 않는다.
+     표시: 제목 = 달력 일정 제목 · 세부내용 = 연결(eventId) 부서교제록의 순수 교제내용(자동 첫 줄 제거) → 비면 일정 fellowshipNote. */
   F.fmDeptItems = function (ym, evs) {
     var raw = [];
     var evList = evs || F.monthEvents(ym);
     evList.forEach(function (ev) {
       if (!F.isDeptEvent(ev)) return;
       var t = String(ev.title || '').trim();
-      /* 1225-58(추가): 일정 교제내용(fellowshipNote)이 최우선 — 있으면 교제록 본문보다 먼저 표시 */
-      var evNote = String(ev.fellowshipNote || '').trim();
+      var rec = F.linkedRecordForEvent(ev, 'dept');
+      var content = rec ? F.oneLineContent(F.pureRecordContent(rec, ev), 60) : '';
+      if (!content) content = F.oneLineContent(ev.fellowshipNote, 60);
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
       while (cur <= e && guard < 40) {
-        if (cur.slice(0, 7) === ym) raw.push({ date: cur, kind: 'event', title: t, text: t, content: evNote, eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });
+        if (cur.slice(0, 7) === ym) raw.push({ date: cur, kind: 'event', title: t, text: t, content: content, eventId: ev.id || null, recId: rec ? rec.id : null, createdAt: ev.createdAt || 0 });
         if (cur.slice(0, 7) > ym) break;
         cur = fmNextDay(cur); guard++;
       }
-    });
-    F._fmByYm(F.entries('dept'), ym).forEach(function (e) {
-      if (!C.isYmd(e.date)) return;
-      var t = String(e.title || e.org || '').trim() || F.deptAutoTitle(e.org);
-      raw.push({ date: e.date, kind: 'rec', title: t, text: F.deptRecLine(e), content: F.deptBodyText(e), eventId: e.eventId || null, recId: e.id || null, createdAt: e.createdAt || 0 });
     });
     return F._fmMergeDeptItems(raw);
   };
@@ -2298,18 +2622,21 @@
       return { date: h.date, title: title, text: text, content: content, eventId: h.eventId, recId: h.recId, createdAt: h.createdAt };
     });
   };
-  /* 1225-59(사용자 정정): 그 달의 임원교제 목록 — 달력 일정(동행부 분류 + 임원 단어 포함 = F.isOfficerEvent)에서만 가져와 날짜순으로 반환.
-     임원교제록(officer)은 월간교제록 임원교제 칸·달력 칸에 끌어오지 않는다(사용자: "달력에서 끌어오라니까").
-     같은 날짜·같은 모임 일정은 F._fmMergeItems 로 하나로 합침 */
+  /* 1225-59(사용자 정정) → 1225-61: 그 달의 임원교제 목록 — 달력 일정(동행부 분류 + 임원 단어 = F.isOfficerEvent)만.
+     임원교제록(officer)은 eventId 연결과 무관하게 끌어오지 않는다(달력 일정이 우선).
+     연결(officer 교제록)이 있으면 그 순수 교제내용 → 없으면 일정 fellowshipNote. 같은 날짜·같은 모임 일정은 F._fmMergeItems 로 합침 */
   F.fmOfficerItems = function (ym, evs) {
     var raw = [];
     var evList = evs || F.monthEvents(ym);
     evList.forEach(function (ev) {
       if (!F.isOfficerEvent(ev)) return;
       var t = String(ev.title || '').trim() || '임원교제';
+      var rec = F.linkedRecordForEvent(ev, 'officer');
+      var content = rec ? F.oneLineContent(F.pureRecordContent(rec, ev)) : '';
+      if (!content) content = F.oneLineContent(ev.fellowshipNote);
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
       while (cur <= e && guard < 40) {
-        if (cur.slice(0, 7) === ym) raw.push({ date: cur, kind: 'event', title: t, text: t, content: String(ev.fellowshipNote || '').trim(), eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });
+        if (cur.slice(0, 7) === ym) raw.push({ date: cur, kind: 'event', title: t, text: t, content: content, eventId: ev.id || null, recId: rec ? rec.id : null, createdAt: ev.createdAt || 0 });
         if (cur.slice(0, 7) > ym) break;
         cur = fmNextDay(cur); guard++;
       }

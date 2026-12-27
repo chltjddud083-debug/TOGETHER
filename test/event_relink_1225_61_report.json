@@ -1,0 +1,890 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 월간 부서교제 = 달력 일정만(미연동 3/20 제외) · 연결 교제록 순수 교제내용 → 3/6 (토) 3월 부서교제 — 은혜 나눔"
+    },
+    {
+      "ok": true,
+      "msg": "390 월간 임원교제 = 달력 일정만(미연동 3/21 제외) → 3/7 (일) 임원교제 3월 — 임원 나눔"
+    },
+    {
+      "ok": true,
+      "msg": "390 월간 부서심방 = 달력 일정만(미연동 3/22 제외) → 3/8 (월) 김성도 — 격려의 시간"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제 포스터 연결 표시 = «📅 3/6 (토) 3월 부서교제»"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제 포스터 교체·연동 해제 버튼 화면 안에 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 연결된 상태에서는 선택 드롭다운 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 교체 클릭 → 다른 일정 후보(ev_b61_d2) + 「연결 안 함」 · 현재 연결 일정은 후보 제외"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제 포스터 교체 드롭다운 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제 교체 선택 → 새 일정 표시 «📅 4/10 (토) 4월 부서교제»"
+    },
+    {
+      "ok": true,
+      "msg": "390 교체 시 날짜·장소 새 일정 기준 (2027-04-10, 카페)"
+    },
+    {
+      "ok": true,
+      "msg": "390 교체해도 교제내용·참석자 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제 교체 저장 → eventId = ev_b61_d2"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제 교체 PATCH = 평탄 키 rec_b61_dept/eventId 1개"
+    },
+    {
+      "ok": true,
+      "msg": "390 옛 일정 원본 100% 보존 · fellowshipId 만 정리"
+    },
+    {
+      "ok": true,
+      "msg": "390 새 일정 원본 보존 · fellowshipId = 교제록"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제 교체 저장 — 본문·참석자·사진 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 다시 연 부서교제 — 저장된 새 연결 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 「연동 해제」 클릭 → 연결 안 함 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제 연동 해제 저장 → eventId·fellowshipId 해제"
+    },
+    {
+      "ok": true,
+      "msg": "390 연동 해제 PATCH = 평탄 키 rec_b61_dept/eventId: null"
+    },
+    {
+      "ok": true,
+      "msg": "390 연동 해제 후에도 본문·참석자·사진 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 연동 해제 후에도 일정 원본 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 폼 연결 표시 = «📅 3/7 (일) 임원교제 3월»"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 폼 교체·연동 해제 버튼 화면 안에 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 교체 드롭다운에 다른 임원 일정(ev_b61_o2) 포함"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 폼 교체 드롭다운 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 교체 선택 → 새 일정 표시 «📅 4/11 (일) 임원교제 4월»"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 교체 — 날짜·장소 새 일정 · 본문 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 교체 저장 → eventId = ev_b61_o2 · 본문·참석자·사진 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 교체 PATCH = 평탄 키 rec_b61_off/eventId → ev_b61_o2"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 옛 일정 원본 보존 · fellowshipId 정리"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 새 일정 원본 보존 · fellowshipId = 교제록"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제록 교제내용 → 새 일정 fellowshipNote 자동 반영"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 「연동 해제」 → 연결 안 함 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 연동 해제 저장 → eventId: null 평탄 PATCH · fellowshipId 해제"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 연동 해제 — 본문·참석자 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방교제 폼 연결 표시 «📅 3/8 (월) 부서심방 김성도» · 교체·연동 해제 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방교제 교체 드롭다운에 다른 심방 일정(ev_b61_v2) 포함"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방교제 교체 선택 — 새 일정 표시·날짜·장소 반영 · 제목·본문 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방교제 교체 저장 → eventId = ev_b61_v2 · 본문·참석자·사진 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방교제 교체 PATCH 평탄 키 · 옛 일정 fellowshipId 정리"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방교제 옛 일정 원본 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방교제 연동 해제 저장 → eventId: null 평탄 PATCH · fellowshipId 해제"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방교제 연동 해제 — 본문·참석자 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 끊긴 eventId → 「연결된 일정 없음 (삭제됨)」 표시 + 교체·연동 해제 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "390 끊긴 연결 해제 저장 → eventId 제거 · 본문 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-61 (1225-61)"
+    },
+    {
+      "ok": true,
+      "msg": "390 최종 월간교제록 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "1280 월간 부서교제 = 달력 일정만(미연동 3/20 제외) · 연결 교제록 순수 교제내용 → 3/6 (토) 3월 부서교제 — 은혜 나눔"
+    },
+    {
+      "ok": true,
+      "msg": "1280 월간 임원교제 = 달력 일정만(미연동 3/21 제외) → 3/7 (일) 임원교제 3월 — 임원 나눔"
+    },
+    {
+      "ok": true,
+      "msg": "1280 월간 부서심방 = 달력 일정만(미연동 3/22 제외) → 3/8 (월) 김성도 — 격려의 시간"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서교제 포스터 연결 표시 = «📅 3/6 (토) 3월 부서교제»"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서교제 포스터 교체·연동 해제 버튼 화면 안에 표시"
+    },
+    {
+      "ok": true,
+      "msg": "1280 연결된 상태에서는 선택 드롭다운 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "1280 교체 클릭 → 다른 일정 후보(ev_b61_d2) + 「연결 안 함」 · 현재 연결 일정은 후보 제외"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서교제 포스터 교체 드롭다운 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서교제 교체 선택 → 새 일정 표시 «📅 4/10 (토) 4월 부서교제»"
+    },
+    {
+      "ok": true,
+      "msg": "1280 교체 시 날짜·장소 새 일정 기준 (2027-04-10, 카페)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 교체해도 교제내용·참석자 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서교제 교체 저장 → eventId = ev_b61_d2"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서교제 교체 PATCH = 평탄 키 rec_b61_dept/eventId 1개"
+    },
+    {
+      "ok": true,
+      "msg": "1280 옛 일정 원본 100% 보존 · fellowshipId 만 정리"
+    },
+    {
+      "ok": true,
+      "msg": "1280 새 일정 원본 보존 · fellowshipId = 교제록"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서교제 교체 저장 — 본문·참석자·사진 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 다시 연 부서교제 — 저장된 새 연결 표시"
+    },
+    {
+      "ok": true,
+      "msg": "1280 「연동 해제」 클릭 → 연결 안 함 표시"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서교제 연동 해제 저장 → eventId·fellowshipId 해제"
+    },
+    {
+      "ok": true,
+      "msg": "1280 연동 해제 PATCH = 평탄 키 rec_b61_dept/eventId: null"
+    },
+    {
+      "ok": true,
+      "msg": "1280 연동 해제 후에도 본문·참석자·사진 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 연동 해제 후에도 일정 원본 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 폼 연결 표시 = «📅 3/7 (일) 임원교제 3월»"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 폼 교체·연동 해제 버튼 화면 안에 표시"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 교체 드롭다운에 다른 임원 일정(ev_b61_o2) 포함"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 폼 교체 드롭다운 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 교체 선택 → 새 일정 표시 «📅 4/11 (일) 임원교제 4월»"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 교체 — 날짜·장소 새 일정 · 본문 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 교체 저장 → eventId = ev_b61_o2 · 본문·참석자·사진 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 교체 PATCH = 평탄 키 rec_b61_off/eventId → ev_b61_o2"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 옛 일정 원본 보존 · fellowshipId 정리"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 새 일정 원본 보존 · fellowshipId = 교제록"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제록 교제내용 → 새 일정 fellowshipNote 자동 반영"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 「연동 해제」 → 연결 안 함 표시"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 연동 해제 저장 → eventId: null 평탄 PATCH · fellowshipId 해제"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 연동 해제 — 본문·참석자 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방교제 폼 연결 표시 «📅 3/8 (월) 부서심방 김성도» · 교체·연동 해제 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방교제 교체 드롭다운에 다른 심방 일정(ev_b61_v2) 포함"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방교제 교체 선택 — 새 일정 표시·날짜·장소 반영 · 제목·본문 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방교제 교체 저장 → eventId = ev_b61_v2 · 본문·참석자·사진 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방교제 교체 PATCH 평탄 키 · 옛 일정 fellowshipId 정리"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방교제 옛 일정 원본 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방교제 연동 해제 저장 → eventId: null 평탄 PATCH · fellowshipId 해제"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방교제 연동 해제 — 본문·참석자 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 끊긴 eventId → 「연결된 일정 없음 (삭제됨)」 표시 + 교체·연동 해제 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "1280 끊긴 연결 해제 저장 → eventId 제거 · 본문 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 앱 버전 1225-61 (1225-61)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 최종 월간교제록 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/event_relink_poster_1225_61_390.png",
+    "test/shots/event_relink_1225_61_390.png",
+    "test/shots/event_relink_poster_1225_61_1280.png",
+    "test/shots/event_relink_1225_61_1280.png"
+  ],
+  "monthly_390": {
+    "dept": [
+      "3/6 (토) 3월 부서교제 — 은혜 나눔"
+    ],
+    "off": [
+      "3/7 (일) 임원교제 3월 — 임원 나눔"
+    ],
+    "visit": [
+      "3/8 (월) 김성도 — 격려의 시간"
+    ],
+    "counts": [
+      1,
+      1,
+      1
+    ]
+  },
+  "dept_linked_390": {
+    "text": "📅 3/6 (토) 3월 부서교제",
+    "status": "linked",
+    "hasReplace": true,
+    "replaceText": "교체",
+    "hasUnlink": true,
+    "unlinkText": "연동 해제",
+    "replaceInView": true,
+    "hasSelect": false,
+    "opts": []
+  },
+  "dept_pick_390": {
+    "text": "📅 3/6 (토) 3월 부서교제",
+    "status": "linked",
+    "hasReplace": true,
+    "replaceText": "교체",
+    "hasUnlink": true,
+    "unlinkText": "연동 해제",
+    "replaceInView": true,
+    "hasSelect": true,
+    "opts": [
+      {
+        "v": "ev_b61_d1",
+        "t": "현재 연결 · 3/6 (토) 3월 부서교제",
+        "dis": true
+      },
+      {
+        "v": "",
+        "t": "연결 안 함",
+        "dis": false
+      },
+      {
+        "v": "ev_b61_d2",
+        "t": "4/10 (토) 4월 부서교제",
+        "dis": false
+      },
+      {
+        "v": "ev_b61_o2",
+        "t": "4/11 (일) 임원교제 4월",
+        "dis": false
+      },
+      {
+        "v": "ev_b61_v2",
+        "t": "4/12 (월) 부서심방 박성도",
+        "dis": false
+      }
+    ]
+  },
+  "dept_afterPick_390": {
+    "state": {
+      "text": "📅 4/10 (토) 4월 부서교제",
+      "status": "linked",
+      "hasReplace": true,
+      "replaceText": "교체",
+      "hasUnlink": true,
+      "unlinkText": "연동 해제",
+      "replaceInView": true,
+      "hasSelect": false,
+      "opts": []
+    },
+    "date": "2027-04-10",
+    "place": "카페",
+    "content": "2027년 4월 10일 (토) 3월 부서교제\n은혜 나눔",
+    "names": "김형제b",
+    "names2": "박자매s"
+  },
+  "dept_saved_390": {
+    "rec": {
+      "people": [
+        "김형제b",
+        "박자매s"
+      ],
+      "photos": [
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+      ],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 800,
+      "type": "dept",
+      "date": "2027-04-10",
+      "title": "3월 부서교제",
+      "place": "카페",
+      "body": "2027년 4월 10일 (토) 3월 부서교제\n은혜 나눔",
+      "eventId": "ev_b61_d2",
+      "org": "동행부",
+      "meetType": "부서별교제",
+      "deptName": "동행부",
+      "meetingName": "동행부",
+      "speaker": "",
+      "topic": "",
+      "design": "clipboard",
+      "theme": "#E8B63A",
+      "names": "김형제b",
+      "names2": "박자매s",
+      "cap": "",
+      "pray": [],
+      "updatedAt": 1798383390702,
+      "updatedBy": "최성영"
+    },
+    "d1": {
+      "fellowshipId": null,
+      "title": "3월 부서교제",
+      "start": "2027-03-06",
+      "place": "청년부실",
+      "fellowshipNote": "은혜 나눔",
+      "note": "일정 메모 원본"
+    },
+    "d2": {
+      "fellowshipId": "rec_b61_dept",
+      "fellowshipNote": "은혜 나눔"
+    }
+  },
+  "dept_unlinked_390": {
+    "body": "2027년 4월 10일 (토) 3월 부서교제\n은혜 나눔",
+    "people": [
+      "김형제b",
+      "박자매s"
+    ],
+    "photos": [
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    ],
+    "d2FellowshipId": null,
+    "patch": {
+      "rec_b61_dept/eventId": null
+    }
+  },
+  "off_linked_390": {
+    "text": "📅 3/7 (일) 임원교제 3월",
+    "status": "linked",
+    "hasReplace": true,
+    "replaceText": "교체",
+    "hasUnlink": true,
+    "unlinkText": "연동 해제",
+    "replaceInView": true,
+    "hasSelect": false,
+    "opts": []
+  },
+  "off_afterPick_390": {
+    "state": {
+      "text": "📅 4/11 (일) 임원교제 4월",
+      "status": "linked",
+      "hasReplace": true,
+      "replaceText": "교체",
+      "hasUnlink": true,
+      "unlinkText": "연동 해제",
+      "replaceInView": true,
+      "hasSelect": false,
+      "opts": []
+    },
+    "date": "2027-04-11",
+    "place": "3층",
+    "body": "임원교제 3월\n임원 나눔"
+  },
+  "off_saved_390": {
+    "rec": {
+      "people": [
+        "김회장b"
+      ],
+      "photos": [
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+      ],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 800,
+      "type": "officer",
+      "date": "2027-04-11",
+      "title": "동행부 임원교제",
+      "officerType": "동행부 임원교제",
+      "officerTypeId": "dept_off",
+      "place": "3층",
+      "body": "임원교제 3월\n임원 나눔",
+      "eventId": "ev_b61_o2",
+      "updatedAt": 1798383393798,
+      "updatedBy": "최성영"
+    },
+    "o1": {
+      "fellowshipId": null,
+      "title": "임원교제 3월",
+      "start": "2027-03-07",
+      "place": "2층 회의실",
+      "fellowshipNote": "임원 나눔"
+    },
+    "o2": {
+      "fellowshipId": "rec_b61_off",
+      "fellowshipNote": "임원교제 3월\n임원 나눔"
+    }
+  },
+  "visit_saved_390": {
+    "rec": {
+      "people": [
+        "김성도"
+      ],
+      "photos": [
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+      ],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 800,
+      "type": "visit",
+      "date": "2027-04-12",
+      "title": "부서심방 김성도",
+      "place": "카페",
+      "body": "부서심방 김성도\n격려의 시간",
+      "eventId": "ev_b61_v2",
+      "updatedAt": 1798383396521,
+      "updatedBy": "최성영"
+    },
+    "v1": {
+      "fellowshipId": null
+    },
+    "v2": {
+      "fellowshipId": "rec_b61_visit"
+    }
+  },
+  "dangling_390": {
+    "text": "연결된 일정 없음 (삭제됨)",
+    "status": "dangling",
+    "hasReplace": true,
+    "replaceText": "교체",
+    "hasUnlink": true,
+    "unlinkText": "연동 해제",
+    "replaceInView": true,
+    "hasSelect": false,
+    "opts": []
+  },
+  "monthly_1280": {
+    "dept": [
+      "3/6 (토) 3월 부서교제 — 은혜 나눔"
+    ],
+    "off": [
+      "3/7 (일) 임원교제 3월 — 임원 나눔"
+    ],
+    "visit": [
+      "3/8 (월) 김성도 — 격려의 시간"
+    ],
+    "counts": [
+      1,
+      1,
+      1
+    ]
+  },
+  "dept_linked_1280": {
+    "text": "📅 3/6 (토) 3월 부서교제",
+    "status": "linked",
+    "hasReplace": true,
+    "replaceText": "교체",
+    "hasUnlink": true,
+    "unlinkText": "연동 해제",
+    "replaceInView": true,
+    "hasSelect": false,
+    "opts": []
+  },
+  "dept_pick_1280": {
+    "text": "📅 3/6 (토) 3월 부서교제",
+    "status": "linked",
+    "hasReplace": true,
+    "replaceText": "교체",
+    "hasUnlink": true,
+    "unlinkText": "연동 해제",
+    "replaceInView": true,
+    "hasSelect": true,
+    "opts": [
+      {
+        "v": "ev_b61_d1",
+        "t": "현재 연결 · 3/6 (토) 3월 부서교제",
+        "dis": true
+      },
+      {
+        "v": "",
+        "t": "연결 안 함",
+        "dis": false
+      },
+      {
+        "v": "ev_b61_d2",
+        "t": "4/10 (토) 4월 부서교제",
+        "dis": false
+      },
+      {
+        "v": "ev_b61_o2",
+        "t": "4/11 (일) 임원교제 4월",
+        "dis": false
+      },
+      {
+        "v": "ev_b61_v2",
+        "t": "4/12 (월) 부서심방 박성도",
+        "dis": false
+      }
+    ]
+  },
+  "dept_afterPick_1280": {
+    "state": {
+      "text": "📅 4/10 (토) 4월 부서교제",
+      "status": "linked",
+      "hasReplace": true,
+      "replaceText": "교체",
+      "hasUnlink": true,
+      "unlinkText": "연동 해제",
+      "replaceInView": true,
+      "hasSelect": false,
+      "opts": []
+    },
+    "date": "2027-04-10",
+    "place": "카페",
+    "content": "2027년 4월 10일 (토) 3월 부서교제\n은혜 나눔",
+    "names": "김형제b",
+    "names2": "박자매s"
+  },
+  "dept_saved_1280": {
+    "rec": {
+      "people": [
+        "김형제b",
+        "박자매s"
+      ],
+      "photos": [
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+      ],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 800,
+      "type": "dept",
+      "date": "2027-04-10",
+      "title": "3월 부서교제",
+      "place": "카페",
+      "body": "2027년 4월 10일 (토) 3월 부서교제\n은혜 나눔",
+      "eventId": "ev_b61_d2",
+      "org": "동행부",
+      "meetType": "부서별교제",
+      "deptName": "동행부",
+      "meetingName": "동행부",
+      "speaker": "",
+      "topic": "",
+      "design": "clipboard",
+      "theme": "#E8B63A",
+      "names": "김형제b",
+      "names2": "박자매s",
+      "cap": "",
+      "pray": [],
+      "updatedAt": 1798383402932,
+      "updatedBy": "최성영"
+    },
+    "d1": {
+      "fellowshipId": null,
+      "title": "3월 부서교제",
+      "start": "2027-03-06",
+      "place": "청년부실",
+      "fellowshipNote": "은혜 나눔",
+      "note": "일정 메모 원본"
+    },
+    "d2": {
+      "fellowshipId": "rec_b61_dept",
+      "fellowshipNote": "은혜 나눔"
+    }
+  },
+  "dept_unlinked_1280": {
+    "body": "2027년 4월 10일 (토) 3월 부서교제\n은혜 나눔",
+    "people": [
+      "김형제b",
+      "박자매s"
+    ],
+    "photos": [
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    ],
+    "d2FellowshipId": null,
+    "patch": {
+      "rec_b61_dept/eventId": null
+    }
+  },
+  "off_linked_1280": {
+    "text": "📅 3/7 (일) 임원교제 3월",
+    "status": "linked",
+    "hasReplace": true,
+    "replaceText": "교체",
+    "hasUnlink": true,
+    "unlinkText": "연동 해제",
+    "replaceInView": true,
+    "hasSelect": false,
+    "opts": []
+  },
+  "off_afterPick_1280": {
+    "state": {
+      "text": "📅 4/11 (일) 임원교제 4월",
+      "status": "linked",
+      "hasReplace": true,
+      "replaceText": "교체",
+      "hasUnlink": true,
+      "unlinkText": "연동 해제",
+      "replaceInView": true,
+      "hasSelect": false,
+      "opts": []
+    },
+    "date": "2027-04-11",
+    "place": "3층",
+    "body": "임원교제 3월\n임원 나눔"
+  },
+  "off_saved_1280": {
+    "rec": {
+      "people": [
+        "김회장b"
+      ],
+      "photos": [
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+      ],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 800,
+      "type": "officer",
+      "date": "2027-04-11",
+      "title": "동행부 임원교제",
+      "officerType": "동행부 임원교제",
+      "officerTypeId": "dept_off",
+      "place": "3층",
+      "body": "임원교제 3월\n임원 나눔",
+      "eventId": "ev_b61_o2",
+      "updatedAt": 1798383406106,
+      "updatedBy": "최성영"
+    },
+    "o1": {
+      "fellowshipId": null,
+      "title": "임원교제 3월",
+      "start": "2027-03-07",
+      "place": "2층 회의실",
+      "fellowshipNote": "임원 나눔"
+    },
+    "o2": {
+      "fellowshipId": "rec_b61_off",
+      "fellowshipNote": "임원교제 3월\n임원 나눔"
+    }
+  },
+  "visit_saved_1280": {
+    "rec": {
+      "people": [
+        "김성도"
+      ],
+      "photos": [
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+      ],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 800,
+      "type": "visit",
+      "date": "2027-04-12",
+      "title": "부서심방 김성도",
+      "place": "카페",
+      "body": "부서심방 김성도\n격려의 시간",
+      "eventId": "ev_b61_v2",
+      "updatedAt": 1798383408821,
+      "updatedBy": "최성영"
+    },
+    "v1": {
+      "fellowshipId": null
+    },
+    "v2": {
+      "fellowshipId": "rec_b61_visit"
+    }
+  },
+  "dangling_1280": {
+    "text": "연결된 일정 없음 (삭제됨)",
+    "status": "dangling",
+    "hasReplace": true,
+    "replaceText": "교체",
+    "hasUnlink": true,
+    "unlinkText": "연동 해제",
+    "replaceInView": true,
+    "hasSelect": false,
+    "opts": []
+  },
+  "summary": {
+    "passed": 98,
+    "failed": 0,
+    "total": 98
+  }
+}

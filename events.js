@@ -713,8 +713,10 @@
       if (E.linkedFellowship(Object.assign({ id: eid }, ev))) throw new Error('이미 교제록과 연결되어 있습니다.');
       var other = (C.fellowship && C.fellowship.linkedEvent) ? C.fellowship.linkedEvent(Object.assign({ id: fid }, f)) : null;
       if (other || f.eventId) throw new Error('이미 다른 일정과 연결된 교제록입니다.');
-      await C.db.patch(E.PATH + '/' + eid, { fellowshipId: fid });
-      try { await C.db.patch('together_fellowship/' + fid, { eventId: eid }); } catch (err) {}
+      /* 1225-61: 연결 필드는 평탄 multi-path PATCH 만 */
+      var evLinkPatch = {}; evLinkPatch[eid + '/fellowshipId'] = fid;
+      await C.db.patch(E.PATH, evLinkPatch);
+      try { var fLinkPatch = {}; fLinkPatch[fid + '/eventId'] = eid; await C.db.patch('together_fellowship', fLinkPatch); } catch (err) {}
       E.open[eid] = true;
       C.closeModal();
       C.toast('교제록과 연결되었습니다.', 'success');
@@ -1325,7 +1327,7 @@
       }
       /* 이미 같은 일정으로 연결된 교제록이면 eventId 되쓰기 불필요(불필요한 PATCH 방지) */
       if (fellowshipId && savedId && !(id && linkedBefore && linkedBefore.id === fellowshipId && linkedBefore.eventId === savedId)) {
-        try { await C.db.patch('together_fellowship/' + fellowshipId, { eventId: savedId }); } catch (err) {}
+        try { var linkBackP = {}; linkBackP[fellowshipId + '/eventId'] = savedId; await C.db.patch('together_fellowship', linkBackP); } catch (err) {}
       }
       E.form = null;
       C.closeModal();

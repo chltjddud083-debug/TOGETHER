@@ -2270,3 +2270,22 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .ev-prefix-seg .seg-btn { padding: 7px 2px; font-size: 12.5px; }
 .ev-prefix-preview { margin: -2px 0 8px; font-size: 12px; color: #475569; line-height: 1.45; }
 .ev-prefix-preview b { color: #1d4ed8; font-weight: 700; }
+/* 1225-61: 교제록 일정 연동 — 현재 연결 표시(📅 M/D (요일) 제목) · 교체·연동 해제 버튼 */
+.f-evlink-wrap { margin-top: 8px; }
+.f-evlink { border: 1.5px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 10px; background: #fff; padding: 8px 10px; min-width: 0; box-sizing: border-box; }
+.f-evlink.is-gone { border-left-color: #94a3b8; background: #f8fafc; }
+.f-evcur { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.f-evcur-txt { flex: 1 1 140px; min-width: 0; font-size: 13px; font-weight: 700; color: #1e3a8a; line-height: 1.4; overflow-wrap: anywhere; }
+.f-evcur.gone .f-evcur-txt { color: #64748b; }
+.f-evcur.none .f-evcur-txt { font-weight: 600; }
+.f-evcur-acts { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; }
+.f-evcur-acts .mini-btn { min-height: 30px; padding: 3px 8px; font-size: 12px; }
+.f-evlink-pending { margin-top: 4px; color: #b45309; font-weight: 600; line-height: 1.4; }
+.f-evlink-hint { margin-top: 4px; line-height: 1.4; }
+.f-evlink .cfg-lab { display: block; margin-top: 6px; font-size: 12px; font-weight: 700; color: #475569; }
+.f-evlink .cfg-lab .input { margin-top: 3px; width: 100%; }
+.f-evlink .form-grid { margin-top: 2px; }
+.f-evlink .keep-line { margin: 4px 0; font-size: 13px; }
+@media (max-width: 420px) {
+  .f-evcur-acts .mini-btn { padding: 3px 7px; font-size: 11.5px; }
+}
