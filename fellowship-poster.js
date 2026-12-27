@@ -347,22 +347,14 @@
 
     formCol.appendChild(el('p', 'fp-lead', unified ? '각 칸 옆 배지로 포스터 어디에 반영되는지 확인하세요. 입력하면 포스터가 바로 만들어지고, 저장하면 교제록 카드에 반영돼요.' : '입력하면 포스터가 바로 만들어져요.'));
 
-    /* 1225-59: 입력칸을 「🖼️ 포스터에 바로 반영」과 「📝 교제록에만 저장 (포스터 미반영)」 두 그룹으로 재배치.
-       배지는 같은 파일의 render() 가 실제로 그리는 위치 기준 — 포스터에 그리지 않는 칸은 전부 두 번째 그룹에 모은다. */
+    /* 1225-59 → 1225-62: 회색 사각 박스(교제록에만 저장) 제거 — 제목·장소 입력칸과 중복 일정 연결 옵션을 없애고
+       포스터에 그대로 반영되는 항목만 남긴다. 연동된 일정 한 줄(📅 M/D 제목 + 교체/연동 해제)은 모임 정보 안에 둔다. */
     var grpPoster = el('div', 'fp-grp fp-grp-poster', undefined, 'fpGrpPoster');
     var gpHead = el('div', 'fp-grph');
     gpHead.appendChild(el('span', 'fp-grpt', '🖼️ 포스터에 바로 반영되는 항목'));
     gpHead.appendChild(el('span', 'fp-grpnote', '적으면 포스터에 그대로 그려져요'));
     grpPoster.appendChild(gpHead);
-    var grpRecord = el('div', 'fp-grp fp-grp-off', undefined, 'fpGrpRecord');
-    var grHead = el('div', 'fp-grph');
-    grHead.appendChild(el('span', 'fp-grpt', '📝 교제록에만 저장 (포스터 미반영)'));
-    grHead.appendChild(el('span', 'fp-grpnote', '적어도 포스터 이미지에는 그려지지 않아요'));
-    grpRecord.appendChild(grHead);
-    var recBox = el('div', 'fp-offbox', undefined, 'fpOffBox');
-    grpRecord.appendChild(recBox);
     formCol.appendChild(grpPoster);
-    formCol.appendChild(grpRecord);
 
     /* ---------- 1) 모임 정보 (포스터 반영) ---------- */
     var s1 = fs('모임 정보', '포스터 상단'); grpPoster.appendChild(s1.box);
@@ -391,25 +383,12 @@
     s1.box.appendChild(lab('강사', speakerInp, '', '포스터 오늘의 말씀'));
     var topicInp = textInput('fpTopic', e0.topic || '', '예: 믿음으로 사는 청년');
     s1.box.appendChild(lab('말씀 주제', topicInp, '', '포스터 오늘의 말씀'));
-    if (unified) {
-      /* 1225-59: 제목(카드 표시)·장소·일정 연결은 포스터에 그려지지 않으므로 「교제록에만 저장 (포스터 미반영)」 그룹으로 이동 */
-      titleInp = textInput('fpTitle', e0.title || '', '비우면 기본 제목 자동');
-      recBox.appendChild(lab('제목 (카드 표시)', titleInp, '', '포스터 미반영', 'off'));
-      recBox.appendChild(el('p', 'fp-hint', '교제록 카드 제목과 「교제 내용」 첫 줄 자동 문구에 쓰여요. 포스터에는 제목으로 따로 그려지지 않아요.')).id = 'fpTitleHint';
-      placeInp = textInput('fpPlace', e0.place || '', '예: 교회 2층 청년부실');
-      recBox.appendChild(lab('장소 (선택)', placeInp, '', '포스터 미반영', 'off'));
-      recBox.appendChild(el('p', 'fp-hint', '교제록에만 저장되고 포스터에는 표시되지 않아요.')).id = 'fpPlaceHint';
-    }
     if (unified && opt.eventLinkHtml) {
+      /* 1225-62: 연동된 일정 한 줄(📅 M/D 제목 + 교체 / 연동 해제)만 모임 정보 안에 표시 — 제목·장소 자동 사용, 드롭다운·일정도 함께 등록 없음 */
       var evBox = el('div', 'fp-eventbox', undefined, 'fpEventBox');
-      var evRow = el('div', 'fp-lrow fp-lrow-top');
-      evRow.appendChild(el('span', 'fp-lt', '일정 연결'));
-      evRow.appendChild(el('span', 'fp-map off', '포스터 미반영'));
-      evBox.appendChild(evRow);
-      evBox.appendChild(el('p', 'fp-hint', '달력 일정과 교제록을 연결해요. 포스터에는 그려지지 않아요.')).id = 'fpEventHint';
       var evInner = el('div', 'fp-eventin'); evInner.id = 'fpEventIn'; evInner.innerHTML = opt.eventLinkHtml;
       evBox.appendChild(evInner);
-      recBox.appendChild(evBox);
+      s1.box.appendChild(evBox);
     }
 
     /* ---------- 2) 디자인 타입 (4종) ---------- */
@@ -595,8 +574,11 @@
       var contentHint = s6.box.lastChild;
 
       function contentAutoTitle() {
-        var custom = titleInp ? trim(titleInp.value) : '';
-        if (custom) return custom;
+        /* 1225-62: 제목 입력칸 제거 — 연결된 일정 제목을 자동 사용, 미연결이면 부서 이름 + 부서별교제 */
+        var eid = (typeof opt.getEventId === 'function') ? (opt.getEventId() || '') : (opt.linkedEventId || '');
+        var ev = eid ? ((C.data && C.data.together_events) || {})[eid] : null;
+        var et = ev && typeof ev.title === 'string' ? trim(ev.title) : '';
+        if (et) return et;
         var o = trim(orgInp.value) || opt.defaultOrg || '동행부';
         return o + ' 부서별교제';
       }
@@ -829,7 +811,6 @@
         /* 1225-50: 부서 이름(입력칸) 하나가 포스터 큰 제목(pOrg)·「N 부서별교제」 문구에 함께 반영 */
         var dnOrg = org || '동행부';
         pKind.textContent = dnOrg + ' 부서별교제';
-        if (titleInp) titleInp.placeholder = '비우면 "' + dnOrg + ' 부서별교제"';
       } else {
         var dn = deptNameInp ? trim(deptNameInp.value) : '';
         deptW.hidden = state.type !== '부서별교제';
@@ -901,15 +882,14 @@
         photos: photos.slice()
       };
       if (unified) {
-        o.title = titleInp ? trim(titleInp.value) : '';
-        o.place = placeInp ? trim(placeInp.value) : '';
         var sel = document.getElementById('fExistingEvent');
         /* 1225-61: 연결 일정은 fellowship.js 의 연결 상태(해제·교체 반영)를 읽는다 */
         o.eventId = (typeof opt.getEventId === 'function') ? (opt.getEventId() || '') : ((opt.linkedEventId || '') || (sel && sel.value ? sel.value : ''));
-        var also = document.getElementById('fAlsoEvent');
-        o.alsoEvent = !o.eventId && !!(also && also.checked);
-        var et = document.getElementById('fEventType');
-        o.eventTypeId = o.alsoEvent && et ? et.value : '';
+        /* 1225-62: 제목·장소 입력칸·일정도 함께 등록 제거 — 제목·장소는 저장 시 연결 일정에서 자동으로 가져온다 */
+        o.title = '';
+        o.place = '';
+        o.alsoEvent = false;
+        o.eventTypeId = '';
       }
       return o;
     }

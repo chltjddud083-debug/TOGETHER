@@ -779,14 +779,22 @@
       btn.textContent = next ? '✓' : '';
     }
   };
-  /* 자동 회비 수입 생성/업신/삭제 — (year, memberId, paidYm) 조합당 1개 */
+  /* 자동 회비 수입 생성/갱신/삭제 — (year, memberId, paidYm) 조합당 1개
+     1225-62: 저장 속도 개선 — 변경분(set·del·patch)을 전부 모아 평탄 multi-path PATCH 1방으로 보낸다.
+     · together_accounting 기준 평탄 키: '<id>/<field>' (값) · '<id>' = null (삭제)
+     · affected 밖의 source:'dues' 레코드까지 전부 스캔해, duesRef(year·memberId·paidYm)와 매칭되는
+       duesPaid 체크가 0건인 고아 레코드도 자동 삭제한다. */
   A.syncDuesIncome = async function (year, affected, cfg, me) {
     var col = C.data.together_accounting || {};
-    var existing = [];
+    var duesEntries = [];
     for (var id in col) {
+      if (!Object.prototype.hasOwnProperty.call(col, id)) continue;
       var e = col[id];
-      if (e && e.source === 'dues' && e.duesRef && String(e.duesRef.year) === String(year)) existing.push({ id: id, entry: e });
+      if (e && typeof e === 'object' && !Array.isArray(e) && e.source === 'dues') duesEntries.push({ id: id, entry: e });
     }
+    var flat = {};
+    var keep = {};
+    var now = Date.now();
     var mids = Object.keys(affected || {});
     for (var mi = 0; mi < mids.length; mi++) {
       var mid = mids[mi];
@@ -799,12 +807,12 @@
         if (!validYm(paidYm)) continue;
         var months = A.duesMonthsOf(year, mid, paidYm);
         var found = null;
-        for (var j = 0; j < existing.length; j++) {
-          var ref = existing[j].entry.duesRef || {};
-          if (String(ref.memberId) === String(mid) && String(ref.paidYm) === String(paidYm)) { found = existing[j]; break; }
+        for (var j = 0; j < duesEntries.length; j++) {
+          var ref = duesEntries[j].entry.duesRef || {};
+          if (String(ref.year) === String(year) && String(ref.memberId) === String(mid) && String(ref.paidYm) === String(paidYm)) { found = duesEntries[j]; break; }
         }
         if (!months.length) {
-          if (found) await C.db.del('together_accounting/' + found.id);
+          if (found) flat[found.id] = null;
           continue;
         }
         var amount = 0;
@@ -813,22 +821,40 @@
         var date = paidYm + '-01';
         var dueRef = { year: String(year), memberId: mid, paidYm: paidYm };
         if (found) {
-          await C.db.patch('together_accounting/' + found.id, {
-            type: 'income', date: date, ledgerYm: paidYm, title: title, amount: amount, memo: '회비 납입 현황 자동 연동',
-            source: 'dues', duesRef: dueRef, updatedAt: Date.now()
-          });
+          flat[found.id + '/type'] = 'income';
+          flat[found.id + '/date'] = date;
+          flat[found.id + '/ledgerYm'] = paidYm;
+          flat[found.id + '/title'] = title;
+          flat[found.id + '/amount'] = amount;
+          flat[found.id + '/memo'] = '회비 납입 현황 자동 연동';
+          flat[found.id + '/source'] = 'dues';
+          flat[found.id + '/duesRef'] = dueRef;
+          flat[found.id + '/updatedAt'] = now;
+          keep[found.id] = 1;
         } else {
           var key = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           var rec = {
             id: key, type: 'income', date: date, ledgerYm: paidYm, title: title, amount: amount, memo: '회비 납입 현황 자동 연동',
-            authorKey: me.key || '', authorName: me.name || me.id || '',
-            source: 'dues', duesRef: dueRef, createdAt: Date.now(), updatedAt: Date.now()
+            authorKey: (me && me.key) || '', authorName: (me && (me.name || me.id)) || '',
+            source: 'dues', duesRef: dueRef, createdAt: now, updatedAt: now
           };
-          await C.db.set('together_accounting/' + key, rec);
-          existing.push({ id: key, entry: rec });
+          Object.keys(rec).forEach(function (k) { flat[key + '/' + k] = rec[k]; });
+          duesEntries.push({ id: key, entry: rec });
+          keep[key] = 1;
         }
       }
     }
+    /* 고아 정리 — affected 와 무관하게 source:'dues' 전체를 스캔: 매칭되는 duesPaid 체크가 0건이면 삭제 */
+    for (var di = 0; di < duesEntries.length; di++) {
+      var de = duesEntries[di];
+      if (keep[de.id]) continue;
+      if (Object.prototype.hasOwnProperty.call(flat, de.id) && flat[de.id] === null) continue;
+      var dr = de.entry.duesRef || {};
+      var orphan = true;
+      if (dr.year && dr.memberId && validYm(dr.paidYm)) orphan = A.duesMonthsOf(dr.year, dr.memberId, dr.paidYm).length === 0;
+      if (orphan) flat[de.id] = null;
+    }
+    if (Object.keys(flat).length) await C.db.patch('together_accounting', flat);
   };
   A.saveDuesEdit = async function () {
     if (!A.canEdit()) { C.toast('회비 납입 수정은 오너·관리자·임원만 할 수 있습니다.', 'info'); return; }
@@ -842,7 +868,8 @@
     var now = Date.now();
     var added = 0, removed = 0;
     var affected = {};
-    var ops = [];
+    /* 1225-62: 체크 변경 칸을 전부 모아 duesPaid/<year> 평탄 multi-path PATCH 1방으로 저장 (추가는 값 · 취소는 null) */
+    var duesPatch = {};
     members.forEach(function (m) {
       var mid = m.id;
       for (var mo = 1; mo <= 12; mo++) {
@@ -852,26 +879,23 @@
         if (!was && nowOn) {
           var type = A.duesTypeAt(m, year, mo);
           var amount = Number(cfg[type]) || 0;
-          ops.push({ kind: 'set', path: 'together_accounting/duesPaid/' + year + '/' + mid + '/' + mo, val: { paid: true, paidYm: paidYm, amount: amount, type: type, paidAt: now } });
+          duesPatch[mid + '/' + mo] = { paid: true, paidYm: paidYm, amount: amount, type: type, paidAt: now };
           added++;
           if (!affected[mid]) affected[mid] = {};
           affected[mid][paidYm] = true;
         } else if (was && !nowOn) {
           var oldRec = (ed.orig[mid] && ed.orig[mid][k]) || {};
-          ops.push({ kind: 'del', path: 'together_accounting/duesPaid/' + year + '/' + mid + '/' + mo });
+          duesPatch[mid + '/' + mo] = null;
           removed++;
           var oldYm = oldRec.paidYm ? String(oldRec.paidYm) : '';
           if (oldYm) { if (!affected[mid]) affected[mid] = {}; affected[mid][oldYm] = true; }
         }
       }
     });
-    if (!ops.length) { C.toast('변경된 체크가 없습니다.', 'info'); A.duesEdit = null; A.render(C.$('app')); return; }
+    if (!Object.keys(duesPatch).length) { C.toast('변경된 체크가 없습니다.', 'info'); A.duesEdit = null; A.render(C.$('app')); return; }
     var saveBtn = C.$('duesSaveBtn'); if (saveBtn) saveBtn.disabled = true;
     try {
-      for (var i = 0; i < ops.length; i++) {
-        if (ops[i].kind === 'set') await C.db.set(ops[i].path, ops[i].val);
-        else await C.db.del(ops[i].path);
-      }
+      await C.db.patch('together_accounting/duesPaid/' + year, duesPatch);
       await A.syncDuesIncome(year, affected, cfg, me);
       A.state.month = paidYm;
       if (C.saveRoute) C.saveRoute();

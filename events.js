@@ -1123,6 +1123,9 @@
     if (inp) inp.setAttribute('placeholder', kind ? E.prefixPlaceholder(kind) : '예: 청년회 겨울 수련회');
     var sel = C.$('evFellowshipType');
     if (sel && kind) { try { sel.value = kind; } catch (e) {} }
+    /* 1225-62: 교제내용(fellowshipNote) 입력칸은 부서교제(dept)일 때만 표시 — 없음·임원교제·부서심방은 숨김 */
+    var fw = C.$('evFellowshipNoteWrap');
+    if (fw) fw.style.display = (kind === 'dept') ? '' : 'none';
     E.updatePrefixPreview();
   };
   E.updatePrefixPreview = function () {
@@ -1192,9 +1195,11 @@
       E.prefixSegHtml(initPrefix) +
       '<input class="input" id="evTitle" type="text" placeholder="' + C.esc(initPrefix ? E.prefixPlaceholder(initPrefix) : '예: 청년회 겨울 수련회') + '" value="' + C.esc(title) + '" oninput="TG.events.updatePrefixPreview()">' +
       '<div class="ev-prefix-preview" id="evPrefixPreview"' + (initPrefix ? '' : ' style="display:none"') + '>' + (initPrefix ? ('저장 제목: <b>' + C.esc(E.composeTitle(initPrefix, title)) + '</b>') : '') + '</div>' +
-      /* 1225-58(추가): 제목 바로 아래 교제내용 — 교제록 3종·월간교제에 자동으로 기본 기입된다 */
-      '<label class="flabel" for="evFellowshipNote">교제내용 <span class="muted small">(교제록·월간교제 자동 연동)</span></label>' +
-      '<textarea class="input textarea ev-fellowship-note" id="evFellowshipNote" rows="3" placeholder="교제 나눔 내용을 적어 주세요 — 교제록·월간교제에 자동으로 채워지고, 일정에 적은 제목·교제내용이 최우선입니다">' + C.esc(initFellowshipNote) + '</textarea>' +
+      /* 1225-58(추가): 제목 바로 아래 교제내용 — 1225-62: 머리말이 「부서교제」일 때만 표시(나머지는 숨김) */
+      '<div id="evFellowshipNoteWrap" class="ev-fnote-wrap"' + (initPrefix === 'dept' ? '' : ' style="display:none"') + '>' +
+      '<label class="flabel" for="evFellowshipNote">교제내용 <span class="muted small">(부서교제 · 월간교제 자동 연동)</span></label>' +
+      '<textarea class="input textarea ev-fellowship-note" id="evFellowshipNote" rows="3" placeholder="교제 나눔 내용을 적어 주세요 — 부서교제록·월간교제에 자동으로 채워지고, 일정에 적은 제목·교제내용이 최우선입니다">' + C.esc(initFellowshipNote) + '</textarea>' +
+      '</div>' +
       '<div class="form-grid">' +
       '<label class="cfg-lab">시작일<input class="input" id="evStart" type="date" value="' + C.esc(start) + '"></label>' +
       '<label class="cfg-lab">종료일 (여러 날 · 선택)<input class="input" id="evEnd" type="date" value="' + C.esc(end) + '"></label>' +
@@ -1233,7 +1238,10 @@
       if (['dept', 'officer', 'visit'].indexOf(prefixKind) < 0) prefixKind = '';
       var title = prefixKind ? E.composeTitle(prefixKind, rawTitle) : rawTitle;
       var time = C.val('evTime'), place = C.val('evPlace'), note = C.val('evNote');
-      var fellowshipNote = C.val('evFellowshipNote');
+      /* 1225-62: 교제내용(fellowshipNote)은 부서교제(dept)일 때만 입력·저장 — 다른 머리말은 기존 DB 값 보존(숨김만) */
+      var origIdEv = (E.form && E.form.id) ? E.form.id : null;
+      var origNoteEv = origIdEv ? ((C.data.together_events || {})[origIdEv] || null) : ((E.form && E.form.copyFrom) ? ((C.data.together_events || {})[E.form.copyFrom] || null) : null);
+      var fellowshipNote = (prefixKind === 'dept') ? C.val('evFellowshipNote') : (origNoteEv && typeof origNoteEv.fellowshipNote === 'string' ? origNoteEv.fellowshipNote : '');
       var types = E.types();
       var typeId = types.length ? C.val('evType') : '';
       if (typeId && !E.typeById(typeId)) typeId = types.length ? types[0].id : '';

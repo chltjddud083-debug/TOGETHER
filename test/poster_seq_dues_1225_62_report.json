@@ -1,0 +1,372 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 포스터 폼 — 제목·장소 입력칸·포스터 미반영 박스 제거"
+    },
+    {
+      "ok": true,
+      "msg": "390 포스터 폼 문구 — 「포스터 미반영」「교제록에만 저장」 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 연동된 일정 한 줄은 모임 정보(포스터 반영 그룹) 안에 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 연동된 일정 한 줄 «📅 3/6 (토) 3월 부서교제» + 교체·연동 해제만 · 드롭다운/함께 등록/일정 종류 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제 포스터 폼 간소화 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 교체 클릭 → 교체 후보 드롭다운에 ev_b62_d2"
+    },
+    {
+      "ok": true,
+      "msg": "390 교체 선택 → 새 일정 표시·날짜 반영 · 장소 입력칸 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 교체 시 교제 내용 첫 줄 = 새 일정 제목 · 본문 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장 → 연결 일정 제목·장소 자동 사용 · eventId ev_b62_d2"
+    },
+    {
+      "ok": true,
+      "msg": "390 교체 후 새 일정 fellowshipId 연결 · 옛 일정 정리"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 카드 순번 「1번·2번·3번」(# 표기 0) → 동행부 임원교제 3번 | 동행부 임원교제 2번 | 동행부 임원교제 1번"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 카드 순번 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방교제 카드 순번 「1번·2번」(날짜순 · 부서교제와 같은 배지)"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방 밴드 복사 한글 서수 유지 («첫번째 심방 김성도» · «두번째 심방 이성도»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방교제 카드 순번 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 회비 납입 현황 편집 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 회비 저장 — 평탄 PATCH 2방(duesPaid/<해> 1 + 수입 1) · PUT/DELETE 0 → PATCH together_accounting/duesPaid/2026 / PATCH together_accounting"
+    },
+    {
+      "ok": true,
+      "msg": "390 duesPaid PATCH = mid/mo 평탄 키 13개(12칸 추가 + 1칸 null 취소) · 전환일 단가 반영"
+    },
+    {
+      "ok": true,
+      "msg": "390 자동 수입 생성 — 김가b 1-8월 · 80,000원"
+    },
+    {
+      "ok": true,
+      "msg": "390 자동 수입 생성 — 김나s 1-2월 직장인 + 3-4월 비직장인 = 30,000원"
+    },
+    {
+      "ok": true,
+      "msg": "390 기존 자동 수입 갱신(중복 0) — 김다b 1월만 10,000원"
+    },
+    {
+      "ok": true,
+      "msg": "390 고아 source:dues 레코드 자동 삭제 · 수동 수입 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장 토스트 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 회비 납입 현황 저장 후 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-62 (1225-62)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/poster_clean_1225_62_390.png",
+    "test/shots/seq_badge_1225_62_390.png"
+  ],
+  "poster_form_390": {
+    "fpTitle": false,
+    "fpPlace": false,
+    "fpGrpRecord": false,
+    "fpOffBox": false,
+    "formHasOff": false,
+    "formHasOnly": false,
+    "eventBoxInGroup": true,
+    "cur": "📅 3/6 (토) 3월 부서교제",
+    "hasReplace": true,
+    "hasUnlink": true,
+    "hasSelect": false,
+    "hasAlso": false,
+    "hasEventType": false,
+    "grpHeader": "🖼️ 포스터에 바로 반영되는 항목"
+  },
+  "poster_afterPick_390": {
+    "cur": "📅 4/10 (토) 4월 부서교제",
+    "date": "2027-04-10",
+    "fpPlace": false,
+    "content": "2027년 4월 10일 (토) 4월 부서교제\n은혜 나눔"
+  },
+  "poster_saved_390": {
+    "people": [
+      "김형제b"
+    ],
+    "photos": [],
+    "author": "최성영",
+    "authorKey": "u_f59d189c889ce9c89432",
+    "createdAt": 801,
+    "type": "dept",
+    "date": "2027-04-10",
+    "title": "4월 부서교제",
+    "place": "카페",
+    "body": "2027년 4월 10일 (토) 4월 부서교제\n은혜 나눔",
+    "eventId": "ev_b62_d2",
+    "org": "동행부",
+    "meetType": "부서별교제",
+    "deptName": "동행부",
+    "meetingName": "동행부",
+    "speaker": "",
+    "topic": "",
+    "design": "clipboard",
+    "theme": "#E8B63A",
+    "names": "김형제b",
+    "names2": "",
+    "cap": "",
+    "pray": [],
+    "updatedAt": 1798385461411,
+    "updatedBy": "최성영"
+  },
+  "officer_badges_390": {
+    "n1": "1번",
+    "n2": "2번",
+    "n3": "3번",
+    "titles": [
+      "동행부 임원교제 3번",
+      "동행부 임원교제 2번",
+      "동행부 임원교제 1번"
+    ]
+  },
+  "visit_badges_390": {
+    "n1": "1번",
+    "n2": "2번",
+    "copy1": "첫번째 심방 김성도",
+    "copy2": "두번째 심방 이성도",
+    "hasCopyBtn": true
+  },
+  "dues_writes_390": {
+    "writes": [
+      {
+        "m": "PATCH",
+        "p": "together_accounting/duesPaid/2026",
+        "body": {
+          "m_b62_a/1": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 10000,
+            "type": "worker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_a/2": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 10000,
+            "type": "worker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_a/3": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 10000,
+            "type": "worker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_a/4": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 10000,
+            "type": "worker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_a/5": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 10000,
+            "type": "worker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_a/6": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 10000,
+            "type": "worker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_a/7": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 10000,
+            "type": "worker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_a/8": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 10000,
+            "type": "worker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_b/1": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 10000,
+            "type": "worker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_b/2": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 10000,
+            "type": "worker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_b/3": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 5000,
+            "type": "nonworker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_b/4": {
+            "paid": true,
+            "paidYm": "2026-12",
+            "amount": 5000,
+            "type": "nonworker",
+            "paidAt": 1798385463754
+          },
+          "m_b62_c/2": null
+        }
+      },
+      {
+        "m": "PATCH",
+        "p": "together_accounting",
+        "body": {
+          "amy609sqznucq/id": "amy609sqznucq",
+          "amy609sqznucq/type": "income",
+          "amy609sqznucq/date": "2026-12-01",
+          "amy609sqznucq/ledgerYm": "2026-12",
+          "amy609sqznucq/title": "김가b 1-8월 회비 납입",
+          "amy609sqznucq/amount": 80000,
+          "amy609sqznucq/memo": "회비 납입 현황 자동 연동",
+          "amy609sqznucq/authorKey": "u_f59d189c889ce9c89432",
+          "amy609sqznucq/authorName": "최성영",
+          "amy609sqznucq/source": "dues",
+          "amy609sqznucq/duesRef": {
+            "year": "2026",
+            "memberId": "m_b62_a",
+            "paidYm": "2026-12"
+          },
+          "amy609sqznucq/createdAt": 1798385463755,
+          "amy609sqznucq/updatedAt": 1798385463755,
+          "amy609sr0k6zc/id": "amy609sr0k6zc",
+          "amy609sr0k6zc/type": "income",
+          "amy609sr0k6zc/date": "2026-12-01",
+          "amy609sr0k6zc/ledgerYm": "2026-12",
+          "amy609sr0k6zc/title": "김나s 1-4월 회비 납입",
+          "amy609sr0k6zc/amount": 30000,
+          "amy609sr0k6zc/memo": "회비 납입 현황 자동 연동",
+          "amy609sr0k6zc/authorKey": "u_f59d189c889ce9c89432",
+          "amy609sr0k6zc/authorName": "최성영",
+          "amy609sr0k6zc/source": "dues",
+          "amy609sr0k6zc/duesRef": {
+            "year": "2026",
+            "memberId": "m_b62_b",
+            "paidYm": "2026-12"
+          },
+          "amy609sr0k6zc/createdAt": 1798385463755,
+          "amy609sr0k6zc/updatedAt": 1798385463755,
+          "ai_b62_c/type": "income",
+          "ai_b62_c/date": "2026-12-01",
+          "ai_b62_c/ledgerYm": "2026-12",
+          "ai_b62_c/title": "김다b 1월 회비 납입",
+          "ai_b62_c/amount": 10000,
+          "ai_b62_c/memo": "회비 납입 현황 자동 연동",
+          "ai_b62_c/source": "dues",
+          "ai_b62_c/duesRef": {
+            "year": "2026",
+            "memberId": "m_b62_c",
+            "paidYm": "2026-12"
+          },
+          "ai_b62_c/updatedAt": 1798385463755,
+          "ai_b62_orphan": null
+        }
+      }
+    ],
+    "toast": "회비 납입 현황을 저장했습니다. (12개월 추가 · 1개월 취소)"
+  },
+  "dues_after_390": {
+    "auto": [
+      {
+        "id": "ai_b62_c",
+        "title": "김다b 1월 회비 납입",
+        "amount": 10000,
+        "ref": {
+          "year": "2026",
+          "memberId": "m_b62_c",
+          "paidYm": "2026-12"
+        }
+      },
+      {
+        "id": "amy609sqznucq",
+        "title": "김가b 1-8월 회비 납입",
+        "amount": 80000,
+        "ref": {
+          "year": "2026",
+          "memberId": "m_b62_a",
+          "paidYm": "2026-12"
+        }
+      },
+      {
+        "id": "amy609sr0k6zc",
+        "title": "김나s 1-4월 회비 납입",
+        "amount": 30000,
+        "ref": {
+          "year": "2026",
+          "memberId": "m_b62_b",
+          "paidYm": "2026-12"
+        }
+      }
+    ],
+    "orphan": null,
+    "manual": true
+  },
+  "summary": {
+    "passed": 26,
+    "failed": 0,
+    "total": 26
+  }
+}
