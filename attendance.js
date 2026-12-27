@@ -308,6 +308,30 @@
     root.innerHTML = '<div class="page" data-av="' + v + '">' + seg + body + '</div>';
   };
 
+  /* 1225-54: 구원생일 M/D 표시 · 부서원별 심방 횟수(심방교제록 visit 기반, 매 렌더마다 계산) */
+  A.birthMd = function (m) {
+    var b = String((m && m.birth) || '').trim();
+    if (!b) return '';
+    var mt = b.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (mt) return (+mt[2]) + '/' + (+mt[3]);
+    return b;
+  };
+  A.visitCount = function (m) {
+    if (!m) return 0;
+    var target = A.displayName(m), plain = String(m.name || '').trim();
+    var fel = (C.data && C.data.together_fellowship) || {};
+    function hitName(s) { s = String(s || '').trim(); return !!s && (s === target || s === plain); }
+    var n = 0;
+    for (var k in fel) {
+      var e = fel[k]; if (!e || e.type !== 'visit') continue;
+      var hit = (Array.isArray(e.people) ? e.people : []).some(hitName);
+      if (!hit && (typeof e.names === 'string' || typeof e.names2 === 'string')) {
+        hit = (String(e.names || '') + ' ' + String(e.names2 || '')).split(/[\s,，、;]+/).some(hitName);
+      }
+      if (hit) n++;
+    }
+    return n;
+  };
   /* 출석체크 한 줄 (일반·장기결석 공통) — 이름 뒤 b/s 표시 */
   A.attRowHtml = function (m, isLong) {
     var st = A.state;
@@ -322,8 +346,15 @@
       '</div>' : '';
     var noteTxt = String(m.note || '').trim();
     var noteIco = noteTxt ? ' <span class="att-note-ico" title="참고사항: ' + C.esc(noteTxt) + '" aria-label="참고사항 있음">📝</span>' : '';
+    /* 1225-54: 구원생일(🎂 M/D) · 심방 횟수(❤️ N회) — 값이 있을 때만 */
+    var bMd = A.birthMd(m);
+    var birthBadge = bMd ? ' <span class="att-badge att-birth" title="구원생일 ' + C.esc(m.birth) + '" aria-label="구원생일 ' + C.esc(bMd) + '">🎂 ' + C.esc(bMd) + '</span>' : '';
+    var vc = A.visitCount(m);
+    var visitBadge = vc ? ' <span class="att-badge att-visit" title="심방 ' + vc + '회" aria-label="심방 ' + vc + '회">❤️ ' + vc + '회</span>' : '';
     return '<div class="att-row' + (v ? ' marked' : '') + (isLong ? ' long-absent' : '') + '" data-mid="' + C.esc(m.id) + '">' +
-      '<div class="att-name"><button type="button" class="att-name-open' + A.nameCls(m) + '" id="attName_' + C.esc(m.id) + '" data-mid="' + C.esc(m.id) + '" aria-label="' + C.esc(A.displayName(m)) + ' 참고사항 열기" onclick="TG.attendance.openMemberNote(\'' + C.esc(m.id) + '\')"><b>' + C.esc(A.displayName(m)) + '</b></button>' + noteIco + (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') +
+      '<div class="att-name"><button type="button" class="att-name-open' + A.nameCls(m) + '" id="attName_' + C.esc(m.id) + '" data-mid="' + C.esc(m.id) + '" aria-label="' + C.esc(A.displayName(m)) + ' 참고사항 열기" onclick="TG.attendance.openMemberNote(\'' + C.esc(m.id) + '\')"><b>' + C.esc(A.displayName(m)) + '</b></button>' + noteIco +
+      birthBadge + visitBadge +
+      (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') +
       (isLong ? ' <span class="pill la-badge">장기결석</span>' : '') +
       (isLong && m.longAbsentReason ? '<div class="la-reason">사유: ' + C.esc(m.longAbsentReason) + '</div>' : '') +
       (m.phone ? '<div class="muted small">' + C.esc(m.phone) + '</div>' : '') + '</div>' +
@@ -633,7 +664,7 @@
         (A.duesRecentSince(m) ? ' <span class="muted small dues-since">' + C.esc(A.duesRecentSince(m)) + '부터</span>' : '') +
         (la ? ' <span class="pill la-badge">장기결석</span>' : '') + (m.active ? '' : ' <span class="pill todo">비활성</span>') +
         (la && m.longAbsentReason ? '<div class="la-reason">사유: ' + C.esc(m.longAbsentReason) + '</div>' : '') +
-        '<div class="muted small">' + [m.phone, m.birth ? '🎂 ' + m.birth : '', m.note ? '📝 ' + m.note : ''].filter(Boolean).map(C.esc).join(' · ') + '</div>' +
+        '<div class="muted small">' + [m.phone, m.birth ? '🎂 구원생일 ' + A.birthMd(m) : '', m.note ? '📝 ' + m.note : ''].filter(Boolean).map(C.esc).join(' · ') + '</div>' +
         contact + '</div>' +
         '<div class="entry-acts"><button type="button" class="mini-btn" onclick="TG.attendance.openMemberForm(\'' + C.esc(m.id) + '\')">✏️ 수정</button>' +
         (can ? '<button type="button" class="mini-btn' + (la ? ' ok' : '') + '" data-la-toggle="' + C.esc(m.id) + '" onclick="TG.attendance.toggleLongAbsent(\'' + C.esc(m.id) + '\')">' + (la ? '장기결석 해제' : '장기결석') + '</button>' : '') +
@@ -817,7 +848,7 @@
       '<label class="cfg-lab">이름 *<input class="input" id="mfName" type="text" value="' + C.esc(m ? m.name || '' : '') + '" placeholder="이름"></label>' +
       '<label class="cfg-lab">직분 / 기수<input class="input" id="mfRole" type="text" value="' + C.esc(m ? m.role || '' : '') + '" placeholder="예: 임원 / 2기"></label>' +
       '<label class="cfg-lab">연락처<input class="input" id="mfPhone" type="tel" value="' + C.esc(m ? m.phone || '' : '') + '" placeholder="010-0000-0000"></label>' +
-      '<label class="cfg-lab">생일<input class="input" id="mfBirth" type="date" value="' + C.esc(m ? m.birth || '' : '') + '"></label>' +
+      '<label class="cfg-lab">구원생일<input class="input" id="mfBirth" type="date" aria-label="구원생일" value="' + C.esc(m ? m.birth || '' : '') + '"></label>' +
       '</div>' +
       '<div class="cfg-lab">형제 / 자매 <span class="muted small">이름 뒤에 붙는 표시</span></div>' +
       '<div class="gender-pick" id="mfGenderPick" role="radiogroup" aria-label="형제·자매 구분">' +

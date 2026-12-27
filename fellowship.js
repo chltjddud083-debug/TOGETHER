@@ -116,30 +116,114 @@
     out.sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0); });
     return out;
   };
-  /* ---------------- 1225-53: 임원교제 3종 분류 · 유형별 번호 매기기 ----------------
-     제목(title)이 곧 선택한 임원교제 종류이고, 번호는 유형별로 가장 오래된 기록이 #1 이다. */
-  F.OFFICER_TYPES = ['동행부 임원교제', '청년전체 임원교제', '부서장 임원교제'];
-  F.OFFICER_DEFAULT = '동행부 임원교제';
-  F.officerTypeFromTitle = function (s) {
-    var t = String(s || '').replace(/\s+/g, '');
-    if (!t) return '';
-    if (/부서장/.test(t)) return '부서장 임원교제';
-    if (/청년전체|청년.*전체|전체임원/.test(t)) return '청년전체 임원교제';
-    if (/동행부/.test(t)) return '동행부 임원교제';
+  /* ---------------- 1225-53 → 1225-54: 임원교제 태그(종류) 직접 설정 · 유형별 번호 매기기 ----------------
+     1225-54: 이름·색상을 together_meta/officer_types ([{ id, name, color }]) 에서 직접 설정.
+     기본 3종은 기존 하드코딩 값과 완전 호환(이름·분류·번호 그대로).
+     기존 기록(officerType 이름만 있거나 제목 키워드만 있는 기록)은 officerTypeId → 이름 일치 → 키워드 → 기본(첫 태그) 순으로 안전하게 분류한다. */
+  F.OFFICER_TYPES_PATH = 'together_meta/officer_types';
+  F.OFFICER_TYPES_DEFAULT = [
+    { id: 'dept_off', name: '동행부 임원교제', color: '#2563eb' },
+    { id: 'all_off', name: '청년전체 임원교제', color: '#059669' },
+    { id: 'head_off', name: '부서장 임원교제', color: '#7c3aed' }
+  ];
+  F.OFFICER_COLOR_PRESETS = [
+    { key: 'blue', label: '파랑', color: '#2563eb' },
+    { key: 'green', label: '초록', color: '#059669' },
+    { key: 'purple', label: '보라', color: '#7c3aed' },
+    { key: 'amber', label: '주황', color: '#d97706' },
+    { key: 'red', label: '빨강', color: '#dc2626' },
+    { key: 'teal', label: '청록', color: '#0891b2' },
+    { key: 'pink', label: '분홍', color: '#db2777' },
+    { key: 'slate', label: '회색', color: '#475569' }
+  ];
+  F.OFFICER_LEGACY_IDS = { '동행부 임원교제': 'dept_off', '청년전체 임원교제': 'all_off', '부서장 임원교제': 'head_off' };
+  function ofHex(v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : ''; }
+  function ofDefaults() { return F.OFFICER_TYPES_DEFAULT.map(function (t) { return { id: t.id, name: t.name, color: t.color }; }); }
+  F.officerTypes = function () {
+    var meta = (C.data && C.data.together_meta) || {};
+    var raw = meta.officer_types;
+    if (raw == null) return ofDefaults();
+    var list = [];
+    if (Array.isArray(raw)) list = raw;
+    else if (typeof raw === 'object') {
+      list = Object.keys(raw).sort().map(function (k) {
+        var v = raw[k];
+        return (v && typeof v === 'object') ? Object.assign({ id: v.id || k }, v) : null;
+      });
+    }
+    var out = [], seen = {};
+    list.forEach(function (t) {
+      if (!t || typeof t !== 'object' || Array.isArray(t)) return;
+      var id = String(t.id || '').trim(), name = String(t.name || '').trim();
+      if (!id || !name || seen[id]) return;
+      seen[id] = 1;
+      out.push({ id: id, name: name, color: ofHex(t.color) || '#475569' });
+    });
+    return out.length ? out : ofDefaults();
+  };
+  F.officerTypeById = function (id) {
+    if (id == null || id === '') return null;
+    var list = F.officerTypes();
+    for (var i = 0; i < list.length; i++) if (list[i].id === String(id)) return list[i];
+    return null;
+  };
+  F.officerDefaultId = function () { return F.officerTypes()[0].id; };
+  /* 기존 코드·테스트 호환: 이름 배열 / 기본 이름을 그대로 읽는다 */
+  Object.defineProperty(F, 'OFFICER_TYPES', { enumerable: true, get: function () { return F.officerTypes().map(function (t) { return t.name; }); } });
+  Object.defineProperty(F, 'OFFICER_DEFAULT', { enumerable: true, get: function () { return F.officerTypes()[0].name; } });
+  /* 이름이 바뀌어도 같은 태그 id(dept_off/all_off/head_off)로 옛 기본 이름을 계속 알아본다 */
+  F.officerTypeIdFromName = function (raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    var list = F.officerTypes();
+    for (var i = 0; i < list.length; i++) if (list[i].name === s) return list[i].id;
+    var legacy = F.OFFICER_LEGACY_IDS[s];
+    if (legacy && F.officerTypeById(legacy)) return legacy;
     return '';
   };
-  /* 기존 기록 호환: officerType 이 없으면 제목 키워드로 추론, 알 수 없으면 동행부 임원교제(기본) */
-  F.officerTypeOf = function (e) {
-    if (!e) return F.OFFICER_DEFAULT;
+  F.officerTypeIdFromTitle = function (s) {
+    var t = String(s || '').replace(/\s+/g, '');
+    if (!t) return '';
+    if (/부서장/.test(t)) return 'head_off';
+    if (/청년전체|청년.*전체|전체임원/.test(t)) return 'all_off';
+    if (/동행부/.test(t)) return 'dept_off';
+    return '';
+  };
+  F.officerTypeFromTitle = function (s) {
+    var id = F.officerTypeIdFromTitle(s);
+    var rec = id ? F.officerTypeById(id) : null;
+    return rec ? rec.name : '';
+  };
+  /* 기존 기록 호환: officerTypeId → officerType 이름 → 제목 키워드 → 기본 태그(첫 번째) */
+  F.officerTypeIdOf = function (e) {
+    if (!e) return F.officerDefaultId();
+    var id = String(e.officerTypeId || '').trim();
+    if (id && F.officerTypeById(id)) return id;
     var raw = String(e.officerType || '').trim();
-    if (F.OFFICER_TYPES.indexOf(raw) >= 0) return raw;
-    return F.officerTypeFromTitle(raw) || F.officerTypeFromTitle(e.title || e.org || '') || F.OFFICER_DEFAULT;
+    var byName = F.officerTypeIdFromName(raw);
+    if (byName) return byName;
+    var kw = F.officerTypeIdFromTitle(raw) || F.officerTypeIdFromTitle(e.title || e.org || '');
+    if (kw && F.officerTypeById(kw)) return kw;
+    return F.officerDefaultId();
+  };
+  F.officerTypeRecord = function (e) {
+    var list = F.officerTypes(), id = F.officerTypeIdOf(e);
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0];
+  };
+  F.officerTypeOf = function (e) { return F.officerTypeRecord(e).name; };
+  /* 색상 틴트 — 고른 색을 흰색과 섞어 차분한 배경색 */
+  F.officerTint = function (hex, t) {
+    var h = ofHex(hex) || '#475569', n = parseInt(h.slice(1), 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255, k = (t == null ? 0.88 : t);
+    function mx(c) { var v = Math.round(c + (255 - c) * k); return (v < 16 ? '0' : '') + v.toString(16); }
+    return '#' + mx(r) + mx(g) + mx(b);
   };
   /* 유형별 독립 번호: 날짜 오름차순(같은 날은 작성순) → 가장 오래된 기록이 #1 · 검색/필터와 무관하게 전체 기준 */
   F.officerNumberMap = function () {
     var map = {};
-    F.OFFICER_TYPES.forEach(function (tp) {
-      F.entries('officer').filter(function (e) { return F.officerTypeOf(e) === tp; })
+    F.officerTypes().forEach(function (tp) {
+      F.entries('officer').filter(function (e) { return F.officerTypeIdOf(e) === tp.id; })
         .sort(function (a, b) {
           return String(a.date || '').localeCompare(String(b.date || '')) ||
             (a.createdAt || 0) - (b.createdAt || 0) || String(a.id).localeCompare(String(b.id));
@@ -148,18 +232,20 @@
     });
     return map;
   };
-  /* 분류 필터 칩 건수 — 검색어(q)까지 반영한 유형별 건수 · 전체 = 합계 */
+  /* 분류 필터 칩 건수 — 검색어(q)까지 반영한 유형별 건수 · 전체 = 합계 (byType: 이름별 · byId: 태그 id별) */
   F.officerCounts = function () {
     var st = F.state.officer || {};
     var q = String(st.q || '').trim().toLowerCase();
-    var byType = {}, total = 0;
-    F.OFFICER_TYPES.forEach(function (tp) { byType[tp] = 0; });
+    var byType = {}, byId = {}, total = 0;
+    F.officerTypes().forEach(function (t) { byType[t.name] = 0; byId[t.id] = 0; });
     F.entries('officer').forEach(function (e) {
       if (!F._matchQuery(e, q)) return;
-      var tp = F.officerTypeOf(e);
-      byType[tp] = (byType[tp] || 0) + 1; total++;
+      var rec = F.officerTypeRecord(e);
+      byType[rec.name] = (byType[rec.name] || 0) + 1;
+      byId[rec.id] = (byId[rec.id] || 0) + 1;
+      total++;
     });
-    return { total: total, byType: byType };
+    return { total: total, byType: byType, byId: byId };
   };
   F.filtered = function (type) {
     var st = F.state[type] || {};
@@ -190,6 +276,79 @@
     var map = {};
     list.forEach(function (e, i) { map[e.id] = i + 1; });
     return map;
+  };
+  /* ---------------- 1225-54: 심방교제 밴드용 복사 (한글 서수 · 날짜 오름차순 번호) ---------------- */
+  /* 심방 번호: 날짜 오름차순(같은 날은 작성순) → 1, 2, 3… */
+  F.visitNumberMap = function () {
+    var map = {};
+    F.entries('visit').slice().sort(function (a, b) {
+      return String(a.date || '').localeCompare(String(b.date || '')) ||
+        (a.createdAt || 0) - (b.createdAt || 0) || String(a.id).localeCompare(String(b.id));
+    }).forEach(function (e, i) { map[e.id] = i + 1; });
+    return map;
+  };
+  /* 1 → 첫번째, 2 → 두번째 … 10 → 열번째, 11 → 열한번째, 20 → 스무번째, 21 → 스물한번째, 30 → 서른번째 */
+  F.korOrdinal = function (n) {
+    n = Math.floor(Number(n) || 1); if (n < 1) n = 1;
+    if (n >= 100) return n + '번째';
+    var tens = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'];
+    var ones = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'];
+    if (n === 1) return '첫번째';
+    if (n === 20) return '스무번째';
+    var t = Math.floor(n / 10), o = n % 10;
+    if (t === 0) return ones[o] + '번째';
+    return tens[t] + (o ? ones[o] : '') + '번째';
+  };
+  /* 밴드에 바로 붙여넣게 정리한 심방 교제록 텍스트
+     첫째 줄: 「{서수} 심방 {제목}」 — 제목에 이미 '번째 심방'/'번 심방'이 있으면 번호를 붙이지 않는다 */
+  F.visitCopyText = function (e, num) {
+    e = e || {};
+    num = num || 1;
+    var title = String(e.title || '').trim();
+    var head;
+    if (title && /번째\s*심방|번\s*심방/.test(title)) head = title;
+    else head = F.korOrdinal(num) + ' 심방' + (title ? ' ' + title : '');
+    var dv = C.isYmd(e.date) ? e.date : '';
+    var when = (dv ? C.fmtDay(dv) : String(e.date || '').trim()) + (String(e.time || '').trim() ? ' ' + String(e.time).trim() : '');
+    var place = String(e.place || '').trim();
+    var names = F.visitPersonNames(e);
+    var body = String(e.body || '').replace(/\r\n?/g, '\n').trim();
+    var lines = [head, '일시 : ' + (when || '-'), '장소 : ' + (place || '-'), '참석자 : ' + (names.length ? names.join(', ') : '-')];
+    if (body) { lines.push('교제내용 :'); lines.push(body); } else lines.push('교제내용 : -');
+    return lines.join('\n');
+  };
+  F._copyText = function (text) {
+    if (C.bible && C.bible.copyText) return C.bible.copyText(text);
+    return new Promise(function (resolve) {
+      try {
+        if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { resolve(true); }, function () { resolve(false); }); return;
+        }
+      } catch (e) {}
+      var ok = false, ta = null;
+      try {
+        ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+        (document.body || document.documentElement).appendChild(ta); ta.select();
+        ok = !!(document.execCommand && document.execCommand('copy'));
+      } catch (e2) { ok = false; }
+      if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+      resolve(ok);
+    });
+  };
+  F.copyVisit = function (id) {
+    var e = (C.data.together_fellowship || {})[id];
+    if (!e || e.type !== 'visit') return Promise.resolve(false);
+    var num = F.visitNumberMap()[id] || 1;
+    var text = F.visitCopyText(e, num);
+    return F._copyText(text).then(function (ok) {
+      if (ok) C.toast('밴드용으로 복사되었습니다.', 'success');
+      else C.toast('복사하지 못했어요. 길게 눌러 복사해 주세요.', 'error');
+      return !!ok;
+    }, function () {
+      C.toast('복사하지 못했어요. 길게 눌러 복사해 주세요.', 'error');
+      return false;
+    });
   };
   /* 이름의 b(형제)/s(자매) 구분 — 부서원 명단 우선, 없으면 이름 끝 b/s 표시로 판정 */
   function memberGender(name) {
@@ -392,24 +551,30 @@
       '</div>' +
       '<div class="f-tools">' +
       '<input class="input f-search" id="fQ_' + type + '" type="search" placeholder="🔍 제목·참여자·장소·내용 검색" value="' + C.esc(st.q) + '" oninput="TG.fellowship.setQuery(\'' + type + '\',this.value)">' +
+      /* 1225-54: 임원교제 태그(종류) 이름·색상 직접 설정 — 오너·관리자·임원만 */
+      (type === 'officer' && can ? '<button type="button" class="btn ghost small f-offtypes-btn" id="fOffTypesBtn" onclick="TG.fellowship.openOfficerTypes()">⚙ 종류 설정</button>' : '') +
       '</div>' +
       (type === 'officer' ? F.officerFilterHtml() : '') +
       '<div class="f-list" id="fList_' + type + '">' + F.listHtml(type) + '</div>' +
       '</div>';
   };
 
-  /* 1225-53: 임원교제 분류 필터 칩 — 전체 | 동행부 임원교제 | 청년전체 임원교제 | 부서장 임원교제 (건수 표시) */
+  /* 1225-53 → 1225-54: 임원교제 분류 필터 칩 — 전체 | 설정된 태그들(색상 점·건수) */
   F.officerFilterHtml = function () {
     var st = F.state.officer || {};
     var cur = F.OFFICER_TYPES.indexOf(st.kind) >= 0 ? st.kind : '';
     var c = F.officerCounts();
-    function chip(kind, label, n) {
+    var list = F.officerTypes();
+    function chip(kind, label, n, color) {
       var on = cur === kind;
-      return '<button type="button" class="chip f-offfilter' + (on ? ' active' : '') + '" data-okind="' + C.esc(kind) + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="TG.fellowship.setOfficerKind(this.getAttribute(\'data-okind\'))">' + C.esc(label) + ' <span class="f-offcnt">' + n + '</span></button>';
+      var stl = color ? ' style="--offdot:' + C.esc(color) + ';--offbg:' + C.esc(F.officerTint(color)) + '"' : '';
+      return '<button type="button" class="chip f-offfilter' + (on ? ' active' : '') + '" data-okind="' + C.esc(kind) + '"' + stl + ' aria-pressed="' + (on ? 'true' : 'false') + '" onclick="TG.fellowship.setOfficerKind(this.getAttribute(\'data-okind\'))">' +
+        (color ? '<i class="off-dot" style="background:' + C.esc(color) + '" aria-hidden="true"></i>' : '') +
+        C.esc(label) + ' <span class="f-offcnt">' + n + '</span></button>';
     }
     return '<div class="chip-row f-offfilters" id="fOffKinds" role="group" aria-label="임원교제 분류">' +
       chip('', '전체', c.total) +
-      F.OFFICER_TYPES.map(function (tp) { return chip(tp, tp, c.byType[tp] || 0); }).join('') + '</div>';
+      list.map(function (t) { return chip(t.name, t.name, c.byType[t.name] || 0, t.color); }).join('') + '</div>';
   };
   F.setOfficerKind = function (kind) {
     var st = F.state.officer || (F.state.officer = { q: '', from: '', to: '', kind: '' });
@@ -423,6 +588,122 @@
       });
     }
     F.refreshList('officer');
+  };
+
+  /* ---------------- 1225-54: 임원교제 태그(종류) 설정 모달 — 이름·색상 직접 설정 ----------------
+     모달에서 편집한 초안(F._offDraft)은 「저장」을 눌러야 together_meta/officer_types 에 저장된다.
+     이름을 바꾸거나 삭제한 태그를 쓰던 기존 기록은 저장 시 officerTypeId·officerType 을 함께 보정한다. */
+  F._offDraft = null;
+  F._offDraftId = function (list) {
+    var has = {}; (list || []).forEach(function (t) { has[t.id] = 1; });
+    var id;
+    do { id = 'ot' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); } while (has[id]);
+    return id;
+  };
+  F.officerTypeSwatchesHtml = function (i, cur) {
+    return F.OFFICER_COLOR_PRESETS.map(function (p) {
+      var on = String(p.color).toLowerCase() === String(cur || '').toLowerCase();
+      return '<button type="button" class="ev-swatch off-swatch' + (on ? ' on' : '') + '" data-i="' + i + '" data-color="' + p.color + '" style="background:' + p.color + '" title="' + p.label + '" aria-label="' + p.label + '" aria-pressed="' + on + '" onclick="TG.fellowship.setOfficerTypeDraftColor(' + i + ',\'' + p.color + '\')"></button>';
+    }).join('');
+  };
+  F.officerTypesBodyHtml = function () {
+    var list = F._offDraft || [];
+    var rows = list.map(function (t, i) {
+      var col = ofHex(t.color) || '#475569';
+      return '<div class="ev-type-row off-type-row" data-oid="' + C.esc(t.id) + '">' +
+        '<div class="ev-type-top">' +
+        '<i class="ev-dot lg off-type-dot" id="offTypeDot_' + i + '" style="background:' + C.esc(col) + '" aria-hidden="true"></i>' +
+        '<input class="input ev-type-name off-type-name" id="offTypeName_' + i + '" type="text" maxlength="16" value="' + C.esc(t.name) + '" placeholder="태그 이름" aria-label="임원교제 태그 이름" oninput="TG.fellowship.setOfficerTypeDraftName(' + i + ',this.value)">' +
+        '<input class="off-colorinp" id="offTypeColor_' + i + '" type="color" value="' + C.esc(col) + '" aria-label="태그 색상" title="직접 고르기" oninput="TG.fellowship.setOfficerTypeDraftColor(' + i + ',this.value)">' +
+        '<button type="button" class="mini-btn danger ev-type-del off-type-del" id="offTypeDel_' + i + '" onclick="TG.fellowship.deleteOfficerTypeDraft(' + i + ')">🗑 삭제</button>' +
+        '</div>' +
+        '<div class="ev-swatches off-swatches" id="offTypeSw_' + i + '">' + F.officerTypeSwatchesHtml(i, col) + '</div>' +
+        '</div>';
+    }).join('');
+    var add = '<div class="ev-type-add">' +
+      '<button type="button" class="btn small primary off-type-addbtn" id="offTypeAddBtn" onclick="TG.fellowship.addOfficerTypeDraft()">＋ 태그 추가</button>' +
+      '</div>';
+    return '<div class="foot-note ev-types-note">태그 이름과 색을 바꾸거나 태그를 추가·삭제할 수 있습니다. 이름을 바꾸면 기존 임원교제 기록도 새 이름으로 함께 표시돼요. 삭제한 태그의 기록은 첫 번째(기본) 태그로 안전하게 표시됩니다.</div>' +
+      rows + add +
+      '<div class="off-types-foot"><button type="button" class="btn primary off-types-save" id="offTypesSave" onclick="TG.fellowship.saveOfficerTypes()">저장</button>' +
+      '<button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button></div>';
+  };
+  F.refreshOfficerTypesBody = function () { var b = C.$('offTypesBody'); if (b) b.innerHTML = F.officerTypesBodyHtml(); };
+  F.setOfficerTypeDraftName = function (i, v) {
+    if (F._offDraft && F._offDraft[i]) F._offDraft[i].name = String(v == null ? '' : v);
+  };
+  F.setOfficerTypeDraftColor = function (i, v) {
+    if (!F._offDraft || !F._offDraft[i]) return;
+    var col = ofHex(v); if (!col) return;
+    F._offDraft[i].color = col;
+    var dot = C.$('offTypeDot_' + i); if (dot && dot.style) dot.style.background = col;
+    var ci = C.$('offTypeColor_' + i); if (ci && String(ci.value).toLowerCase() !== col.toLowerCase()) ci.value = col;
+    var sw = C.$('offTypeSw_' + i);
+    if (sw) Array.prototype.forEach.call(sw.querySelectorAll('.off-swatch'), function (b) {
+      var on = String(b.getAttribute('data-color')).toLowerCase() === col.toLowerCase();
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  };
+  F.addOfficerTypeDraft = function () {
+    if (!F._offDraft) F._offDraft = F.officerTypes().map(function (t) { return { id: t.id, name: t.name, color: t.color }; });
+    var used = {}; F._offDraft.forEach(function (t) { used[String(t.color).toLowerCase()] = 1; });
+    var pick = F.OFFICER_COLOR_PRESETS.filter(function (p) { return !used[p.color]; })[0] || F.OFFICER_COLOR_PRESETS[F._offDraft.length % F.OFFICER_COLOR_PRESETS.length];
+    F._offDraft.push({ id: F._offDraftId(F._offDraft), name: '', color: pick.color });
+    F.refreshOfficerTypesBody();
+    var ni = C.$('offTypeName_' + (F._offDraft.length - 1)); if (ni && ni.focus) { try { ni.focus(); } catch (e) {} }
+  };
+  F.deleteOfficerTypeDraft = function (i) {
+    if (!F._offDraft || !F._offDraft[i]) return;
+    if (F._offDraft.length <= 1) { C.toast('태그가 하나는 남아 있어야 합니다.', 'info'); return; }
+    F._offDraft.splice(i, 1);
+    F.refreshOfficerTypesBody();
+  };
+  F.openOfficerTypes = function () {
+    if (!C.auth.isOfficer()) { C.toast('임원교제 태그 설정은 임원 이상만 할 수 있습니다.', 'info'); return; }
+    F._offDraft = F.officerTypes().map(function (t) { return { id: t.id, name: t.name, color: t.color }; });
+    C.modal('⚙️ 임원교제 태그 설정', '<div id="offTypesBody">' + F.officerTypesBodyHtml() + '</div>', { wide: true, id: 'offTypesModal' });
+  };
+  F.saveOfficerTypes = async function () {
+    if (!C.auth.isOfficer()) { C.toast('임원교제 태그 설정은 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    var draft = F._offDraft || [];
+    var clean = [], seen = {};
+    for (var i = 0; i < draft.length; i++) {
+      var id = String(draft[i].id || '').trim();
+      var name = String(draft[i].name || '').trim();
+      var color = ofHex(draft[i].color) || '#475569';
+      if (!name) { C.toast('태그 이름을 입력하세요.', 'info'); F.refreshOfficerTypesBody(); return false; }
+      if (seen[name]) { C.toast('같은 이름의 태그가 이미 있습니다.', 'info'); F.refreshOfficerTypesBody(); return false; }
+      seen[name] = 1;
+      clean.push({ id: id || F._offDraftId(clean), name: name, color: color });
+    }
+    if (!clean.length) { C.toast('태그가 하나는 남아 있어야 합니다.', 'info'); return false; }
+    /* 저장 전(옛 설정) 기준으로 기록을 분류 → 이름이 바뀐 태그·삭제된 태그의 기록을 함께 보정 */
+    var patches = {};
+    F.entries('officer').forEach(function (e) {
+      var oldId = F.officerTypeIdOf(e);
+      var target = null;
+      for (var k = 0; k < clean.length; k++) if (clean[k].id === oldId) { target = clean[k]; break; }
+      if (!target) target = clean[0];
+      var patch = {};
+      if (String(e.officerTypeId || '') !== target.id) patch.officerTypeId = target.id;
+      if (String(e.officerType || '') !== target.name) patch.officerType = target.name;
+      if (patch.officerTypeId || patch.officerType) patches[e.id] = patch;
+    });
+    var btn = C.$('offTypesSave'); if (btn) btn.disabled = true;
+    try {
+      await C.db.set(F.OFFICER_TYPES_PATH, clean);
+      if (Object.keys(patches).length) await C.db.patch('together_fellowship', patches);
+      F._offDraft = null;
+      if (C.closeModal) C.closeModal();
+      if (F.state.officer && F.OFFICER_TYPES.indexOf(F.state.officer.kind) < 0) F.state.officer.kind = '';
+      C.toast('임원교제 태그를 저장했습니다.', 'success');
+      F.renderCurrent();
+      return true;
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      if (!err || !err.code) C.toast((err && err.message) || '저장하지 못했습니다.', 'error');
+      return false;
+    }
   };
 
   /* 1225-50: 펼친 부서 교제록 카드 — 중복 텍스트 대신 완성된 포스터 미리보기만 + 한 줄 아이콘(일정·이미지 저장·수정·삭제) */
@@ -481,16 +762,21 @@
         (cap ? '<div class="fp-xcap">📷 ' + C.esc(cap) + '</div>' : '') +
         (e.body ? '<div class="fcard-body">' + C.esc(e.body) + '</div>' : '') +
         F.entryPrayHtml(e) +
+        F.cardPhotosHtml(e) +
         '<div class="fcard-foot-row"><span class="fcard-foot">' + C.esc(e.author || '') + (e.updatedAt ? ' · 수정 ' + C.tsFmt(e.updatedAt) : (e.createdAt ? ' · ' + C.tsFmt(e.createdAt) : '')) + '</span>' +
         /* 1225-53: 포스터 기능은 부서교제록에만 — 임원교제·심방교제 카드에는 포스터 버튼이 없다 */
         '<span class="entry-acts">' +
+        /* 1225-54: 심방교제 — 밴드 붙여넣기용으로 정리한 글을 한 번에 복사 */
+        (type === 'visit' ? '<button type="button" class="mini-btn f-visit-copy" id="fVisitCopy_' + C.esc(e.id) + '" title="밴드에 붙여넣을 심방 기록 복사" onclick="TG.fellowship.copyVisit(\'' + C.esc(e.id) + '\')">📋 복사</button>' : '') +
         evBtn + (canEdit ? '<button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'' + type + '\',\'' + C.esc(e.id) + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button>' : '') +
         '</span>' +
         '</div>';
+      /* 1225-54: 임원교제 카드 — 설정한 태그 색으로 왼쪽 컬러 띠·제목 앞 점을 칠한다 */
+      var offRec = type === 'officer' ? F.officerTypeRecord(e) : null;
       var titleHtml = type === 'officer'
-        ? C.esc(F.officerTypeOf(e)) + ' <span class="entry-no off-no" id="fOffNo_' + C.esc(e.id) + '">#' + (offMap[e.id] || 1) + '</span>'
+        ? '<i class="off-dot" style="background:' + C.esc(offRec.color) + '" aria-hidden="true"></i>' + C.esc(offRec.name) + ' <span class="entry-no off-no" id="fOffNo_' + C.esc(e.id) + '">#' + (offMap[e.id] || 1) + '</span>'
         : ((orderMap && orderMap[e.id] ? '<span class="entry-no">' + orderMap[e.id] + '번</span> ' : '') + C.esc(e.title || '(제목 없음)'));
-      return '<div class="card fcard ' + (open ? 'open' : 'collapsed') + '" data-id="' + C.esc(e.id) + '">' +
+      return '<div class="card fcard ' + (open ? 'open' : 'collapsed') + (offRec ? ' fcard-officer' : '') + '"' + (offRec ? ' style="--offdot:' + C.esc(offRec.color) + ';border-left-color:' + C.esc(offRec.color) + '"' : '') + ' data-id="' + C.esc(e.id) + '">' +
         '<button type="button" class="fcard-sum" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="TG.fellowship.toggleCard(this)">' +
         '<span class="fcard-sum-main"><span class="fcard-title">' + titleHtml + '</span>' +
         '<span class="fcard-sumline"><span class="tag t-' + type + '">' + t.tag + '</span><span class="fcard-date">' + C.fmtDay(e.date) + '</span>' + (e.author ? '<span class="fcard-author' + F.personCls(e.author) + '">· ' + C.esc(e.author) + '</span>' : '') + '</span></span>' +
@@ -712,6 +998,8 @@
       type: type, id: id || null,
       officerType: initOfficerType,
       people: initPeople,
+      /* 1225-54: 임원교제·심방교제도 사진 첨부(최대 4장 · 작게 압축해 together_fellowship/<id>/photos 에 저장) */
+      photos: F.entryPhotos(e),
       eventId: null, draftKey: draftKey, restoredDraft: !!draft,
       basePreset: preset ? { date: preset.date, title: preset.title, place: preset.place, body: preset.body, people: preset.people, eventId: preset.eventId, officerType: preset.officerType } : null
     };
@@ -746,12 +1034,17 @@
     var titleHtml = isOff53
       ? '<div class="flabel" id="fOffTypeLabel">임원교제 종류 <span class="muted small">선택한 종류가 제목이 됩니다</span></div>' +
         '<div class="chip-row f-offtypes" id="fOffTypes" role="radiogroup" aria-label="임원교제 종류">' +
-        F.OFFICER_TYPES.map(function (tp) {
-          var on = tp === initOfficerType;
-          return '<button type="button" class="chip f-offtype' + (on ? ' active' : '') + '" id="fOffType_' + F.OFFICER_TYPES.indexOf(tp) + '" data-ot="' + C.esc(tp) + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="TG.fellowship.setOfficerType(this.getAttribute(\'data-ot\'))">' + C.esc(tp) + '</button>';
+        F.officerTypes().map(function (tp, ti) {
+          var on = tp.name === initOfficerType;
+          return '<button type="button" class="chip f-offtype' + (on ? ' active' : '') + '" id="fOffType_' + ti + '" data-ot="' + C.esc(tp.name) + '" data-oid="' + C.esc(tp.id) + '" style="--offdot:' + C.esc(tp.color) + ';--offbg:' + C.esc(F.officerTint(tp.color)) + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="TG.fellowship.setOfficerType(this.getAttribute(\'data-ot\'))"><i class="off-dot" style="background:' + C.esc(tp.color) + '" aria-hidden="true"></i>' + C.esc(tp.name) + '</button>';
         }).join('') + '</div>'
       : '<label class="flabel" for="fTitle">' + (type === 'visit' ? '제목 (심방 대상·목적)' : (type === 'dept' ? '제목 (모임명)' : '제목 (모임명)')) + '</label>' +
         '<input class="input" id="fTitle" type="text" placeholder="' + (type === 'visit' ? '예: 김OO 성도 가정 심방' : '예: 12월 부서 교제의 밤') + '" value="' + C.esc(initTitle) + '">';
+    /* 1225-54: 임원교제·심방교제 사진 첨부 칸 (최대 4장 · 미리보기 썸네일 · 개별 삭제) */
+    var photoSectionHtml = '<div class="flabel">사진 <span class="muted small">최대 4장 · 자동으로 작게 압축</span></div>' +
+      '<div class="f-photo-row" id="fPhotoRow">' + F.formPhotosHtml() + '</div>' +
+      '<div class="f-photo-addrow"><label class="btn small ghost f-photo-add" for="fPhotos">📷 사진 추가<input type="file" id="fPhotos" class="f-photo-file" accept="image/*" multiple onchange="TG.fellowship.addPhotoFiles(this)"></label></div>' +
+      '<div class="foot-note f-photo-note" id="fPhotoNote">사진은 작게 압축해 함께 저장돼요 (최대 4장)</div>';
     var html = '' + typeSel +
       '<div class="form-grid">' +
       '<label class="cfg-lab">날짜<input class="input" id="fDate" type="date" value="' + C.esc(initDate) + '"></label>' +
@@ -764,6 +1057,7 @@
       '<button type="button" class="btn ghost" onclick="TG.fellowship.addPerson()">추가</button></div>' +
       '<label class="flabel" for="fBody">본문 (교제 내용·기도제목)</label>' +
       '<textarea class="input textarea" id="fBody" rows="5" placeholder="나눈 이야기, 기도제목, 은혜를 적어 주세요">' + C.esc(initBody) + '</textarea>' +
+      photoSectionHtml +
       (linkedEv ? '<div class="foot-note">📅 연결된 일정: ' + C.esc(F.eventLabel(linkedEv)) + '</div>' : F.alsoEventHtml(!id, draft)) +
       (draft ? '<div class="foot-note" id="fDraftNote">💾 임시저장된 내용을 불러왔어요. <button type="button" class="linklike" id="fDraftClear" onclick="TG.fellowship.clearDraft()">임시저장 지우기</button></div>' : '') +
       '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button>' +
@@ -772,11 +1066,14 @@
     C.modal((id ? '✏️ ' : '➕ ') + t.label, html, { wide: true, onClose: function () { F.saveDraft(); } });
     F.bindDraftAutosave();
   };
-  /* 1225-53: 임원교제 3종 선택 — 폼 검색/초안이 같은 F.form.officerType 을 본다 */
+  /* 1225-53 → 1225-54: 임원교제 태그 선택 — 이름(또는 태그 id)을 받아 F.form.officerType 에 이름을 둔다 */
   F.setOfficerType = function (tp) {
     if (!F.form || F.form.type !== 'officer') return;
-    if (F.OFFICER_TYPES.indexOf(tp) < 0) return;
-    F.form.officerType = tp;
+    var name = String(tp == null ? '' : tp);
+    if (F.OFFICER_TYPES.indexOf(name) < 0) { var rec = F.officerTypeById(name); if (rec) name = rec.name; }
+    if (F.OFFICER_TYPES.indexOf(name) < 0) return;
+    F.form.officerType = name;
+    tp = name;
     var box = C.$('fOffTypes');
     if (box) Array.prototype.forEach.call(box.querySelectorAll('.f-offtype'), function (b) {
       var on = b.getAttribute('data-ot') === tp;
@@ -866,16 +1163,18 @@
         if (eventTypeId && !evTypes.some(function (t) { return t.id === eventTypeId; })) eventTypeId = evTypes.length ? evTypes[0].id : '';
       }
       var btn = C.$('fSaveBtn'); if (btn) btn.disabled = true;
+      /* 1225-54: 임원교제·심방교제는 사진(최대 4장 · 압축 data URL)도 함께 저장 */
+      var photos = F.entryPhotos({ photos: (F.form.photos || []) });
       var savedId = id;
       if (id) {
-        var patch = { date: date, title: title, people: people, place: place, body: body, updatedAt: Date.now(), updatedBy: me.name || me.id };
-        if (type === 'officer') patch.officerType = title;
+        var patch = { date: date, title: title, people: people, place: place, body: body, photos: photos, updatedAt: Date.now(), updatedBy: me.name || me.id };
+        if (type === 'officer') { patch.officerType = title; patch.officerTypeId = F.officerTypeIdFromName(title) || F.officerDefaultId(); }
         if (eventId) patch.eventId = eventId;
         await C.db.patch('together_fellowship/' + id, patch);
         C.toast('수정되었습니다.', 'success');
       } else {
-        var rec = { type: type, date: date, title: title, people: people, place: place, body: body, author: me.name || me.id, authorKey: me.key, createdAt: Date.now() };
-        if (type === 'officer') rec.officerType = title;
+        var rec = { type: type, date: date, title: title, people: people, place: place, body: body, photos: photos, author: me.name || me.id, authorKey: me.key, createdAt: Date.now() };
+        if (type === 'officer') { rec.officerType = title; rec.officerTypeId = F.officerTypeIdFromName(title) || F.officerDefaultId(); }
         if (eventId) rec.eventId = eventId;
         var key = await C.db.post('together_fellowship', rec);
         savedId = key;
@@ -930,6 +1229,110 @@
     return '<div class="fp-xpray">' + px.map(function (p) {
       return '<div class="fp-xpray-li">🙏 ' + C.esc(String(p[0] || '') + (p[0] && p[1] ? ' — ' : '') + String(p[1] || '')) + '</div>';
     }).join('') + '</div>';
+  };
+  /* ---------------- 1225-54: 임원교제·심방교제 사진 (최대 4장 · 압축 저장 · 카드 썸네일 · 크게 보기) ---------------- */
+  F.entryPhotos = function (e) {
+    return (Array.isArray(e && e.photos) ? e.photos : []).filter(function (u) { return typeof u === 'string' && u; }).slice(0, 4);
+  };
+  F.cardPhotosHtml = function (e) {
+    var ph = F.entryPhotos(e);
+    if (!ph.length) return '';
+    var id = String((e && e.id) || '');
+    return '<div class="f-photo-grid fcard-photos" data-count="' + ph.length + '">' + ph.map(function (u, i) {
+      return '<button type="button" class="f-photo-th" data-i="' + i + '" aria-label="사진 ' + (i + 1) + ' 크게 보기" onclick="TG.fellowship.openPhotoView(\'' + F.jsq(id) + '\',' + i + ')"><img src="' + C.esc(u) + '" alt="사진 ' + (i + 1) + '"></button>';
+    }).join('') + '</div>';
+  };
+  F.openPhotoView = function (id, idx) {
+    var e = (C.data.together_fellowship || {})[id] || {};
+    var ph = F.entryPhotos(e);
+    if (!ph.length) return;
+    var i = Math.max(0, Math.min(ph.length - 1, Number(idx) || 0));
+    var html = '<div class="f-photo-lb" id="fPhotoLb">' +
+      '<img class="f-photo-big" id="fPhotoBig" src="' + C.esc(ph[i]) + '" alt="사진 ' + (i + 1) + '">' +
+      '<div class="f-photo-lb-bar">' +
+      '<button type="button" class="btn small ghost" id="fPhotoPrev"' + (ph.length < 2 ? ' disabled' : '') + ' onclick="TG.fellowship.openPhotoView(\'' + F.jsq(id) + '\',' + ((i + ph.length - 1) % ph.length) + ')">◀</button>' +
+      '<span class="f-photo-lb-n" id="fPhotoLbN">' + (i + 1) + ' / ' + ph.length + '</span>' +
+      '<button type="button" class="btn small ghost" id="fPhotoNext"' + (ph.length < 2 ? ' disabled' : '') + ' onclick="TG.fellowship.openPhotoView(\'' + F.jsq(id) + '\',' + ((i + 1) % ph.length) + ')">▶</button>' +
+      '</div></div>';
+    C.modal('📷 사진', html, { wide: true, id: 'fPhotoModal' });
+  };
+  /* 폼 사진 칸: 저장된/추가한 사진 섬네일 + 삭제 버튼 */
+  F.formPhotosHtml = function () {
+    var ph = (F.form && Array.isArray(F.form.photos)) ? F.form.photos : [];
+    if (!ph.length) return '<div class="f-photo-empty muted small" id="fPhotoEmpty">첨부된 사진이 없습니다.</div>';
+    return ph.map(function (u, i) {
+      return '<div class="f-photo-th f-photo-edit" data-i="' + i + '">' +
+        '<img src="' + C.esc(u) + '" alt="사진 ' + (i + 1) + '">' +
+        '<button type="button" class="f-photo-del" id="fPhotoDel_' + i + '" aria-label="사진 ' + (i + 1) + ' 삭제" onclick="TG.fellowship.removePhoto(' + i + ')">✕</button>' +
+        '</div>';
+    }).join('') + (ph.length >= 4 ? '<div class="f-photo-max muted small" id="fPhotoMax">4장 모두 선택됨</div>' : '');
+  };
+  F.renderFormPhotos = function () {
+    var box = C.$('fPhotoRow');
+    if (box) box.innerHTML = F.formPhotosHtml();
+  };
+  F.removePhoto = function (i) {
+    if (!F.form || !Array.isArray(F.form.photos)) return;
+    F.form.photos.splice(i, 1);
+    F.renderFormPhotos();
+    F.saveDraft();
+  };
+  /* 테스트·내부용: 이미 있는 data URL 을 그대로 폼 사진으로 설정 */
+  F.setFormPhotos = function (arr) {
+    if (!F.form) return;
+    F.form.photos = F.entryPhotos({ photos: arr || [] });
+    F.renderFormPhotos();
+  };
+  F.readPhotoFile = function (file) {
+    return new Promise(function (res) {
+      try {
+        var fr = new FileReader();
+        fr.onload = function () { res(String(fr.result || '')); };
+        fr.onerror = function () { res(''); };
+        fr.readAsDataURL(file);
+      } catch (e) { res(''); }
+    });
+  };
+  /* 사진 data URL 들을 긴 변 800px·JPEG 0.65 로 압축(한 장이 크면 0.45, 4장 합계가 크면 640px 0.45 재압축) 후 폼에 반영 — 최대 4장 */
+  F.addPhotosData = function (urls) {
+    if (!F.form) return Promise.resolve([]);
+    var TP = window.TGPoster;
+    var cur = (F.form.photos || []).slice();
+    var room = Math.max(0, 4 - cur.length);
+    var take = (urls || []).filter(Boolean).slice(0, room);
+    if (!take.length) return Promise.resolve(cur);
+    var PH = (TP && TP.PHOTO) || { maxSide: 800, quality: 0.65, oneMax: 160000, fallbackSide: 640, fallbackQ: 0.45 };
+    var shrink = (TP && TP.shrinkDataUrl) ? TP.shrinkDataUrl : function (u) { return Promise.resolve(u); };
+    var fitAll = (TP && TP.fitPhotos) ? TP.fitPhotos : function (a) { return Promise.resolve(a); };
+    return Promise.all(take.map(function (u) {
+      return shrink(u, PH.maxSide, PH.quality).then(function (out) {
+        if (out && out.length > PH.oneMax) return shrink(u, PH.maxSide, PH.fallbackQ);
+        return out;
+      });
+    })).then(function (arr) {
+      var next = cur.concat(arr.filter(Boolean));
+      return fitAll(next).then(function (safe) {
+        if (F.form) {
+          F.form.photos = F.entryPhotos({ photos: safe });
+          F.renderFormPhotos();
+          F.saveDraft();
+          return F.form.photos;
+        }
+        return F.entryPhotos({ photos: safe });
+      });
+    });
+  };
+  F.addPhotoFiles = function (input) {
+    if (!F.form) return Promise.resolve([]);
+    var files = Array.prototype.slice.call((input && input.files) || []);
+    if (!files.length) return Promise.resolve([]);
+    var room = Math.max(0, 4 - (F.form.photos || []).length);
+    if (room <= 0) { C.toast('사진은 최대 4장까지 넣을 수 있어요.', 'info'); try { input.value = ''; } catch (e) {} return Promise.resolve([]); }
+    files = files.slice(0, room);
+    return Promise.all(files.map(F.readPhotoFile)).then(function (urls) {
+      try { input.value = ''; } catch (e) {}
+      return F.addPhotosData(urls);
+    });
   };
   function splitNames(v) {
     var out = [], seen = {};
@@ -1234,13 +1637,34 @@
     var y = +date.slice(0, 4), m = +date.slice(5, 7), d = +date.slice(8, 10);
     return m + '/' + d + ' (' + ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d).getDay()] + ')';
   };
-  /* 부서교제 한 줄: 제목 + (말씀 주제) — 주제가 없으면 교제 내용 첫 부분 요약 */
+  /* 1225-54: 교제록 body 에서 실제 내용만 뽑는다 — 포스터 교제 내용 첫 줄에 자동으로 들어간
+     「YYYY년 M월 D일 (요일) 제목」 헤더 줄은 내용이 아니므로 떼어 낸다. 주제(topic)가 있으면 주제 우선. */
+  F.deptAutoHeaderRe = /^\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*\([일월화수목금토]\)/;
+  F.deptBodyText = function (e, max) {
+    var topic = String((e && e.topic) || '').trim();
+    if (topic) return topic;
+    var body = String((e && (e.body || e.content)) || '').replace(/\r\n?/g, '\n');
+    if (!body.trim()) return '';
+    var lines = body.split('\n').map(function (s) { return s.trim(); });
+    while (lines.length && !lines[0]) lines.shift();
+    if (lines.length && F.deptAutoHeaderRe.test(lines[0])) {
+      lines.shift();
+      while (lines.length && !lines[0]) lines.shift();
+      /* 헤더 아래에 교제록 제목만 남은 줄이 있으면 그것도 중복이므로 빠진다 */
+      var tt = String((e && (e.title || e.org)) || '').trim();
+      if (tt && lines.length && lines[0] === tt) lines.shift();
+    }
+    var text = lines.join(' ').replace(/\s+/g, ' ').trim();
+    max = max || 60;
+    return text.length > max ? text.slice(0, max) + '…' : text;
+  };
+  /* 부서교제 한 줄(교제록만 있을 때): 제목 + "주제" 또는 제목 — 내용 요약 */
   F.deptRecLine = function (e) {
     var t = String((e && (e.title || e.org)) || '').trim() || F.deptAutoTitle(e && e.org);
     var topic = String((e && e.topic) || '').trim();
     if (topic) return t + ' "' + topic + '"';
-    var body = String((e && e.body) || '').replace(/\s+/g, ' ').trim();
-    return body ? t + ' — ' + (body.length > 60 ? body.slice(0, 60) + '…' : body) : t;
+    var body = F.deptBodyText(e);
+    return body ? t + ' — ' + body : t;
   };
   F.visitPersonNames = function (e) {
     var out = [];
@@ -1348,7 +1772,11 @@
     });
     return out;
   };
-  /* 그 달의 부서교제 목록: 동행부 부서교제 일정 + 부서 교제록(dept) → 날짜순 · 같은 날짜·같은 모임은 하나로 합침 */
+  /* 1225-54: 그 달의 부서교제 목록 — 달력(일정) 우선 병합
+     ① 달력 일정과 교제록이 같은 모임으로 매칭 → 달력 제목이 무조건 우선, 교제록 내용(topic/본문)은 제목 옆에「 — 내용」으로 붙임
+        (교제 내용 앞의 자동 날짜·요일·제목 첫 줄은 F.deptBodyText 가 미리 때어 낸다) · 내용이 없으면 달력 제목만
+     ② 달력에 없는 교제록 → 교제록 제목 + 내용(F.deptRecLine)
+     ③ 교제록이 없는 달력 일정 → 달력 제목만 */
   F.fmDeptItems = function (ym, evs) {
     var raw = [];
     var evList = evs || F.monthEvents(ym);
@@ -1357,7 +1785,7 @@
       var t = String(ev.title || '').trim();
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
       while (cur <= e && guard < 40) {
-        if (cur.slice(0, 7) === ym) raw.push({ date: cur, title: t, text: t, eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });
+        if (cur.slice(0, 7) === ym) raw.push({ date: cur, kind: 'event', title: t, text: t, content: '', eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });
         if (cur.slice(0, 7) > ym) break;
         cur = fmNextDay(cur); guard++;
       }
@@ -1365,9 +1793,60 @@
     F._fmByYm(F.entries('dept'), ym).forEach(function (e) {
       if (!C.isYmd(e.date)) return;
       var t = String(e.title || e.org || '').trim() || F.deptAutoTitle(e.org);
-      raw.push({ date: e.date, title: t, text: F.deptRecLine(e), eventId: e.eventId || null, recId: e.id || null, createdAt: e.createdAt || 0 });
+      raw.push({ date: e.date, kind: 'rec', title: t, text: F.deptRecLine(e), content: F.deptBodyText(e), eventId: e.eventId || null, recId: e.id || null, createdAt: e.createdAt || 0 });
     });
-    return F._fmMergeItems(raw, /^(부서|부서별|전체)?교제$/);
+    return F._fmMergeDeptItems(raw);
+  };
+  F._fmMergeDeptItems = function (raw) {
+    var genericRe = /^(부서|부서별|전체)?교제$/;
+    raw.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) || (a.createdAt || 0) - (b.createdAt || 0); });
+    function same(a, b) {
+      if (a.date !== b.date) return false;
+      if (a.eventId && b.eventId && a.eventId === b.eventId) return true;
+      var na = F._fmNormTitle(a.title), nb = F._fmNormTitle(b.title);
+      if (!na || !nb) return false;
+      if (na === nb) return true;
+      if (genericRe.test(na) || genericRe.test(nb)) return true;
+      return na.indexOf(nb) >= 0 || nb.indexOf(na) >= 0;
+    }
+    var out = [];
+    raw.forEach(function (it) {
+      var hit = null;
+      for (var i = 0; i < out.length; i++) if (same(out[i], it)) { hit = out[i]; break; }
+      if (!hit) {
+        out.push({
+          date: it.date, title: it.title,
+          eventTitle: it.kind === 'event' ? it.title : '',
+          recTitle: it.kind === 'rec' ? it.title : '',
+          recText: it.kind === 'rec' ? it.text : '',
+          content: it.content || '',
+          eventId: it.eventId || null, recId: it.recId || null, createdAt: it.createdAt || 0
+        });
+        return;
+      }
+      if (it.kind === 'event') {
+        if (!hit.eventTitle || (genericRe.test(F._fmNormTitle(hit.eventTitle)) && !genericRe.test(F._fmNormTitle(it.title)))) hit.eventTitle = it.title;
+      } else {
+        if (!hit.recTitle) hit.recTitle = it.title;
+        if (!hit.recText) hit.recText = it.text;
+        if (!hit.content && it.content) hit.content = it.content;
+      }
+      if (!hit.eventId && it.eventId) hit.eventId = it.eventId;
+      if (!hit.recId && it.recId) hit.recId = it.recId;
+      if (it.createdAt && (!hit.createdAt || it.createdAt < hit.createdAt)) hit.createdAt = it.createdAt;
+    });
+    return out.map(function (h) {
+      var title, text;
+      if (h.eventTitle) {
+        /* 달력 일정 제목이 무조건 우선 — 교제록 제목은 덮어쓰지 않는다 */
+        title = h.eventTitle;
+        text = h.content ? (h.eventTitle + ' — ' + h.content) : h.eventTitle;
+      } else {
+        title = h.recTitle;
+        text = h.recText || h.recTitle;
+      }
+      return { date: h.date, title: title, text: text, eventId: h.eventId, recId: h.recId, createdAt: h.createdAt };
+    });
   };
   /* 그 달의 임원교제 목록: 동행부 임원 일정 + 임원 교제록(officer) → 날짜순 · 같은 날짜·같은 모임은 하나로 합침 */
   F.fmOfficerItems = function (ym, evs) {
