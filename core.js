@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-64';
+  C.VERSION = '1225-65';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -701,6 +701,12 @@ window.TG = window.TG || {};
         if (segs.length === 1) { TG.data[top] = val == null ? null : C.clone(val); saveCache(); return; }
         if (!TG.data[top] || typeof TG.data[top] !== 'object') TG.data[top] = {};
         setDeep(TG.data[top], segs.slice(1), val); saveCache(); return;
+      }
+      /* 1225-65: together_mission_config 하위 DELETE 도 로컬 캐시에 즉시 반영 (정산 기록 삭제 등) */
+      if (method === 'DELETE') {
+        if (segs.length === 1) TG.data[top] = null;
+        else if (TG.data[top] && typeof TG.data[top] === 'object') delDeep(TG.data[top], segs.slice(1));
+        saveCache(); return;
       }
       applyPatch(TG.data[top] || (TG.data[top] = {}), segs.slice(1), val);
       saveCache(); return;

@@ -231,16 +231,16 @@
     var res = A.compute(range, f, A.members(false));
     var ov = res.overall;
     var attLabel = f === 'all' ? '전체 모임' : (A.session(f).label || '');
-    // 2. 연간 누적 벌금
-    var repYear = M.report({ from: year + '-01-01', to: today, label: year + '년 누적', kind: 'year' });
-    var mineYear = null; repYear.users.forEach(function (u) { if (u.key === me.key) mineYear = u; });
+    // 2. 누적 벌금 (1225-65: 기준일~오늘 · 연도가 바뀌어도 이어서 합산)
+    var repCum = M.report(M.fineCumRange());
+    var mineCum = null; repCum.users.forEach(function (u) { if (u.key === me.key) mineCum = u; });
     // 5. 회계 현재 잔액
     var accYm = C.accounting ? C.accounting.todayYm() : (today.slice(0, 7));
     var accSum = C.accounting ? C.accounting.summary(accYm) : { balance: 0 };
     return {
       year: year, attFilter: f, attLabel: attLabel, att: ov, attRes: res,
       cy: cy, dailyDefs: dailyDefs, weeklyDefs: weeklyDefs,
-      myFine: mineYear ? mineYear.totalFine : 0, allFine: repYear.totalFine,
+      myFine: mineCum ? mineCum.totalFine : 0, allFine: repCum.totalFine, cumStart: repCum.startDate,
       accYm: accYm, accBalance: accSum.balance
     };
   };
@@ -316,9 +316,9 @@
       homeGroup('homeWeekGroup', '이번 주 미션', st.weeklyDefs, st.cy.weeklyCount, st.cy.weeklyGoal, C.fmtShort(C.weekStart(today)) + ' ~ ' + C.fmtShort(C.weekEnd(today))) +
       '</div>';
 
-    // 3) 연간 누적 벌금
+    // 3) 누적 벌금
     var fineCard = '<div class="card home-card" id="homeFineCard" role="button" tabindex="0" onclick="TG.home.goFine()">' +
-      '<div class="card-head"><div><div class="card-title">💰 연간 누적 벌금</div><div class="card-sub">' + st.year + '년 1/1 ~ 오늘 · 월~일 주 단위 정산</div></div><span class="chev">›</span></div>' +
+      '<div class="card-head"><div><div class="card-title">💰 누적 벌금</div><div class="card-sub">기준일 ' + C.esc(st.cumStart) + ' ~ 오늘 · 연도 구분 없이 누적</div></div><span class="chev">›</span></div>' +
       '<div class="fine-mini">' +
       '<div class="fine-mini-item"><div class="fine-mini-l">내 벌금</div><div class="fine-mini-v" id="homeMyFine">' + C.won(st.myFine) + '</div></div>' +
       '<div class="fine-mini-item"><div class="fine-mini-l">전체 벌금</div><div class="fine-mini-v accent" id="homeAllFine">' + C.won(st.allFine) + '</div></div>' +

@@ -529,9 +529,19 @@ button.prog-chip { font: inherit; color: inherit; text-align: left; cursor: poin
 /* ---------- 1223-04: 홈 진행률 그룹 · 주간 정산 · 주차 선택 ---------- */
 .fine-now { margin-top: 8px; font-size: 12.5px; color: #475569; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .fine-now b { color: var(--navy); }
-.week-nav { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
-.week-nav .btn { min-height: 38px; padding: 6px 10px; }
+.week-nav { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.week-nav .btn { min-height: 38px; padding: 6px 10px; flex: none; }
+.week-current { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; }
+.week-current-range { font-size: 13px; font-weight: 800; color: var(--navy); line-height: 1.25; word-break: keep-all; }
+.week-current-tag { font-size: 10.5px; font-weight: 700; color: #64748b; }
+.week-nav-sub { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+.week-nav-sub .week-today-btn { flex: none; min-height: 34px; padding: 4px 9px; font-size: 12px; }
+.week-nav-sub .week-select { flex: 1; min-width: 0; }
+.week-nav-note { margin: 0 0 10px; }
 .week-select { flex: 1; min-width: 0; }
+@media (max-width: 420px) {
+  .week-current-range { font-size: 12px; }
+}
 .week-card { padding: 12px 13px; }
 .week-tbl th, .week-tbl td { padding: 7px 6px; }
 .week-tbl td { white-space: normal; vertical-align: top; }
@@ -1200,7 +1210,8 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .my-fine-entries { display: grid; gap: 3px; margin-top: 5px; }
 .my-fine-entry { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px dashed #eef2f7; font-size: 12.5px; }
 .my-fine-entry:last-child { border-bottom: none; }
-.my-fine-entry .mfe-date { color: #475569; font-weight: 700; min-width: 74px; }
+.my-fine-entry .mfe-date { color: #475569; font-weight: 700; min-width: 74px; display: inline-flex; align-items: baseline; gap: 4px; }
+.my-fine-entry .mfe-yr { font-weight: 600; font-size: 10px; color: #94a3b8; }
 .my-fine-entry .mfe-amt { color: #15803d; font-weight: 800; flex: 1; }
 .my-fine-entry .mini-btn { min-height: 30px; padding: 3px 7px; }
 .my-fine-empty { padding: 3px 0; }
