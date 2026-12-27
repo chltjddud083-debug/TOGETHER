@@ -23,6 +23,7 @@
         /* updateViaCache: 'none' — GitHub Pages가 sw.js에 Cache-Control: max-age=600을 내려도
            브라우저 HTTP 캐시를 무시하고 매번 최신 sw.js를 확인한다 */
         sw.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+          G._swReg = reg;
           try {
             var up = reg && reg.update ? reg.update() : null;
             if (up && up.catch) up.catch(function () {});
@@ -473,5 +474,47 @@
     } catch (e) { h = 0; }
     try { window.scrollTo({ top: h, behavior: 'smooth' }); }
     catch (e) { try { window.scrollTo(0, h); } catch (e2) {} }
+  };
+  /* 1225-57: 우하단 ↻ 새로고침 버튼 — 서비스워커 최신 확인(registration.update() 가능 시) 후 페이지를 새로고침.
+     1223-22 화면 상태 복원(sessionStorage)은 그대로 동작하고, 저장은 pagehide/beforeunload가 맡는다.
+     햅틱은 전역 pointerdown tap 1틱(1223-13)에 맡겨 두 번 울리지 않게 하고, 버튼은 잠깐 회전시킨다. */
+  G.fabRefresh = function () {
+    var btn = C.$('fabRefresh');
+    if (btn && btn.classList) btn.classList.add('spinning');
+    var done = false;
+    var timer = null;
+    var reloadNow = function () {
+      if (done) return;
+      done = true;
+      try { location.reload(); } catch (e) {}
+    };
+    /* update()가 응답하지 않아도 새로고침이 멈추지 않게 안전장치 */
+    try { timer = setTimeout(reloadNow, 1400); } catch (e) {}
+    var finish = function () {
+      if (timer) { try { clearTimeout(timer); } catch (e) {} }
+      /* 회전 피드백을 잠깐 보여주고 새로고침 (새 SW의 controllerchange 리로드가 먼저 오면 그쪽이 처리) */
+      try { setTimeout(reloadNow, 240); } catch (e) { reloadNow(); }
+    };
+    var checkUpdate = function (reg) {
+      try {
+        if (reg && reg.update) {
+          var p = null;
+          try { p = reg.update(); } catch (e) { p = null; }
+          if (p && p.then) { p.then(finish, finish); return; }
+        }
+      } catch (e) {}
+      finish();
+    };
+    try {
+      var sw = navigator.serviceWorker;
+      if (sw) {
+        if (G._swReg) { checkUpdate(G._swReg); return; }
+        if (sw.getRegistration) {
+          var gp = sw.getRegistration();
+          if (gp && gp.then) { gp.then(checkUpdate, finish); return; }
+        }
+      }
+    } catch (e) {}
+    finish();
   };
 })();

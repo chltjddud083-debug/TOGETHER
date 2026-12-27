@@ -1,0 +1,310 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 로그인 화면: ↻ 버튼은 #appShell 안 · 숨김 (w=0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 미션 내 미션 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 스택 위→아래 ↑ → ↓ → ↻ → 🏠 · 우측 정렬 · 간격 6px (6/6/6px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 ↻ 미니 원형 36px · ↑↓ 36px · 🏠 44px (36/36/36/44px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 4버튼 모두 뷰포트 안 · 탭바 위 (간격 9px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 ↻ 글자·aria-label·title \"새로고침\" · fab-mini 클래스"
+    },
+    {
+      "ok": true,
+      "msg": "390 ↻ 버튼 우측 여백 12px (378px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 미션 시트 열림 → ↻ 숨김 · 닫힘 → 다시 표시 (none → flex)"
+    },
+    {
+      "ok": true,
+      "msg": "390 모달 열림 → ↻ 숨김 · 닫힘 → 다시 표시 (none → flex)"
+    },
+    {
+      "ok": true,
+      "msg": "390 홈 탭에서도 ↻·↑ 표시 (홈 버튼만 숨김)"
+    },
+    {
+      "ok": true,
+      "msg": "390 맨 아래 스크롤: 마지막 카드 끝(592px)이 플로팅 스택 위(602px)에서 안 가림"
+    },
+    {
+      "ok": true,
+      "msg": "390 ↻ 클릭 → 버튼 .spinning 회전 시작"
+    },
+    {
+      "ok": true,
+      "msg": "390 ↻ 클릭 → registration.update() 호출 후 페이지 새로고침"
+    },
+    {
+      "ok": true,
+      "msg": "390 새로고침 후 로그인 유지 · 화면 상태 복원(mission/all → mission/all)"
+    },
+    {
+      "ok": true,
+      "msg": "390 새로고침 후 버전 1225-57 (1225-57)"
+    },
+    {
+      "ok": true,
+      "msg": "390 새로고침 후 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "1280 로그인 화면: ↻ 버튼은 #appShell 안 · 숨김 (w=0)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 미션 내 미션 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 스택 위→아래 ↑ → ↓ → ↻ → 🏠 · 우측 정렬 · 간격 6px (6/6/6px)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 ↻ 미니 원형 36px · ↑↓ 36px · 🏠 44px (36/36/36/44px)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 4버튼 모두 뷰포트 안 · 탭바 위 (간격 11px)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 ↻ 글자·aria-label·title \"새로고침\" · fab-mini 클래스"
+    },
+    {
+      "ok": true,
+      "msg": "1280 ↻ 버튼: 본문 오른쪽 안쪽 정렬 (간격 16px)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 미션 시트 열림 → ↻ 숨김 · 닫힘 → 다시 표시 (none → flex)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 모달 열림 → ↻ 숨김 · 닫힘 → 다시 표시 (none → flex)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 홈 탭에서도 ↻·↑ 표시 (홈 버튼만 숨김)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 맨 아래 스크롤: 마지막 카드 끝(428px)이 플로팅 스택 위(658px)에서 안 가림"
+    },
+    {
+      "ok": true,
+      "msg": "1280 ↻ 클릭 → 버튼 .spinning 회전 시작"
+    },
+    {
+      "ok": true,
+      "msg": "1280 ↻ 클릭 → registration.update() 호출 후 페이지 새로고침"
+    },
+    {
+      "ok": true,
+      "msg": "1280 새로고침 후 로그인 유지 · 화면 상태 복원(mission/all → mission/all)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 새로고침 후 버전 1225-57 (1225-57)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 새로고침 후 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/fab_1225_57_390.png",
+    "test/shots/fab_1225_57_1280.png"
+  ],
+  "summary": {
+    "passed": 34,
+    "failed": 0,
+    "total": 34
+  },
+  "layout390": {
+    "r": {
+      "fabTop": {
+        "x": 342,
+        "y": 602,
+        "top": 602,
+        "w": 36,
+        "h": 36,
+        "right": 378,
+        "bottom": 638,
+        "disp": "flex",
+        "rad": "50%"
+      },
+      "fabBottom": {
+        "x": 342,
+        "y": 644,
+        "top": 644,
+        "w": 36,
+        "h": 36,
+        "right": 378,
+        "bottom": 680,
+        "disp": "flex",
+        "rad": "50%"
+      },
+      "fabRefresh": {
+        "x": 342,
+        "y": 686,
+        "top": 686,
+        "w": 36,
+        "h": 36,
+        "right": 378,
+        "bottom": 722,
+        "disp": "flex",
+        "rad": "50%"
+      },
+      "fabHome": {
+        "x": 334,
+        "y": 728,
+        "top": 728,
+        "w": 44,
+        "h": 44,
+        "right": 378,
+        "bottom": 772,
+        "disp": "flex",
+        "rad": "50%"
+      }
+    },
+    "navTop": 781,
+    "navGap": 9,
+    "iw": 390,
+    "mainRight": 390,
+    "text": "↻",
+    "aria": "새로고침",
+    "title": "새로고침",
+    "cls": "fab-mini",
+    "order": true,
+    "sameRight": true,
+    "gaps": [
+      6,
+      6,
+      6
+    ],
+    "inView": true,
+    "aboveNav": true,
+    "allRound": true
+  },
+  "bottomClear390": {
+    "lastBottom": 592,
+    "fabTop": 602,
+    "clear": true
+  },
+  "reload390": {
+    "reloaded": true,
+    "upd": "1",
+    "tab": "mission",
+    "mView": "all",
+    "shell": "block",
+    "hasBtn": true,
+    "ver": "1225-57"
+  },
+  "layout1280": {
+    "r": {
+      "fabTop": {
+        "x": 1178,
+        "y": 658,
+        "top": 658,
+        "w": 36,
+        "h": 36,
+        "right": 1214,
+        "bottom": 694,
+        "disp": "flex",
+        "rad": "50%"
+      },
+      "fabBottom": {
+        "x": 1178,
+        "y": 700,
+        "top": 700,
+        "w": 36,
+        "h": 36,
+        "right": 1214,
+        "bottom": 736,
+        "disp": "flex",
+        "rad": "50%"
+      },
+      "fabRefresh": {
+        "x": 1178,
+        "y": 742,
+        "top": 742,
+        "w": 36,
+        "h": 36,
+        "right": 1214,
+        "bottom": 778,
+        "disp": "flex",
+        "rad": "50%"
+      },
+      "fabHome": {
+        "x": 1170,
+        "y": 784,
+        "top": 784,
+        "w": 44,
+        "h": 44,
+        "right": 1214,
+        "bottom": 828,
+        "disp": "flex",
+        "rad": "50%"
+      }
+    },
+    "navTop": 839,
+    "navGap": 11,
+    "iw": 1280,
+    "mainRight": 1230,
+    "text": "↻",
+    "aria": "새로고침",
+    "title": "새로고침",
+    "cls": "fab-mini",
+    "order": true,
+    "sameRight": true,
+    "gaps": [
+      6,
+      6,
+      6
+    ],
+    "inView": true,
+    "aboveNav": true,
+    "allRound": true
+  },
+  "bottomClear1280": {
+    "lastBottom": 428,
+    "fabTop": 658,
+    "clear": true
+  },
+  "reload1280": {
+    "reloaded": true,
+    "upd": "1",
+    "tab": "mission",
+    "mView": "all",
+    "shell": "block",
+    "hasBtn": true,
+    "ver": "1225-57"
+  }
+}

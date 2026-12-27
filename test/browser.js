@@ -2948,12 +2948,12 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await prepTab(() => { TG.app.go('mission'); TG.missions.setView('mine'); window.scrollTo(0, 0); });
   await page.waitForSelector('#missionSums');
   const fabRow390 = await page.evaluate(() => {
-    const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'), h = document.getElementById('fabHome'), n = document.getElementById('bnav');
-    const rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
-    return { inView: [rt, rb, rh].every(r => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0), stack: Math.round(rt.right) === Math.round(rb.right) && Math.round(rb.right) === Math.round(rh.right) && rt.bottom < rb.top && rb.bottom < rh.top, aboveNav: rt.bottom < rn.top && rb.bottom < rn.top && rh.bottom < rn.top, gap: Math.round(rb.top - rt.bottom), gapHome: Math.round(rh.top - rb.bottom), right: Math.round(window.innerWidth - rh.right), navGap: Math.round(rn.top - rh.bottom), sizes: [Math.round(rt.width), Math.round(rb.width), Math.round(rh.width)], rect: [rt.left, rt.top, rb.left, rb.top, rh.left, rh.top] };
+    const t = document.getElementById('fabTop'), b = document.getElementById('fabBottom'), f = document.getElementById('fabRefresh'), h = document.getElementById('fabHome'), n = document.getElementById('bnav');
+    const rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect(), rf = f.getBoundingClientRect(), rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
+    return { inView: [rt, rb, rf, rh].every(r => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0), stack: Math.round(rt.right) === Math.round(rb.right) && Math.round(rb.right) === Math.round(rf.right) && Math.round(rf.right) === Math.round(rh.right) && rt.bottom < rb.top && rb.bottom < rf.top && rf.bottom < rh.top, aboveNav: rt.bottom < rn.top && rb.bottom < rn.top && rf.bottom < rn.top && rh.bottom < rn.top, gap: Math.round(rb.top - rt.bottom), gapRefresh: Math.round(rf.top - rb.bottom), gapHome: Math.round(rh.top - rf.bottom), right: Math.round(window.innerWidth - rh.right), navGap: Math.round(rn.top - rh.bottom), sizes: [Math.round(rt.width), Math.round(rb.width), Math.round(rf.width), Math.round(rh.width)], rect: [rt.left, rt.top, rb.left, rb.top, rf.left, rf.top, rh.left, rh.top] };
   });
   results.fabRow390 = fabRow390;
-  check(fabRow390.inView && fabRow390.stack && fabRow390.aboveNav && fabRow390.gap === 6 && fabRow390.gapHome === 6 && fabRow390.sizes[0] === 36 && fabRow390.sizes[2] === 44 && fabRow390.right === 12, '390 ↑↓🏠 플로팅 버튼: 홈 바로 위 세로 스택(↑36 → ↓36 → 🏠44) · 간격 6px · 우측 12px (' + fabRow390.sizes.join('/') + 'px)');
+  check(fabRow390.inView && fabRow390.stack && fabRow390.aboveNav && fabRow390.gap === 6 && fabRow390.gapRefresh === 6 && fabRow390.gapHome === 6 && fabRow390.sizes.join('/') === '36/36/36/44' && fabRow390.right === 12, '390 ↑↓↻🏠 플로팅 버튼: 홈 바로 위 세로 스택(↑36 → ↓36 → ↻36 → 🏠44) · 간격 6px · 우측 12px (' + fabRow390.sizes.join('/') + 'px)');
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await sleep(160);
   const bottomClear = await page.evaluate(() => {
