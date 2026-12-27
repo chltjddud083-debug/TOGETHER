@@ -564,6 +564,16 @@
     }
     return null;
   };
+  /* 1225-66: 부서교제록 포스터 「교제 방식」 입력칸(#fpMethod)을 연결 일정의 fellowshipNote 로 맞춘다 */
+  F.syncPosterMethodField = function (eid) {
+    if (typeof document === 'undefined' || !document.getElementById) return;
+    var inp = document.getElementById('fpMethod');
+    if (!inp) return;
+    var eidS = String(eid || '').trim();
+    var ev = eidS ? (C.data.together_events || {})[eidS] : null;
+    inp.value = (F.eventLinkValid(ev) && ev.fellowshipNote != null) ? String(ev.fellowshipNote) : '';
+    try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+  };
   F.eventLinkReplace = function () {
     var h = F._linkHandle(); if (!h) return;
     if (h.kind === 'poster' && F._posterLink && F._posterLink.canEdit === false) return;
@@ -576,6 +586,8 @@
     if (h.kind === 'poster' && F._posterLink && F._posterLink.canEdit === false) return;
     if (!h.getPending() && !h.getPicking()) return;
     h.setPending(''); h.setPicking(false); h.render();
+    /* 1225-66: 연동 해제 시 포스터 「교제 방식」칸도 비운다(연결 일정이 유일한 저장처) */
+    if (h.kind === 'poster') F.syncPosterMethodField('');
     C.toast('저장하면 일정 연동이 해제됩니다. 교제록 내용·사진은 그대로 남아요.', 'info');
     if (h.kind === 'form') F.saveDraft();
   };
@@ -1171,6 +1183,7 @@
     if (!v) {
       var had = !!prev;
       h.setPending(''); h.setPicking(false); h.render();
+      if (h.kind === 'poster') F.syncPosterMethodField('');
       if (had) C.toast('저장하면 일정 연동이 해제됩니다.', 'info');
       if (h.kind === 'form') F.saveDraft();
       return;
@@ -1212,12 +1225,14 @@
         C.toast('일정이 교체되었습니다. 날짜·장소는 새 일정에 맞췄고 본문·참석자·사진은 그대로예요.', 'success');
       }
     } else if (h.kind === 'poster') {
-      /* 1225-61 → 1225-62: 부서교제 포스터 교체 — 날짜는 새 일정에 맞추고, 제목·장소는 저장 시 새 일정에서 자동으로 가져온다(장소 입력칸 없음) */
+      /* 1225-61 → 1225-62: 부서교제 포스터 교체 — 날짜는 새 일정에 맞추고, 제목·장소는 저장 시 새 일정에서 자동으로 가져온다(장소 입력칸 없음)
+         1225-66: 교제 방식 칸도 새 일정의 fellowshipNote 로 맞춘다 */
       var dEl2 = document.getElementById('fpDate');
       if (dEl2 && C.isYmd(ev.start)) {
         dEl2.value = ev.start;
         try { dEl2.dispatchEvent(new Event('input', { bubbles: true })); dEl2.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
       }
+      F.syncPosterMethodField(v);
       C.toast('일정이 교체되었습니다. 저장하면 새 일정의 제목·장소로 저장돼요. 본문·참석자·사진은 그대로예요.', 'success');
     }
     h.render();
@@ -1460,8 +1475,7 @@
         Object.keys(patch).forEach(function (k) { flat[id + '/' + k] = patch[k]; });
         await C.db.patch('together_fellowship', flat);
         if (origEventId !== newEventId) await F.applyEventLinkPatch(id, origEventId, newEventId);
-        /* 1225-62: 교제록 → 일정 fellowshipNote 연동은 부서교제(dept)만 — 임원·심방은 일정 fellowshipNote 를 건드리지 않는다 */
-        if (newEventId && type === 'dept') await F.syncRecordContentToEvent({ title: title, body: body, officerType: type === 'officer' ? title : '' }, newEventId, type);
+        /* 1225-66: 교제록 body(교제 내용)는 일정 fellowshipNote 로 보내지 않는다 — 교제 방식만 부서교제록 포스터에서 동기화한다 */
         C.toast('수정되었습니다.', 'success');
       } else {
         var rec = { type: type, date: date, title: title, people: people, place: place, body: body, photos: photos, author: me.name || me.id, authorKey: me.key, createdAt: Date.now() };
@@ -1482,10 +1496,7 @@
         if (alsoErr) C.toast('교제록은 저장됐지만 일정 동시 등록에 실패했습니다. 교제록 카드에서 일정을 따로 등록할 수 있습니다.', 'error');
         else if (alsoEvent) C.toast('교제록과 일정이 함께 저장되었습니다.', 'success');
         else C.toast('교제록이 저장되었습니다.', 'success');
-        if (newEventId && key) {
-          await F.writeEventFellowship(newEventId, key);
-          if (type === 'dept') await F.syncRecordContentToEvent(rec, newEventId, type);
-        }
+        if (newEventId && key) await F.writeEventFellowship(newEventId, key);
       }
       if (C.lsDel) C.lsDel(F.form.draftKey);
       F.form = null;
@@ -1678,7 +1689,17 @@
     var isDept = type === 'dept';
     /* 1225-50: 부서 교제록은 부서 이름 하나로 통일 — 기존 데이터의 deptName / meetingName 우선 호환, 없으면 org, 비어 있으면 '동행부' */
     var deptVal = isDept ? (String(src.deptName || '').trim() || String(src.meetingName || '').trim() || String(src.org || '').trim() || F.DEPT_DEFAULT) : (src.deptName || '');
+    /* 1225-66: 교제 방식 = 연결 일정의 fellowshipNote (부서교제록에는 저장하지 않고 일정에서 읽어 온다) */
+    var methodVal = '';
+    if (isDept) {
+      var eidP = String((seed && seed.eventId) || (rec && rec.eventId) || '').trim();
+      var evP = eidP ? ((C.data.together_events || {})[eidP] || null) : null;
+      if (!evP && rec && rec.id && F.linkedEvent) evP = F.linkedEvent(Object.assign({ id: rec.id }, rec));
+      if (evP && F.eventLinkValid(evP)) methodVal = String(evP.fellowshipNote == null ? '' : evP.fellowshipNote).trim();
+      else if (seed && typeof seed.fellowshipNote === 'string') methodVal = seed.fellowshipNote.trim();
+    }
     return {
+      method: methodVal,
       org: isDept ? deptVal : (src.org || src.title || F.defaultOrg(type)),
       meetingName: isDept ? deptVal : '',
       title: src.title || '',
@@ -1875,8 +1896,8 @@
         var origLinked = F.linkedEvent(Object.assign({ id: id }, orig));
         var oldEventId = origLinked ? origLinked.id : String(orig.eventId || '');
         if (oldEventId !== newEventId) await F.applyEventLinkPatch(id, oldEventId, newEventId);
-        /* 1225-62: 부서교제록에 적은 순수 교제내용 → 연결 일정 fellowshipNote 평탄 PATCH (부서교제만 양방향 연동) */
-        if (newEventId) await F.syncRecordContentToEvent(rec, newEventId, 'dept');
+        /* 1225-66: 부서교제록 「교제 방식」 → 연결 일정 fellowshipNote 평탄 PATCH (교제 내용 body 는 보내지 않는다) */
+        if (newEventId) await F.syncMethodToEvent(fields && fields.method, newEventId);
         C.toast('수정되었습니다.', 'success');
         return id;
       }
@@ -1886,7 +1907,7 @@
       var key = await C.db.post('together_fellowship', rec);
       if (rec.eventId && key) {
         await F.writeEventFellowship(rec.eventId, key);
-        await F.syncRecordContentToEvent(rec, rec.eventId, 'dept');
+        await F.syncMethodToEvent(fields && fields.method, rec.eventId);
       }
       if (unified && fields.alsoEvent && !rec.eventId && key) {
         try {
@@ -2008,20 +2029,18 @@
     }
     return null;
   };
-  /* 1225-61 → 1225-62: 교제록 저장/수정 → 연결 일정 fellowshipNote 평탄 PATCH (eventId/fellowshipNote 만 · 값이 다를 때 1회)
-     · 일정 ↔ 교제록 본문 양방향 자동 연동은 부서교제(dept)에만 적용 — 임원·심방은 아무것도 쓰지 않는다 */
-  F.syncRecordContentToEvent = async function (rec, eventId, type) {
-    if (!rec || !eventId) return false;
-    var tp = String(type || rec.type || 'dept');
-    if (tp !== 'dept') return false;
-    var ev = (C.data.together_events || {})[eventId];
+  /* 1225-66: 부서교제록 「교제 방식」 저장 → 연결 일정 fellowshipNote 평탄 multi-path PATCH (eventId/fellowshipNote 만 · 값이 다를 때 1회)
+     · 1225-61~62의 교제록 body ↔ 일정 fellowshipNote 양방향 연동은 1225-66에서 완전히 분리됐다.
+       (교제 내용은 부서교제록 「교제 내용」에 따로 기입 — 일정 fellowshipNote로 보내지 않는다) */
+  F.syncMethodToEvent = async function (method, eventId) {
+    var eid = String(eventId || '').trim();
+    if (!eid) return false;
+    var ev = (C.data.together_events || {})[eid];
     if (!F.eventLinkValid(ev)) return false;
-    var bodyRaw = String(rec.body || rec.content || '');
-    if (!bodyRaw.trim()) return false;   /* 교제록에 적은 내용이 없으면 일정 교제내용을 지우지 않는다 */
-    var pure = F.pureRecordContent(rec, ev);
-    var cur = String(ev.fellowshipNote || '').replace(/\r\n?/g, '\n').trim();
-    if (cur === pure) return false;
-    var p = {}; p[eventId + '/fellowshipNote'] = pure;
+    var val = String(method == null ? '' : method).replace(/\r\n?/g, '\n').trim();
+    var cur = String(ev.fellowshipNote == null ? '' : ev.fellowshipNote).replace(/\r\n?/g, '\n').trim();
+    if (cur === val) return false;
+    var p = {}; p[eid + '/fellowshipNote'] = val;
     await C.db.patch('together_events', p);
     return true;
   };
@@ -2229,13 +2248,13 @@
        (body·people·photos·officerType 등 사용자가 쓴 내용은 절대 덮어쓰지 않는다)
      · 기존 미연결 일정은 「📅 달력 일정 불러오기」로 중복 없이 1회 동기화 — 같은 date+title 기록이 있으면 새로 만들지 않고 eventId 만 연결
      · 일정 삭제 → 교제록은 지우지 않는다(eventId 연결만 안전하게 해제) */
-  /* 1225-58(추가): 일정 제목+교제내용(fellowshipNote)을 교제록 본문 기본값으로 — 일정이 최우선
-     · 부서교제(dept): 포스터 기존 자동 첫 줄 형식 `YYYY년 M월 D일 (요일) 제목` + (교제내용 있으면) `\n교제내용`
-     · 임원·심방(officer/visit): `제목` + (교제내용 있으면) `\n교제내용` — 교제내용이 비면 제목만 */
+  /* 1225-58(추가) → 1225-66: 일정 → 교제록 본문 기본값 — 일정 제목만. 일정의 교제 방식(fellowshipNote)은
+     부서교제록의 「교제 내용」(body)으로 복사하지 않는다(교제 내용은 부서교제록에서 따로 기입).
+     · 부서교제(dept): 포스터 기존 자동 첫 줄 형식 `YYYY년 M월 D일 (요일) 제목`
+     · 임원·심방(officer/visit): `제목`만 */
   F.autoBodyForEvent = function (ev, type) {
     if (!ev) return '';
     var title = String(ev.title || '').trim();
-    var fn = String(ev.fellowshipNote || '').trim();
     if (type === 'dept') {
       var head = title;
       if (C.isYmd(ev.start)) {
@@ -2243,11 +2262,15 @@
         var dow = ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d).getDay()];
         head = y + '년 ' + m + '월 ' + d + '일 (' + dow + ') ' + title;
       }
-      return fn ? (head + '\n' + fn) : head;
+      return head;
     }
-    if (!title && !fn) return '';
-    if (!fn) return title;
-    return title ? (title + '\n' + fn) : fn;
+    return title;
+  };
+  /* 1225-66: 일정의 교제 방식(fellowshipNote) 읽기 헬퍼 — 부서교제록 「교제 방식」칸 기본값 */
+  F.eventMethod = function (evOrId) {
+    var ev = (evOrId && typeof evOrId === 'object') ? evOrId : (C.data.together_events || {})[evOrId];
+    if (!ev || typeof ev !== 'object') return '';
+    return String(ev.fellowshipNote == null ? '' : ev.fellowshipNote).trim();
   };
   F.autoRecordForEvent = function (ev, cls, me) {
     var rec = {
@@ -2291,10 +2314,10 @@
     if (Array.isArray(e.pray) && e.pray.some(function (p) { return Array.isArray(p) && (String(p[0] || '').trim() || String(p[1] || '').trim()); })) return true;
     return false;
   };
-  /* 1225-61: 일정 수정 → 연결 교제록 동기화 — 평탄 multi-path PATCH.
-     · date·title·place·updatedAt·updatedBy 를 맞추고,
-     · 일정 fellowshipNote 가 바뀌면 연결 교제록 body 도 새 일정 기준(부서=포스터 자동 첫 줄+교제내용 / 임원·심방=제목+교제내용)으로 맞춘다.
-     · fellowshipNote 가 그대로면 본문이 비어 있거나 직전 자동 본문(prevEv 기준)일 때만 날짜·제목 변화를 따라 갱신 — 직접 쓴 본문은 유지.
+  /* 1225-61 → 1225-66: 일정 수정 → 연결 교제록 동기화 — 평탄 multi-path PATCH.
+     · date·title·place·updatedAt·updatedBy 를 맞춘다.
+     · 1225-66: 일정의 교제 방식(fellowshipNote) ↔ 교제록 body(교제 내용) 연동 제거 — fellowshipNote 가 바뀌어도 body 는 절대 덮어쓰지 않는다.
+       body 가 비었거나 직전 자동 헤더(제목·날짜만)일 때만 부서교제록 첫 줄(헤더)을 새 제목·날짜에 맞춰 갱신한다.
      · people·photos·officerType(수동 변경)은 절대 건드리지 않는다.
      분류가 바뀌었고 자동 본문 외에 사람이 쓴 내용이 없을 때만 type(·officerType) 전환, 있으면 kept=true */
   F.syncLinkedRecord = async function (linked, ev, me, prevEv) {
@@ -2326,16 +2349,11 @@
       } else kept = true;
     }
     var nextAuto = F.autoBodyForEvent(ev, targetType);
-    var noteChanged = !!prevEv && normB(prevEv.fellowshipNote) !== normB(ev.fellowshipNote);
-    var bodyKept = false;
-    /* 1225-62: 일정 ↔ 교제록 본문 자동 연동은 부서교제(dept)만 — 임원·심방은 날짜·제목·장소만 동기화하고 본문은 절대 덮어쓰지 않는다 */
-    if (targetType === 'dept') {
-      if (noteChanged || isAutoBody) {
-        if (normB(nextAuto) !== curBody) patches[fid + '/body'] = nextAuto;
-      } else bodyKept = true;
-    } else bodyKept = true;
+    /* 1225-66: 일정 교제 방식(fellowshipNote) 변경은 body 를 건드리지 않는다 — body 는 부서교제록에서 따로 기입하는 교제 내용.
+       자동 헤더뿐인 부서교제록(body 가 비었거나 직전 자동 헤더와 같음)만 제목·날짜 변경에 맞춰 헤더 줄을 갱신한다. */
+    if (targetType === 'dept' && isAutoBody && normB(nextAuto) !== curBody) patches[fid + '/body'] = nextAuto;
     await C.db.patch('together_fellowship', patches);
-    return { fid: fid, changedTo: changedTo, kept: kept, bodyKept: bodyKept };
+    return { fid: fid, changedTo: changedTo, kept: kept, bodyKept: true };
   };
   /* 일정 삭제 → 연결만 해제(교제록은 유지). eventId 가 삭제 일정을 가리키는 기록 전부 */
   F.unlinkEventRecords = async function (eid) {
@@ -3004,14 +3022,14 @@
         '<section class="fm-sec">' +
           '<div class="fm-h">○ 지난 달 내용(교제 및 심방 내용)</div>' +
           '<div class="fm-sub">1) 부서교제 내용</div>' +
-          area('fmPrevDept', '부서교제 내용 (달력·교제록에서 자동으로 채워집니다)') +
+          area('fmPrevDept', '달력 일정에서 「제목 (교제 방식)」으로 자동으로 채워집니다') +
           '<div class="fm-sub" id="fmPrevVisitSub">2) 부서심방: <span id="fmPrevVisitN">' + F.fmLineCount(texts.fmPrevVisit) + '</span>회 진행</div>' +
           area('fmPrevVisit', '부서심방 내용 (달력·교제록에서 자동으로 채워집니다)') +
         '</section>' +
         '<section class="fm-sec">' +
           '<div class="fm-h">○ 이번 달 내용 및 계획(교제 내용 및 심방, 임원교제 계획 수립)</div>' +
           '<div class="fm-sub">1) 부서교제 내용</div>' +
-          area('fmCurDept', '부서교제 내용 (달력·교제록에서 자동으로 채워집니다)') +
+          area('fmCurDept', '달력 일정에서 「제목 (교제 방식)」으로 자동으로 채워집니다') +
           '<div class="fm-sub" id="fmCurVisitSub">2) 부서심방 계획: <span id="fmCurVisitN">' + F.fmLineCount(texts.fmCurVisit) + '</span>회 계획(심방 일정 표시)</div>' +
           area('fmCurVisit', '부서심방 계획 (달력·교제록에서 자동으로 채워집니다)') +
           '<div class="fm-sub">3) 부서임원교제 계획(임원교제 일정 표시)</div>' +

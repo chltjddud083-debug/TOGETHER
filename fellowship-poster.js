@@ -194,6 +194,9 @@
       var cp = trim(entry.cap);
       if (cp) innP.appendChild(el('p', 'fp-cap', cp));
     }
+    /* 1225-66: 교제 방식 (일정 fellowshipNote — 부서교제록에서 저장하면 연결 일정에 반영) */
+    var mt = trim(entry.method);
+    if (mt) inn1.appendChild(el('div', 'fp-method', '교제 방식 · ' + mt));
     /* 4) 교제 내용 */
     var ct = trim(entry.content);
     if (ct) { var innC = mkCard(); innC.appendChild(el('span', 'fp-pill', '교제 내용')); innC.appendChild(el('p', 'fp-bd', ct)); }
@@ -390,6 +393,14 @@
       evBox.appendChild(evInner);
       s1.box.appendChild(evBox);
     }
+    /* 1225-66: 교제 방식 — 연결된 일정의 fellowshipNote 를 불러와 표시하고,
+       저장하면 연결 일정 fellowshipNote 로 평탄 PATCH 된다(교제 내용 #fpContent 와는 분리) */
+    var methodInp = null;
+    if (unified) {
+      methodInp = textInput('fpMethod', e0.method || '', '예: 조별 나눔, 간증, 찬양교제 등');
+      s1.box.appendChild(lab('교제 방식', methodInp, '', '포스터 상단 · 일정 연동'));
+      s1.box.appendChild(el('p', 'fp-hint fp-method-hint', '부서교제록에서 바꿔 저장하면 연결된 일정의 교제 방식도 함께 바뀌어요. 교제 나눔 내용은 아래 「교제 내용」에 따로 적어 주세요.'));
+    }
 
     /* ---------- 2) 디자인 타입 (4종) ---------- */
     /* 1225-54: 디자인·색상 선택은 미리보기 바로 위(오른쪽 열/미리보기 앞)에 둔다 — 고르면 바로 아래 미리보기가 바뀌는 걸 한눈에 본다 */
@@ -559,7 +570,7 @@
     s5.box.appendChild(lab('사진 설명 (선택)', capInp, '', '포스터 사진 아래 설명'));
     s5.box.appendChild(el('p', 'fp-hint', '사진은 작게 압축해 함께 저장돼요 (최대 4장)')).id = 'fpPhotoHint';
 
-    /* ---------- 6) 교제 내용 (기존 교제록 body 와 같은 칸) ---------- */
+    /* ---------- 6) 교제 내용 (기존 교제록 body 와 같은 칸 · 1225-66: 교제 방식과 분리해 따로 기입) ---------- */
     var s6 = fs('교제 내용', '포스터 교제 내용'); grpPoster.appendChild(s6.box);
     /* 1225-54: 첫 줄에 날짜·요일·제목 자동 연동 — 직접 고친 첫 줄·본문은 절대 덮어쓰지 않는다 */
     var contentAutoBtn = null;
@@ -714,20 +725,21 @@
       cd.appendChild(inn);
       return { cd: cd, in: inn, pill: pill };
     }
-    /* 1) 날짜·모임 이름·교제록·유형·참석자 */
+    /* 1) 날짜·모임 이름·교제록·유형·교제 방식·참석자 */
     var c1 = card('');
     var pDate = el('span', 'fp-pill', '--.--.--', 'fpPDate');
     c1.in.replaceChild(pDate, c1.pill);
     var pOrg = el('div', 'fp-t1', '', 'fpPOrg');
     var pT2 = el('div', 'fp-t2', '교제록');
     var pKind = el('div', 'fp-kind', '', 'fpPKind');
+    var pMethod = el('div', 'fp-method', '', 'fpPMethod'); pMethod.hidden = true;
     var pAtt = el('div', 'fp-att', undefined, 'fpPAtt'); pAtt.hidden = true;
     pAtt.appendChild(el('span', 'fp-dk', '함께해 주신 형제자매님들'));
     var pL1 = el('p', 'fp-nm', undefined, 'fpPL1');
     var pL2 = el('p', 'fp-nm', undefined, 'fpPL2');
     var pN = el('p', 'fp-nm fp-pn', undefined, 'fpPN');
     pAtt.appendChild(pL1); pAtt.appendChild(pL2); pAtt.appendChild(pN);
-    c1.in.appendChild(pOrg); c1.in.appendChild(pT2); c1.in.appendChild(pKind); c1.in.appendChild(pAtt);
+    c1.in.appendChild(pOrg); c1.in.appendChild(pT2); c1.in.appendChild(pKind); c1.in.appendChild(pMethod); c1.in.appendChild(pAtt);
     pv.appendChild(c1.cd);
 
     /* 2) 오늘의 말씀 */
@@ -825,6 +837,10 @@
         pDate.textContent = p2(y % 100) + '.' + p2(m) + '.' + p2(d) + ' (' + DOW[new Date(y, m - 1, d).getDay()] + ')';
       } else pDate.textContent = '--.--.--';
 
+      var mth = trim(methodInp ? methodInp.value : '');
+      pMethod.hidden = !mth;
+      pMethod.textContent = mth ? ('교제 방식 · ' + mth) : '';
+
       var tp = trim(topicInp.value), sp = trim(speakerInp.value);
       cW.cd.hidden = !(tp || sp);
       pTopic.hidden = !tp; pTopic.textContent = tp;
@@ -869,6 +885,7 @@
       var o = {
         org: trim(orgInp.value),
         date: validDate(dateInp.value),
+        method: trim(methodInp ? methodInp.value : ''),
         type: unified ? '부서별교제' : state.type,
         deptName: unified ? (trim(orgInp.value) || '동행부') : (state.type === '부서별교제' ? trim(deptNameInp.value) : ''),
         meetingName: unified ? (trim(orgInp.value) || '동행부') : '',
