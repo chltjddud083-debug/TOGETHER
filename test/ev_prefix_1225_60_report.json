@@ -1,0 +1,754 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 일정 폼 머리말 칩 4개 = 없음·부서교제·임원교제·부서심방"
+    },
+    {
+      "ok": true,
+      "msg": "390 칩 data-pkind = '' | dept | officer | visit"
+    },
+    {
+      "ok": true,
+      "msg": "390 새 일정 기본 = 없음 · 미리보기 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 머리말 세그먼트가 화면 안에 4개 나란히 표시(넘침 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 칩 선택 → 활성 전환"
+    },
+    {
+      "ok": true,
+      "msg": "390 추가글 입력 → 미리보기 «저장 제목: 임원교제 동계준비»"
+    },
+    {
+      "ok": true,
+      "msg": "390 머리말 선택 시 추가글 안내 플레이스홀더"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 추가 폼(머리말 칩) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장 제목 = «임원교제 동계준비» · fellowshipKind=officer"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 머리말 → 임원 교제록 자동 생성·연결(본문 = 제목+교제내용)"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서심방 칩 + 김OO → 미리보기 «저장 제목: 부서심방 김OO»"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서심방 머리말 → 심방 교제록 자동 등록·연동"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제 칩 + 추가글 비움 → 미리보기 «저장 제목: 부서교제»"
+    },
+    {
+      "ok": true,
+      "msg": "390 추가글 비면 머리말만 «부서교제» 저장 · 부서 교제록 자동 등록"
+    },
+    {
+      "ok": true,
+      "msg": "390 청년회 태그 + 부서교제 머리말 → «부서교제 동계 준비» · fellowshipKind=dept"
+    },
+    {
+      "ok": true,
+      "msg": "390 청년회 태그여도 부서 교제록 자동 생성·연결"
+    },
+    {
+      "ok": true,
+      "msg": "390 없음 칩으로 되돌림 · 미리보기 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 없음 → 제목 그대로 «2월 기도회» · fellowshipKind 빈 값"
+    },
+    {
+      "ok": true,
+      "msg": "390 없음 일반 일정은 교제록 자동 생성 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 수정 열기 → 임원교제 칩 자동 선택 · 추가글 칸 «동계준비» (원래 제목 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "390 추가글 수정 → 미리보기 «저장 제목: 임원교제 봄 준비»"
+    },
+    {
+      "ok": true,
+      "msg": "390 수정 저장 → 제목 «임원교제 봄 준비» · 연결 교제록 제목·자동 본문 동기화"
+    },
+    {
+      "ok": true,
+      "msg": "390 모달 헤더 = «달력 일정 불러오기» (간결)"
+    },
+    {
+      "ok": true,
+      "msg": "390 상단 우측 텍스트 버튼 = 전체 | 해제"
+    },
+    {
+      "ok": true,
+      "msg": "390 긴 설명문·새로 등록/기존 글 연결 배지·부연 줄 없음(심플)"
+    },
+    {
+      "ok": true,
+      "msg": "390 목록 = 현재 탭 분류(dept) 미연결 일정 3건 날짜순"
+    },
+    {
+      "ok": true,
+      "msg": "390 각 행 날짜 (요일) = 3/6 (토), 3/13 (토), 3/20 (토)"
+    },
+    {
+      "ok": true,
+      "msg": "390 각 행 제목 한 줄 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 행 구성 = 체크박스·날짜·제목(+연결)만"
+    },
+    {
+      "ok": true,
+      "msg": "390 기존 글 연결인 1건(3/20)에만 작은 「연결」 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 제목 1줄 말줄임(ellipsis) 스타일"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 = 취소 / 불러오기 (0) 비활성"
+    },
+    {
+      "ok": true,
+      "msg": "390 모달이 화면 가로 안에 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 단순화된 일정 불러오기 모달 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 전체 → 3건 체크 · 불러오기 (3) 활성"
+    },
+    {
+      "ok": true,
+      "msg": "390 해제 → 0건 · 불러오기 (0) 비활성"
+    },
+    {
+      "ok": true,
+      "msg": "390 일부 2건만 체크 → 불러오기 (2) 활성 · 미선택 1건 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 선택한 evA → 새 부서 교제록 1건 생성(eventId 연결 · 기존 규칙 본문)"
+    },
+    {
+      "ok": true,
+      "msg": "390 선택하지 않은 evB → 교제록 생성 0건(건드리지 않음)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기존 글 → 중복 생성 없이 eventId만 연결 · body·people·photos 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 기존 글 연결 PATCH = 평탄 multi-path 키(recId/eventId) 1개만"
+    },
+    {
+      "ok": true,
+      "msg": "390 불러오기 후 모달 닫힘 · 결과 토스트(새로 등록 1건 · 기존 기록 연결 1건)"
+    },
+    {
+      "ok": true,
+      "msg": "390 미선택 evB만 후보로 남음"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 불러오기 후 부서교제록 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-60 (1225-60)"
+    },
+    {
+      "ok": true,
+      "msg": "390 최종 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 폼 머리말 칩 4개 = 없음·부서교제·임원교제·부서심방"
+    },
+    {
+      "ok": true,
+      "msg": "1280 칩 data-pkind = '' | dept | officer | visit"
+    },
+    {
+      "ok": true,
+      "msg": "1280 새 일정 기본 = 없음 · 미리보기 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "1280 머리말 세그먼트가 화면 안에 4개 나란히 표시(넘침 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 칩 선택 → 활성 전환"
+    },
+    {
+      "ok": true,
+      "msg": "1280 추가글 입력 → 미리보기 «저장 제목: 임원교제 동계준비»"
+    },
+    {
+      "ok": true,
+      "msg": "1280 머리말 선택 시 추가글 안내 플레이스홀더"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 추가 폼(머리말 칩) 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 저장 제목 = «임원교제 동계준비» · fellowshipKind=officer"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 머리말 → 임원 교제록 자동 생성·연결(본문 = 제목+교제내용)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서심방 칩 + 김OO → 미리보기 «저장 제목: 부서심방 김OO»"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서심방 머리말 → 심방 교제록 자동 등록·연동"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서교제 칩 + 추가글 비움 → 미리보기 «저장 제목: 부서교제»"
+    },
+    {
+      "ok": true,
+      "msg": "1280 추가글 비면 머리말만 «부서교제» 저장 · 부서 교제록 자동 등록"
+    },
+    {
+      "ok": true,
+      "msg": "1280 청년회 태그 + 부서교제 머리말 → «부서교제 동계 준비» · fellowshipKind=dept"
+    },
+    {
+      "ok": true,
+      "msg": "1280 청년회 태그여도 부서 교제록 자동 생성·연결"
+    },
+    {
+      "ok": true,
+      "msg": "1280 없음 칩으로 되돌림 · 미리보기 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "1280 없음 → 제목 그대로 «2월 기도회» · fellowshipKind 빈 값"
+    },
+    {
+      "ok": true,
+      "msg": "1280 없음 일반 일정은 교제록 자동 생성 0건"
+    },
+    {
+      "ok": true,
+      "msg": "1280 수정 열기 → 임원교제 칩 자동 선택 · 추가글 칸 «동계준비» (원래 제목 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 추가글 수정 → 미리보기 «저장 제목: 임원교제 봄 준비»"
+    },
+    {
+      "ok": true,
+      "msg": "1280 수정 저장 → 제목 «임원교제 봄 준비» · 연결 교제록 제목·자동 본문 동기화"
+    },
+    {
+      "ok": true,
+      "msg": "1280 모달 헤더 = «달력 일정 불러오기» (간결)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 상단 우측 텍스트 버튼 = 전체 | 해제"
+    },
+    {
+      "ok": true,
+      "msg": "1280 긴 설명문·새로 등록/기존 글 연결 배지·부연 줄 없음(심플)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 목록 = 현재 탭 분류(dept) 미연결 일정 3건 날짜순"
+    },
+    {
+      "ok": true,
+      "msg": "1280 각 행 날짜 (요일) = 3/6 (토), 3/13 (토), 3/20 (토)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 각 행 제목 한 줄 표시"
+    },
+    {
+      "ok": true,
+      "msg": "1280 행 구성 = 체크박스·날짜·제목(+연결)만"
+    },
+    {
+      "ok": true,
+      "msg": "1280 기존 글 연결인 1건(3/20)에만 작은 「연결」 표시"
+    },
+    {
+      "ok": true,
+      "msg": "1280 제목 1줄 말줄임(ellipsis) 스타일"
+    },
+    {
+      "ok": true,
+      "msg": "1280 하단 = 취소 / 불러오기 (0) 비활성"
+    },
+    {
+      "ok": true,
+      "msg": "1280 모달이 화면 가로 안에 표시"
+    },
+    {
+      "ok": true,
+      "msg": "1280 단순화된 일정 불러오기 모달 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 전체 → 3건 체크 · 불러오기 (3) 활성"
+    },
+    {
+      "ok": true,
+      "msg": "1280 해제 → 0건 · 불러오기 (0) 비활성"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일부 2건만 체크 → 불러오기 (2) 활성 · 미선택 1건 유지"
+    },
+    {
+      "ok": true,
+      "msg": "1280 선택한 evA → 새 부서 교제록 1건 생성(eventId 연결 · 기존 규칙 본문)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 선택하지 않은 evB → 교제록 생성 0건(건드리지 않음)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 기존 글 → 중복 생성 없이 eventId만 연결 · body·people·photos 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 기존 글 연결 PATCH = 평탄 multi-path 키(recId/eventId) 1개만"
+    },
+    {
+      "ok": true,
+      "msg": "1280 불러오기 후 모달 닫힘 · 결과 토스트(새로 등록 1건 · 기존 기록 연결 1건)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 미선택 evB만 후보로 남음"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 불러오기 후 부서교제록 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 앱 버전 1225-60 (1225-60)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 최종 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/ev_prefix_1225_60_390.png",
+    "test/shots/sync_pick_simple_1225_60_390.png",
+    "test/shots/ev_prefix_1225_60_1280.png",
+    "test/shots/sync_pick_simple_1225_60_1280.png"
+  ],
+  "form0_390": {
+    "chips": [
+      "없음",
+      "부서교제",
+      "임원교제",
+      "부서심방"
+    ],
+    "kinds": [
+      "",
+      "dept",
+      "officer",
+      "visit"
+    ],
+    "activeKind": "",
+    "activeLabel": "없음",
+    "previewVisible": false,
+    "preview": "",
+    "titleVal": "",
+    "placeholder": "예: 청년회 겨울 수련회",
+    "segInView": true,
+    "segNoOverflow": true
+  },
+  "form1_390": {
+    "chips": [
+      "없음",
+      "부서교제",
+      "임원교제",
+      "부서심방"
+    ],
+    "kinds": [
+      "",
+      "dept",
+      "officer",
+      "visit"
+    ],
+    "activeKind": "officer",
+    "activeLabel": "임원교제",
+    "previewVisible": true,
+    "preview": "저장 제목: 임원교제 동계준비",
+    "titleVal": "동계준비",
+    "placeholder": "추가글 (예: 동계준비) — 비워도 「임원교제」로 저장",
+    "segInView": true,
+    "segNoOverflow": true
+  },
+  "savedOff_390": {
+    "title": "임원교제 동계준비",
+    "kind": "officer",
+    "rec": {
+      "type": "officer",
+      "date": "2027-01-10",
+      "title": "임원교제 동계준비",
+      "place": "",
+      "body": "임원교제 동계준비\n겨울 기도제목",
+      "people": [],
+      "photos": [],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 1798381907860,
+      "eventId": "p001",
+      "officerTypeId": "dept_off",
+      "officerType": "동행부 임원교제"
+    }
+  },
+  "savedYouth_390": {
+    "typeId": "youth",
+    "kind": "dept",
+    "recType": "dept"
+  },
+  "formEdit_390": {
+    "chips": [
+      "없음",
+      "부서교제",
+      "임원교제",
+      "부서심방"
+    ],
+    "kinds": [
+      "",
+      "dept",
+      "officer",
+      "visit"
+    ],
+    "activeKind": "officer",
+    "activeLabel": "임원교제",
+    "previewVisible": true,
+    "preview": "저장 제목: 임원교제 동계준비",
+    "titleVal": "동계준비",
+    "placeholder": "추가글 (예: 동계준비) — 비워도 「임원교제」로 저장",
+    "segInView": true,
+    "segNoOverflow": true
+  },
+  "ids_390": {
+    "recOld": "p012",
+    "eA": "p010",
+    "eB": "p011",
+    "eC": "p013"
+  },
+  "modal_390": {
+    "title": "달력 일정 불러오기",
+    "bar": [
+      "전체",
+      "해제"
+    ],
+    "hasInfo": false,
+    "hasBadge": false,
+    "hasSub": false,
+    "rows": [
+      {
+        "eid": "p010",
+        "date": "3/6 (토)",
+        "title": "3월 부서교제",
+        "link": "",
+        "chk": true,
+        "childCount": 3,
+        "h": 38,
+        "titleOverflow": "ellipsis"
+      },
+      {
+        "eid": "p011",
+        "date": "3/13 (토)",
+        "title": "3월 봄나들이 교제",
+        "link": "",
+        "chk": true,
+        "childCount": 3,
+        "h": 38,
+        "titleOverflow": "ellipsis"
+      },
+      {
+        "eid": "p013",
+        "date": "3/20 (토)",
+        "title": "3월 기존 교제",
+        "link": "연결",
+        "chk": true,
+        "childCount": 4,
+        "h": 38,
+        "titleOverflow": "ellipsis"
+      }
+    ],
+    "goTx": "불러오기 (0)",
+    "goDis": true,
+    "foot": "취소불러오기 (0)",
+    "inView": true
+  },
+  "after_390": {
+    "recA": {
+      "type": "dept",
+      "date": "2027-03-06",
+      "title": "3월 부서교제",
+      "place": "청년부실",
+      "body": "2027년 3월 6일 (토) 3월 부서교제\n은혜 나눔",
+      "people": [],
+      "photos": [],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 1798381916176,
+      "eventId": "p010"
+    },
+    "recBcount": 0,
+    "recC": {
+      "eventId": "p013",
+      "body": "직접 쓴 글",
+      "people": [
+        "김형제b"
+      ],
+      "photos": [
+        "data:image/jpeg;base64,ZZZ"
+      ]
+    },
+    "remaining": [
+      "p011"
+    ],
+    "patches": [
+      {
+        "keys": [
+          "p012/eventId"
+        ],
+        "body": {
+          "p012/eventId": "p013"
+        }
+      }
+    ]
+  },
+  "form0_1280": {
+    "chips": [
+      "없음",
+      "부서교제",
+      "임원교제",
+      "부서심방"
+    ],
+    "kinds": [
+      "",
+      "dept",
+      "officer",
+      "visit"
+    ],
+    "activeKind": "",
+    "activeLabel": "없음",
+    "previewVisible": false,
+    "preview": "",
+    "titleVal": "",
+    "placeholder": "예: 청년회 겨울 수련회",
+    "segInView": true,
+    "segNoOverflow": true
+  },
+  "form1_1280": {
+    "chips": [
+      "없음",
+      "부서교제",
+      "임원교제",
+      "부서심방"
+    ],
+    "kinds": [
+      "",
+      "dept",
+      "officer",
+      "visit"
+    ],
+    "activeKind": "officer",
+    "activeLabel": "임원교제",
+    "previewVisible": true,
+    "preview": "저장 제목: 임원교제 동계준비",
+    "titleVal": "동계준비",
+    "placeholder": "추가글 (예: 동계준비) — 비워도 「임원교제」로 저장",
+    "segInView": true,
+    "segNoOverflow": true
+  },
+  "savedOff_1280": {
+    "title": "임원교제 동계준비",
+    "kind": "officer",
+    "rec": {
+      "type": "officer",
+      "date": "2027-01-10",
+      "title": "임원교제 동계준비",
+      "place": "",
+      "body": "임원교제 동계준비\n겨울 기도제목",
+      "people": [],
+      "photos": [],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 1798381918907,
+      "eventId": "p001",
+      "officerTypeId": "dept_off",
+      "officerType": "동행부 임원교제"
+    }
+  },
+  "savedYouth_1280": {
+    "typeId": "youth",
+    "kind": "dept",
+    "recType": "dept"
+  },
+  "formEdit_1280": {
+    "chips": [
+      "없음",
+      "부서교제",
+      "임원교제",
+      "부서심방"
+    ],
+    "kinds": [
+      "",
+      "dept",
+      "officer",
+      "visit"
+    ],
+    "activeKind": "officer",
+    "activeLabel": "임원교제",
+    "previewVisible": true,
+    "preview": "저장 제목: 임원교제 동계준비",
+    "titleVal": "동계준비",
+    "placeholder": "추가글 (예: 동계준비) — 비워도 「임원교제」로 저장",
+    "segInView": true,
+    "segNoOverflow": true
+  },
+  "ids_1280": {
+    "recOld": "p012",
+    "eA": "p010",
+    "eB": "p011",
+    "eC": "p013"
+  },
+  "modal_1280": {
+    "title": "달력 일정 불러오기",
+    "bar": [
+      "전체",
+      "해제"
+    ],
+    "hasInfo": false,
+    "hasBadge": false,
+    "hasSub": false,
+    "rows": [
+      {
+        "eid": "p010",
+        "date": "3/6 (토)",
+        "title": "3월 부서교제",
+        "link": "",
+        "chk": true,
+        "childCount": 3,
+        "h": 38,
+        "titleOverflow": "ellipsis"
+      },
+      {
+        "eid": "p011",
+        "date": "3/13 (토)",
+        "title": "3월 봄나들이 교제",
+        "link": "",
+        "chk": true,
+        "childCount": 3,
+        "h": 38,
+        "titleOverflow": "ellipsis"
+      },
+      {
+        "eid": "p013",
+        "date": "3/20 (토)",
+        "title": "3월 기존 교제",
+        "link": "연결",
+        "chk": true,
+        "childCount": 4,
+        "h": 38,
+        "titleOverflow": "ellipsis"
+      }
+    ],
+    "goTx": "불러오기 (0)",
+    "goDis": true,
+    "foot": "취소불러오기 (0)",
+    "inView": true
+  },
+  "after_1280": {
+    "recA": {
+      "type": "dept",
+      "date": "2027-03-06",
+      "title": "3월 부서교제",
+      "place": "청년부실",
+      "body": "2027년 3월 6일 (토) 3월 부서교제\n은혜 나눔",
+      "people": [],
+      "photos": [],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 1798381927263,
+      "eventId": "p010"
+    },
+    "recBcount": 0,
+    "recC": {
+      "eventId": "p013",
+      "body": "직접 쓴 글",
+      "people": [
+        "김형제b"
+      ],
+      "photos": [
+        "data:image/jpeg;base64,ZZZ"
+      ]
+    },
+    "remaining": [
+      "p011"
+    ],
+    "patches": [
+      {
+        "keys": [
+          "p012/eventId"
+        ],
+        "body": {
+          "p012/eventId": "p013"
+        }
+      }
+    ]
+  },
+  "summary": {
+    "passed": 94,
+    "failed": 0,
+    "total": 94
+  }
+}

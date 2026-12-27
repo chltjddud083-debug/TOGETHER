@@ -1736,8 +1736,57 @@
     if (byId) return byId;
     return F.officerTypeById(F.officerDefaultId()) || list[0];
   };
+  /* 1225-60: 일정 머리말 칩 — 부서교제 / 임원교제 / 부서심방 (없음 = '')
+     · F.eventPrefixKind(ev): ev.fellowshipKind(또는 fellowshipPrefix) 'dept'|'officer'|'visit' 우선
+     · F.parseEventTitle(ev): { kind, extra } — 수정 폼에서 머리말 칩과 추가글 칸으로 안전하게 나눔(기존 제목 깨뜨리지 않음)
+     · F.composeEventTitle(kind, extra): '<머리말> <추가글>' (추가글이 비면 머리말만) */
+  F.EV_PREFIXES = [
+    { kind: 'dept', word: '부서교제' },
+    { kind: 'officer', word: '임원교제' },
+    { kind: 'visit', word: '부서심방' }
+  ];
+  F.eventPrefixWord = function (kind) {
+    for (var i = 0; i < F.EV_PREFIXES.length; i++) if (F.EV_PREFIXES[i].kind === kind) return F.EV_PREFIXES[i].word;
+    return '';
+  };
+  F.eventPrefixKind = function (ev) {
+    var k = ev ? (ev.fellowshipKind || ev.fellowshipPrefix || '') : '';
+    return (k === 'dept' || k === 'officer' || k === 'visit') ? k : '';
+  };
+  F.parseEventTitle = function (ev) {
+    var title = String((ev && ev.title) || '').trim();
+    var kind = F.eventPrefixKind(ev);
+    if (kind) {
+      var w = F.eventPrefixWord(kind), rest = title;
+      if (w && title.indexOf(w) === 0) rest = title.slice(w.length);
+      return { kind: kind, extra: rest.replace(/^\s+/, '').trim() };
+    }
+    for (var i = 0; i < F.EV_PREFIXES.length; i++) {
+      var p = F.EV_PREFIXES[i];
+      if (title.indexOf(p.word) === 0) return { kind: p.kind, extra: title.slice(p.word.length).replace(/^\s+/, '').trim() };
+    }
+    return { kind: '', extra: title };
+  };
+  F.composeEventTitle = function (kind, extra) {
+    var w = F.eventPrefixWord(kind);
+    var x = String(extra == null ? '' : extra).trim();
+    if (!w) return x;
+    if (!x) return w;
+    if (x === w || x.indexOf(w + ' ') === 0) return x;
+    return w + ' ' + x;
+  };
   F.classifyEvent = function (ev) {
-    if (!ev || typeof ev !== 'object' || !F.isTogetherEvent(ev)) return null;
+    if (!ev || typeof ev !== 'object') return null;
+    /* 1225-60: 머리말 칩으로 명시한 fellowshipKind 는 일정 태그(동행부·청년회 등)와 무관하게 최우선 분류 */
+    var fk = F.eventPrefixKind(ev);
+    if (fk === 'visit') return { type: 'visit' };
+    if (fk === 'officer') {
+      var recFk = F.officerTypeForEvent(ev);
+      return { type: 'officer', officerTypeId: recFk.id, officerType: recFk.name, officerTypeRecord: recFk };
+    }
+    if (fk === 'dept') return { type: 'dept' };
+    /* 이하 기존 규칙 그대로: 동행부 태그 + 제목·메모 키워드(기존 데이터 100% 호환) */
+    if (!F.isTogetherEvent(ev)) return null;
     if (F.isVisitWord(ev.title) || F.isVisitWord(ev.note) || F.isVisitWord(ev.body) || F.isVisitWord(ev.fellowshipNote)) return { type: 'visit' };
     if (F.isOfficerWord(ev.title) || F.isOfficerWord(ev.note) || F.isOfficerWord(ev.body) || F.isOfficerWord(ev.fellowshipNote)) {
       var rec = F.officerTypeForEvent(ev);
@@ -1975,34 +2024,20 @@
   F.syncFromEvents = async function (type) {
     return F.syncEventsToFellowship(null, type || null);
   };
-  /* ---------------- 1225-59: 「📅 달력 일정 불러오기」 선택 모달 ----------------
+  /* ---------------- 1225-59 → 1225-60: 「📅 달력 일정 불러오기」 선택 모달 (심플·직관) ----------------
      버튼을 누르면 현재 탭 분류의 미연결 일정 목록을 체크박스로 보여주고, 체크한 일정만 불러온다.
-     · 같은 date+title 교제록이 있으면 「기존 글 연결」, 없으면 「새로 등록」 배지
-     · 상단 전체 선택/전체 해제 · 하단 「선택한 N건 불러오기」(0건이면 비활성) */
+     · 상단: 「전체 · 해제」 텍스트 버튼만 (긴 설명문·배지 제거)
+     · 각 행: [체크박스] M/D (요일) 제목 한 줄 — 기존 글 연결인 경우에만 작은 「연결」 표시
+     · 하단: 「취소」 / 「불러오기 (N)」(0건이면 비활성) */
   F._syncPick = null;
-  F.syncPickSummary = function (s, max) {
-    var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
-    max = max || 40;
-    return t.length > max ? t.slice(0, max) + '…' : t;
-  };
   F.syncPickRowHtml = function (it, checked) {
-    var ev = it.ev, cls = it.cls;
+    var ev = it.ev;
     var eid = String(ev.id || '');
-    var sub = [];
-    if (String(ev.place || '').trim()) sub.push('📍 ' + String(ev.place).trim());
-    if (String(ev.fellowshipNote || '').trim()) sub.push('📝 ' + F.syncPickSummary(ev.fellowshipNote, 40));
-    else if (!it.match && String(ev.note || '').trim()) sub.push('📝 ' + F.syncPickSummary(ev.note, 40));
-    var badge = it.match
-      ? '<span class="f-sync-badge existing">기존 글 연결</span>'
-      : '<span class="f-sync-badge new">새로 등록</span>';
-    var off = (cls && cls.type === 'officer' && cls.officerType) ? '<span class="f-sync-badge off">' + C.esc(cls.officerType) + '</span>' : '';
     return '<label class="f-sync-row' + (checked ? ' on' : '') + '" for="fSyncChk_' + C.esc(eid) + '" data-sync-eid="' + C.esc(eid) + '">' +
       '<input type="checkbox" class="f-sync-chk" id="fSyncChk_' + C.esc(eid) + '" data-eid="' + C.esc(eid) + '"' + (checked ? ' checked' : '') + ' onchange="TG.fellowship.toggleSyncPick(this.getAttribute(\'data-eid\'),this.checked)">' +
-      '<span class="f-sync-main">' +
-        '<span class="f-sync-top"><span class="f-sync-date">' + C.esc(F._fmMd(ev.start)) + '</span>' + badge + off + '</span>' +
-        '<span class="f-sync-title">' + C.esc(ev.title || '(제목 없음)') + '</span>' +
-        (sub.length ? '<span class="f-sync-sub">' + C.esc(sub.join(' · ')) + '</span>' : '') +
-      '</span>' +
+      '<span class="f-sync-date">' + C.esc(F._fmMd(ev.start)) + '</span>' +
+      '<span class="f-sync-title">' + C.esc(ev.title || '(제목 없음)') + '</span>' +
+      (it.match ? '<span class="f-sync-link">연결</span>' : '') +
     '</label>';
   };
   F.syncPickerHtml = function () {
@@ -2013,18 +2048,15 @@
       var on = !!st.sel[it.ev.id]; if (on) n++;
       return F.syncPickRowHtml(it, on);
     }).join('');
-    return '<div class="f-sync-head">' +
-      '<div class="f-sync-info">달력 일정 중 아직 이 교제록에 연결되지 않은 <b>' + st.items.length + '건</b>이에요. 불러올 일정만 체크하세요.</div>' +
-      '<div class="f-sync-tools">' +
-        '<button type="button" class="btn ghost small" id="fSyncPickAll" onclick="TG.fellowship.setAllSyncPick(true)">전체 선택</button>' +
-        '<button type="button" class="btn ghost small" id="fSyncPickNone" onclick="TG.fellowship.setAllSyncPick(false)">전체 해제</button>' +
-        '<span class="f-sync-count" id="fSyncPickCount">' + n + '건 선택</span>' +
-      '</div>' +
+    return '<div class="f-sync-bar">' +
+      '<button type="button" class="f-sync-txt" id="fSyncPickAll" onclick="TG.fellowship.setAllSyncPick(true)">전체</button>' +
+      '<span class="f-sync-sep" aria-hidden="true">·</span>' +
+      '<button type="button" class="f-sync-txt" id="fSyncPickNone" onclick="TG.fellowship.setAllSyncPick(false)">해제</button>' +
     '</div>' +
     '<div class="f-sync-list" id="fSyncPickList">' + rows + '</div>' +
     '<div class="f-sync-foot">' +
       '<button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button>' +
-      '<button type="button" class="btn primary" id="fSyncPickGo" onclick="TG.fellowship.runSyncPick()"' + (n ? '' : ' disabled') + '>선택한 ' + n + '건 불러오기</button>' +
+      '<button type="button" class="btn primary" id="fSyncPickGo" onclick="TG.fellowship.runSyncPick()"' + (n ? '' : ' disabled') + '>불러오기 (' + n + ')</button>' +
     '</div>';
   };
   F.openSyncPicker = function (type) {
@@ -2033,7 +2065,7 @@
     var items = F.syncCandidates(type);
     if (!items.length) { C.toast('불러올 새 일정이 없어요.', 'info'); return; }
     F._syncPick = { type: type, items: items, sel: {} };
-    C.modal('📅 달력 일정 불러오기 — ' + ((F.TYPES[type] && F.TYPES[type].label) || type), F.syncPickerHtml(), { wide: true, id: 'fSyncPickModal' });
+    C.modal('달력 일정 불러오기', F.syncPickerHtml(), { wide: true, id: 'fSyncPickModal' });
   };
   F.toggleSyncPick = function (eid, on) {
     var st = F._syncPick; if (!st || !eid) return;
@@ -2059,9 +2091,8 @@
     var st = F._syncPick; if (!st) return;
     var n = 0;
     for (var k in st.sel) if (Object.prototype.hasOwnProperty.call(st.sel, k) && st.sel[k]) n++;
-    var cnt = C.$('fSyncPickCount'); if (cnt) cnt.textContent = n + '건 선택';
     var go = C.$('fSyncPickGo');
-    if (go) { go.disabled = n === 0; go.textContent = '선택한 ' + n + '건 불러오기'; }
+    if (go) { go.disabled = n === 0; go.textContent = '불러오기 (' + n + ')'; }
   };
   F.runSyncPick = async function () {
     var st = F._syncPick; if (!st) return { created: 0, linked: 0, skipped: 0, failed: 0 };

@@ -1065,7 +1065,7 @@
         '<label class="cfg-lab">교제록 종류<select class="input" id="evFellowshipType" disabled>' +
         ['dept', 'officer', 'visit'].map(function (k) { return '<option value="' + k + '">' + labels[k] + '</option>'; }).join('') +
         '</select></label></div>' +
-        '<div class="foot-note ev-auto-note">📌 동행부 일정은 저장하면 제목에 따라 부서·임원·심방 교제록에 자동으로 등록·연결됩니다. 위에서 종류를 직접 고르면 그 종류로 함께 등록됩니다.</div>' : '');
+        '<div class="foot-note ev-auto-note">📌 머리말(부서교제·임원교제·부서심방)을 고르면 해당 교제록에 자동으로 등록·연결됩니다(일정 종류와 상관없이). 위에서 종류를 직접 고르면 그 종류로 함께 등록됩니다.</div>' : '');
   };
   E.pickExistingFellowship = function (v) {
     var box = C.$('evAlsoFellowship'), s = C.$('evFellowshipType');
@@ -1076,6 +1076,61 @@
     var picked = C.val('evExistingFellowship');
     if (picked && on) { var box = C.$('evAlsoFellowship'); if (box) box.checked = false; on = false; }
     var s = C.$('evFellowshipType'); if (s) s.disabled = !on;
+  };
+
+  /* 1225-60: 일정 머리말 칩(세그먼트) — 없음 | 부서교제 | 임원교제 | 부서심방
+     · 머리말을 고르고 #evTitle 에 추가글을 적으면 저장 제목은 '<머리말> <추가글>'(추가글이 비면 머리말만)
+     · fellowshipKind('' | 'dept' | 'officer' | 'visit') 도 함께 저장 — F.classifyEvent 가 태그와 무관하게 최우선 분류 */
+  E.PREFIXES = [
+    { kind: '', label: '없음' },
+    { kind: 'dept', label: '부서교제' },
+    { kind: 'officer', label: '임원교제' },
+    { kind: 'visit', label: '부서심방' }
+  ];
+  E.prefixWord = function (kind) {
+    if (C.fellowship && C.fellowship.eventPrefixWord) return C.fellowship.eventPrefixWord(kind);
+    return ({ dept: '부서교제', officer: '임원교제', visit: '부서심방' })[kind] || '';
+  };
+  E.prefixPlaceholder = function (kind) {
+    var ex = kind === 'visit' ? '김OO' : '동계준비';
+    return '추가글 (예: ' + ex + ') — 비워도 「' + E.prefixWord(kind) + '」로 저장';
+  };
+  E.prefixSegHtml = function (kind) {
+    kind = kind || '';
+    return '<div class="seg ev-prefix-seg" id="evPrefixSeg" role="group" aria-label="일정 머리말">' + E.PREFIXES.map(function (p) {
+      var on = p.kind === kind;
+      return '<button type="button" class="seg-btn' + (on ? ' active' : '') + '" data-pkind="' + p.kind + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="TG.events.setPrefix(\'' + p.kind + '\')">' + C.esc(p.label) + '</button>';
+    }).join('') + '</div>';
+  };
+  E.composeTitle = function (kind, extra) {
+    if (C.fellowship && C.fellowship.composeEventTitle) return C.fellowship.composeEventTitle(kind, extra);
+    var w = E.prefixWord(kind), x = String(extra == null ? '' : extra).trim();
+    if (!w) return x;
+    return x ? (w + ' ' + x) : w;
+  };
+  E.setPrefix = function (kind) {
+    if (['dept', 'officer', 'visit'].indexOf(kind) < 0) kind = '';
+    if (E.form) E.form.prefixKind = kind;
+    var seg = C.$('evPrefixSeg');
+    if (seg) Array.prototype.forEach.call(seg.querySelectorAll('.seg-btn'), function (b) {
+      var on = (b.getAttribute('data-pkind') || '') === kind;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var inp = C.$('evTitle');
+    if (inp) inp.setAttribute('placeholder', kind ? E.prefixPlaceholder(kind) : '예: 청년회 겨울 수련회');
+    var sel = C.$('evFellowshipType');
+    if (sel && kind) { try { sel.value = kind; } catch (e) {} }
+    E.updatePrefixPreview();
+  };
+  E.updatePrefixPreview = function () {
+    var prev = C.$('evPrefixPreview'); if (!prev) return;
+    var kind = (E.form && E.form.prefixKind) || '';
+    var inp = C.$('evTitle');
+    var extra = inp ? String(inp.value || '').trim() : '';
+    if (!kind) { prev.style.display = 'none'; prev.innerHTML = ''; return; }
+    prev.style.display = '';
+    prev.innerHTML = '저장 제목: <b>' + C.esc(E.composeTitle(kind, extra)) + '</b>';
   };
 
   E.openForm = function (id, copyFrom) {
@@ -1094,6 +1149,17 @@
       : ((preset && E.typeById(preset.typeId)) ? preset.typeId
         : ((E.state.typeId !== 'all' && E.typeById(E.state.typeId)) ? E.state.typeId : (types[0] ? types[0].id : '')));
     var title = src ? (src.title || '') + (isCopy ? ' (복사)' : '') : (preset ? (preset.title || '') : '');
+    /* 1225-60: 기존 제목이 '부서교제'/'임원교제'/'부서심방'으로 시작하거나 fellowshipKind 가 있으면
+       그 머리말 칩을 자동 선택하고 나머지 문자열을 추가글 칸(#evTitle)으로 채운다 */
+    var initPrefix = '';
+    if (C.fellowship && C.fellowship.parseEventTitle) {
+      var parsedPrefix = C.fellowship.parseEventTitle({
+        title: title,
+        fellowshipKind: (src && !isCopy) ? (src.fellowshipKind || src.fellowshipPrefix || '') : ((preset && preset.fellowshipKind) || '')
+      });
+      initPrefix = parsedPrefix.kind || '';
+      title = parsedPrefix.extra;
+    }
     var start = (src && C.isYmd(src.start)) ? src.start : ((preset && C.isYmd(preset.start)) ? preset.start : C.today());
     var end = '';
     if (src) end = (C.isYmd(src.end) && src.end !== src.start) ? src.end : '';
@@ -1109,7 +1175,7 @@
     /* 복사본은 원본의 교제록 연결을 물려받지 않는다(preset으로 넘어온 연결만 저장) */
     var linkedF = (!isCopy && id) ? E.linkedFellowship(Object.assign({ id: id }, src || {}))
       : ((preset && preset.fellowshipId) ? E.linkedFellowship({ id: null, fellowshipId: preset.fellowshipId }) : null);
-    E.form = { id: isCopy ? null : (id || null), copyFrom: copyFrom || null, checklist: checklist, fellowshipId: linkedF ? linkedF.id : ((preset && preset.fellowshipId) || null) };
+    E.form = { id: isCopy ? null : (id || null), copyFrom: copyFrom || null, checklist: checklist, fellowshipId: linkedF ? linkedF.id : ((preset && preset.fellowshipId) || null), prefixKind: initPrefix };
     var typeSel = types.length
       ? '<label class="cfg-lab">일정 종류<select class="input" id="evType">' + types.map(function (t) {
         return '<option value="' + C.esc(t.id) + '"' + (t.id === curType ? ' selected' : '') + '>' + C.esc(t.name) + '</option>';
@@ -1120,8 +1186,10 @@
       typeSel +
       '<label class="cfg-lab">시간 (선택)<input class="input" id="evTime" type="time" value="' + C.esc(initTime) + '"></label>' +
       '</div>' +
-      '<label class="flabel" for="evTitle">제목</label>' +
-      '<input class="input" id="evTitle" type="text" placeholder="예: 청년회 겨울 수련회" value="' + C.esc(title) + '">' +
+      '<label class="flabel" for="evTitle">제목 <span class="muted small">머리말을 고르고 뒤에 추가글을 적어 주세요</span></label>' +
+      E.prefixSegHtml(initPrefix) +
+      '<input class="input" id="evTitle" type="text" placeholder="' + C.esc(initPrefix ? E.prefixPlaceholder(initPrefix) : '예: 청년회 겨울 수련회') + '" value="' + C.esc(title) + '" oninput="TG.events.updatePrefixPreview()">' +
+      '<div class="ev-prefix-preview" id="evPrefixPreview"' + (initPrefix ? '' : ' style="display:none"') + '>' + (initPrefix ? ('저장 제목: <b>' + C.esc(E.composeTitle(initPrefix, title)) + '</b>') : '') + '</div>' +
       /* 1225-58(추가): 제목 바로 아래 교제내용 — 교제록 3종·월간교제에 자동으로 기본 기입된다 */
       '<label class="flabel" for="evFellowshipNote">교제내용 <span class="muted small">(교제록·월간교제 자동 연동)</span></label>' +
       '<textarea class="input textarea ev-fellowship-note" id="evFellowshipNote" rows="3" placeholder="교제 나눔 내용을 적어 주세요 — 교제록·월간교제에 자동으로 채워지고, 일정에 적은 제목·교제내용이 최우선입니다">' + C.esc(initFellowshipNote) + '</textarea>' +
@@ -1150,13 +1218,18 @@
       wide: true, id: 'evFormModal',
       onClose: function () { E.form = null; }
     });
+    E.setPrefix(initPrefix);
   };
   E.saveForm = async function () {
     try {
       if (!C.auth.isOfficer()) { C.toast('일정 추가·수정은 임원 이상만 할 수 있습니다.', 'info'); return; }
       if (!E.form) return;
       var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
-      var title = C.val('evTitle'), start = C.val('evStart'), end = C.val('evEnd');
+      var rawTitle = C.val('evTitle'), start = C.val('evStart'), end = C.val('evEnd');
+      /* 1225-60: 머리말 칩 + 추가글 → 저장 제목 '<머리말> <추가글>' (없음이면 입력 제목 그대로) */
+      var prefixKind = (E.form && E.form.prefixKind) || '';
+      if (['dept', 'officer', 'visit'].indexOf(prefixKind) < 0) prefixKind = '';
+      var title = prefixKind ? E.composeTitle(prefixKind, rawTitle) : rawTitle;
       var time = C.val('evTime'), place = C.val('evPlace'), note = C.val('evNote');
       var fellowshipNote = C.val('evFellowshipNote');
       var types = E.types();
@@ -1196,7 +1269,7 @@
         var linkedBefore = oldEv ? E.linkedFellowship(Object.assign({ id: id }, oldEv)) : null;
         var patch = {
           title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '',
-          time: time, place: place, note: note, fellowshipNote: fellowshipNote, checklist: checklist,
+          time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind, checklist: checklist,
           repeat: repeat === 'none' ? '' : repeat, repeatUntil: repeatUntil,
           updatedAt: Date.now(), updatedBy: me.name || me.id
         };
@@ -1206,7 +1279,7 @@
         var syncKept = false, syncMoved = '', syncFailed = false, syncBodyKept = false;
         if (linkedBefore && C.fellowship && C.fellowship.syncLinkedRecord) {
           try {
-            var probe = { id: id, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote };
+            var probe = { id: id, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind };
             var sr = await C.fellowship.syncLinkedRecord(linkedBefore, probe, me, oldEv);
             if (sr && sr.kept) syncKept = true;
             if (sr && sr.changedTo) syncMoved = sr.changedTo;
@@ -1220,7 +1293,7 @@
       } else {
         var rec = {
           title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '',
-          time: time, place: place, note: note, fellowshipNote: fellowshipNote, checklist: checklist,
+          time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind, checklist: checklist,
           repeat: repeat === 'none' ? '' : repeat, repeatUntil: repeatUntil,
           author: me.name || me.id, authorKey: me.key, createdAt: Date.now()
         };
@@ -1240,7 +1313,7 @@
         } else if (key && !fellowshipId && C.fellowship && C.fellowship.classifyEvent) {
           /* 1225-58: 동행부 교제 일정이면 분류에 맞는 교제록에 eventId 연결 기록 자동 생성(본문=제목+교제내용) */
           try {
-            var autoEv = { id: key, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote };
+            var autoEv = { id: key, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind };
             autoCls = C.fellowship.classifyEvent(autoEv);
             if (autoCls) autoRes = await C.fellowship.createAutoRecordForEvent(autoEv, autoCls, me);
           } catch (err) { alsoErr = err; }
