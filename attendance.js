@@ -613,7 +613,10 @@
   A.openMembers = function () {
     A.initState();
     var can = C.auth.isOfficer();
-    var all = A.members(true);
+    /* 1225-53: 저장 전 임시 순서가 있으면 그 순서로 보여 준다 */
+    A._normPendingOrder();
+    var dirty = A.hasPendingOrder();
+    var all = A.orderedMembers(true);
     var laN = all.filter(A.isLongAbsent).length;
     var activeN = all.filter(function (m) { return m.active !== false && !A.isLongAbsent(m); }).length;
     var rows = all.length ? all.map(function (m) {
@@ -639,31 +642,108 @@
     }).join('') : '<div class="empty">등록된 부서원이 없습니다.</div>';
     var html = '<div class="member-tools"><button type="button" class="btn primary small" id="addMemberBtn" onclick="TG.attendance.openMemberForm()">➕ 부서원 추가</button>' +
       '<span class="muted small">총 ' + all.length + '명 · 출석 대상 ' + activeN + '명' + (laN ? ' · 장기결석 ' + laN + '명' : '') + '</span></div>' +
+      /* 1225-53: 순서를 옮기는 동안에는 저장하지 않고, 바뀐 순서가 있을 때만 이 저장 바가 보인다 */
+      '<div class="member-order-bar" id="memberOrderBar" role="status"' + (dirty ? '' : ' hidden') + '>' +
+        '<span class="mob-msg">↕ 변경된 순서가 있어요</span>' +
+        '<span class="mob-acts">' +
+          '<button type="button" class="btn small ghost" id="memberOrderCancel" onclick="TG.attendance.cancelOrder()">취소</button>' +
+          '<button type="button" class="btn small primary" id="memberOrderSave" onclick="TG.attendance.saveOrder()">순서 저장</button>' +
+        '</span>' +
+      '</div>' +
       '<div class="member-list" id="memberList">' + rows + '</div>' +
-      '<div class="foot-note">≡ 손잡이를 위아래로 끌어 순서를 바꿀 수 있습니다 · 장기결석은 출석률·통계·개근상에서 제외되고, 해제하면 다시 포함됩니다 · 비활성은 모든 목록에서 제외됩니다(기존 출석 기록은 보존).</div>';
+      '<div class="foot-note">≡ 손잡이를 위아래로 끌어 순서를 바꾸고, 다 옮긴 뒤 「순서 저장」을 누르면 한 번에 저장됩니다 · 장기결석은 출석률·통계·개근상에서 제외되고, 해제하면 다시 포함됩니다 · 비활성은 모든 목록에서 제외됩니다(기존 출석 기록은 보존).</div>';
     C.modal('👥 부서원 관리', html, { wide: true });
     A.bindMemberDrag();
   };
 
-  /* ---------------- 드래그 앤 드롭 순서 변경 (마우스 Pointer + 모바일 터치) ---------------- */
+  /* ---------------- 1225-53: 부서원 순서 — 드래그 중에는 로컬 임시 순서만, 「순서 저장」 때 한 번에 저장 ---------------- */
+  A._pendingOrder = null;   /* 저장 전 임시 순서(부서원 id 배열) — 저장/취소 전까지 유지 */
+  A.savedOrderIds = function () {
+    return A.members(true).map(function (m) { return m.id; });
+  };
+  A.sameOrder = function (a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) { if (a[i] !== b[i]) return false; }
+    return true;
+  };
+  A.hasPendingOrder = function () {
+    return Array.isArray(A._pendingOrder) && A._pendingOrder.length > 0 && !A.sameOrder(A._pendingOrder, A.savedOrderIds());
+  };
+  /* 저장된 순서 + 임시 순서를 합쳐 현재 목록(모든 부서원 포함)을 임시 순서대로 정렬 */
+  A.orderedMembers = function (includeInactive) {
+    var all = A.members(includeInactive !== false);
+    if (!Array.isArray(A._pendingOrder) || !A._pendingOrder.length) return all;
+    var rank = {}; A._pendingOrder.forEach(function (id, i) { rank[id] = i; });
+    return all.slice().sort(function (a, b) {
+      var ra = rank[a.id] == null ? Infinity : rank[a.id], rb = rank[b.id] == null ? Infinity : rank[b.id];
+      if (ra !== rb) return ra - rb;
+      return A.compareOrder(a, b);
+    });
+  };
+  /* 임시 순서를 실제 부서원 id 목록에 맞춘다(삭제된 id 제거 · 새 부서원은 끝에) — 저장된 순서와 같아지면 비운다 */
+  A._normPendingOrder = function () {
+    if (!Array.isArray(A._pendingOrder) || !A._pendingOrder.length) { A._pendingOrder = null; return null; }
+    var saved = A.savedOrderIds(), has = {};
+    saved.forEach(function (id) { has[id] = 1; });
+    var seen = {}, out = [];
+    A._pendingOrder.forEach(function (id) { if (has[id] && !seen[id]) { seen[id] = 1; out.push(id); } });
+    saved.forEach(function (id) { if (!seen[id]) { seen[id] = 1; out.push(id); } });
+    A._pendingOrder = A.sameOrder(out, saved) ? null : out;
+    return A._pendingOrder;
+  };
+  /* 드래그로 순서를 바꿨을 때: Firebase 쓰기 없이 임시 순서만 기억 */
+  A.stageOrder = function (ids) {
+    if (!C.auth.isOfficer()) return false;
+    var saved = A.savedOrderIds();
+    var list = (ids || []).filter(function (id, i, arr) { return id && arr.indexOf(id) === i; });
+    A._pendingOrder = A.sameOrder(list, saved) ? null : list;
+    A.refreshOrderBar();
+    return !!A._pendingOrder;
+  };
+  A.refreshOrderBar = function () {
+    var bar = C.$('memberOrderBar'); if (!bar) return;
+    var dirty = A.hasPendingOrder();
+    bar.hidden = !dirty;
+    var rows = document.querySelectorAll ? document.querySelectorAll('#memberList .member-row') : [];
+    Array.prototype.forEach.call(rows, function (r) { r.classList.toggle('order-pending', dirty); });
+  };
+  A.cancelOrder = function () {
+    if (!A._pendingOrder) return false;
+    A._pendingOrder = null;
+    A.openMembers();
+    C.toast('원래 순서로 되돌렸어요.', 'info');
+    return true;
+  };
+  A.saveOrder = async function () {
+    if (!A._pendingOrder) return 0;
+    var ids = A._pendingOrder.slice();
+    try {
+      var n = await A.applyOrder(ids);
+      A._pendingOrder = null;
+      if (n) C.toast('부서원 순서를 저장했습니다.', 'success');
+      A.openMembers();
+      if (C.ui.tab === 'meeting') A.render(C.$('app'));
+      return n;
+    } catch (e) { return 0; }
+  };
   A.memberRowIds = function (list) {
     var rows = list ? list.querySelectorAll('.member-row') : [];
     var ids = [];
     for (var i = 0; i < rows.length; i++) { var id = rows[i].getAttribute('data-mid'); if (id) ids.push(id); }
     return ids;
   };
+  /* 여러 부서원의 order 를 한 번의 multi-path PATCH(단일 요청)로 일괄 저장한다 */
   A.applyOrder = async function (ids) {
     if (!C.auth.isOfficer()) { C.toast('부서원 관리는 임원 이상만 할 수 있습니다.', 'info'); return 0; }
-    var src = C.data.together_members || {}, changed = [];
+    var src = C.data.together_members || {}, patch = {}, changed = 0, now = Date.now();
     for (var i = 0; i < (ids || []).length; i++) {
       var id = ids[i], m = src[id]; if (!m) continue;
       var next = i + 1;
-      if (Number(m.order) !== next) changed.push({ id: id, order: next });
+      if (Number(m.order) !== next) { patch[id] = { order: next, updatedAt: now }; changed++; }
     }
-    for (var j = 0; j < changed.length; j++) {
-      await C.db.patch('together_members/' + changed[j].id, { order: changed[j].order, updatedAt: Date.now() });
-    }
-    return changed.length;
+    if (!changed) return 0;
+    await C.db.patch('together_members', patch);
+    return changed;
   };
   A.bindMemberDrag = function () {
     var list = C.$('memberList'); if (!list) return;
@@ -709,11 +789,8 @@
       row.classList.remove('drag-lift'); row.classList.remove('dragging'); list.classList.remove('drag-active');
       var endIds = A.memberRowIds(list);
       if (started && endIds.join(',') !== startIds) {
-        A.applyOrder(endIds).then(function (n) {
-          if (n) C.toast('부서원 순서를 저장했습니다.', 'success');
-          A.openMembers();
-          if (C.ui.tab === 'meeting') A.render(C.$('app'));
-        }, function () { A.openMembers(); });
+        /* 1225-53: 순서만 바꿈 → Firebase 에 쓰지 않고 임시 순서로 기억(저장 바 표시). 다 옮긴 뒤 「순서 저장」을 눌러야 저장된다 */
+        A.stageOrder(endIds);
       }
     }
     document.addEventListener('pointermove', onMove, { passive: false });

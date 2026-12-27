@@ -255,6 +255,11 @@
 
   function open(opt) {
     opt = opt || {};
+    /* 1225-53: 교제록 포스터는 부서교제록(dept) 통합 화면 전용 — 임원교제·심방교제에서는 포스터 편집/미리보기를 열지 않는다 */
+    if (!opt.unifiedDept) {
+      if (window.TG && window.TG.toast) window.TG.toast('포스터는 부서교제록에서만 만들 수 있습니다.', 'info');
+      return;
+    }
     var e0 = opt.entry || {};
     var isNew = !opt.id;
     var unified = !!opt.unifiedDept;   /* 1225-49: 부서 교제록 통합 화면 — 부서별교제 고정 */

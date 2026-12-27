@@ -2161,3 +2161,15 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom { display: 
   #fmSheet tr, #fmSheet .fm-sec { page-break-inside: avoid; break-inside: avoid; }
   #fmSheet .fm-badge, #fmSheet .fm-titlebar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* 1225-53: 임원교제 3종 분류 필터·유형별 번호 · 부서원 순서 저장 바 */
+.f-offfilters { margin: 2px 0 8px; }
+.f-offfilters .chip { padding: 4px 9px; font-size: 12px; }
+.f-offcnt { font-weight: 800; opacity: .72; }
+.f-offtypes { margin: 4px 0 10px; }
+.f-offtypes .chip { padding: 5px 10px; font-size: 12.5px; }
+.fcard-title .off-no { margin-left: 2px; }
+.member-order-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 7px 10px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1e40af; font-size: 12.5px; font-weight: 700; }
+.member-order-bar[hidden] { display: none !important; }
+.member-order-bar .mob-acts { display: inline-flex; gap: 6px; flex: none; }
+.member-list .member-row.order-pending { border-bottom-style: solid; border-bottom-color: #bfdbfe; }
