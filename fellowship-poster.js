@@ -303,16 +303,21 @@
       foot.appendChild(footActs); foot.appendChild(footMsg); panel.appendChild(foot);
     }
 
-    function fs(title) {
+    /* 1225-59: 각 칸이 포스터 어디에 반영되는지 배지(fp-map) — fs() 섹션 헤더·lab() 라벨 옆에 붙인다 */
+    function fs(title, badge, badgeCls) {
       var box = el('div', 'fp-fs');
       var h = el('div', 'fp-fsh');
       h.appendChild(el('span', 'fp-fst', title));
+      if (badge) h.appendChild(el('span', 'fp-map' + (badgeCls ? ' ' + badgeCls : ''), badge));
       box.appendChild(h);
       return { box: box, head: h };
     }
-    function lab(text, input, extra) {
+    function lab(text, input, extra, badge, badgeCls) {
       var l = el('label', 'fp-l' + (extra ? ' ' + extra : ''));
-      l.appendChild(el('span', 'fp-lt', text));
+      var row = el('span', 'fp-lrow');
+      row.appendChild(el('span', 'fp-lt', text));
+      if (badge) row.appendChild(el('span', 'fp-map' + (badgeCls ? ' ' + badgeCls : ''), badge));
+      l.appendChild(row);
       l.appendChild(input);
       return l;
     }
@@ -340,22 +345,35 @@
       });
     }
 
-    formCol.appendChild(el('p', 'fp-lead', unified ? '입력하면 포스터가 바로 만들어져요. 저장하면 교제록 카드에 바로 반영돼요.' : '입력하면 포스터가 바로 만들어져요.'));
+    formCol.appendChild(el('p', 'fp-lead', unified ? '각 칸 옆 배지로 포스터 어디에 반영되는지 확인하세요. 입력하면 포스터가 바로 만들어지고, 저장하면 교제록 카드에 반영돼요.' : '입력하면 포스터가 바로 만들어져요.'));
 
-    /* ---------- 1) 모임 정보 ---------- */
-    var s1 = fs('모임 정보'); formCol.appendChild(s1.box);
+    /* 1225-59: 입력칸을 「🖼️ 포스터에 바로 반영」과 「📝 교제록에만 저장 (포스터 미반영)」 두 그룹으로 재배치.
+       배지는 같은 파일의 render() 가 실제로 그리는 위치 기준 — 포스터에 그리지 않는 칸은 전부 두 번째 그룹에 모은다. */
+    var grpPoster = el('div', 'fp-grp fp-grp-poster', undefined, 'fpGrpPoster');
+    var gpHead = el('div', 'fp-grph');
+    gpHead.appendChild(el('span', 'fp-grpt', '🖼️ 포스터에 바로 반영되는 항목'));
+    gpHead.appendChild(el('span', 'fp-grpnote', '적으면 포스터에 그대로 그려져요'));
+    grpPoster.appendChild(gpHead);
+    var grpRecord = el('div', 'fp-grp fp-grp-off', undefined, 'fpGrpRecord');
+    var grHead = el('div', 'fp-grph');
+    grHead.appendChild(el('span', 'fp-grpt', '📝 교제록에만 저장 (포스터 미반영)'));
+    grHead.appendChild(el('span', 'fp-grpnote', '적어도 포스터 이미지에는 그려지지 않아요'));
+    grpRecord.appendChild(grHead);
+    var recBox = el('div', 'fp-offbox', undefined, 'fpOffBox');
+    grpRecord.appendChild(recBox);
+    formCol.appendChild(grpPoster);
+    formCol.appendChild(grpRecord);
+
+    /* ---------- 1) 모임 정보 (포스터 반영) ---------- */
+    var s1 = fs('모임 정보', '포스터 상단'); grpPoster.appendChild(s1.box);
     var titleInp = null, placeInp = null, typeBox = null;
-    if (unified) {
-      /* 제목(카드 표시용) — 비우면 「모임 이름 + 부서별교제」로 자동 */
-      titleInp = textInput('fpTitle', e0.title || '', '비우면 기본 제목 자동');
-      s1.box.appendChild(lab('제목 (카드 표시)', titleInp));
-    }
     var orgInp = textInput('fpOrg', e0.org || e0.deptName || e0.meetingName || opt.defaultOrg || '동행부', unified ? '예: 동행부' : '예: 동행부');
     /* 1225-50: 부서 교제록은 「부서 이름」 하나 — 별도 부서 이름 칸 없이 포스터 큰 제목·저장 deptName/org 에 연동 */
-    s1.box.appendChild(lab(unified ? '부서 이름' : '모임 이름', orgInp));
+    /* 1225-59: 포스터 맨 위 큰 제목(fp-t1)과 「N 부서별교제」 문구(fp-kind)에 반영 */
+    s1.box.appendChild(lab(unified ? '부서 이름' : '모임 이름', orgInp, '', '포스터 상단 큰 제목'));
     var dateInp = el('input', 'input fp-inp'); dateInp.type = 'date'; dateInp.id = 'fpDate';
     dateInp.value = validDate(e0.date) || today();
-    s1.box.appendChild(lab('날짜', dateInp));
+    s1.box.appendChild(lab('날짜', dateInp, '', '포스터 상단 날짜·요일'));
     if (!unified) {
       typeBox = el('div', 'fp-seg fp-type'); typeBox.setAttribute('role', 'radiogroup'); typeBox.setAttribute('aria-label', '교제 유형');
       segButtons(typeBox, [['전체교제', '전체교제'], ['부서별교제', '부서별교제']], state.type);
@@ -369,29 +387,40 @@
       deptW.hidden = state.type !== '부서별교제';
       s1.box.appendChild(deptW);
     }
-    if (unified) {
-      placeInp = textInput('fpPlace', e0.place || '', '예: 교회 2층 청년부실');
-      s1.box.appendChild(lab('장소 (선택)', placeInp));
-    }
     var speakerInp = textInput('fpSpeaker', e0.speaker || '', '강사 이름');
-    s1.box.appendChild(lab('강사', speakerInp));
+    s1.box.appendChild(lab('강사', speakerInp, '', '포스터 오늘의 말씀'));
     var topicInp = textInput('fpTopic', e0.topic || '', '예: 믿음으로 사는 청년');
-    s1.box.appendChild(lab('말씀 주제', topicInp));
+    s1.box.appendChild(lab('말씀 주제', topicInp, '', '포스터 오늘의 말씀'));
+    if (unified) {
+      /* 1225-59: 제목(카드 표시)·장소·일정 연결은 포스터에 그려지지 않으므로 「교제록에만 저장 (포스터 미반영)」 그룹으로 이동 */
+      titleInp = textInput('fpTitle', e0.title || '', '비우면 기본 제목 자동');
+      recBox.appendChild(lab('제목 (카드 표시)', titleInp, '', '포스터 미반영', 'off'));
+      recBox.appendChild(el('p', 'fp-hint', '교제록 카드 제목과 「교제 내용」 첫 줄 자동 문구에 쓰여요. 포스터에는 제목으로 따로 그려지지 않아요.')).id = 'fpTitleHint';
+      placeInp = textInput('fpPlace', e0.place || '', '예: 교회 2층 청년부실');
+      recBox.appendChild(lab('장소 (선택)', placeInp, '', '포스터 미반영', 'off'));
+      recBox.appendChild(el('p', 'fp-hint', '교제록에만 저장되고 포스터에는 표시되지 않아요.')).id = 'fpPlaceHint';
+    }
     if (unified && opt.eventLinkHtml) {
       var evBox = el('div', 'fp-eventbox', undefined, 'fpEventBox');
-      evBox.innerHTML = opt.eventLinkHtml;
-      s1.box.appendChild(evBox);
+      var evRow = el('div', 'fp-lrow fp-lrow-top');
+      evRow.appendChild(el('span', 'fp-lt', '일정 연결'));
+      evRow.appendChild(el('span', 'fp-map off', '포스터 미반영'));
+      evBox.appendChild(evRow);
+      evBox.appendChild(el('p', 'fp-hint', '달력 일정과 교제록을 연결해요. 포스터에는 그려지지 않아요.')).id = 'fpEventHint';
+      var evInner = el('div', 'fp-eventin'); evInner.innerHTML = opt.eventLinkHtml;
+      evBox.appendChild(evInner);
+      recBox.appendChild(evBox);
     }
 
     /* ---------- 2) 디자인 타입 (4종) ---------- */
     /* 1225-54: 디자인·색상 선택은 미리보기 바로 위(오른쪽 열/미리보기 앞)에 둔다 — 고르면 바로 아래 미리보기가 바뀌는 걸 한눈에 본다 */
-    var s2 = fs('디자인 타입'); pvCol.appendChild(s2.box);
+    var s2 = fs('디자인 타입', '포스터 전체 디자인'); pvCol.appendChild(s2.box);
     var designBox = el('div', 'fp-seg fp-design'); designBox.setAttribute('role', 'radiogroup'); designBox.setAttribute('aria-label', '디자인 타입');
     segButtons(designBox, DESIGNS, state.design);
     s2.box.appendChild(designBox);
 
     /* ---------- 3) 포스터 색상 (프리셋 6종 + 직접 고르기) ---------- */
-    var s3 = fs('포스터 색상'); pvCol.appendChild(s3.box);
+    var s3 = fs('포스터 색상', '포스터 전체 색상'); pvCol.appendChild(s3.box);
     var sw = el('div', 'fp-sw', undefined, 'fpSw'); sw.setAttribute('role', 'radiogroup'); sw.setAttribute('aria-label', '포스터 색상');
     var colorInp = el('input', 'fp-color', undefined, 'fpColor'); colorInp.type = 'color';
     colorInp.setAttribute('aria-label', '색상 직접 고르기'); colorInp.title = '직접 고르기';
@@ -408,7 +437,7 @@
     s3.box.appendChild(el('p', 'fp-hint', '원하는 색이 없으면 오른쪽 끝의 색상 칸에서 직접 골라 보세요.'));
 
     /* ---------- 4) 참석자 (부서원 칩 + 형제 명단 · 자매 명단, 양방향 연동) ---------- */
-    var s4 = fs('참석자'); formCol.appendChild(s4.box);
+    var s4 = fs('참석자', '포스터 참석자'); grpPoster.appendChild(s4.box);
     var cntEl = el('span', 'fp-fscnt', '', 'fpCnt');
     s4.head.appendChild(cntEl);
     s4.box.appendChild(el('p', 'fp-hint', unified
@@ -450,9 +479,9 @@
       s4.box.appendChild(attRow);
     }
     var namesInp = area('fpNames', e0.names || '', '최성영b, 손탁안b', 2);
-    s4.box.appendChild(lab('형제 명단', namesInp));
+    s4.box.appendChild(lab('형제 명단', namesInp, '', '포스터 참석자'));
     var names2Inp = area('fpNames2', e0.names2 || '', '선가영s, 박인혜s', 2);
-    s4.box.appendChild(lab('자매 명단', names2Inp));
+    s4.box.appendChild(lab('자매 명단', names2Inp, '', '포스터 참석자'));
 
     /* 이름 정규화(형제·자매 합쳐 중복 제거) — 미리보기·칩·저장이 모두 이 값 하나를 쓴다 */
     function dedupeNames(v1, v2) {
@@ -535,7 +564,7 @@
     if (attBtn) attBtn.onclick = function () { applyAttendance(validDate(dateInp.value), true); };
 
     /* ---------- 5) 단체사진 (최대 4장) + 사진 설명 ---------- */
-    var s5 = fs('단체사진'); formCol.appendChild(s5.box);
+    var s5 = fs('단체사진', '포스터 단체사진'); grpPoster.appendChild(s5.box);
     var prow = el('div', 'fp-prow');
     var photoLab = el('label', 'btn small ghost fp-photolab');
     var photoInp = el('input', 'fp-file'); photoInp.type = 'file'; photoInp.id = 'fpPhoto';
@@ -545,13 +574,14 @@
     var photoName = el('span', 'fp-pname', '', 'fpPhotoName');
     var photoClear = el('button', 'btn small ghost fp-pclear', '사진 지우기', 'fpPhotoClear'); photoClear.type = 'button'; photoClear.hidden = true;
     prow.appendChild(photoLab); prow.appendChild(photoName); prow.appendChild(photoClear);
+    prow.appendChild(el('span', 'fp-map', '포스터 단체사진'));
     s5.box.appendChild(prow);
     var capInp = textInput('fpCap', e0.cap || '', '예: 12월 교제 후 단체사진');
-    s5.box.appendChild(lab('사진 설명 (선택)', capInp));
+    s5.box.appendChild(lab('사진 설명 (선택)', capInp, '', '포스터 사진 아래 설명'));
     s5.box.appendChild(el('p', 'fp-hint', '사진은 작게 압축해 함께 저장돼요 (최대 4장)')).id = 'fpPhotoHint';
 
     /* ---------- 6) 교제 내용 (기존 교제록 body 와 같은 칸) ---------- */
-    var s6 = fs('교제 내용'); formCol.appendChild(s6.box);
+    var s6 = fs('교제 내용', '포스터 교제 내용'); grpPoster.appendChild(s6.box);
     /* 1225-54: 첫 줄에 날짜·요일·제목 자동 연동 — 직접 고친 첫 줄·본문은 절대 덮어쓰지 않는다 */
     var contentAutoBtn = null;
     if (unified) {
@@ -617,7 +647,7 @@
     }
 
     /* ---------- 7) 기도 부탁 (행 추가/삭제, 부서원 이름 자동완성) ---------- */
-    var s7 = fs('기도 부탁'); formCol.appendChild(s7.box);
+    var s7 = fs('기도 부탁', '포스터 기도 부탁'); grpPoster.appendChild(s7.box);
     s7.box.appendChild(el('p', 'fp-hint', '이름과 기도제목을 적어 주세요. 행을 추가해서 여러 명을 넣을 수 있어요.'));
     var rosterList = document.createElement('datalist'); rosterList.id = 'fpRoster';
     var rosterNames = [], seenR = {};

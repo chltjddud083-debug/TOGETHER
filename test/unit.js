@@ -2593,11 +2593,11 @@ function makeFirebase() {
     has(cssP, '.fp-pv[data-design="dark"] .fp-pill { color: #14213a;', '모던다크 날짜 뱃지 어두운 글씨색(#14213a) 대비 규칙 유지');
     has(cssP, '.fp-pv[data-design="pastel"] { background: linear-gradient(160deg,#FDF3E3,#FDE8EF 55%,#E6F0FD); }', '파스텔 그라데이션 배경');
     has(cssP, '.fp-ov [hidden] { display: none !important; }', '포스터 내부 hidden 강제 숨김');
-    has(idxP, 'fellowship-poster.js?v=1225-58"></script>\n<script src="fellowship.js?v=1225-58', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
-    has(idxP, 'styles.css?v=1225-58', 'index.html: styles.css?v=1225-58');
-    has(swP, "var CACHE = 'together-v1225-58'", 'sw.js CACHE 1225-54');
+    has(idxP, 'fellowship-poster.js?v=1225-59"></script>\n<script src="fellowship.js?v=1225-59', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
+    has(idxP, 'styles.css?v=1225-59', 'index.html: styles.css?v=1225-59');
+    has(swP, "var CACHE = 'together-v1225-59'", 'sw.js CACHE 1225-54');
     has(swP, "'fellowship-poster.js'", 'sw.js 프리캐시 목록에 fellowship-poster.js');
-    eq(C.VERSION, '1225-58', 'core VERSION 1225-54');
+    eq(C.VERSION, '1225-59', 'core VERSION 1225-54');
     has(cssP, '@page fmportrait { size: A4 portrait; margin: 10mm; }', '월간교제록 @page A4 portrait · 여백 10mm');
     has(cssP, 'body:has(#fmSheet) .fm-toolbar, body:has(#fmSheet) .fm-noprint { display: none !important; }', '월간교제록 인쇄 시 버튼·도구 숨김');
     has(cssP, '.f-seg5 .seg-btn', '교제록 5개 서브탭 스타일');
@@ -2907,12 +2907,12 @@ function makeFirebase() {
     eq(doc.getElementById('fmCurDept').value, '- 10/10 (토) 주제교제 "나에게 27년은 어떤 한 해가 되길 원하는가?"', '1225-51: 저장값 없는 이번 달 부서교제 textarea에 달력·교제록 줄 자동 채움');
     eq([md.prevVisitCount, md.prevVisitLines], [2, ['9/5 (토) 박부서원s', '9/19 (토) 9월 부서심방']], '전월 부서심방(지난달 자동 가져오기): 날짜+이름/제목 · 2회 진행(심방 교제록+동행부 심방 일정)');
     eq([md.curVisitCount, md.curVisitLines], [3, ['10/17 (토) 박부서원s, 이지각b', '10/24 (토) 부서심방', '10/31 (토) 가정 방문']], '이번 달 부서심방 계획: 날짜(M/D (요일))+이름/제목 · 같은 날짜·제목 중복 합침 · 3회 계획');
-    eq(md.curOfficerLines, ['10/6 (화) 10월 임원 교제', '10/20 (화) 10월 임원교제'], '이번 달 임원교제 계획: 임원교제록 + 임원교제 일정');
+    eq(md.curOfficerLines, ['10/20 (화) 10월 임원교제'], '1225-59 정정: 이번 달 임원교제 계획 = 달력의 임원교제 일정만 (임원교제록 기록은 끌어오지 않음)');
     ok(md.days['2026-10-15'] && md.days['2026-10-15'][0].kind === 'event' && md.days['2026-10-15'][0].text === '10월 동행부 기도회', '달력: 동행부 일정 표시');
     ok(!md.days['2026-10-11'], '달력: 동행부 외(교회) 일정은 표시하지 않음');
     ok(!md.days['2026-10-28'], '달력: 교회 분류의 심방 일정은 표시하지 않음(동행부 태그만)');
     ok(md.days['2026-10-20'][0].kind === 'officer' && md.days['2026-10-20'][0].text === '임원교제', '달력: 임원교제 일정(파랑)');
-    ok(md.days['2026-10-06'][0].kind === 'officer' && md.days['2026-10-06'][0].text === '임원교제', '달력: 임원교제록 → 임원교제 표시');
+    ok(!md.days['2026-10-06'], '1225-59 정정: 달력 — 임원교제록만 있는 날짜(10/6)는 월간 달력 칸에 표시하지 않음(달력 일정만)');
     ok(md.days['2026-10-17'].length === 1 && md.days['2026-10-17'][0].kind === 'visit' && md.days['2026-10-17'][0].text === '박부서원s, 이지각b', '달력: 심방 대상자 이름(빨강) · 같은 날 같은 심방 일정은 중복 제거');
     ok(md.days['2026-10-24'] && md.days['2026-10-24'][0].kind === 'visit' && md.days['2026-10-24'][0].text === '부서심방', '달력: 동행부 태그 + 제목에 심방 단어 → 부서심방(visit 빨강)');
     ok(md.days['2026-10-31'] && md.days['2026-10-31'][0].kind === 'visit' && md.days['2026-10-31'][0].text === '가정 방문', '달력: 동행부 태그 + 내용(note)에 심방 단어 → 부서심방(visit 빨강)');
@@ -2928,7 +2928,7 @@ function makeFirebase() {
     has(doc.getElementById('fmCurVisitSub').textContent, '2) 부서심방 계획: 3회 계획(심방 일정 표시)', '부서심방 계획 개수 표시(3회 계획 · 집계와 일치)');
     has(doc.getElementById('fmPrevVisitSub').textContent, '2) 부서심방: 2회 진행', '지난 달 부서심방 회수 표시(2회 진행 · 집계와 일치)');
     has(doc.getElementById('fmCurVisit').value, '- 10/24 (토) 부서심방', '이번 달 부서심방 계획 textarea 자동 줄: 날짜 + 제목');
-    has(doc.getElementById('fmCurOfficer').value, '- 10/6 (화) 10월 임원 교제', '임원교제 계획 textarea 자동 줄(임원 교제록)');
+    ok(doc.getElementById('fmCurOfficer').value.indexOf('- 10/6') < 0, '1225-59 정정: 임원교제 계획 textarea — 임원교제록만 있는 10/6 줄을 끌어오지 않음');
     has(doc.getElementById('fmCurOfficer').value, '- 10/20 (화) 10월 임원교제', '임원교제 계획 textarea 자동 줄(동행부 임원 일정)');
     eq([doc.getElementById('fmPrevVisit').value, doc.getElementById('fmCurVisit').value], ['- 9/5 (토) 박부서원s\n- 9/19 (토) 9월 부서심방', '- 10/17 (토) 박부서원s, 이지각b\n- 10/24 (토) 부서심방\n- 10/31 (토) 가정 방문'], '1225-51: 전월·당월 부서심방 textarea 전체 자동 채움 확인');
     const calOff = doc.querySelector('#fmCal td[data-date="2026-10-20"] .fm-it-officer');
@@ -3114,10 +3114,10 @@ function makeFirebase() {
     const setI = (id, v) => { const e = doc.getElementById(id); e.value = v; e.dispatchEvent(new win.Event('input', { bubbles: true })); };
 
     /* 캐시 1225-51 */
-    has(idx51, 'fellowship.js?v=1225-58', 'index.html: fellowship.js?v=1225-58');
-    has(idx51, 'styles.css?v=1225-58', 'index.html: styles.css?v=1225-58');
-    has(sw51, "var CACHE = 'together-v1225-58'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-58', 'core VERSION 1225-54');
+    has(idx51, 'fellowship.js?v=1225-59', 'index.html: fellowship.js?v=1225-59');
+    has(idx51, 'styles.css?v=1225-59', 'index.html: styles.css?v=1225-59');
+    has(sw51, "var CACHE = 'together-v1225-59'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-59', 'core VERSION 1225-54');
 
     /* 데이터(2027-02·2027-03 — 다른 절이 쓰지 않는 달): 2월 부서교제 기록+일정 / 3월 부서교제 일정+중복 기록 · 기도회(제외) · 임원 일정(임원 단어) · 심방 */
     await C.db.set('together_fellowship/fm51_n_dept', { type: 'dept', date: '2027-02-13', title: '2월 생활교제', people: ['김임원b'], body: '나눔', createdAt: 10 });
@@ -3135,7 +3135,7 @@ function makeFirebase() {
     const md51 = F.monthlyData('2027-03');
     eq(md51.prevDeptLines, ['2/13 (토) 2월 생활교제 — 나눔', '2/20 (토) 2월 부서별교제'], '1225-51: 전월 부서교제 = 부서 교제록 + 동행부 교제 일정 날짜순');
     eq(md51.curDeptLines, ['3/19 (금) 3월 부서교제'], '1225-51: 이번 달 부서교제 = 동행부 교제 일정 + 부서 교제록 같은 날 같은 모임 합침(중복 0) · 기도회는 제외');
-    eq(md51.curOfficerLines, ['3/9 (화) 3월 임원 모임', '3/21 (일) 3월 임원 교제'], '1225-51: 이번 달 임원교제 = 동행부 임원 일정(임원 포함) + 임원 교제록 · 같은 날 같은 모임 합침(중복 0)');
+    eq(md51.curOfficerLines, ['3/9 (화) 3월 임원 모임', '3/21 (일) 3월 임원교제'], '1225-59 정정: 이번 달 임원교제 = 달력의 동행부 임원 일정만 (임원교제록 기록 제외 · 같은 날 임원교제 일정 1건만)');
     eq(md51.curVisitLines, ['3/11 (목) 부서심방', '3/20 (토) 선가영s'], '1225-51: 부서심방 = 기존 1225-50 기준 유지(동행부 심방 일정 + 심방 교제록)');
     eq(md51.prevVisitLines, [], '1225-51: 전월 심방 없음 → 빈 목록');
 
@@ -3144,7 +3144,7 @@ function makeFirebase() {
     eq(doc.getElementById('fmPrevVisit').value, '', '1225-51: 지난 달 부서심방 textarea — 끌어올 일정·기록 없으면 빈칸');
     eq(doc.getElementById('fmCurDept').value, '- 3/19 (금) 3월 부서교제', '1225-51: 이번 달 부서교제 textarea 자동 채움(중복 합침)');
     eq(doc.getElementById('fmCurVisit').value, '- 3/11 (목) 부서심방\n- 3/20 (토) 선가영s', '1225-51: 이번 달 부서심방 textarea 자동 채움');
-    eq(doc.getElementById('fmCurOfficer').value, '- 3/9 (화) 3월 임원 모임\n- 3/21 (일) 3월 임원 교제', '1225-51: 이번 달 임원교제 textarea 자동 채움');
+    eq(doc.getElementById('fmCurOfficer').value, '- 3/9 (화) 3월 임원 모임\n- 3/21 (일) 3월 임원교제', '1225-59 정정: 이번 달 임원교제 textarea 자동 채움 — 달력 임원 일정만');
     eq([doc.getElementById('fmPrevDept').readOnly, doc.getElementById('fmCurOfficer').readOnly], [false, false], '1225-51: 5개 칸 모두 직접 수정 가능(읽기 전용 아님)');
     eq(doc.getElementById('fmPrevVisitSub').textContent, '2) 부서심방: 0회 진행', '1225-51: 빈 부서심방 textarea → 0회 진행');
     eq(doc.getElementById('fmCurVisitSub').textContent, '2) 부서심방 계획: 2회 계획(심방 일정 표시)', '1225-51: 부서심방 계획 회수 = textarea 줄 수(2줄 → 2회)');
@@ -3191,7 +3191,7 @@ function makeFirebase() {
     eq(doc.getElementById('fmCurDept').value, '- 3/19 (금) 3월 부서교제 — 은혜 나눔\n- 3/26 (금) 송별 교제', '1225-51: 확인 전에는 아직 덮어쓰지 않음');
     doc.getElementById('confirmOk').click(); await flush(4);
     eq(doc.getElementById('fmCurDept').value, '- 3/19 (금) 3월 부서교제\n- 3/27 (토) 봄맞이 부서교제', '1225-51: 다시 불러오기 확인 → 최신 달력·교제록 기준 5개 칸 재채움(새 일정 포함)');
-    eq(doc.getElementById('fmCurOfficer').value, '- 3/9 (화) 3월 임원 모임\n- 3/21 (일) 3월 임원 교제', '1225-51: 다시 불러오기 → 임원교제 칸도 자동 줄로 재채움');
+    eq(doc.getElementById('fmCurOfficer').value, '- 3/9 (화) 3월 임원 모임\n- 3/21 (일) 3월 임원교제', '1225-59 정정: 다시 불러오기 → 임원교제 칸도 달력 임원 일정 줄로 재채움');
     eq(doc.getElementById('fmCurVisit').value, '- 3/11 (목) 부서심방\n- 3/20 (토) 선가영s', '1225-51: 다시 불러오기 → 부서심방 칸도 자동 줄로 재채움');
     eq(doc.getElementById('fmCurVisitN').textContent, '2', '1225-51: 다시 불러오기 후 회수 표기도 2회로 갱신');
     has(doc.getElementById('toastRoot').textContent, '달력·교제록에서 다시 불러왔습니다', '1225-51: 다시 불러오기 토스트');
@@ -3224,10 +3224,10 @@ function makeFirebase() {
     const sw52 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
     /* 캐시 1225-53 */
-    has(idx52, 'styles.css?v=1225-58', 'index.html: styles.css?v=1225-58');
-    has(idx52, 'events.js?v=1225-58', 'index.html: events.js?v=1225-58');
-    has(sw52, "var CACHE = 'together-v1225-58'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-58', 'core VERSION 1225-54');
+    has(idx52, 'styles.css?v=1225-59', 'index.html: styles.css?v=1225-59');
+    has(idx52, 'events.js?v=1225-59', 'index.html: events.js?v=1225-59');
+    has(sw52, "var CACHE = 'together-v1225-59'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-59', 'core VERSION 1225-54');
 
     /* 카드 HTML: 체크리스트 있는 일정 → 접힌 요약(.ev-card-sum) 안에 바로 표시 */
     const evChk = { id: 'e_52_chk', title: '겨울 수련회 준비', typeId: 'youth', start: '2027-01-09', end: '', time: '18:00', place: '본당', note: '', author: '최성영', checklist: [{ text: '차량 준비', done: true }, { text: '식사 준비', done: false }, { text: '기도제목 나누기', done: false }] };
@@ -3265,11 +3265,11 @@ function makeFirebase() {
     const css53 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx53 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw53 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx53, 'fellowship.js?v=1225-58', 'index.html: fellowship.js?v=1225-58');
-    has(idx53, 'attendance.js?v=1225-58', 'index.html: attendance.js?v=1225-58');
-    has(idx53, 'styles.css?v=1225-58', 'index.html: styles.css?v=1225-58');
-    has(sw53, "var CACHE = 'together-v1225-58'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-58', 'core VERSION 1225-54');
+    has(idx53, 'fellowship.js?v=1225-59', 'index.html: fellowship.js?v=1225-59');
+    has(idx53, 'attendance.js?v=1225-59', 'index.html: attendance.js?v=1225-59');
+    has(idx53, 'styles.css?v=1225-59', 'index.html: styles.css?v=1225-59');
+    has(sw53, "var CACHE = 'together-v1225-59'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-59', 'core VERSION 1225-54');
     has(css53, '.member-order-bar[hidden] { display: none !important; }', 'CSS: 부서원 순서 저장 바 hidden 숨김');
     has(css53, '.f-offfilters', 'CSS: 임원교제 분류 필터 칩');
 
@@ -3516,11 +3516,11 @@ function makeFirebase() {
     const css54 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx54 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw54 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx54, 'fellowship.js?v=1225-58', 'index.html: fellowship.js?v=1225-58');
-    has(idx54, 'styles.css?v=1225-58', 'index.html: styles.css?v=1225-58');
-    has(idx54, 'attendance.js?v=1225-58', 'index.html: attendance.js?v=1225-58');
-    has(sw54, "var CACHE = 'together-v1225-58'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-58', 'core VERSION 1225-54');
+    has(idx54, 'fellowship.js?v=1225-59', 'index.html: fellowship.js?v=1225-59');
+    has(idx54, 'styles.css?v=1225-59', 'index.html: styles.css?v=1225-59');
+    has(idx54, 'attendance.js?v=1225-59', 'index.html: attendance.js?v=1225-59');
+    has(sw54, "var CACHE = 'together-v1225-59'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-59', 'core VERSION 1225-54');
     has(css54, '.off-dot', 'CSS: 임원교제 태그 색상 점');
     has(css54, '.f-photo-grid', 'CSS: 임원/심방 사진 썸네일 그리드');
     has(css54, '.att-badge.att-birth', 'CSS: 출석부 구원생일 배지');
@@ -3869,10 +3869,10 @@ function makeFirebase() {
     const att55 = fs.readFileSync(path.join(ROOT, 'attendance.js'), 'utf8');
     const core55 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     /* ---------- ① 버전 1225-55 ---------- */
-    has(idx55, 'fellowship.js?v=1225-58', '1225-55: index.html fellowship.js?v=1225-58');
-    has(idx55, 'attendance.js?v=1225-58', '1225-55: index.html attendance.js?v=1225-58');
-    has(sw55, "var CACHE = 'together-v1225-58'", '1225-55: sw.js CACHE together-v1225-58');
-    eq(C.VERSION, '1225-58', '1225-55: core VERSION');
+    has(idx55, 'fellowship.js?v=1225-59', '1225-55: index.html fellowship.js?v=1225-59');
+    has(idx55, 'attendance.js?v=1225-59', '1225-55: index.html attendance.js?v=1225-59');
+    has(sw55, "var CACHE = 'together-v1225-59'", '1225-55: sw.js CACHE together-v1225-59');
+    eq(C.VERSION, '1225-59', '1225-55: core VERSION');
     /* ---------- ② 정적 감사: PATCH 페이로드에 중첩 객체 패턴 제거 ---------- */
     has(fel55, "patches[e.id + '/officerTypeId'] = target.id;", '1225-55: saveOfficerTypes 평탄 키 e.id/officerTypeId');
     has(fel55, "patches[e.id + '/officerType'] = target.name;", '1225-55: saveOfficerTypes 평탄 키 e.id/officerType');
@@ -4017,9 +4017,9 @@ function makeFirebase() {
     const sw56 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const mis56 = fs.readFileSync(path.join(ROOT, 'missions.js'), 'utf8');
     const bv56 = fs.readFileSync(path.join(ROOT, 'bible-viewer.js'), 'utf8');
-    has(idx56, 'missions.js?v=1225-58', '1225-56: index.html missions.js?v=1225-58');
-    has(sw56, "var CACHE = 'together-v1225-58'", '1225-56: sw.js CACHE together-v1225-58');
-    eq(C.VERSION, '1225-58', '1225-56: core VERSION 1225-56');
+    has(idx56, 'missions.js?v=1225-59', '1225-56: index.html missions.js?v=1225-59');
+    has(sw56, "var CACHE = 'together-v1225-59'", '1225-56: sw.js CACHE together-v1225-59');
+    eq(C.VERSION, '1225-59', '1225-56: core VERSION 1225-56');
     ok(mis56.indexOf('toISOString') < 0, '1225-56: missions.js 는 날짜 비교에 UTC toISOString 미사용');
     has(mis56, 'M.isMcFuture = function', '1225-56: 맥체인 미래 날짜 잠금 판정 함수');
     has(mis56, 'weeklyTarget', '1225-56: 미션 설정 weeklyTarget 저장');
@@ -4254,9 +4254,9 @@ function makeFirebase() {
     has(css57, '#fabRefresh { display: none !important; } /* 1225-57: 인쇄에서 ↻ 숨김 */', '1225-57: 인쇄 미디어에서 ↻ 숨김');
     has(css57, '#fabRefresh.spinning { animation: tgFabSpin .6s linear infinite; }', '1225-57: 클릭 회전 피드백');
     has(css57, '.shell { padding-bottom: 228px; }', '1225-57: 4단 스택만큼 하단 여백 확보');
-    has(sw57, "var CACHE = 'together-v1225-58'", '1225-57: sw.js CACHE');
-    has(idx57, 'app.js?v=1225-58', '1225-57: index.html app.js?v=1225-58');
-    eq(C.VERSION, '1225-58', '1225-57: core VERSION');
+    has(sw57, "var CACHE = 'together-v1225-59'", '1225-57: sw.js CACHE');
+    has(idx57, 'app.js?v=1225-59', '1225-57: index.html app.js?v=1225-59');
+    eq(C.VERSION, '1225-59', '1225-57: core VERSION');
     has(app57, 'G.fabRefresh = function', '1225-57: app.js G.fabRefresh');
     has(app57, 'reg.update()', '1225-57: 서비스워커 최신 확인 registration.update()');
     has(app57, 'location.reload()', '1225-57: 페이지 새로고침 location.reload()');
@@ -4299,11 +4299,11 @@ function makeFirebase() {
     const css58 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const fel58 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const ev58 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
-    has(idx58, 'styles.css?v=1225-58', '1225-58: index.html styles.css?v=1225-58');
-    has(idx58, 'events.js?v=1225-58', '1225-58: index.html events.js?v=1225-58');
-    has(idx58, 'fellowship.js?v=1225-58', '1225-58: index.html fellowship.js?v=1225-58');
-    has(sw58, "var CACHE = 'together-v1225-58'", '1225-58: sw.js CACHE');
-    eq(C.VERSION, '1225-58', '1225-58: core VERSION');
+    has(idx58, 'styles.css?v=1225-59', '1225-58: index.html styles.css?v=1225-59');
+    has(idx58, 'events.js?v=1225-59', '1225-58: index.html events.js?v=1225-59');
+    has(idx58, 'fellowship.js?v=1225-59', '1225-58: index.html fellowship.js?v=1225-59');
+    has(sw58, "var CACHE = 'together-v1225-59'", '1225-58: sw.js CACHE');
+    eq(C.VERSION, '1225-59', '1225-58: core VERSION');
     has(fel58, 'F.classifyEvent = function (ev)', '1225-58: fellowship.js 공용 분류기 F.classifyEvent');
     has(fel58, 'F.isDeptEvent = function (ev) { var c = F.classifyEvent(ev); return !!c && c.type === \'dept\'; };', '1225-58: isDeptEvent 가 공용 분류기 위임(월간교제 규칙과 단일 소스)');
     has(fel58, 'F.isOfficerEvent = function (ev) { var c = F.classifyEvent(ev); return !!c && c.type === \'officer\'; };', '1225-58: isOfficerEvent 가 공용 분류기 위임');
@@ -4723,6 +4723,270 @@ function makeFirebase() {
     E.form = null; E.day = null;
     F.state = { events: { q: '', from: '', to: '' }, monthly: { q: '', from: '', to: '' }, officer: { q: '', from: '', to: '', kind: '' }, visit: { q: '', from: '', to: '' }, dept: { q: '', from: '', to: '' } };
     F.open = {}; F.form = null;
+    C.ui.tab = 'home'; C.ui.fellowshipType = 'events';
+    C.closeModal(); if (C._layers) C._layers = [];
+    await flush(8);
+  }
+
+  /* ============ 30.15. 1225-59: 교제록 달력 일정 선택 불러오기(체크박스 모달) · 임원교제 월간은 달력 일정에서만 · 부서교제 포스터 반영 위치 배지 ============ */
+  console.log('30.15) 1225-59 달력 일정 선택 불러오기 · 임원교제 월간 달력 전용 · 포스터 입력칸 반영 위치 배지');
+  {
+    const E = C.events;
+    const idx59 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw59 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const css59 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const fel59 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
+    const pos59 = fs.readFileSync(path.join(ROOT, 'fellowship-poster.js'), 'utf8');
+    has(idx59, 'styles.css?v=1225-59', '1225-59: index.html styles.css?v=1225-59');
+    has(idx59, 'fellowship.js?v=1225-59', '1225-59: index.html fellowship.js?v=1225-59');
+    has(idx59, 'fellowship-poster.js?v=1225-59', '1225-59: index.html fellowship-poster.js?v=1225-59');
+    has(sw59, "var CACHE = 'together-v1225-59'", '1225-59: sw.js CACHE together-v1225-59');
+    eq(C.VERSION, '1225-59', '1225-59: core VERSION 1225-59');
+    has(fel59, 'F.syncCandidates = function (type)', '1225-59: F.syncCandidates 탭별 미연결 일정 후보');
+    has(fel59, 'F.syncEventsToFellowship = async function (selectedIds, type)', '1225-59: F.syncEventsToFellowship 선택 ID 배열 공용 로직');
+    has(fel59, 'F.openSyncPicker = function (type)', '1225-59: F.openSyncPicker 선택 모달');
+    has(fel59, "onclick=\"TG.fellowship.openSyncPicker(\\'' + type + '\\')\"", '1225-59: 탭 버튼이 openSyncPicker(type) 호출');
+    has(fel59, '기존 글 연결', '1225-59: 모달 「기존 글 연결」 배지');
+    has(fel59, '새로 등록', '1225-59: 모달 「새로 등록」 배지');
+    has(fel59, '전체 선택', '1225-59: 모달 전체 선택 버튼');
+    has(fel59, '전체 해제', '1225-59: 모달 전체 해제 버튼');
+    has(fel59, "'선택한 ' + n + '건 불러오기'", '1225-59: 모달 「선택한 N건 불러오기」 버튼');
+    has(fel59, '불러올 새 일정이 없어요', '1225-59: 미연결 0건 안내 토스트');
+    ok(fel59.indexOf("if (only && !only[ev.id]) continue;") >= 0, '1225-59: 선택하지 않은 일정은 전처리에서 건너뜀');
+    has(css59, '.f-sync-row {', '1225-59: styles.css .f-sync-row');
+    has(css59, '.f-sync-badge.existing {', '1225-59: styles.css .f-sync-badge.existing');
+    has(css59, '.f-sync-badge.new {', '1225-59: styles.css .f-sync-badge.new');
+    has(css59, '.f-sync-foot .btn[disabled]', '1225-59: 0건 선택 시 버튼 비활성 스타일');
+    /* 임원교제 월간은 달력 일정에서만 — 임원교제록 기록 끌어오기 제거 */
+    const offFn59 = fel59.slice(fel59.indexOf('F.fmOfficerItems = function'), fel59.indexOf('F.monthEvents = function'));
+    ok(offFn59.indexOf("F.entries('officer')") < 0, '1225-59: F.fmOfficerItems 에서 F.entries(\'officer\') 기록 제거');
+    ok(offFn59.indexOf('F.isOfficerEvent(ev)') >= 0 && offFn59.indexOf('F._fmMergeItems') >= 0, '1225-59: F.fmOfficerItems 는 달력 일정(isOfficerEvent)만 날짜순 반환');
+    /* 포스터 입력칸 반영 위치 그룹·배지 */
+    has(pos59, '🖼️ 포스터에 바로 반영되는 항목', '1225-59: 포스터 폼 그룹 1 헤더');
+    has(pos59, '📝 교제록에만 저장 (포스터 미반영)', '1225-59: 포스터 폼 그룹 2 헤더');
+    has(pos59, '포스터 상단 큰 제목', '1225-59: 배지 — 부서 이름 → 포스터 상단 큰 제목');
+    has(pos59, '포스터 상단 날짜·요일', '1225-59: 배지 — 날짜 → 포스터 상단 날짜·요일');
+    has(pos59, '포스터 오늘의 말씀', '1225-59: 배지 — 강사·말씀 주제 → 포스터 오늘의 말씀');
+    has(pos59, '포스터 사진 아래 설명', '1225-59: 배지 — 사진 설명 → 포스터 사진 아래 설명');
+    has(pos59, '포스터 미반영', '1225-59: 포스터 미반영 배지');
+    has(css59, '.fp-grp-poster .fp-grph {', '1225-59: styles.css 포스터 반영 그룹 헤더');
+    has(css59, '.fp-grp-off .fp-grph {', '1225-59: styles.css 교제록만 저장 그룹 헤더');
+    has(css59, '.fp-map.off {', '1225-59: styles.css 포스터 미반영 배지');
+
+    /* ---------- 격리: 스냅샷 후 복원 ---------- */
+    if (!C.auth.me() || C.auth.me().id !== 'choe') { try { Auth._doLogout(); } catch (err) {} await Auth.login('choe', '5678', true); }
+    const me59 = C.auth.me();
+    const snap59 = {
+      events: JSON.parse(JSON.stringify(fb.db.together_events || {})),
+      fellowship: JSON.parse(JSON.stringify(fb.db.together_fellowship || {})),
+      meta: JSON.parse(JSON.stringify(fb.db.together_meta || {}))
+    };
+    const types59 = [
+      { id: 'church', name: '교회', color: '#2563eb', bg: '#dbeafe' },
+      { id: 'youth', name: '청년회', color: '#16a34a', bg: '#dcfce7' },
+      { id: 'together', name: '동행부', color: '#7c3aed', bg: '#ede9fe' },
+      { id: 'nation', name: '전국', color: '#d97706', bg: '#fef3c7' }
+    ];
+    fb.db.together_events = { _types: JSON.parse(JSON.stringify(types59)) };
+    fb.db.together_fellowship = {};
+    if (!fb.db.together_meta || typeof fb.db.together_meta !== 'object') fb.db.together_meta = {};
+    delete fb.db.together_meta.officer_types;
+    C.data.together_events = JSON.parse(JSON.stringify(fb.db.together_events));
+    C.data.together_fellowship = {};
+    if (!C.data.together_meta || typeof C.data.together_meta !== 'object') C.data.together_meta = {};
+    delete C.data.together_meta.officer_types;
+    E.state = { q: '', typeId: 'all', typeIds: [], cal: false, ym: '' };
+    E.form = null; E.day = null;
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events';
+    await flush(4);
+
+    const fRecs59 = () => Object.values(fb.db.together_fellowship || {});
+    const fByEvent59 = (eid) => fRecs59().filter(r => r && r.eventId === eid);
+    const ev59 = (t) => Object.entries(fb.db.together_events || {}).filter(([k, v]) => k.charAt(0) !== '_' && v && v.title === t);
+    const mkEv59 = async (title, typeId, start, extra) => {
+      await C.db.post('together_events', Object.assign({ title: title, typeId: typeId, start: start, end: '', time: '', place: '', note: '', checklist: [], author: '최성영', authorKey: me59.key, createdAt: 700 + Object.keys(fb.db.together_events || {}).length }, extra || {}));
+      await flush(4);
+      return ev59(title)[0][0];
+    };
+    const realFetch59 = win.fetch;
+
+    /* 후보: 부서교제 탭 = dept 분류 미연결 일정만 날짜순 */
+    const evA59 = await mkEv59('3월 부서교제', 'together', '2027-03-06', { place: '청년부실', fellowshipNote: '은혜 나눔' });
+    const evB59 = await mkEv59('3월 봄나들이 교제', 'together', '2027-03-13', { place: '공원' });
+    await C.db.post('together_fellowship', { type: 'dept', date: '2027-03-20', title: '3월 기존 교제', place: '', body: '직접 쓴 글', people: ['김형제b'], photos: ['data:image/jpeg;base64,ZZZ'], author: '최성영', authorKey: me59.key, createdAt: 710 }); await flush(4);
+    const recOld59 = Object.keys(fb.db.together_fellowship).filter(k => fb.db.together_fellowship[k].title === '3월 기존 교제')[0];
+    const evC59 = await mkEv59('3월 기존 교제', 'together', '2027-03-20', { place: '카페', fellowshipNote: '기존 글 있음' });
+    const evOff59 = await mkEv59('3월 임원교제', 'together', '2027-03-07', {});
+    const evVisit59 = await mkEv59('김성도 심방', 'together', '2027-03-09', {});
+    const evChurch59 = await mkEv59('3월 교회 교제', 'church', '2027-03-21', {});
+    const evPlain59 = await mkEv59('3월 기도회', 'together', '2027-03-22', {});
+    const evLinked59 = await mkEv59('이미 연결된 교제', 'together', '2027-03-02', {});
+    await C.db.post('together_fellowship', { type: 'dept', date: '2027-03-02', title: '이미 연결된 교제', body: '연결됨', people: [], photos: [], author: '최성영', createdAt: 711, eventId: evLinked59 }); await flush(4);
+
+    const candDept59 = F.syncCandidates('dept');
+    eq(candDept59.map(x => x.ev.id), [evA59, evB59, evC59], '1225-59: 후보(dept) — 현재 탭 분류 미연결 일정만 날짜순(이미 연결·타 분류·비교제 제외)');
+    eq(candDept59.map(x => (x.match ? x.match.id : null)), [null, null, recOld59], '1225-59: 후보 배지 — 같은 date+title 기존 글이면 match(기존 글 연결), 없으면 null(새로 등록)');
+    eq(F.syncCandidates('officer').map(x => x.ev.id), [evOff59], '1225-59: 후보(officer) — 임원교제 일정만');
+    eq(F.syncCandidates('visit').map(x => x.ev.id), [evVisit59], '1225-59: 후보(visit) — 심방 일정만');
+    ok(candDept59.every(x => x.ev.id !== evChurch59 && x.ev.id !== evPlain59 && x.ev.id !== evLinked59), '1225-59: 교회 일정·일반 일정·이미 연결된 일정은 후보 아님');
+
+    /* 버튼 클릭 → 선택 모달(체크박스) */
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'dept'; F.state.dept = { q: '', from: '', to: '' };
+    F.render(doc.getElementById('app')); await flush(2);
+    const syncBtn59 = doc.getElementById('fSync_dept');
+    ok(!!syncBtn59 && syncBtn59.getAttribute('onclick') === "TG.fellowship.openSyncPicker('dept')", '1225-59: 부서교제 탭 버튼 onclick → openSyncPicker(\'dept\') (전체 불러오기 아님)');
+    C.ui.fellowshipType = 'officer'; F.state.officer = { q: '', from: '', to: '', kind: '' }; F.render(doc.getElementById('app')); await flush(2);
+    eq(doc.getElementById('fSync_officer').getAttribute('onclick'), "TG.fellowship.openSyncPicker('officer')", '1225-59: 임원교제 탭 버튼 → openSyncPicker(\'officer\')');
+    C.ui.fellowshipType = 'visit'; F.state.visit = { q: '', from: '', to: '' }; F.render(doc.getElementById('app')); await flush(2);
+    eq(doc.getElementById('fSync_visit').getAttribute('onclick'), "TG.fellowship.openSyncPicker('visit')", '1225-59: 심방교제 탭 버튼 → openSyncPicker(\'visit\')');
+    C.ui.fellowshipType = 'dept'; F.render(doc.getElementById('app')); await flush(2);
+    F.openSyncPicker('dept'); await flush(4);
+    ok(!!doc.getElementById('fSyncPickModal') && !!doc.getElementById('fSyncPickList'), '1225-59: 📅 달력 일정 불러오기 클릭 → 선택 모달 열림');
+    has(doc.getElementById('fSyncPickModal').textContent, '아직 이 교제록에 연결되지 않은 3건', '1225-59: 모달 안내 — 미연결 3건');
+    eq(doc.querySelectorAll('#fSyncPickList .f-sync-chk').length, 3, '1225-59: 모달 체크박스 3개(현재 탭 분류 미연결 일정)');
+    eq(Array.from(doc.querySelectorAll('#fSyncPickList .f-sync-row')).map(r => r.getAttribute('data-sync-eid')), [evA59, evB59, evC59], '1225-59: 모달 목록 날짜순');
+    has(doc.getElementById('fSyncPickList').textContent, '3/6 (토)', '1225-59: 모달 행 날짜 (요일) 표시');
+    has(doc.getElementById('fSyncPickList').textContent, '3월 부서교제', '1225-59: 모달 행 제목 표시');
+    has(doc.getElementById('fSyncPickList').textContent, '📍 청년부실 · 📝 은혜 나눔', '1225-59: 모달 행 장소·교제내용 요약 표시');
+    eq(Array.from(doc.querySelectorAll('#fSyncPickList .f-sync-badge')).map(b => b.textContent), ['새로 등록', '새로 등록', '기존 글 연결'], '1225-59: 모달 행 배지 — 새로 등록 2 · 기존 글 연결 1');
+    eq(doc.getElementById('fSyncPickGo').disabled, true, '1225-59: 0건 선택 → 불러오기 버튼 비활성');
+    eq(doc.getElementById('fSyncPickGo').textContent, '선택한 0건 불러오기', '1225-59: 버튼 문구 선택한 0건 불러오기');
+    eq(doc.getElementById('fSyncPickAll').getAttribute('onclick'), 'TG.fellowship.setAllSyncPick(true)', '1225-59: 전체 선택 버튼 핸들러');
+    eq(doc.getElementById('fSyncPickNone').getAttribute('onclick'), 'TG.fellowship.setAllSyncPick(false)', '1225-59: 전체 해제 버튼 핸들러');
+    eq(doc.getElementById('fSyncPickGo').getAttribute('onclick'), 'TG.fellowship.runSyncPick()', '1225-59: 불러오기 버튼 핸들러');
+    F.setAllSyncPick(true); await flush(2);
+    eq([doc.getElementById('fSyncPickCount').textContent, doc.getElementById('fSyncPickGo').disabled, doc.getElementById('fSyncPickGo').textContent], ['3건 선택', false, '선택한 3건 불러오기'], '1225-59: 전체 선택 → 3건 선택·버튼 활성');
+    ok(Array.from(doc.querySelectorAll('#fSyncPickList .f-sync-chk')).every(c => c.checked) && Array.from(doc.querySelectorAll('#fSyncPickList .f-sync-row')).every(r => r.classList.contains('on')), '1225-59: 전체 선택 → 체크박스 3개·행 강조 모두 켜짐');
+    F.setAllSyncPick(false); await flush(2);
+    eq([doc.getElementById('fSyncPickCount').textContent, doc.getElementById('fSyncPickGo').disabled], ['0건 선택', true], '1225-59: 전체 해제 → 0건·버튼 비활성');
+    ok(Array.from(doc.querySelectorAll('#fSyncPickList .f-sync-chk')).every(c => !c.checked), '1225-59: 전체 해제 → 체크박스 모두 꺼짐');
+    const chkA59 = doc.getElementById('fSyncChk_' + evA59), chkC59 = doc.getElementById('fSyncChk_' + evC59);
+    chkA59.checked = true; F.toggleSyncPick(evA59, true);
+    chkC59.checked = true; F.toggleSyncPick(evC59, true); await flush(2);
+    eq([doc.getElementById('fSyncPickCount').textContent, doc.getElementById('fSyncPickGo').disabled, doc.getElementById('fSyncPickGo').textContent], ['2건 선택', false, '선택한 2건 불러오기'], '1225-59: 일부(2건)만 체크 → 선택한 2건 불러오기');
+    ok(chkA59.checked && !doc.getElementById('fSyncChk_' + evB59).checked && chkC59.checked, '1225-59: 체크 상태 — evA·evC 만 선택(evB 미선택)');
+    eq(doc.querySelector('.f-sync-row[data-sync-eid="' + evA59 + '"]').classList.contains('on'), true, '1225-59: 선택한 행 강조(.on)');
+
+    /* 선택한 2건만 생성/연결 — 미선택 evB 는 전혀 건드리지 않음 */
+    let sent59 = [];
+    win.fetch = (u, opt) => {
+      if (String(u).indexOf('firebaseio.com') >= 0 && ((opt && opt.method) || 'GET') === 'PATCH' && String(u).indexOf('together_fellowship') >= 0) sent59.push({ url: String(u), body: JSON.parse(opt.body) });
+      return realFetch59(u, opt);
+    };
+    const countBefore59 = fRecs59().length;
+    const runRes59 = await F.runSyncPick(); await flush(10);
+    win.fetch = realFetch59;
+    ok(runRes59.created === 1 && runRes59.linked === 1 && runRes59.failed === 0, '1225-59: 선택한 2건 불러오기 — 새로 등록 1(evA) · 기존 글 연결 1(evC) · 실패 0 (got ' + JSON.stringify(runRes59) + ')');
+    eq(fRecs59().length, countBefore59 + 1, '1225-59: 교제록은 선택한 새 일정 1건만 추가(+1)');
+    const newA59 = fByEvent59(evA59);
+    eq(newA59.length, 1, '1225-59: 선택한 evA → 새 부서 교제록 1건 생성');
+    eq([newA59[0] && newA59[0].type, newA59[0] && newA59[0].date, newA59[0] && newA59[0].title, newA59[0] && newA59[0].place, newA59[0] && newA59[0].body], ['dept', '2027-03-06', '3월 부서교제', '청년부실', '2027년 3월 6일 (토) 3월 부서교제\n은혜 나눔'], '1225-59: 새 기록 — autoBodyForEvent 본문·날짜·제목·장소(1225-58 규칙 그대로)');
+    eq([newA59[0] && newA59[0].people, newA59[0] && newA59[0].photos, newA59[0] && newA59[0].author, newA59[0] && newA59[0].authorKey], [[], [], '최성영', me59.key], '1225-59: 새 기록 — people/photos 빈 기본값 · 작성자 기록');
+    eq(fByEvent59(evB59).length + fRecs59().filter(r => r && r.title === '3월 봄나들이 교제').length, 0, '1225-59: 선택하지 않은 evB 는 교제록 생성 0건(전혀 건드리지 않음)');
+    eq([fb.db.together_fellowship[recOld59].eventId, fb.db.together_fellowship[recOld59].body, fb.db.together_fellowship[recOld59].people, fb.db.together_fellowship[recOld59].photos], [evC59, '직접 쓴 글', ['김형제b'], ['data:image/jpeg;base64,ZZZ']], '1225-59: 기존 글 연결 — 중복 생성 없이 eventId 만 연결 · 기존 body/people/photos 100% 보존');
+    eq(fRecs59().filter(r => r && r.title === '3월 기존 교제').length, 1, '1225-59: 기존 글 제목과 같은 교제록은 중복 생성 0건');
+    const patch59 = sent59.filter(p => Object.keys(p.body).some(k => k.indexOf(recOld59 + '/') === 0));
+    eq(patch59.length, 1, '1225-59: 기존 글 연결 — together_fellowship PATCH 1회');
+    eq(Object.keys(patch59[0].body), [recOld59 + '/eventId'], '1225-59: 기존 글 연결 PATCH = 평탄 multi-path 키(recId/eventId)만');
+    eq(patch59[0].body[recOld59 + '/eventId'], evC59, '1225-59: 기존 글 연결 PATCH 값 = eventId');
+    has(doc.getElementById('toastRoot').textContent, '달력 일정에서 교제록', '1225-59: 불러오기 결과 토스트');
+    has(doc.getElementById('toastRoot').textContent, '새로 등록 1건', '1225-59: 토스트 새로 등록 1건');
+    has(doc.getElementById('toastRoot').textContent, '기존 기록 연결 1건', '1225-59: 토스트 기존 기록 연결 1건');
+    ok(!doc.getElementById('fSyncPickModal') && F._syncPick === null, '1225-59: 불러오기 후 모달 닫힘·선택 상태 초기화');
+
+    /* 남은 후보는 미선택 evB 1건뿐 — 다시 열어 체크 후 불러오기 */
+    eq(F.syncCandidates('dept').map(x => x.ev.id), [evB59], '1225-59: 불러오기 후 남은 후보 = 미선택 evB 1건');
+    F.openSyncPicker('dept'); await flush(3);
+    eq(doc.querySelectorAll('#fSyncPickList .f-sync-chk').length, 1, '1225-59: 다시 연 모달에는 남은 1건만 표시');
+    const chkB59 = doc.getElementById('fSyncChk_' + evB59);
+    chkB59.checked = true; F.toggleSyncPick(evB59, true); await flush(2);
+    await F.runSyncPick(); await flush(8);
+    const newB59 = fByEvent59(evB59);
+    eq([newB59.length, newB59[0] && newB59[0].body], [1, '2027년 3월 13일 (토) 3월 봄나들이 교제'], '1225-59: 남은 evB 선택 → 새 교제록 1건 생성');
+
+    /* 미연결 0건 → 토스트 안내, 모달 안 열림 / 0건 선택 직접 실행 안내 */
+    const toast59 = doc.getElementById('toastRoot'); toast59.innerHTML = '';
+    F.openSyncPicker('dept'); await flush(2);
+    ok(!doc.getElementById('fSyncPickModal') && toast59.textContent.indexOf('불러올 새 일정이 없어요') >= 0, '1225-59: 미연결 0건이면 모달 대신 「불러올 새 일정이 없어요」 토스트');
+    F._syncPick = { type: 'dept', items: F.syncCandidates('officer'), sel: {} };
+    const zero59 = await F.runSyncPick(); await flush(2);
+    ok(zero59.created === 0 && zero59.linked === 0 && doc.getElementById('toastRoot').textContent.indexOf('하나 이상 선택') >= 0, '1225-59: 0건 선택 직접 실행 → 아무것도 처리하지 않고 안내');
+    F._syncPick = null;
+
+    /* 선택 목록에 다른 분류 일정이 섞여도 탭 분류(type)만 처리 */
+    const evNewDept59 = await mkEv59('3월 두번째 교제', 'together', '2027-03-27', {});
+    const evNewOff59 = await mkEv59('3월 두번째 임원교제', 'together', '2027-03-28', {});
+    const mix59 = await F.syncEventsToFellowship([evNewDept59, evNewOff59], 'dept'); await flush(6);
+    eq([mix59.created, fByEvent59(evNewDept59).length, fByEvent59(evNewOff59).length], [1, 1, 0], '1225-59: 선택 배열에 다른 분류 일정이 섞여도 탭 분류(dept)가 아닌 일정은 처리 안 함');
+    const mixOff59 = await F.syncEventsToFellowship([evNewOff59], 'officer'); await flush(6);
+    eq([mixOff59.created, fByEvent59(evNewOff59).length], [1, 1], '1225-59: 임원교제 탭 선택 → 임원 교제록 생성');
+
+    /* 임원교제록(기록)만 있고 달력에 없는 건 월간교제록에서 제외 · 달력 일정만 포함 */
+    await C.db.set('together_fellowship/mo59_rec_only', { type: 'officer', date: '2027-06-10', title: '6월 임원교제록만', officerTypeId: 'dept_off', officerType: '동행부 임원교제', body: '기록만 있음', people: [], photos: [], author: '최성영', createdAt: 720 });
+    await C.db.set('together_fellowship/mo59_rec_prev', { type: 'officer', date: '2027-05-10', title: '5월 임원교제록만', officerTypeId: 'dept_off', officerType: '동행부 임원교제', body: '지난달 기록만', people: [], photos: [], author: '최성영', createdAt: 721 });
+    await C.db.set('together_events/mo59_ev_off', { title: '6월 임원교제', typeId: 'together', start: '2027-06-20', end: '', place: '', fellowshipNote: '달력 교제내용', author: '최성영', createdAt: 722 });
+    await C.db.set('together_events/mo59_ev_plain', { title: '6월 임원 모임', typeId: 'together', start: '2027-06-13', end: '', place: '', author: '최성영', createdAt: 723 });
+    await flush(4);
+    const md59 = F.monthlyData('2027-06');
+    eq(md59.curOfficerLines, ['6/13 (일) 6월 임원 모임', '6/20 (일) 6월 임원교제 — 달력 교제내용'], '1225-59: 월간 임원교제 curOfficerLines = 달력 임원교제 일정만(임원교제록 기록 제외)');
+    ok(md59.curOfficerLines.every(x => x.indexOf('임원교제록만') < 0), '1225-59: 임원교제록(officer)만 있는 6/10 은 월간교제록 curOfficers 에 포함되지 않음');
+    eq(md59.prevOfficerLines, [], '1225-59: 전월 임원교제록만 있는 5/10 은 prevOfficers 에 포함되지 않음');
+    ok(!md59.days['2027-06-10'], '1225-59: 달력 칸에도 임원교제록만 있는 날짜는 임원교제로 끌어오지 않음');
+    ok(!!md59.days['2027-06-20'] && md59.days['2027-06-20'].some(x => x.kind === 'officer' && x.title === '6월 임원교제'), '1225-59: 달력 칸에는 달력 임원교제 일정(6/20)만 표시');
+    ok(md59.curOfficerItems.length === 2 && md59.curOfficerItems.every(it => it.recId === null && !!it.eventId), '1225-59: curOfficerItems 전부 달력 일정(eventId·recId null)');
+    const mo59 = F.fmOfficerItems('2027-06');
+    eq(mo59.map(x => x.title), ['6월 임원 모임', '6월 임원교제'], '1225-59: F.fmOfficerItems — 달력 일정만 날짜순 반환');
+    eq(F.fmOfficerItems('2027-05'), [], '1225-59: F.fmOfficerItems — 기록만 있는 달은 빈 목록');
+
+    /* 부서교제 포스터 폼: 두 그룹 재배치 + 실제 반영 위치 배지 */
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'dept'; F.render(doc.getElementById('app')); await flush(2);
+    F.openForm('dept'); await flush(4);
+    ok(!!doc.querySelector('.fp-ov') && !!doc.getElementById('fpGrpPoster') && !!doc.getElementById('fpGrpRecord'), '1225-59: 부서교제 포스터 폼 — 포스터 반영/미반영 두 그룹 존재');
+    eq(doc.querySelector('#fpGrpPoster .fp-grpt').textContent, '🖼️ 포스터에 바로 반영되는 항목', '1225-59: 그룹 1 헤더 = 🖼️ 포스터에 바로 반영되는 항목');
+    eq(doc.querySelector('#fpGrpRecord .fp-grpt').textContent, '📝 교제록에만 저장 (포스터 미반영)', '1225-59: 그룹 2 헤더 = 📝 교제록에만 저장 (포스터 미반영)');
+    const inPoster59 = ['fpOrg', 'fpDate', 'fpSpeaker', 'fpTopic', 'fpNames', 'fpNames2', 'fpPhoto', 'fpCap', 'fpContent', 'fpPrayRows'];
+    const inRecord59 = ['fpTitle', 'fpPlace', 'fpEventBox'];
+    ok(inPoster59.every(id => { const el = doc.getElementById(id); return !!el && !!el.closest('#fpGrpPoster'); }), '1225-59: 포스터에 그려지는 칸(부서 이름·날짜·강사·주제·참석자·사진·사진설명·교제내용·기도부탁)은 그룹 1에 배치');
+    ok(inRecord59.every(id => { const el = doc.getElementById(id); return !!el && !!el.closest('#fpGrpRecord') && !el.closest('#fpGrpPoster'); }), '1225-59: 포스터에 안 그려지는 칸(제목·장소·일정 연결)은 그룹 2에 모음');
+    const badge59 = (id) => { const l = doc.getElementById(id).closest('.fp-l'); const b = l ? l.querySelector('.fp-map') : null; return b ? b.textContent : ''; };
+    eq([badge59('fpOrg'), badge59('fpDate'), badge59('fpSpeaker'), badge59('fpTopic')], ['포스터 상단 큰 제목', '포스터 상단 날짜·요일', '포스터 오늘의 말씀', '포스터 오늘의 말씀'], '1225-59: 모임 정보 배지 — 부서 이름/날짜/강사/말씀 주제 실제 반영 위치');
+    eq([badge59('fpNames'), badge59('fpNames2'), badge59('fpCap')], ['포스터 참석자', '포스터 참석자', '포스터 사진 아래 설명'], '1225-59: 참석자·사진 설명 배지');
+    eq([badge59('fpTitle'), badge59('fpPlace')], ['포스터 미반영', '포스터 미반영'], '1225-59: 제목·장소 라벨에 「포스터 미반영」 배지');
+    eq([badge59('fpTitle') && doc.getElementById('fpTitle').closest('.fp-l').querySelector('.fp-map').classList.contains('off'), badge59('fpPlace') && doc.getElementById('fpPlace').closest('.fp-l').querySelector('.fp-map').classList.contains('off')], [true, true], '1225-59: 포스터 미반영 배지 회색 톤(.off)');
+    const evBadge59 = doc.querySelector('#fpEventBox .fp-map');
+    eq([evBadge59 && evBadge59.textContent, evBadge59 && evBadge59.classList.contains('off')], ['포스터 미반영', true], '1225-59: 일정 연결에도 「포스터 미반영」 배지');
+    has(doc.getElementById('fpTitleHint').textContent, '첫 줄 자동 문구', '1225-59: 제목 힌트 — 카드 제목·교제 내용 첫 줄 자동 문구에 쓰임 안내');
+    eq(doc.querySelectorAll('.fp-fs').length, 7, '1225-59: 섹션 .fp-fs 7개 유지(그룹 헤더는 별도 클래스)');
+    const secBadge59 = (name) => {
+      const fsEl = Array.from(doc.querySelectorAll('.fp-fs')).find(f => { const t = f.querySelector('.fp-fst'); return t && t.textContent === name; });
+      const b = fsEl ? fsEl.querySelector('.fp-fsh .fp-map') : null; return b ? b.textContent : '';
+    };
+    eq([secBadge59('모임 정보'), secBadge59('참석자'), secBadge59('단체사진'), secBadge59('교제 내용'), secBadge59('기도 부탁')], ['포스터 상단', '포스터 참석자', '포스터 단체사진', '포스터 교제 내용', '포스터 기도 부탁'], '1225-59: 각 섹션 헤더에 포스터 반영 위치 배지');
+    eq([secBadge59('디자인 타입'), secBadge59('포스터 색상')], ['포스터 전체 디자인', '포스터 전체 색상'], '1225-59: 디자인·색상 섹션 배지');
+    /* 실제 렌더링 대조: 배지대로 반영되는지 */
+    doc.getElementById('fpSpeaker').value = '김목사'; doc.getElementById('fpSpeaker').dispatchEvent(new win.Event('input', { bubbles: true }));
+    doc.getElementById('fpTopic').value = '평화의 왕'; doc.getElementById('fpTopic').dispatchEvent(new win.Event('input', { bubbles: true }));
+    doc.getElementById('fpPlace').value = '청년부실'; doc.getElementById('fpPlace').dispatchEvent(new win.Event('input', { bubbles: true }));
+    doc.getElementById('fpTitle').value = '특별한 카드 제목'; doc.getElementById('fpTitle').dispatchEvent(new win.Event('input', { bubbles: true }));
+    await flush(2);
+    eq([doc.getElementById('fpPSpk').textContent, doc.getElementById('fpPTopic').textContent], ['강사 김목사', '평화의 왕'], '1225-59: 강사·말씀 주제 입력 → 포스터 오늘의 말씀 카드에 반영');
+    eq(doc.getElementById('fpPOrg').textContent, '동행부', '1225-59: 제목 입력은 포스터 큰 제목(부서 이름)을 바꾸지 않음');
+    ok(doc.getElementById('fpPoster').textContent.indexOf('청년부실') < 0, '1225-59: 장소 입력은 포스터에 그려지지 않음');
+    if (doc.getElementById('fpClose')) doc.getElementById('fpClose').click();
+    await flush(8); if (C._ignorePop) C._ignorePop = 0;
+
+    /* 정리: 스냅샷 복원 */
+    win.fetch = realFetch59;
+    fb.db.together_events = JSON.parse(JSON.stringify(snap59.events));
+    fb.db.together_fellowship = JSON.parse(JSON.stringify(snap59.fellowship));
+    fb.db.together_meta = JSON.parse(JSON.stringify(snap59.meta));
+    C.data.together_events = JSON.parse(JSON.stringify(snap59.events));
+    C.data.together_fellowship = JSON.parse(JSON.stringify(snap59.fellowship));
+    C.data.together_meta = JSON.parse(JSON.stringify(snap59.meta));
+    E.state = { q: '', typeId: 'all', typeIds: [], cal: false, ym: '' };
+    E.form = null; E.day = null;
+    F.state = { events: { q: '', from: '', to: '' }, monthly: { q: '', from: '', to: '' }, officer: { q: '', from: '', to: '', kind: '' }, visit: { q: '', from: '', to: '' }, dept: { q: '', from: '', to: '' } };
+    F.open = {}; F.form = null; F._syncPick = null;
     C.ui.tab = 'home'; C.ui.fellowshipType = 'events';
     C.closeModal(); if (C._layers) C._layers = [];
     await flush(8);

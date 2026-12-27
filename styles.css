@@ -1946,6 +1946,23 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 @media (min-width: 900px) { .fp-body { grid-template-columns: 390px minmax(0, 1fr); align-items: start; gap: 18px; } }
 .fp-form, .fp-pvcol { min-width: 0; }
 .fp-lead { margin: 0 0 8px; font-size: 13px; color: #64748b; }
+/* 1225-59: 부서교제 입력칸 — 포스터 반영 / 교제록만 저장(포스터 미반영) 두 그룹 + 위치 배지 */
+.fp-grp { margin: 0 0 8px; min-width: 0; }
+.fp-grph { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; padding: 6px 10px; border-radius: 10px; margin: 0 0 6px; }
+.fp-grp-poster .fp-grph { background: #eff6ff; border: 1px solid #bfdbfe; }
+.fp-grp-off .fp-grph { background: #f1f5f9; border: 1px solid #cbd5e1; }
+.fp-grpt { font-size: 12.5px; font-weight: 800; color: #1d4ed8; }
+.fp-grp-off .fp-grpt { color: #475569; }
+.fp-grpnote { flex: 1 1 100%; font-size: 11px; font-weight: 600; color: #64748b; line-height: 1.4; }
+.fp-offbox { border: 1px solid #cbd5e1; border-left: 4px solid #94a3b8; border-radius: 12px; background: #f8fafc; padding: 8px 10px 10px; min-width: 0; box-sizing: border-box; }
+.fp-lrow { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin: 4px 0 3px; }
+.fp-lrow .fp-lt { margin: 0; }
+.fp-lrow-top { margin-top: 0; }
+.fp-map { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 1.45; white-space: nowrap; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; }
+.fp-map.off { color: #64748b; background: #f1f5f9; border: 1px solid #cbd5e1; }
+.fp-fsh .fp-map { flex: 0 0 auto; }
+.fp-eventbox { margin-top: 8px; }
+.fp-eventin { margin-top: 2px; }
 .fp-fs { border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 12px; background: #fff; padding: 8px 10px 10px; margin: 0 0 9px; min-width: 0; box-sizing: border-box; }
 .fp-fsh { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
 .fp-fst { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; color: #1e40af; }
@@ -2060,7 +2077,6 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 /* ===== 1225-49: 부서 교제록 — 포스터 통합 화면(부서원 칩 · 하단 고정 저장 바 · 일정 연결) ===== */
 .fp-chiptools { margin: 2px 0 6px; }
 .fp-chips { margin: 0 0 8px; }
-.fp-eventbox { margin-top: 6px; }
 .fp-eventbox .cfg-lab { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #475569; }
 .fp-eventbox .cfg-lab .input { margin-top: 3px; width: 100%; }
 .fp-eventbox .form-grid { margin-top: 2px; }
@@ -2229,4 +2245,31 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .f-linked-badge { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; line-height: 1.45; white-space: nowrap; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; cursor: pointer; }
 .f-linked-badge:active { background: #dbeafe; }
 .f-sync-btn { flex: 0 0 auto; white-space: nowrap; min-height: 34px; padding: 4px 9px; font-size: 12px; }
+/* 1225-59: 「📅 달력 일정 불러오기」 선택 모달 — 체크한 일정만 불러오기 */
+.f-sync-head { margin-bottom: 4px; }
+.f-sync-info { font-size: 12.5px; color: #475569; line-height: 1.5; }
+.f-sync-info b { color: #1d4ed8; }
+.f-sync-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.f-sync-tools .btn { min-height: 30px; padding: 3px 10px; font-size: 12px; }
+.f-sync-count { margin-left: auto; font-size: 12px; font-weight: 700; color: #1d4ed8; white-space: nowrap; }
+.f-sync-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; overflow-x: hidden; margin: 8px 0; padding-right: 2px; -webkit-overflow-scrolling: touch; }
+.f-sync-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; cursor: pointer; min-width: 0; box-sizing: border-box; }
+.f-sync-row.on { border-color: #93c5fd; background: #eff6ff; }
+.f-sync-chk { flex: 0 0 auto; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #2563eb; }
+.f-sync-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.f-sync-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.f-sync-date { font-size: 12px; font-weight: 700; color: #1d4ed8; white-space: nowrap; }
+.f-sync-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; line-height: 1.45; white-space: nowrap; }
+.f-sync-badge.new { color: #166534; background: #dcfce7; border: 1px solid #86efac; }
+.f-sync-badge.existing { color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; }
+.f-sync-badge.off { color: #3730a3; background: #eef2ff; border: 1px solid #c7d2fe; }
+.f-sync-title { font-size: 13.5px; font-weight: 700; color: #0f172a; line-height: 1.35; word-break: break-word; overflow-wrap: anywhere; }
+.f-sync-sub { font-size: 11.5px; color: #64748b; line-height: 1.4; word-break: break-word; overflow-wrap: anywhere; }
+.f-sync-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 6px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
+.f-sync-foot .btn { flex: 0 0 auto; white-space: nowrap; }
+.f-sync-foot .btn[disabled] { opacity: .45; cursor: not-allowed; }
+@media (max-width: 420px) {
+  .f-sync-foot .btn { padding-left: 10px; padding-right: 10px; font-size: 12.5px; }
+  .f-sync-list { max-height: 46vh; }
+}
 .ev-auto-note { margin-top: 4px; }

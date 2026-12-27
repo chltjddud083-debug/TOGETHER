@@ -552,7 +552,8 @@
       '<div class="f-tools">' +
       '<input class="input f-search" id="fQ_' + type + '" type="search" placeholder="🔍 제목·참여자·장소·내용 검색" value="' + C.esc(st.q) + '" oninput="TG.fellowship.setQuery(\'' + type + '\',this.value)">' +
       /* 1225-58: 기존 달력 일정 중 아직 교제록과 연결되지 않은 것을 중복 없이 1회 동기화 */
-      (can ? '<button type="button" class="btn ghost small f-sync-btn" id="fSync_' + type + '" onclick="TG.fellowship.syncFromEvents()">📅 달력 일정 불러오기</button>' : '') +
+      /* 1225-59: 탭별 선택 모달 — 현재 탭 분류의 미연결 일정 중 사용자가 체크한 것만 불러온다 */
+      (can ? '<button type="button" class="btn ghost small f-sync-btn" id="fSync_' + type + '" onclick="TG.fellowship.openSyncPicker(\'' + type + '\')">📅 달력 일정 불러오기</button>' : '') +
       /* 1225-54: 임원교제 태그(종류) 이름·색상 직접 설정 — 오너·관리자·임원만 */
       (type === 'officer' && can ? '<button type="button" class="btn ghost small f-offtypes-btn" id="fOffTypesBtn" onclick="TG.fellowship.openOfficerTypes()">⚙ 종류 설정</button>' : '') +
       '</div>' +
@@ -1627,7 +1628,7 @@
 
   /* ---------- 1225-49 → 1225-50 → 1225-51: 월간교제록 (일정 옆 탭 · together_meta/monthly_fellowship · A4 1장 인쇄) ----------
      · 지난 달/이번 달 부서교제(동행부 교제 일정 + 부서 교제록) · 부서심방(동행부 심방 일정 + 심방 교제록) ·
-       이번 달 임원교제(동행부 임원 일정 + 임원 교제록)를 날짜순 「M/D (요일) 제목/이름」으로 끌어와
+       이번 달 임원교제(달력의 동행부 임원 일정만 — 임원교제록은 끌어오지 않음, 1225-59 정정)를 날짜순 「M/D (요일) 제목/이름」으로 끌어와
        다섯 칸 모두 수정 가능한 textarea(fmPrevDept/fmPrevVisit/fmCurDept/fmCurVisit/fmCurOfficer)에 채운다.
      · 저장해 둔 글이 비어 있을 때만 자동으로 채우고, 저장된 글이 있으면 그대로 유지.
        「↻ 달력에서 다시 불러오기」로 5개 칸을 최신 달력·교제록 기준으로 다시 채울 수 있다(덮어쓰기 확인).
@@ -1903,18 +1904,48 @@
     hits.sort(function (a, b) { return (a.type === cls.type ? 0 : 1) - (b.type === cls.type ? 0 : 1) || (a.createdAt || 0) - (b.createdAt || 0); });
     return hits[0];
   };
-  /* 「📅 달력 일정 불러오기」 — 기존 일정 중 분류에 맞는 것을 교제록에 중복 없이 1회 동기화 */
-  F.syncFromEvents = async function () {
+  /* 1225-59: 「📅 달력 일정 불러오기」 후보 — 현재 탭 분류(F.classifyEvent(ev).type === type)이면서
+     아직 교제록과 연결되지(eventId) 않은 일정을 날짜순으로 모은다.
+     같은 date+title 의 미연결 교제록이 있으면 match 로 표시 → 새로 만들지 않고 eventId 만 연결(기존 글 연결). */
+  F.syncCandidates = function (type) {
+    var evs = (C.events && C.events.all) ? C.events.all() : [];
+    evs = evs.slice().sort(function (a, b) { return String(a.start || '').localeCompare(String(b.start || '')) || (a.createdAt || 0) - (b.createdAt || 0); });
+    var out = [], claimed = {};
+    for (var i = 0; i < evs.length; i++) {
+      var ev = evs[i];
+      var cls = F.classifyEvent(ev);
+      if (!cls) continue;
+      if (type && cls.type !== type) continue;
+      var already = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(ev) : null;
+      if (already) continue;
+      var match = F.findUnlinkedRecordForEvent(ev, cls, claimed);
+      if (match) claimed[match.id] = 1;
+      out.push({ ev: ev, cls: cls, type: cls.type, match: match || null });
+    }
+    return out;
+  };
+  /* 1225-59: 공용 불러오기 로직 — selectedIds(일정 id 배열)가 주어지면 그 일정만 등록/연결하고
+     선택하지 않은 일정은 전혀 건드리지 않는다. selectedIds 없이 호출하면(type 있으면 그 분류만) 예전처럼 전체 미연결 일정을 동기화.
+     · 새 일정 → F.autoRecordForEvent (F.autoBodyForEvent 자동 본문 · people/photos 빈 기본값 · eventId)
+     · 같은 date+title 미연결 교제록이 있으면 → 새로 만들지 않고 eventId 만 평탄 multi-path PATCH 로 연결(기존 내용 100% 보존) */
+  F.syncEventsToFellowship = async function (selectedIds, type) {
     if (!C.auth.isOfficer()) { C.toast('달력 일정 불러오기는 임원 이상만 할 수 있습니다.', 'info'); return { created: 0, linked: 0, skipped: 0, failed: 0 }; }
     var me = C.auth.me() || {};
+    var only = null;
+    if (Array.isArray(selectedIds)) {
+      only = {};
+      selectedIds.forEach(function (id) { if (id) only[id] = 1; });
+    }
     var evs = (C.events && C.events.all) ? C.events.all() : [];
     evs = evs.slice().sort(function (a, b) { return String(a.start || '').localeCompare(String(b.start || '')) || (a.createdAt || 0) - (b.createdAt || 0); });
     var created = 0, linked = 0, skipped = 0, failed = 0;
     var patches = {}, claimed = {};
     for (var i = 0; i < evs.length; i++) {
       var ev = evs[i];
+      if (only && !only[ev.id]) continue;   /* 1225-59: 선택하지 않은 일정은 전혀 건드리지 않는다 */
       var cls = F.classifyEvent(ev);
       if (!cls) continue;
+      if (type && cls.type !== type) continue;   /* 선택 모달을 연 탭 분류와 다른 일정은 제외 */
       var already = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(ev) : null;
       if (already) {
         skipped++;
@@ -1936,9 +1967,112 @@
     if (linked) parts.push('기존 기록 연결 ' + linked + '건');
     if (skipped) parts.push('이미 연결 ' + skipped + '건');
     if (failed) parts.push('실패 ' + failed + '건');
-    C.toast(parts.length ? ('📅 달력 일정에서 교제록 ' + parts.join(' · ')) : '불러올 동행부 교제 일정이 없습니다.', failed ? 'error' : 'success');
+    C.toast(parts.length ? ('📅 달력 일정에서 교제록 ' + parts.join(' · ')) : '불러올 새 일정이 없어요.', failed ? 'error' : 'success');
     if (created || linked || failed) F.renderCurrent();
     return { created: created, linked: linked, skipped: skipped, failed: failed };
+  };
+  /* 예전 시그니처(인자 없음) 호환 — 전체(또는 type 분류만) 미연결 일정 동기화 */
+  F.syncFromEvents = async function (type) {
+    return F.syncEventsToFellowship(null, type || null);
+  };
+  /* ---------------- 1225-59: 「📅 달력 일정 불러오기」 선택 모달 ----------------
+     버튼을 누르면 현재 탭 분류의 미연결 일정 목록을 체크박스로 보여주고, 체크한 일정만 불러온다.
+     · 같은 date+title 교제록이 있으면 「기존 글 연결」, 없으면 「새로 등록」 배지
+     · 상단 전체 선택/전체 해제 · 하단 「선택한 N건 불러오기」(0건이면 비활성) */
+  F._syncPick = null;
+  F.syncPickSummary = function (s, max) {
+    var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    max = max || 40;
+    return t.length > max ? t.slice(0, max) + '…' : t;
+  };
+  F.syncPickRowHtml = function (it, checked) {
+    var ev = it.ev, cls = it.cls;
+    var eid = String(ev.id || '');
+    var sub = [];
+    if (String(ev.place || '').trim()) sub.push('📍 ' + String(ev.place).trim());
+    if (String(ev.fellowshipNote || '').trim()) sub.push('📝 ' + F.syncPickSummary(ev.fellowshipNote, 40));
+    else if (!it.match && String(ev.note || '').trim()) sub.push('📝 ' + F.syncPickSummary(ev.note, 40));
+    var badge = it.match
+      ? '<span class="f-sync-badge existing">기존 글 연결</span>'
+      : '<span class="f-sync-badge new">새로 등록</span>';
+    var off = (cls && cls.type === 'officer' && cls.officerType) ? '<span class="f-sync-badge off">' + C.esc(cls.officerType) + '</span>' : '';
+    return '<label class="f-sync-row' + (checked ? ' on' : '') + '" for="fSyncChk_' + C.esc(eid) + '" data-sync-eid="' + C.esc(eid) + '">' +
+      '<input type="checkbox" class="f-sync-chk" id="fSyncChk_' + C.esc(eid) + '" data-eid="' + C.esc(eid) + '"' + (checked ? ' checked' : '') + ' onchange="TG.fellowship.toggleSyncPick(this.getAttribute(\'data-eid\'),this.checked)">' +
+      '<span class="f-sync-main">' +
+        '<span class="f-sync-top"><span class="f-sync-date">' + C.esc(F._fmMd(ev.start)) + '</span>' + badge + off + '</span>' +
+        '<span class="f-sync-title">' + C.esc(ev.title || '(제목 없음)') + '</span>' +
+        (sub.length ? '<span class="f-sync-sub">' + C.esc(sub.join(' · ')) + '</span>' : '') +
+      '</span>' +
+    '</label>';
+  };
+  F.syncPickerHtml = function () {
+    var st = F._syncPick;
+    if (!st) return '';
+    var n = 0;
+    var rows = st.items.map(function (it) {
+      var on = !!st.sel[it.ev.id]; if (on) n++;
+      return F.syncPickRowHtml(it, on);
+    }).join('');
+    return '<div class="f-sync-head">' +
+      '<div class="f-sync-info">달력 일정 중 아직 이 교제록에 연결되지 않은 <b>' + st.items.length + '건</b>이에요. 불러올 일정만 체크하세요.</div>' +
+      '<div class="f-sync-tools">' +
+        '<button type="button" class="btn ghost small" id="fSyncPickAll" onclick="TG.fellowship.setAllSyncPick(true)">전체 선택</button>' +
+        '<button type="button" class="btn ghost small" id="fSyncPickNone" onclick="TG.fellowship.setAllSyncPick(false)">전체 해제</button>' +
+        '<span class="f-sync-count" id="fSyncPickCount">' + n + '건 선택</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="f-sync-list" id="fSyncPickList">' + rows + '</div>' +
+    '<div class="f-sync-foot">' +
+      '<button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button>' +
+      '<button type="button" class="btn primary" id="fSyncPickGo" onclick="TG.fellowship.runSyncPick()"' + (n ? '' : ' disabled') + '>선택한 ' + n + '건 불러오기</button>' +
+    '</div>';
+  };
+  F.openSyncPicker = function (type) {
+    if (!C.auth.isOfficer()) { C.toast('달력 일정 불러오기는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    if (['dept', 'officer', 'visit'].indexOf(type) < 0) return;
+    var items = F.syncCandidates(type);
+    if (!items.length) { C.toast('불러올 새 일정이 없어요.', 'info'); return; }
+    F._syncPick = { type: type, items: items, sel: {} };
+    C.modal('📅 달력 일정 불러오기 — ' + ((F.TYPES[type] && F.TYPES[type].label) || type), F.syncPickerHtml(), { wide: true, id: 'fSyncPickModal' });
+  };
+  F.toggleSyncPick = function (eid, on) {
+    var st = F._syncPick; if (!st || !eid) return;
+    if (on) st.sel[eid] = 1; else delete st.sel[eid];
+    var row = null;
+    try { row = document.querySelector('.f-sync-row[data-sync-eid="' + String(eid).replace(/"/g, '\\"') + '"]'); } catch (e) {}
+    if (row && row.classList) row.classList.toggle('on', !!on);
+    F.refreshSyncPickState();
+  };
+  F.setAllSyncPick = function (on) {
+    var st = F._syncPick; if (!st) return;
+    st.sel = {};
+    if (on) st.items.forEach(function (it) { st.sel[it.ev.id] = 1; });
+    var box = C.$('fSyncPickList');
+    if (box) Array.prototype.forEach.call(box.querySelectorAll('.f-sync-chk'), function (ch) {
+      var id = ch.getAttribute('data-eid'), row = ch.closest ? ch.closest('.f-sync-row') : null;
+      ch.checked = !!st.sel[id];
+      if (row) row.classList.toggle('on', !!st.sel[id]);
+    });
+    F.refreshSyncPickState();
+  };
+  F.refreshSyncPickState = function () {
+    var st = F._syncPick; if (!st) return;
+    var n = 0;
+    for (var k in st.sel) if (Object.prototype.hasOwnProperty.call(st.sel, k) && st.sel[k]) n++;
+    var cnt = C.$('fSyncPickCount'); if (cnt) cnt.textContent = n + '건 선택';
+    var go = C.$('fSyncPickGo');
+    if (go) { go.disabled = n === 0; go.textContent = '선택한 ' + n + '건 불러오기'; }
+  };
+  F.runSyncPick = async function () {
+    var st = F._syncPick; if (!st) return { created: 0, linked: 0, skipped: 0, failed: 0 };
+    var ids = st.items.map(function (it) { return it.ev.id; }).filter(function (id) { return !!st.sel[id]; });
+    if (!ids.length) { C.toast('불러올 일정을 하나 이상 선택하세요.', 'info'); return { created: 0, linked: 0, skipped: 0, failed: 0 }; }
+    var go = C.$('fSyncPickGo'); if (go) go.disabled = true;
+    var type = st.type;
+    var res = await F.syncEventsToFellowship(ids, type);
+    F._syncPick = null;
+    if (C.closeModal) C.closeModal();
+    return res;
   };
   /* 1225-58(추가): 월간교제록 — 일정에 등록한 제목+교제내용(fellowshipNote)이 최우선.
      일정 교제내용이 있으면 교제록 본문보다 우선하고, 교제록에만 있는 추가 내용은 중복 없이 자연스럽게 합친다. */
@@ -2133,7 +2267,9 @@
       return { date: h.date, title: title, text: text, content: content, eventId: h.eventId, recId: h.recId, createdAt: h.createdAt };
     });
   };
-  /* 그 달의 임원교제 목록: 동행부 임원 일정 + 임원 교제록(officer) → 날짜순 · 같은 날짜·같은 모임은 하나로 합침 */
+  /* 1225-59(사용자 정정): 그 달의 임원교제 목록 — 달력 일정(동행부 분류 + 임원 단어 포함 = F.isOfficerEvent)에서만 가져와 날짜순으로 반환.
+     임원교제록(officer)은 월간교제록 임원교제 칸·달력 칸에 끌어오지 않는다(사용자: "달력에서 끌어오라니까").
+     같은 날짜·같은 모임 일정은 F._fmMergeItems 로 하나로 합침 */
   F.fmOfficerItems = function (ym, evs) {
     var raw = [];
     var evList = evs || F.monthEvents(ym);
@@ -2146,11 +2282,6 @@
         if (cur.slice(0, 7) > ym) break;
         cur = fmNextDay(cur); guard++;
       }
-    });
-    F._fmByYm(F.entries('officer'), ym).forEach(function (e) {
-      if (!C.isYmd(e.date)) return;
-      var t = String(e.title || e.org || '').trim() || F.officerTypeOf(e) || '임원교제';
-      raw.push({ date: e.date, kind: 'rec', title: t, text: t, content: e.eventId ? F.recNoteText(e) : '', eventId: e.eventId || null, recId: e.id || null, createdAt: e.createdAt || 0 });
     });
     return F._fmMergeItems(raw, /^임원\s*교제$/);
   };
@@ -2186,14 +2317,15 @@
     }
     return weeks;
   };
-  /* 1225-51: 월간 자동 집계 — 지난 달/이번 달 부서교제(동행부 교제 일정 + 부서 교제록) · 부서심방(동행부 심방 일정 + 심방 교제록) · 임원교제(동행부 임원 일정 + 임원 교제록) + 동행부 일정 달력 */
+  /* 1225-51 → 1225-59: 월간 자동 집계 — 지난 달/이번 달 부서교제(동행부 교제 일정 + 부서 교제록) · 부서심방(동행부 심방 일정 + 심방 교제록) · 임원교제(달력의 동행부 임원 일정만, 임원교제록 제외) + 동행부 일정 달력 */
   F.monthlyData = function (ym) {
     ym = fmValidYm(ym) ? ym : F.monthlyYmGet();
     var prevYm = F.monthShift(ym, -1);
     var evs = F.monthEvents(ym);
     var evsPrev = F.monthEvents(prevYm);
 
-    /* 세 종류 모두 동행부 일정 + 교제록을 날짜순 「M/D (요일) 제목/이름」으로 끌어와 같은 날짜·같은 내용은 하나로 합침 */
+    /* 부서교제·부서심방은 동행부 일정 + 교제록을 날짜순 「M/D (요일) 제목/이름」으로 끌어와 같은 날짜·같은 내용은 하나로 합침.
+       1225-59: 임원교제는 달력 일정에서만(fmOfficerItems) — 임원교제록 기록은 끌어오지 않는다 */
     var prevDepts = F.fmDeptItems(prevYm, evsPrev);
     var curDepts = F.fmDeptItems(ym, evs);
     var prevVisits = F.fmVisitItems(prevYm, evsPrev);
