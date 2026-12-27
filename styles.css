@@ -2224,3 +2224,9 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .mc-future-note { font-size: 11.5px; line-height: 1.45; color: #334155; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 7px 10px; margin: 0 0 8px; }
 .mc-all-btn:disabled, .mc-all-btn.locked { opacity: .6; cursor: not-allowed; }
 .bible-check-btn:disabled, .bible-check-btn.locked { opacity: .72; background: #94a3b8; border-color: #94a3b8; color: #fff; cursor: not-allowed; }
+
+/* 1225-58: 일정 ↔ 교제록 3종 자동 연동 — 카드 배지 · 달력 일정 불러오기 버튼 · 폼 안내 */
+.f-linked-badge { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; line-height: 1.45; white-space: nowrap; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; cursor: pointer; }
+.f-linked-badge:active { background: #dbeafe; }
+.f-sync-btn { flex: 0 0 auto; white-space: nowrap; min-height: 34px; padding: 4px 9px; font-size: 12px; }
+.ev-auto-note { margin-top: 4px; }

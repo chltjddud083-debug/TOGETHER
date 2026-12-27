@@ -1,0 +1,654 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 일정 추가 폼: 동행부 교제 일정 자동 등록 안내 문구"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 폼: 제목 바로 아래 「교제내용」 textarea(#evFellowshipNote) · 기존 메모(note) 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 교제내용 라벨·플레이스홀더 직관 안내 (교제내용 (교제록·월간교제 자동 연동))"
+    },
+    {
+      "ok": true,
+      "msg": "390 새 부서교제 일정 저장 → 부서 교제록 1건 자동 생성(중복 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 자동 교제록 필드: type=dept · date · title · place"
+    },
+    {
+      "ok": true,
+      "msg": "390 자동 교제록 body = 일정 제목+교제내용(부서교제 포스터 형식 헤더 + 교제내용)"
+    },
+    {
+      "ok": true,
+      "msg": "390 자동 교제록: people/photos 빈 기본값 · eventId 연결"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 저장: 기존 note 메모 보존 · fellowshipNote 별도 저장"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서 교제록 카드에 「📅 일정 연동」 배지 표시 (w=71px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서 교제록 탭에 「📅 달력 일정 불러오기」 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서 교제록(배지) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 📅 일정 연동 배지 탭 → 일정 탭 · 해당 일정 카드 펼침 · 「📝 교제록 열기」 버튼 (📝 교제록 열기)"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 카드(교제록 열기) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 수정 → 교제록 date·title·place·updatedAt·updatedBy 동기화"
+    },
+    {
+      "ok": true,
+      "msg": "390 자동 본문이던 교제록 → 일정의 새 제목+교제내용으로 body 자동 갱신"
+    },
+    {
+      "ok": true,
+      "msg": "390 동기화 PATCH = 평탄 multi-path 키 6개(원시값)만 (p002/body, p002/date, p002/place, p002/title, p002/updatedAt, p002/updatedBy)"
+    },
+    {
+      "ok": true,
+      "msg": "390 수정 동기화 토스트 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 재수정 → 교제록 date·title·place·updatedAt·updatedBy 동기화"
+    },
+    {
+      "ok": true,
+      "msg": "390 직접 쓴 본문 보호: 동기화 PATCH = 평탄 multi-path 키 5개(body 없음) (p002/date, p002/place, p002/title, p002/updatedAt, p002/updatedBy)"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 수정 후 직접 쓴 body·people·photos 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 직접 쓴 본문 유지 안내 토스트"
+    },
+    {
+      "ok": true,
+      "msg": "390 달력 날짜 팝업 일정에 「📝 교제록 열기」 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "390 달력 날짜 팝업 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 📝 교제록 열기 → 부서 교제록 탭 · 해당 카드 펼침"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원교제 일정 → 임원 교제록 자동 생성 · officerTypeId 자동 추론(all_off) · body=제목\\n교제내용"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원 교제록 탭 카드: 청년전체 임원교제 · 📅 일정 연동 배지"
+    },
+    {
+      "ok": true,
+      "msg": "390 임원 교제록 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방 일정 → 심방 교제록 자동 생성 · body=제목\\n교제내용"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방 교제록 카드에도 📅 일정 연동 배지"
+    },
+    {
+      "ok": true,
+      "msg": "390 심방 교제록 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 교회 일정 저장 → 교제록 자동 생성 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 월간교제록 부서교제 — 일정 제목+교제내용 우선(교제록 추가 내용 자연 병합)"
+    },
+    {
+      "ok": true,
+      "msg": "390 월간교제록 임원교제 — 일정 제목+교제내용"
+    },
+    {
+      "ok": true,
+      "msg": "390 월간교제록 부서심방 — 일정 제목+교제내용"
+    },
+    {
+      "ok": true,
+      "msg": "390 월간교제록 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 다시 불러오기 → 일정 교제내용 변경분이 월간교제록에 최우선 반영"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 삭제 → 교제록 유지(내용 보존) · eventId 연결만 해제"
+    },
+    {
+      "ok": true,
+      "msg": "390 삭제 후 교제록 유지 안내 토스트"
+    },
+    {
+      "ok": true,
+      "msg": "390 삭제 뒤 심방 교제록 카드 정상 표시 · 연동 배지 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 같은 date+title 기존 기록은 중복 생성 없이 eventId 만 연결"
+    },
+    {
+      "ok": true,
+      "msg": "390 기존 기록 내용 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 미연결 심방 일정 → 심방 교제록 1건 생성(eventId 연결)"
+    },
+    {
+      "ok": true,
+      "msg": "390 교회 일정은 불러오기 대상 아님"
+    },
+    {
+      "ok": true,
+      "msg": "390 달력 일정 불러오기 후 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 2회차 불러오기 → 새 등록 0 · 연결 0(중복 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-58 (1225-58)"
+    },
+    {
+      "ok": true,
+      "msg": "390 최종 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 추가 폼: 동행부 교제 일정 자동 등록 안내 문구"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 폼: 제목 바로 아래 「교제내용」 textarea(#evFellowshipNote) · 기존 메모(note) 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 교제내용 라벨·플레이스홀더 직관 안내 (교제내용 (교제록·월간교제 자동 연동))"
+    },
+    {
+      "ok": true,
+      "msg": "1280 새 부서교제 일정 저장 → 부서 교제록 1건 자동 생성(중복 0)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 자동 교제록 필드: type=dept · date · title · place"
+    },
+    {
+      "ok": true,
+      "msg": "1280 자동 교제록 body = 일정 제목+교제내용(부서교제 포스터 형식 헤더 + 교제내용)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 자동 교제록: people/photos 빈 기본값 · eventId 연결"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 저장: 기존 note 메모 보존 · fellowshipNote 별도 저장"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서 교제록 카드에 「📅 일정 연동」 배지 표시 (w=71px)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서 교제록 탭에 「📅 달력 일정 불러오기」 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "1280 부서 교제록(배지) 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 📅 일정 연동 배지 탭 → 일정 탭 · 해당 일정 카드 펼침 · 「📝 교제록 열기」 버튼 (📝 교제록 열기)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 카드(교제록 열기) 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 수정 → 교제록 date·title·place·updatedAt·updatedBy 동기화"
+    },
+    {
+      "ok": true,
+      "msg": "1280 자동 본문이던 교제록 → 일정의 새 제목+교제내용으로 body 자동 갱신"
+    },
+    {
+      "ok": true,
+      "msg": "1280 동기화 PATCH = 평탄 multi-path 키 6개(원시값)만 (p002/body, p002/date, p002/place, p002/title, p002/updatedAt, p002/updatedBy)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 수정 동기화 토스트 표시"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 재수정 → 교제록 date·title·place·updatedAt·updatedBy 동기화"
+    },
+    {
+      "ok": true,
+      "msg": "1280 직접 쓴 본문 보호: 동기화 PATCH = 평탄 multi-path 키 5개(body 없음) (p002/date, p002/place, p002/title, p002/updatedAt, p002/updatedBy)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 수정 후 직접 쓴 body·people·photos 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 직접 쓴 본문 유지 안내 토스트"
+    },
+    {
+      "ok": true,
+      "msg": "1280 달력 날짜 팝업 일정에 「📝 교제록 열기」 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "1280 달력 날짜 팝업 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 📝 교제록 열기 → 부서 교제록 탭 · 해당 카드 펼침"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원교제 일정 → 임원 교제록 자동 생성 · officerTypeId 자동 추론(all_off) · body=제목\\n교제내용"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원 교제록 탭 카드: 청년전체 임원교제 · 📅 일정 연동 배지"
+    },
+    {
+      "ok": true,
+      "msg": "1280 임원 교제록 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방 일정 → 심방 교제록 자동 생성 · body=제목\\n교제내용"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방 교제록 카드에도 📅 일정 연동 배지"
+    },
+    {
+      "ok": true,
+      "msg": "1280 심방 교제록 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 교회 일정 저장 → 교제록 자동 생성 0건"
+    },
+    {
+      "ok": true,
+      "msg": "1280 월간교제록 부서교제 — 일정 제목+교제내용 우선(교제록 추가 내용 자연 병합)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 월간교제록 임원교제 — 일정 제목+교제내용"
+    },
+    {
+      "ok": true,
+      "msg": "1280 월간교제록 부서심방 — 일정 제목+교제내용"
+    },
+    {
+      "ok": true,
+      "msg": "1280 월간교제록 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 다시 불러오기 → 일정 교제내용 변경분이 월간교제록에 최우선 반영"
+    },
+    {
+      "ok": true,
+      "msg": "1280 일정 삭제 → 교제록 유지(내용 보존) · eventId 연결만 해제"
+    },
+    {
+      "ok": true,
+      "msg": "1280 삭제 후 교제록 유지 안내 토스트"
+    },
+    {
+      "ok": true,
+      "msg": "1280 삭제 뒤 심방 교제록 카드 정상 표시 · 연동 배지 없음"
+    },
+    {
+      "ok": true,
+      "msg": "1280 같은 date+title 기존 기록은 중복 생성 없이 eventId 만 연결"
+    },
+    {
+      "ok": true,
+      "msg": "1280 기존 기록 내용 100% 보존"
+    },
+    {
+      "ok": true,
+      "msg": "1280 미연결 심방 일정 → 심방 교제록 1건 생성(eventId 연결)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 교회 일정은 불러오기 대상 아님"
+    },
+    {
+      "ok": true,
+      "msg": "1280 달력 일정 불러오기 후 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 2회차 불러오기 → 새 등록 0 · 연결 0(중복 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 앱 버전 1225-58 (1225-58)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 최종 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/auto_link_1225_58_form_390.png",
+    "test/shots/auto_link_1225_58_dept_390.png",
+    "test/shots/auto_link_1225_58_event_390.png",
+    "test/shots/auto_link_1225_58_day_390.png",
+    "test/shots/auto_link_1225_58_officer_390.png",
+    "test/shots/auto_link_1225_58_monthly_390.png",
+    "test/shots/auto_link_1225_58_sync_390.png",
+    "test/shots/auto_link_1225_58_form_1280.png",
+    "test/shots/auto_link_1225_58_dept_1280.png",
+    "test/shots/auto_link_1225_58_event_1280.png",
+    "test/shots/auto_link_1225_58_day_1280.png",
+    "test/shots/auto_link_1225_58_officer_1280.png",
+    "test/shots/auto_link_1225_58_monthly_1280.png",
+    "test/shots/auto_link_1225_58_sync_1280.png"
+  ],
+  "dept_390": {
+    "evId": "p001",
+    "fids": [
+      "p002"
+    ],
+    "ev": {
+      "title": "12월 부서교제",
+      "typeId": "together",
+      "start": "2027-01-08",
+      "end": "",
+      "time": "",
+      "place": "청년부실",
+      "note": "일정 메모",
+      "fellowshipNote": "평화의 왕 말씀 나눔",
+      "checklist": [],
+      "repeat": "",
+      "repeatUntil": "",
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 1798377790829
+    },
+    "rec": {
+      "type": "dept",
+      "date": "2027-01-08",
+      "title": "12월 부서교제",
+      "place": "청년부실",
+      "body": "2027년 1월 8일 (금) 12월 부서교제\n평화의 왕 말씀 나눔",
+      "people": [],
+      "photos": [],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 1798377790829,
+      "eventId": "p001"
+    }
+  },
+  "badge_390": {
+    "text": "📅 일정 연동",
+    "w": 71,
+    "h": 19,
+    "inView": true,
+    "visible": true,
+    "hasSync": true
+  },
+  "editAuto_390": {
+    "date": "2027-01-09",
+    "title": "12월 부서교제 (수정)",
+    "place": "교회 2층",
+    "body": "2027년 1월 9일 (토) 12월 부서교제 (수정)\n수정된 교제내용",
+    "updatedBy": "최성영",
+    "updatedAt": 1798377792444,
+    "keys": [
+      "p002/body",
+      "p002/date",
+      "p002/place",
+      "p002/title",
+      "p002/updatedAt",
+      "p002/updatedBy"
+    ],
+    "allPrimitive": true,
+    "toast": "일정이 수정되어 연결된 교제록에 제목·교제내용까지 동기화했습니다."
+  },
+  "edit_390": {
+    "date": "2027-01-09",
+    "title": "12월 부서교제 (최종)",
+    "place": "교회 2층",
+    "body": "은혜의 교제 나눔",
+    "people": [
+      "김형제b"
+    ],
+    "photos": [
+      "data:image/jpeg;base64,AAA"
+    ],
+    "updatedBy": "최성영",
+    "updatedAt": 1798377793077,
+    "keys": [
+      "p002/date",
+      "p002/place",
+      "p002/title",
+      "p002/updatedAt",
+      "p002/updatedBy"
+    ],
+    "allPrimitive": true,
+    "toast": "일정이 수정되어 연결된 교제록에 제목·교제내용까지 동기화했습니다.일정이 수정되어 연결된 교제록의 날짜·제목·장소를 동기화했습니다(직접 쓴 본문은 유지)."
+  },
+  "monthly_390": {
+    "dept": "- 1/9 (토) 12월 부서교제 (최종) — 일정 최종 교제내용 / 은혜의 교제 나눔",
+    "off": "- 1/10 (일) 청년전체 임원교제 — 임원 기도제목",
+    "visit": "- 1/12 (화) 박○○ 자매 심방 — 격려의 시간"
+  },
+  "delete_390": {
+    "exists": true,
+    "body": "심방 나눔 내용",
+    "eventId": null,
+    "type": "visit",
+    "title": "박○○ 자매 심방",
+    "toast": "달력·교제록에서 다시 불러왔습니다.일정이 삭제되었습니다. 연결된 교제록은 그대로 유지됩니다."
+  },
+  "sync_390": {
+    "total": 5,
+    "recOldEventId": "p008",
+    "recOldBody": "이미 써 둔 내용",
+    "recOldPeople": [
+      "이형제b"
+    ],
+    "sameOldCount": 1,
+    "visitCount": 1,
+    "visitRec": {
+      "type": "visit",
+      "date": "2027-02-06",
+      "title": "새벽 기도회 심방",
+      "place": "교회",
+      "body": "새벽 기도회 심방",
+      "people": [],
+      "photos": [],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 1798377799091,
+      "eventId": "p010"
+    },
+    "nationRec": false,
+    "toast": "달력·교제록에서 다시 불러왔습니다.일정이 삭제되었습니다. 연결된 교제록은 그대로 유지됩니다.📅 달력 일정에서 교제록 새로 등록 1건 · 기존 기록 연결 1건 · 이미 연결 2건"
+  },
+  "dept_1280": {
+    "evId": "p001",
+    "fids": [
+      "p002"
+    ],
+    "ev": {
+      "title": "12월 부서교제",
+      "typeId": "together",
+      "start": "2027-01-08",
+      "end": "",
+      "time": "",
+      "place": "청년부실",
+      "note": "일정 메모",
+      "fellowshipNote": "평화의 왕 말씀 나눔",
+      "checklist": [],
+      "repeat": "",
+      "repeatUntil": "",
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 1798377801984
+    },
+    "rec": {
+      "type": "dept",
+      "date": "2027-01-08",
+      "title": "12월 부서교제",
+      "place": "청년부실",
+      "body": "2027년 1월 8일 (금) 12월 부서교제\n평화의 왕 말씀 나눔",
+      "people": [],
+      "photos": [],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 1798377801984,
+      "eventId": "p001"
+    }
+  },
+  "badge_1280": {
+    "text": "📅 일정 연동",
+    "w": 71,
+    "h": 19,
+    "inView": true,
+    "visible": true,
+    "hasSync": true
+  },
+  "editAuto_1280": {
+    "date": "2027-01-09",
+    "title": "12월 부서교제 (수정)",
+    "place": "교회 2층",
+    "body": "2027년 1월 9일 (토) 12월 부서교제 (수정)\n수정된 교제내용",
+    "updatedBy": "최성영",
+    "updatedAt": 1798377803660,
+    "keys": [
+      "p002/body",
+      "p002/date",
+      "p002/place",
+      "p002/title",
+      "p002/updatedAt",
+      "p002/updatedBy"
+    ],
+    "allPrimitive": true,
+    "toast": "일정이 수정되어 연결된 교제록에 제목·교제내용까지 동기화했습니다."
+  },
+  "edit_1280": {
+    "date": "2027-01-09",
+    "title": "12월 부서교제 (최종)",
+    "place": "교회 2층",
+    "body": "은혜의 교제 나눔",
+    "people": [
+      "김형제b"
+    ],
+    "photos": [
+      "data:image/jpeg;base64,AAA"
+    ],
+    "updatedBy": "최성영",
+    "updatedAt": 1798377804294,
+    "keys": [
+      "p002/date",
+      "p002/place",
+      "p002/title",
+      "p002/updatedAt",
+      "p002/updatedBy"
+    ],
+    "allPrimitive": true,
+    "toast": "일정이 수정되어 연결된 교제록에 제목·교제내용까지 동기화했습니다.일정이 수정되어 연결된 교제록의 날짜·제목·장소를 동기화했습니다(직접 쓴 본문은 유지)."
+  },
+  "monthly_1280": {
+    "dept": "- 1/9 (토) 12월 부서교제 (최종) — 일정 최종 교제내용 / 은혜의 교제 나눔",
+    "off": "- 1/10 (일) 청년전체 임원교제 — 임원 기도제목",
+    "visit": "- 1/12 (화) 박○○ 자매 심방 — 격려의 시간"
+  },
+  "delete_1280": {
+    "exists": true,
+    "body": "심방 나눔 내용",
+    "eventId": null,
+    "type": "visit",
+    "title": "박○○ 자매 심방",
+    "toast": "달력·교제록에서 다시 불러왔습니다.일정이 삭제되었습니다. 연결된 교제록은 그대로 유지됩니다."
+  },
+  "sync_1280": {
+    "total": 5,
+    "recOldEventId": "p008",
+    "recOldBody": "이미 써 둔 내용",
+    "recOldPeople": [
+      "이형제b"
+    ],
+    "sameOldCount": 1,
+    "visitCount": 1,
+    "visitRec": {
+      "type": "visit",
+      "date": "2027-02-06",
+      "title": "새벽 기도회 심방",
+      "place": "교회",
+      "body": "새벽 기도회 심방",
+      "people": [],
+      "photos": [],
+      "author": "최성영",
+      "authorKey": "u_f59d189c889ce9c89432",
+      "createdAt": 1798377810442,
+      "eventId": "p010"
+    },
+    "nationRec": false,
+    "toast": "달력·교제록에서 다시 불러왔습니다.일정이 삭제되었습니다. 연결된 교제록은 그대로 유지됩니다.📅 달력 일정에서 교제록 새로 등록 1건 · 기존 기록 연결 1건 · 이미 연결 2건"
+  },
+  "summary": {
+    "passed": 96,
+    "failed": 0,
+    "total": 96
+  }
+}
