@@ -14,7 +14,20 @@
   M.SHORT = { mcheyne: '성경읽기', prayer: '기도 10분', piece: '조각말씀', thanks: '감사일기' };
   M.TINY = { mcheyne: '성경', prayer: '기도', piece: '말씀', thanks: '감사' };
   M.defOf = function (k) { for (var i = 0; i < M.DEFS.length; i++) if (M.DEFS[i].k === k) return M.DEFS[i]; return null; };
-  M.freqLabel = function (f) { return f === 'weekly' ? '주 1회' : '매일'; };
+  /* 1225-56: 주 목표 횟수 1~7회 — 7회=매일(기존 daily), 1~6회=주 N회 미션(기존 weekly + weeklyTarget) */
+  M.clampTarget = function (v, fallback) {
+    var n = Number(v);
+    if (!isFinite(n)) n = Number(fallback);
+    if (!isFinite(n)) n = 1;
+    n = Math.round(n);
+    if (n < 1) n = 1;
+    if (n > 7) n = 7;
+    return n;
+  };
+  M.freqLabel = function (f, target) {
+    if (f !== 'weekly') return '매일';
+    return '주 ' + M.clampTarget(target == null ? 1 : target, 1) + '회';
+  };
 
   /* ---------------- 설정 ---------------- */
   M.cfg = function () {
@@ -26,7 +39,11 @@
       var freq = (r.freq === 'weekly' || r.freq === 'daily') ? r.freq : defFreq;
       var fine = (r.fine !== undefined && r.fine !== null && r.fine !== '') ? Number(r.fine) : 1000;
       if (isNaN(fine) || fine < 0) fine = 0;
-      out[d.k] = { freq: freq, fine: fine };
+      /* 기존 저장값에 weeklyTarget 이 없으면: 주 1회=1회, 매일=7회(자연스러운 기본값) */
+      var wt = (freq === 'weekly')
+        ? M.clampTarget((r.weeklyTarget === undefined || r.weeklyTarget === null || r.weeklyTarget === '') ? 1 : r.weeklyTarget, 1)
+        : 7;
+      out[d.k] = { freq: freq, fine: fine, weeklyTarget: wt };
     });
     return out;
   };
@@ -38,10 +55,18 @@
       if (!C.isYmd(start)) throw new Error('시작 기준일을 올바르게 입력하세요.');
       var out = { startDate: start, pieceDefaultLink: C.val('cfgLink') };
       M.DEFS.forEach(function (d) {
-        var f = C.val('cfgFreq_' + d.k) === 'weekly' ? 'weekly' : 'daily';
+        /* 1225-56: 주 목표 선택값 — 'daily'(=주 7회)·'7' → 매일, '1'~'6' → 주 N회, 구버전 'weekly' → 주 1회 */
+        var raw56 = String(C.val('cfgFreq_' + d.k) || '');
+        var f, target;
+        if (raw56 === 'weekly') { f = 'weekly'; target = 1; }
+        else if (raw56 === 'daily' || raw56 === '') { f = 'daily'; target = 7; }
+        else {
+          target = M.clampTarget(raw56, 1);
+          f = target >= 7 ? 'daily' : 'weekly';
+        }
         var fine = Number(C.val('cfgFine_' + d.k));
         if (isNaN(fine) || fine < 0) throw new Error(d.name + ' 벌금은 0 이상의 숫자로 입력하세요.');
-        out[d.k] = { freq: f, fine: Math.round(fine) };
+        out[d.k] = { freq: f, fine: Math.round(fine), weeklyTarget: target };
       });
       /* 참여자 명단·입금 완료 표시·본인 정산 기록은 규칙 저장과 별개 — 기존 지정값을 보존 */
       if (raw.participants && typeof raw.participants === 'object') out.participants = C.clone(raw.participants);
@@ -129,6 +154,13 @@
     M._map = map; return map;
   };
   function validYmd(s) { return C.isYmd(s) && C.ymd(C.parseYmd(s)) === s; }
+  /* 1225-56: 맥체인은 다음 날(미래 날짜)을 미리 체크할 수 없다 — 로컬/KST 오늘(YYYY-MM-DD) 기준 */
+  M.MC_FUTURE_MSG = '내일(00:00 이후)부터 체크할 수 있어요';
+  M.isMcFuture = function (ymd) {
+    if (!C.isYmd(ymd)) return false;
+    var t = C.today();
+    return C.isYmd(t) && ymd > t;
+  };
   /* 공통 1독 기간(관리자 설정): together_mission_config/mcheynePeriod = {start,end} (365일).
      모든 참여자에게 동일하게 적용되며 시작일이 Day1, 미설정이면 기존 1월 1일 매핑 그대로.
      ukey는 기존 호출부 호환용으로만 받는다. */
@@ -207,6 +239,7 @@
   };
   M.toggleMcheyne = async function (ymd, i) {
     var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
+    if (M.isMcFuture(ymd)) { var fErr = new Error(M.MC_FUTURE_MSG); fErr.future = true; throw fErr; }
     if (!M.refsOf(ymd, me.key)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
     var cur = M.mcheyneState(me.key, ymd)[i];
     var base = 'together_mission_mcheyne/' + me.key + '/' + ymd;
@@ -337,6 +370,22 @@
     M.DEFS.forEach(function (d) { out[d.k] = !!M.datesWith(d.k, ukey)[ymd]; });
     return out;
   };
+  /* 1225-56: 하루 여러 번 기록해도 미션 인정은 1일 1회 — [from, to] 사이 서로 다른 인정 날짜 수 */
+  M.acceptedDays = function (kind, ukey, from, to) {
+    var set = M.datesWith(kind, ukey), n = 0;
+    for (var d in set) {
+      if (!set[d]) continue;
+      if (from && d < from) continue;
+      if (to && d > to) continue;
+      n++;
+    }
+    return n;
+  };
+  /* 그 사람이 그 날 이미 기록(인정)했는지 — 조각말씀·감사일기·기도 */
+  M.hasRecordOn = function (kind, ukey, ymd) {
+    if (!C.isYmd(ymd)) return false;
+    return !!M.datesWith(kind, ukey)[ymd];
+  };
   M.officers = function () {
     var users = C.data.together_users || {}, list = [];
     for (var k in users) {
@@ -349,16 +398,20 @@
     list.sort(function (a, b) { return (ord[a.role] - ord[b.role]) || String(a.name || '').localeCompare(String(b.name || ''), 'ko'); });
     return list;
   };
-  /* 현재 주기(매일=오늘, 주 1회=이번 주 월~일) 기준 4대 미션 상태: done / doing(주간 미완료) / todo(오늘 미완료) */
+  /* 현재 주기(매일=오늘, 주 N회=이번 주 월~일 목표 횟수) 기준 4대 미션 상태: done / doing(주간 미완료) / todo(오늘 미완료) */
   M.cycleStatus = function (ukey) {
     var cfg = M.cfg(), today = C.today(), wkS = C.weekStart(today), wkE = C.weekEnd(today);
     var out = {}, done = 0, dailyDone = 0, dailyTotal = 0, weeklyDone = 0, weeklyTotal = 0;
+    var weeklyCount = 0, weeklyGoal = 0, weeklyInfo = {};
     M.DEFS.forEach(function (d) {
-      var freq = cfg[d.k].freq, set = M.datesWith(d.k, ukey), ok = false, dt;
+      var c = cfg[d.k], freq = c.freq, target = c.weeklyTarget, set = M.datesWith(d.k, ukey), ok = false, dt, cnt = 0;
       if (freq === 'weekly') {
-        weeklyTotal++;
-        for (dt = wkS; dt <= wkE && dt <= today; dt = C.addDays(dt, 1)) { if (set[dt]) { ok = true; break; } }
+        weeklyTotal++; weeklyGoal += target;
+        for (dt = wkS; dt <= wkE && dt <= today; dt = C.addDays(dt, 1)) { if (set[dt]) cnt++; }
+        ok = cnt >= target;
         if (ok) weeklyDone++;
+        weeklyCount += Math.min(cnt, target);
+        weeklyInfo[d.k] = { count: cnt, target: target, done: ok };
       } else {
         dailyTotal++;
         ok = !!set[today];
@@ -367,7 +420,7 @@
       out[d.k] = ok ? 'done' : (freq === 'weekly' ? 'doing' : 'todo');
       if (ok) done++;
     });
-    return { status: out, done: done, total: M.DEFS.length, dailyDone: dailyDone, dailyTotal: dailyTotal, weeklyDone: weeklyDone, weeklyTotal: weeklyTotal };
+    return { status: out, done: done, total: M.DEFS.length, dailyDone: dailyDone, dailyTotal: dailyTotal, weeklyDone: weeklyDone, weeklyTotal: weeklyTotal, weeklyCount: weeklyCount, weeklyGoal: weeklyGoal, weeklyInfo: weeklyInfo };
   };
   M.userName = function (key) { var u = (C.data.together_users || {})[key]; return u ? (u.name || u.id || '(이름 없음)') : '(알 수 없음)'; };
 
@@ -472,15 +525,23 @@
       M.DEFS.forEach(function (d) {
         var mc = cfg[d.k], b = out.buckets[d.k], set = sets[d.k];
         var ok = 0, fail = 0;
+        var goal = mc.freq === 'weekly' ? mc.weeklyTarget : 1;
         b.buckets.forEach(function (bk) {
-          var hit = false;
-          for (var i = 0; i < bk.dates.length; i++) { if (set[bk.dates[i]]) { hit = true; break; } }
-          if (hit) ok++; else fail++;
+          var cnt = 0;
+          for (var i = 0; i < bk.dates.length; i++) { if (set[bk.dates[i]]) cnt++; }
+          if (mc.freq === 'weekly') {
+            /* 1225-56: 주 N회 — 서로 다른 날 N회 이상이면 성공, 부족한 횟수만큼 벌금 */
+            var hit = Math.min(cnt, goal);
+            ok += hit; fail += Math.max(0, goal - hit);
+          } else {
+            if (cnt > 0) ok++; else fail++;
+          }
         });
-        var inProgOk = false;
-        if (b.inProg) { for (var j = 0; j < b.inProg.dates.length; j++) { if (set[b.inProg.dates[j]]) { inProgOk = true; break; } } }
+        var inProgCnt = 0;
+        if (b.inProg) { for (var j = 0; j < b.inProg.dates.length; j++) { if (set[b.inProg.dates[j]]) inProgCnt++; } }
+        var inProgOk = mc.freq === 'weekly' ? (inProgCnt >= goal) : (inProgCnt > 0);
         var fine = fail * (Number(mc.fine) || 0);
-        row.missions[d.k] = { ok: ok, fail: fail, total: ok + fail, fine: fine, fineAmt: Number(mc.fine) || 0, freq: mc.freq, inProgress: !!b.inProg, inProgressOk: inProgOk };
+        row.missions[d.k] = { ok: ok, fail: fail, total: ok + fail, fine: fine, fineAmt: Number(mc.fine) || 0, freq: mc.freq, weeklyTarget: goal, inProgress: !!b.inProg, inProgressOk: inProgOk, inProgressCount: inProgCnt };
         row.totalFine += fine; row.totalOk += ok; row.totalFail += fail;
       });
       out.users.push(row); out.totalFine += row.totalFine; out.totalOk += row.totalOk; out.totalFail += row.totalFail;
@@ -855,10 +916,11 @@
         await C.db.patch('together_mission_piece/' + M.editingPiece, { text: text, link: link, linkTitle: linkTitle, updatedAt: Date.now() });
         M.editingPiece = null; C.toast('묵상이 수정되었습니다.', 'success');
       } else {
+        var alreadyDayP = M.hasRecordOn('piece', me.key, C.today());
         await C.db.post('together_mission_piece', { userKey: me.key, date: C.today(), link: link, linkTitle: linkTitle, text: text, createdAt: Date.now() });
         C.toast(dup && dup.count > 0
-          ? '묵상이 등록되었습니다 — ' + (dup.sameUser ? '중복 · ' : '') + '같은 링크 ' + dup.ordinal + '번째예요 ✓'
-          : '묵상이 등록되었습니다 — 오늘의 조각말씀 성공 ✓', 'success');
+          ? '묵상이 등록되었습니다 — ' + (dup.sameUser ? '중복 · ' : '') + '같은 링크 ' + dup.ordinal + '번째예요 ✓' + (alreadyDayP ? ' (추가 작성 · 인정 1회)' : '')
+          : '묵상이 등록되었습니다 — ' + (alreadyDayP ? '오늘은 이미 인정됐어요 · 추가 작성(인정 1회)' : '오늘의 조각말씀 성공 ✓'), 'success');
       }
       afterWrite();
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
@@ -889,8 +951,9 @@
         await C.db.patch('together_mission_thanks/' + M.editingThanks, { title: title, text: text, updatedAt: Date.now() });
         M.editingThanks = null; C.toast('감사일기가 수정되었습니다.', 'success');
       } else {
+        var alreadyDayT = M.hasRecordOn('thanks', me.key, C.today());
         await C.db.post('together_mission_thanks', { userKey: me.key, date: C.today(), title: title, text: text, createdAt: Date.now() });
-        C.toast('감사일기가 등록되었습니다 — 오늘의 감사일기 성공 ✓', 'success');
+        C.toast('감사일기가 등록되었습니다 — ' + (alreadyDayT ? '오늘은 이미 인정됐어요 · 추가 작성(인정 1회)' : '오늘의 감사일기 성공 ✓'), 'success');
       }
       afterWrite();
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
@@ -1087,8 +1150,8 @@
       '<div class="mine-sum-head"><span>🎯 미션 진행률 <b id="myProgressCount">' + cy.done + '/' + cy.total + '</b></span>' +
       '<span class="muted small">' + C.fmtDay(today, true) + '</span></div>' +
       group('todayProgressGroup', '오늘 미션', dailyDefs, cy.dailyDone, cy.dailyTotal, '매일') +
-      group('weekProgressGroup', '이번 주 미션', weeklyDefs, cy.weeklyDone, cy.weeklyTotal, '월~일 ' + C.fmtShort(C.weekStart(today)) + ' ~ ' + C.fmtShort(C.weekEnd(today))) +
-      '<div class="foot-note">기준일 ' + cfg.startDate + ' · 매일 미션은 오늘, 주 1회 미션은 이번 주 월~일 기준 · 미션 카드를 누르면 팝업으로 열립니다</div>' +
+      group('weekProgressGroup', '이번 주 미션', weeklyDefs, cy.weeklyCount, cy.weeklyGoal, '월~일 ' + C.fmtShort(C.weekStart(today)) + ' ~ ' + C.fmtShort(C.weekEnd(today))) +
+      '<div class="foot-note">기준일 ' + cfg.startDate + ' · 매일 미션은 오늘, 주 N회 미션은 이번 주 월~일 목표 횟수 기준(완료 일수/목표) · 하루 여러 번 기록해도 인정은 1일 1회 · 미션 카드를 누르면 팝업으로 열립니다</div>' +
       '</div>';
   };
 
@@ -1139,6 +1202,24 @@
   M.entryNoBadge = function (n) {
     return n ? '<span class="entry-no">' + n + '번</span> ' : '';
   };
+  /* 1225-56: 같은 사람·같은 날짜 기록 중 가장 먼저 올린 글만 미션 인정 — 추가 작성(중복 날짜) 여부 맵 */
+  M.dupDayMap = function (kind) {
+    var list = M.allEntries(kind).slice().sort(function (a, b) {
+      return String(a.date || '').localeCompare(String(b.date || '')) ||
+        (a.createdAt || 0) - (b.createdAt || 0) || String(a.id).localeCompare(String(b.id));
+    });
+    var seen = {}, map = {};
+    list.forEach(function (e) {
+      var k = String(e.userKey || '') + '|' + String(e.date || '');
+      map[e.id] = !!seen[k];
+      seen[k] = 1;
+    });
+    return map;
+  };
+  M.dupDayBadge = function (dup, date, today) {
+    if (!dup) return '';
+    return ' <span class="dup-badge dup-day-badge">' + (today && date === today ? '오늘 이미 인정됨 (추가 작성)' : '이 날 이미 인정됨 (추가 작성)') + '</span>';
+  };
   M.allListItemsHtml = function (kind) {
     var isPiece = kind === 'piece';
     var list = M.filteredAllEntries(kind);
@@ -1158,13 +1239,14 @@
     }
     var dupMap = isPiece ? M.pieceDupMap() : {};
     var orderMap = M.entryOrderMap(kind);
+    var dayDupMap = M.dupDayMap(kind), todayYmd = C.today();
     var html = '<div class="entry-list all-entries" id="' + listId + '">' + list.slice(0, shown).map(function (p) {
       var can = M.canEditEntry(p);
       var acts = can ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.missions.' + editFn + '(\'' + p.id + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.missions.' + delFn + '(\'' + p.id + '\')">🗑</button></span>' : '';
       /* 조각말씀: 메타 줄 → 링크(맨 위, 눈에 띄게) → 묵상 내용(아래, 큰 글씨) */
       var linkHtml = (isPiece && p.link) ? '<div class="entry-link-row"><button type="button" class="linklike entry-link piece-link" data-url="' + C.esc(p.link) + '" onclick="TG.missions.openLink(\'' + C.esc(p.link).replace(/'/g, '&#39;') + '\')">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</button>' + M.pieceDupBadge(dupMap[p.id]) + '</div>' : '';
       return '<div class="entry' + (isPiece ? ' entry-piece' : '') + '" data-id="' + C.esc(p.id) + '">' +
-        '<div class="entry-head"><span class="entry-who">' + M.entryNoBadge(orderMap[p.id]) + '<b>' + C.esc(M.userName(p.userKey)) + '</b> <span class="entry-date">' + C.fmtShort(p.date) + '</span>' + (M.entryLate(kind, p) ? ' <span class="late-badge">지각</span>' : '') + '</span>' + acts + '</div>' +
+        '<div class="entry-head"><span class="entry-who">' + M.entryNoBadge(orderMap[p.id]) + '<b>' + C.esc(M.userName(p.userKey)) + '</b> <span class="entry-date">' + C.fmtShort(p.date) + '</span>' + (M.entryLate(kind, p) ? ' <span class="late-badge">지각</span>' : '') + M.dupDayBadge(dayDupMap[p.id], p.date, todayYmd) + '</span>' + acts + '</div>' +
         (!isPiece && p.title ? '<div class="entry-title">' + C.esc(p.title) + '</div>' : '') +
         linkHtml +
         '<div class="' + (isPiece ? 'entry-body piece-body' : 'entry-body') + '">' + C.esc(p.text || '') + '</div>' +
@@ -1315,9 +1397,11 @@
         var freq = cfg[def.k].freq;
         var set = M.datesWith(def.k, u.key);
         if (freq === 'weekly') {
-          var done = false;
-          for (var i = 0; i < days.length; i++) { if (set[days[i]]) { done = true; break; } }
-          row.cells[def.k] = { kind: 'weekly', done: done, count: done ? 1 : 0, total: 1, text: done ? 'O' : '진행 중', cls: done ? 'done' : 'doing' };
+          var target = cfg[def.k].weeklyTarget, cnt = 0;
+          for (var i = 0; i < days.length; i++) { if (set[days[i]]) cnt++; }
+          var done = cnt >= target;
+          var wTxt = done ? 'O' : (target > 1 ? cnt + '/' + target : '진행 중');
+          row.cells[def.k] = { kind: 'weekly', done: done, count: cnt, target: target, total: target, text: wTxt, cls: done ? 'done' : (target > 1 && cnt > 0 ? 'part' : 'doing') };
         } else {
           var n = 0;
           for (var j = 0; j < days.length; j++) { if (set[days[j]]) n++; }
@@ -1336,11 +1420,12 @@
       return '<tr data-key="' + C.esc(u.key) + '"><td class="ws-name">' + C.esc(u.name) + '</td>' +
         M.DEFS.map(function (d) {
           var c = u.cells[d.k];
-          var ttl = d.name + ' · ' + (c.kind === 'weekly' ? (c.done ? '이번 주 완료' : '이번 주 미완료') : c.count + '/' + c.total + '일 완료');
+          var ttl = d.name + ' · ' + (c.kind === 'weekly' ? ('주 ' + c.total + '회 목표 중 ' + c.count + '회' + (c.done ? ' 완료' : '')) : c.count + '/' + c.total + '일 완료');
           return '<td><span class="ws-out ' + c.cls + '" title="' + C.esc(ttl) + '">' + C.esc(c.text) + '</span></td>';
         }).join('') + '</tr>';
     }).join('') : '<tr><td colspan="5" class="ws-empty">참여자가 없습니다.</td></tr>';
-    return '<div class="ws-meta">' + C.fmtShort(ws.weekStart) + ' ~ ' + C.fmtShort(ws.weekEnd) + ' · 오늘까지 ' + ws.days.length + '일 기준 · <b>매일 미션</b> 완료 일수 · <b>주 1회 미션</b> O/진행 중</div>' +
+    var wkNote = M.DEFS.filter(function (d) { return ws.cfg[d.k].freq === 'weekly'; }).map(function (d) { return M.TINY[d.k] + ' 주 ' + ws.cfg[d.k].weeklyTarget + '회'; }).join(' · ');
+    return '<div class="ws-meta">' + C.fmtShort(ws.weekStart) + ' ~ ' + C.fmtShort(ws.weekEnd) + ' · 오늘까지 ' + ws.days.length + '일 기준 · <b>매일 미션</b> 완료 일수 · <b>주 N회 미션</b> 완료 일수/목표(달성 시 O)' + (wkNote ? ' · ' + C.esc(wkNote) : '') + '</div>' +
       '<div class="table-wrap"><table class="ws-tbl" id="weeklyStatusTbl"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
       '<div class="foot-note">이번 주(월~일) 기준 · 지난 날짜에 기록한 완료도 진행으로 표시 · 벌금 정산은 별도</div>' +
       '<div class="ws-foot"><button type="button" class="btn primary" id="weeklyGoAllBtn" onclick="TG.missions.viewAllFromWeekly()">전체 정산 보기 →</button></div>';
@@ -1476,12 +1561,13 @@
     var cfg = M.cfg(), today = C.today();
     var cy = M.cycleStatus(me.key), st = cy.status[k];
     var weekly = cfg[k].freq === 'weekly';
+    var wt = cfg[k].weeklyTarget, wInfo = cy.weeklyInfo ? cy.weeklyInfo[k] : null;
     var doneLbl = weekly ? '이번 주 완료 ✓' : '오늘 완료 ✓';
-    var subTxt = st === 'done' ? '<span class="ok-text">' + doneLbl + '</span>' : (st === 'doing' ? '진행 중' : '미완료');
+    var subTxt = st === 'done' ? '<span class="ok-text">' + doneLbl + '</span>' : (st === 'doing' ? (weekly && wt > 1 ? '주 ' + wt + '회 중 ' + ((wInfo && wInfo.count) || 0) + '회' : '진행 중') : '미완료');
     var titleEl = C.$('sheetTitle');
     if (titleEl) {
       titleEl.innerHTML = SHEET_TITLES[k].icon + ' ' + SHEET_TITLES[k].title +
-        '<span class="sheet-sub">' + SHEET_TITLES[k].sub + ' · ' + M.freqLabel(cfg[k].freq) + ' · 벌금 ' + C.won(cfg[k].fine) + ' · ' + subTxt + '</span>';
+        '<span class="sheet-sub">' + SHEET_TITLES[k].sub + ' · ' + M.freqLabel(cfg[k].freq, wt) + (weekly ? ' (월~일)' : '') + ' · 벌금 ' + C.won(cfg[k].fine) + ' · ' + subTxt + '</span>';
     }
     body.innerHTML = M.sheetBodyHtml(k, me, cfg, today);
     if (k === 'prayer') M.prTick();
@@ -1569,13 +1655,15 @@
     var st = M.mcheyneState(me.key, sel);
     var cnt = st.filter(Boolean).length;
     var prog = M.mcProgress(me.key);
+    /* 1225-56: 아직 오지 않은 날짜(내일 이후)는 체크 버튼을 잠근다 — 00:00 지나면 자동 해제 */
+    var future = M.isMcFuture(sel);
     var mcBtns = refs ? refs.map(function (r, i) {
       var info = M.mcheyneSlotInfo(me.key, sel, i);
       var rLabel = M.refLabel(r);
-      return '<div class="mc-read mc-read-row' + (st[i] ? ' done' : '') + (info.late ? ' late' : '') + '" data-idx="' + i + '">' +
-        '<button type="button" class="mc-chk-btn mc-row-toggle" id="mcChk' + i + '" data-idx="' + i + '" onclick="TG.missions.mcToggle(' + i + ')" aria-label="' + (st[i] ? '읽음 해제' : '읽음 체크') + '">' +
-          '<span class="mc-chk">' + (st[i] ? '✓' : (i + 1)) + '</span>' +
-          '<span class="mc-row-txt"><span class="mc-full">' + C.esc(rLabel) + '</span>' + (info.late ? '<span class="late-badge">지각</span>' : '') + '</span>' +
+      return '<div class="mc-read mc-read-row' + (st[i] ? ' done' : '') + (info.late ? ' late' : '') + (future ? ' locked' : '') + '" data-idx="' + i + '">' +
+        '<button type="button" class="mc-chk-btn mc-row-toggle' + (future ? ' locked' : '') + '" id="mcChk' + i + '" data-idx="' + i + '"' + (future ? ' disabled aria-disabled="true"' : '') + ' onclick="TG.missions.mcToggle(' + i + ')" aria-label="' + (future ? '미래 날짜 · 체크 잠김' : (st[i] ? '읽음 해제' : '읽음 체크')) + '">' +
+          '<span class="mc-chk">' + (future ? '🔒' : (st[i] ? '✓' : (i + 1))) + '</span>' +
+          '<span class="mc-row-txt"><span class="mc-full">' + C.esc(rLabel) + '</span>' + (future ? '<span class="mc-lock-tag">내일(00:00 이후)부터 체크</span>' : (info.late ? '<span class="late-badge">지각</span>' : '')) + '</span>' +
         '</button>' +
         '<button type="button" class="mc-read-btn mc-open" id="mcOpen' + i + '" data-idx="' + i + '" onclick="event.stopPropagation();TG.bible.openFromMcheyne(\'' + sel + '\',' + i + ')" title="' + C.esc(rLabel) + ' 개역한글 말씀 보기" aria-label="' + C.esc(rLabel) + ' 말씀 보기"><span aria-hidden="true">📖</span> 말씀</button></div>';
     }).join('') : '<div class="empty">' + (period
@@ -1583,11 +1671,14 @@
       : '이 날짜는 맥체인 읽기표(1월 1일~12월 31일)에 없는 날입니다.') + '</div>';
     var allRead = !!(refs && st[0] && st[1] && st[2] && st[3]);
     var allBtn = refs ? '<div class="mc-all-row">' +
-      '<button type="button" class="btn ghost small mc-all-btn' + (allRead ? ' done' : '') + '" id="mcCheckAllBtn" onclick="TG.missions.mcSetAll(' + (allRead ? 'false' : 'true') + ')">' + (allRead ? '↺ 전체 해제' : '✓ 전체 체크') + '</button>' +
-      '<span class="muted small">' + (allRead ? '4본문 모두 읽음' : '4본문 한 번에 읽음 처리') + '</span></div>' : '';
+      (future
+        ? '<button type="button" class="btn ghost small mc-all-btn locked" id="mcCheckAllBtn" disabled aria-disabled="true">🔒 전체 체크 잠김</button><span class="muted small">' + C.esc(M.MC_FUTURE_MSG) + '</span></div>'
+        : '<button type="button" class="btn ghost small mc-all-btn' + (allRead ? ' done' : '') + '" id="mcCheckAllBtn" onclick="TG.missions.mcSetAll(' + (allRead ? 'false' : 'true') + ')">' + (allRead ? '↺ 전체 해제' : '✓ 전체 체크') + '</button>' +
+          '<span class="muted small">' + (allRead ? '4본문 모두 읽음' : '4본문 한 번에 읽음 처리') + '</span></div>') : '';
     if (!M.mcMonth) M.mcMonth = sel.slice(0, 7);
     var calHtml = M.mcCalOpen ? M.calHtml(me.key, sel, M.mcMonth) : '';
     var lateNote = sel < today ? '<div class="mc-late-note" id="mcLateNote">📌 지난 날짜입니다 · 체크하면 진도에는 반영되지만 벌금은 부과됩니다 (자정 마감)</div>' : '';
+    var futureNote = future ? '<div class="mc-future-note" id="mcFutureNote">🔒 아직 오지 않은 날짜입니다 · <b>' + C.esc(M.MC_FUTURE_MSG) + '</b> (그 전에는 읽기만 됩니다)</div>' : '';
     return '<div class="date-nav">' +
       '<button type="button" class="btn ghost small" id="mcPrev" aria-label="이전 날" onclick="TG.missions.mcStep(-1)">◀</button>' +
       '<input class="input date-input" id="mcDateInput" type="date" value="' + sel + '" onchange="TG.missions.setMcDate(this.value)">' +
@@ -1597,6 +1688,7 @@
       '<div class="mc-date-label">' + C.fmtDay(sel) + '</div>' +
       M.donutHtml(me.key) +
       lateNote +
+      futureNote +
       allBtn +
       '<div class="mc-reads">' + mcBtns + '</div>' +
       '<div class="bar" style="margin:10px 0 4px"><div class="bar-fill" style="width:' + (cnt * 25) + '%"></div></div>' +
@@ -1606,16 +1698,28 @@
       calHtml;
   };
 
-  /* 기도 10분 — 올해 누적 (완료 횟수 × 10분) */
+  /* 기도 10분 — 올해 누적 (인정 일수 × 10분 · 하루 여러 번 완료해도 인정은 1회) */
   M.prayerYearStats = function (ukey, year) {
     var p = (C.data.together_mission_prayer || {})[ukey] || {};
-    var count = 0;
+    var count = 0, records = 0;
     for (var d in p) {
       if (!d || String(d).slice(0, 4) !== String(year)) continue;
-      var day = p[d] || {};
-      for (var k in day) if (day[k]) count++;
+      var day = p[d] || {}, dayN = 0;
+      for (var k in day) if (day[k]) dayN++;
+      if (dayN > 0) { count++; records += dayN; }
     }
-    return { year: String(year), count: count, minutes: count * 10 };
+    return { year: String(year), count: count, records: records, minutes: count * 10 };
+  };
+  /* 그 날 기도 기록 중 가장 먼저 완료한 기록의 키 — 나머지는 '추가(인정 1회)' 안내 */
+  M.prayerFirstKey = function (ukey, date) {
+    var day = ((C.data.together_mission_prayer || {})[ukey] || {})[date] || {};
+    var best = '', bt = Infinity;
+    for (var k in day) {
+      if (!day[k]) continue;
+      var t = (day[k] && day[k].completedAt) || 0;
+      if (!best || t < bt || (t === bt && k < best)) { best = k; bt = t; }
+    }
+    return best;
   };
   M.fmtPrayerTotal = function (count) {
     var mins = (Number(count) || 0) * 10;
@@ -1637,8 +1741,10 @@
       var p2 = C.tsFmt(r && r.completedAt || 0);
       var when = showDate ? C.fmtShort(date) + ' ' : '';
       var late = M.prayerRecLate(date, r);
-      return '<div class="pr-rec" data-pk="' + C.esc(k) + '" data-date="' + date + '">' +
+      var dup = M.prayerFirstKey(me.key, date) !== k;
+      return '<div class="pr-rec' + (dup ? ' dup-day' : '') + '" data-pk="' + C.esc(k) + '" data-date="' + date + '">' +
         '<span class="pill ' + (late ? 'late' : 'ok') + '">✓ ' + when + (p2 ? p2.slice(11) : '완료') + (late ? ' <em class="late-inline">지각</em>' : '') + '</span>' +
+        (dup ? ' <span class="dup-badge dup-day-badge">추가 · 인정 1회</span>' : '') +
         '<button type="button" class="mini-btn danger pr-cancel" data-pk="' + C.esc(k) + '" data-date="' + date + '" onclick="TG.missions.cancelPrayer(\'' + date + '\',\'' + C.esc(k) + '\')">취소</button></div>';
     };
     var todayHtml = todayKeys.length ? todayKeys.map(function (k) { return recRow(today, k, todayPr[k], false); }).join('') : '<span class="muted small">아직 없음</span>';
@@ -1651,9 +1757,11 @@
     var weekHtml = wkRecs.length ? wkRecs.map(function (x) { return recRow(x.date, x.key, x.rec, true); }).join('') : '<span class="muted small">아직 없음</span>';
     var yr = today.slice(0, 4);
     var ys = M.prayerYearStats(me.key, yr);
+    var wkAccepted = M.acceptedDays('prayer', me.key, wkStart, today);
     var yearCard = '<div class="card prayer-year-card" id="prayerYearCard">' +
-      '<div class="prayer-year-top"><span class="prayer-year-title">📅 ' + C.esc(yr) + '년 기도 누적</span><span class="prayer-year-sub">1회 = 10분</span></div>' +
+      '<div class="prayer-year-top"><span class="prayer-year-title">📅 ' + C.esc(yr) + '년 기도 누적</span><span class="prayer-year-sub">1회 = 10분 · 하루 1회 인정</span></div>' +
       '<div class="prayer-year-val"><b id="prayerYearCount">' + ys.count + '회</b><span class="prayer-year-dot">·</span><b id="prayerYearTime">' + C.esc(M.fmtPrayerTotal(ys.count)) + '</b></div>' +
+      '<div class="muted small" id="prayerYearRecords">기도 완료 기록 ' + ys.records + '건 · 하루에 여러 번 완료해도 인정은 1회</div>' +
       '</div>';
     return '<div class="timer-wrap"><div class="timer" id="prTimer">' + fmtRemain(prMs) + '</div>' +
       '<div class="timer-state" id="prTimerState">' + (prState.running ? '진행 중 · 화면을 꺼도 종료 시각 기준으로 이어집니다' : (prSec === 0 ? '완료!' : (prSec < 600 ? '일시정지' : '10분 동안 기도해요'))) + '</div></div>' +
@@ -1664,8 +1772,8 @@
       '</div>' +
       yearCard +
       '<div class="foot-note">10분(600초)을 채우면 자동으로 성공 기록이 저장됩니다 · 팝업을 닫아도 타이머는 계속되고 완료 시 진동·알림음으로 알려 드려요 · 완료 기록은 <b>취소</b>로 되돌릴 수 있어요</div>' +
-      '<div class="prayer-log" id="prayerTodayLog"><div class="sub-title">오늘 완료 ' + todayKeys.length + '회</div>' + todayHtml + '</div>' +
-      '<div class="prayer-log" id="prayerWeekLog"><div class="sub-title">이번 주 완료 ' + wkRecs.length + '회</div>' + weekHtml + '</div>';
+      '<div class="prayer-log" id="prayerTodayLog"><div class="sub-title">오늘 완료 ' + todayKeys.length + '회' + (todayKeys.length > 1 ? ' · 인정 1회' : '') + '</div>' + todayHtml + '</div>' +
+      '<div class="prayer-log" id="prayerWeekLog"><div class="sub-title">이번 주 완료 ' + wkRecs.length + '회' + (wkRecs.length > wkAccepted ? ' · 인정 ' + wkAccepted + '회' : '') + '</div>' + weekHtml + '</div>';
   };
   /* 기도 완료 기록 취소 (본인 기록 또는 오너) */
   M.cancelPrayer = function (date, pk, ukey) {
@@ -1704,6 +1812,7 @@
       '<button type="button" class="btn primary" id="pieceSaveBtn" onclick="TG.missions.savePiece()">' + (edP ? '묵상 수정 저장' : '묵상 등록') + '</button>' +
       (edP ? '<button type="button" class="btn ghost" onclick="TG.missions.cancelEditPiece()">취소</button>' : '') +
       '</div>' +
+      '<div class="foot-note" id="pieceOnceNote">하루에 여러 번 올려도 미션 인정은 1회 · 올린 글은 모두 보관돼요</div>' +
       M.allListHtml('piece');
   };
 
@@ -1720,6 +1829,7 @@
       '<button type="button" class="btn primary" id="thanksSaveBtn" onclick="TG.missions.saveThanks()">' + (edT ? '감사일기 수정 저장' : '감사일기 등록') + '</button>' +
       (edT ? '<button type="button" class="btn ghost" onclick="TG.missions.cancelEditThanks()">취소</button>' : '') +
       '</div>' +
+      '<div class="foot-note" id="thanksOnceNote">하루에 여러 번 올려도 미션 인정은 1회 · 올린 글은 모두 보관돼요</div>' +
       M.allListHtml('thanks');
   };
 
@@ -1743,8 +1853,9 @@
   M.summaryCardHtml = function (d, me, today) {
     var cfg = M.cfg(), cy = M.cycleStatus(me.key), k = d.k;
     var st = cy.status[k], freq = cfg[k].freq, weekly = freq === 'weekly';
+    var target = cfg[k].weeklyTarget, wInfo = cy.weeklyInfo ? cy.weeklyInfo[k] : null;
     var wkS = C.weekStart(today);
-    var statusLbl = st === 'done' ? (weekly ? '이번 주 완료 ✓' : '완료 ✓') : (st === 'doing' ? '진행 중' : '미완료');
+    var statusLbl = st === 'done' ? (weekly ? '이번 주 완료 ✓' : '완료 ✓') : (st === 'doing' ? (weekly && target > 1 ? '주 ' + target + '회 중 ' + ((wInfo && wInfo.count) || 0) + '회' : '진행 중') : '미완료');
     var pillCls = st === 'done' ? 'ok' : (st === 'doing' ? 'doing' : 'todo');
     var sub = '';
     if (k === 'mcheyne') {
@@ -1757,14 +1868,16 @@
       var nP = 0; for (var pkk in myP) if (myP[pkk]) nP++;
       if (s.running) sub = '남은 시간 <span class="msum-time" id="missionPrayerTime">' + fmtRemain(ms) + '</span>';
       else if (ms > 0 && ms < TIMER_MS) sub = '일시정지 <span class="msum-time" id="missionPrayerTime">' + fmtRemain(ms) + '</span>';
-      else if (nP > 0) sub = '오늘 완료 ' + nP + '회 · 10분 기도 기록';
+      else if (nP > 0) sub = '오늘 완료 ' + nP + '회' + (nP > 1 ? ' · 인정 1회' : ' · 10분 기도 기록');
       else sub = '10분 타이머로 기도해요';
     } else {
+      /* 1225-56: 글은 모두 보존·표시하되 미션 인정은 하루 1회 */
       var tN = M.countMyEntries(k, me.key, today, today);
-      var wN = M.countMyEntries(k, me.key, wkS, today);
+      var tA = M.acceptedDays(k, me.key, today, today);
+      var wA = M.acceptedDays(k, me.key, wkS, today);
       var latest = M.latestMyEntry(k, me.key);
       var line = latest ? trunc(k === 'piece' ? latest.text : (latest.title || latest.text), 26) : '';
-      sub = '오늘 ' + tN + '건 · 이번 주 ' + wN + '건' + (line ? ' · <span class="msum-latest">' + C.esc(line) + '</span>' : '');
+      sub = '오늘 ' + tA + '회 인정 (작성 ' + tN + '건) · 이번 주 ' + wA + (weekly ? '/' + target : '') + '회' + (line ? ' · <span class="msum-latest">' + C.esc(line) + '</span>' : '');
     }
     var label = k === 'mcheyne' ? '① 성경읽기 <span class="msum-small">맥체인 1독</span>'
       : k === 'prayer' ? '② 기도 10분'
@@ -1774,7 +1887,7 @@
     return '<button type="button" class="card mission-sum sum-' + st + '" id="' + cardId + '" data-k="' + k + '" onclick="TG.missions.openMission(\'' + k + '\')">' +
       '<span class="msum-ico">' + d.icon + '</span>' +
       '<span class="msum-main"><span class="msum-top"><b class="msum-name">' + label + '</b>' +
-      '<span class="msum-freq">' + M.freqLabel(freq) + '</span>' +
+      '<span class="msum-freq">' + M.freqLabel(freq, target) + '</span>' +
       '<span class="pill ' + pillCls + '">' + statusLbl + '</span></span>' +
       '<span class="msum-sub">' + sub + '</span></span>' +
       '<span class="chev">›</span></button>';
@@ -1842,9 +1955,8 @@
   };
   M.setMcDate = function (d) {
     if (!C.isYmd(d)) return;
-    var t = C.today();
+    /* 1225-56: 미래 날짜도 열어 볼 수는 있지만 체크는 잠김(내일 00:00 이후 해제) */
     if (d < '2020-01-01') d = '2020-01-01';
-    if (d > t) { C.toast('아직 오지 않은 날짜입니다.', 'info'); d = t; }
     var top = (M.sheetKey === 'mcheyne' && M.mcCalOpen) ? M._sheetScrollTop() : null;
     M.mcDate = d; M.mcMonth = d.slice(0, 7);
     if (M.sheetKey === 'mcheyne') { M.renderSheetBody(); if (top !== null) M._restoreSheetScroll(top); }
@@ -1856,11 +1968,12 @@
     try {
       var me = C.auth.me(); if (!me) return;
       var ymd = M.mcDate || C.today();
+      if (M.isMcFuture(ymd)) { C.toast(M.MC_FUTURE_MSG, 'info'); return; }
       var was = !!M.mcheyneState(me.key, ymd)[i];
       await M.toggleMcheyne(ymd, i);
       if (!was && M.isLateFor('mcheyne', ymd)) C.toast(LATE_TOAST, 'info');
       M.refreshViews();
-    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', e.future ? 'info' : 'error'); }
   };
   /* 본문 뷰어 등 외부에서 특정 날짜·구절 체크 토글 (토스트는 호출자가 처리) */
   M.mcToggleAt = async function (ymd, i) {
@@ -1868,13 +1981,14 @@
       await M.toggleMcheyne(ymd, i);
       if (M.refreshViews) M.refreshViews();
       return true;
-    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', e.future ? 'info' : 'error'); return false; }
   };
   /* 성경읽기 4본문 전체 체크 / 해제 */
   M.mcSetAll = async function (on) {
     try {
       var me = C.auth.me(); if (!me) return false;
       var ymd = M.mcDate || C.today();
+      if (M.isMcFuture(ymd)) { C.toast(M.MC_FUTURE_MSG, 'info'); return false; }
       if (!M.refsOf(ymd, me.key)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
       var sub = 'together_mission_mcheyne/' + me.key + '/' + ymd;
       var late = on ? M.isLateFor('mcheyne', ymd) : false;
@@ -2254,7 +2368,7 @@
       '<tbody>' + settleRows + '</tbody>' +
       (rep.users.length ? '<tfoot><tr><td><b>전체 합계</b></td><td id="weekDailyTotal"><b>' + C.won(totDaily) + '</b></td><td id="weekWeeklyTotal"><b>' + C.won(totWeekly) + '</b></td><td id="weekTotalFine" class="week-user-total"><b>' + C.won(totDaily + totWeekly) + '</b></td></tr></tfoot>' : '') +
       '</table></div>' +
-      '<div class="foot-note">일별 미션 = 지난 날 실패 일수 × 벌금(오늘은 진행 중, 미부과) · 주별 미션 = 그 주(월~일) 미완료 시 × 벌금(이번 주는 진행 중, 미부과) · 시작 기준일(' + C.esc(rep.startDate) + ') 이전은 미부과<br>본인 정산은 <b>내 미션</b>의 정산 입력에서 각자 기록하며, 이 화면에는 참여자별 <b>본인 정산 완료 · 미정산분</b>이 표시됩니다<br><b class="late-note-strong">⏰ 자정(23:59) 마감 · 지난 날 뒤늦은 체크는 진도만 반영, 벌금은 부과</b></div>' +
+      '<div class="foot-note">일별 미션 = 지난 날 실패 일수 × 벌금(오늘은 진행 중, 미부과) · 주별 미션 = 그 주(월~일) 목표 횟수(주 N회) 미달 시 부족 횟수 × 벌금(이번 주는 진행 중, 미부과) · 시작 기준일(' + C.esc(rep.startDate) + ') 이전은 미부과<br>본인 정산은 <b>내 미션</b>의 정산 입력에서 각자 기록하며, 이 화면에는 참여자별 <b>본인 정산 완료 · 미정산분</b>이 표시됩니다<br><b class="late-note-strong">⏰ 자정(23:59) 마감 · 지난 날 뒤늦은 체크는 진도만 반영, 벌금은 부과</b></div>' +
       '</div>';
 
     var totalHtml = '<div class="card total-fine-card" id="totalFineCard">' +
@@ -2271,8 +2385,8 @@
       var prog = M.mcProgress(u.key);
       var rows = M.DEFS.map(function (d) {
         var m = u.missions[d.k];
-        var progTxt = m.inProgress ? '<span class="pill ' + (m.inProgressOk ? 'ok' : 'doing') + '">진행 중' + (m.inProgressOk ? ' ✓완료' : '') + '</span>' : '';
-        return '<div class="fine-row"><span class="fine-m">' + d.icon + ' ' + d.name + ' <span class="muted small">' + M.freqLabel(m.freq) + '</span></span>' +
+        var progTxt = m.inProgress ? '<span class="pill ' + (m.inProgressOk ? 'ok' : 'doing') + '">진행 중' + (m.freq === 'weekly' && m.weeklyTarget > 1 ? ' ' + m.inProgressCount + '/' + m.weeklyTarget : '') + (m.inProgressOk ? ' ✓완료' : '') + '</span>' : '';
+        return '<div class="fine-row"><span class="fine-m">' + d.icon + ' ' + d.name + ' <span class="muted small">' + M.freqLabel(m.freq, m.weeklyTarget) + '</span></span>' +
           '<span class="fine-n">성공 <b class="ok-text">' + m.ok + '</b> · 실패 <b>' + m.fail + '</b> ' + progTxt + '</span>' +
           '<span class="fine-amt' + (m.fine > 0 ? ' has' : '') + '">' + C.won(m.fine) + '</span></div>';
       }).join('');
@@ -2315,13 +2429,14 @@
     var items = [];
     var pieceDupMap = M.pieceDupMap();
     var pieceOrderMap = M.entryOrderMap('piece'), thanksOrderMap = M.entryOrderMap('thanks');
+    var pieceDayDup = M.dupDayMap('piece'), thanksDayDup = M.dupDayMap('thanks'), todayF = C.today();
     for (var id in C.data.together_mission_piece) {
       var p = C.data.together_mission_piece[id]; if (!p || !inPeriod(p.date)) continue;
-      items.push({ kind: 'piece', date: p.date, ts: p.createdAt || 0, user: M.userName(p.userKey), html: '<div class="feed-title">📖 ' + M.entryNoBadge(pieceOrderMap[id]) + C.esc(trunc(p.text, 60)) + '</div>' + (p.link ? '<a class="feed-link" href="' + C.esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link) + '" target="_blank" rel="noopener" title="' + C.esc(p.link) + '">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</a>' + M.pieceDupBadge(pieceDupMap[id]) : '') });
+      items.push({ kind: 'piece', date: p.date, ts: p.createdAt || 0, user: M.userName(p.userKey), html: '<div class="feed-title">📖 ' + M.entryNoBadge(pieceOrderMap[id]) + C.esc(trunc(p.text, 60)) + M.dupDayBadge(pieceDayDup[id], p.date, todayF) + '</div>' + (p.link ? '<a class="feed-link" href="' + C.esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link) + '" target="_blank" rel="noopener" title="' + C.esc(p.link) + '">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</a>' + M.pieceDupBadge(pieceDupMap[id]) : '') });
     }
     for (var tid in C.data.together_mission_thanks) {
       var t = C.data.together_mission_thanks[tid]; if (!t || !inPeriod(t.date)) continue;
-      items.push({ kind: 'thanks', date: t.date, ts: t.createdAt || 0, user: M.userName(t.userKey), html: (t.title ? '<div class="feed-title">🙏 ' + M.entryNoBadge(thanksOrderMap[tid]) + C.esc(trunc(t.title, 60)) + '</div>' : '<div class="feed-title">🙏 ' + M.entryNoBadge(thanksOrderMap[tid]) + '감사일기</div>') + (t.text ? '<div class="feed-body">' + C.esc(trunc(t.text, 60)) + '</div>' : '') });
+      items.push({ kind: 'thanks', date: t.date, ts: t.createdAt || 0, user: M.userName(t.userKey), html: (t.title ? '<div class="feed-title">🙏 ' + M.entryNoBadge(thanksOrderMap[tid]) + C.esc(trunc(t.title, 60)) + M.dupDayBadge(thanksDayDup[tid], t.date, todayF) + '</div>' : '<div class="feed-title">🙏 ' + M.entryNoBadge(thanksOrderMap[tid]) + '감사일기' + M.dupDayBadge(thanksDayDup[tid], t.date, todayF) + '</div>') + (t.text ? '<div class="feed-body">' + C.esc(trunc(t.text, 60)) + '</div>' : '') });
     }
     var mcAll = C.data.together_mission_mcheyne || {};
     for (var uk in mcAll) {
@@ -2340,7 +2455,7 @@
         var dayMap = pm2[dt2] || {}; var ks = Object.keys(dayMap).filter(function (k) { return !!dayMap[k]; });
         if (!ks.length) continue;
         var lastTs = 0; ks.forEach(function (k) { lastTs = Math.max(lastTs, dayMap[k].completedAt || 0); });
-        items.push({ kind: 'prayer', date: dt2, ts: lastTs, user: M.userName(uk2), html: '<div class="feed-body">⏱ 기도 10분 ' + ks.length + '회 완료</div>' });
+        items.push({ kind: 'prayer', date: dt2, ts: lastTs, user: M.userName(uk2), html: '<div class="feed-body">⏱ 기도 10분 ' + ks.length + '회 완료' + (ks.length > 1 ? ' · 인정 1회' : '') + '</div>' });
       }
     }
     if (fk !== 'all') items = items.filter(function (x) { return x.kind === fk; });
@@ -2354,11 +2469,11 @@
     return '<div class="seg m-period-seg">' + periodBtns + '</div>' + weekPick +
       totalHtml + settleCard + cards + histHtml +
       '<div class="criteria card"><div class="sub-title">주간 정산 기준 (월~일)</div><ul class="crit-list">' +
-      '<li><b>정산 단위</b>: 매주 월요일~일요일 한 주. 일별 미션과 주별(주 1회) 미션을 모두 합산해 그 주에 정산합니다.</li>' +
+      '<li><b>정산 단위</b>: 매주 월요일~일요일 한 주. 일별 미션과 주별(주 N회) 미션을 모두 합산해 그 주에 정산합니다.</li>' +
       '<li><b>일별 미션</b>: 기준일~어제까지 지나간 날마다 성공/실패 판정, 오늘은 <b>진행 중</b>(벌금 미부과).</li>' +
-      '<li><b>주별 미션</b>: 그 주(월~일) 동안 1회 이상 완료하면 성공. 이번 주는 <b>진행 중</b>(미부과).</li>' +
-      '<li><b>마감</b>: 매일 미션은 그날 <b>밤 12시(23:59)</b>, 주 1회 미션은 <b>일요일 밤 12시(23:59)</b> 마감. 지난 날 뒤늦게 체크·등록해도 진도·기록은 남지만 <b>지각</b> 표시와 함께 벌금이 부과됩니다.</li>' +
-      '<li>맥체인은 그날 <b>4본문을 모두</b> 읽어야 성공(주 1회 모드에서는 한 주에 하루라도 4본문 완료 시 성공) · 기도는 10분 타이머 완료 기록이 있으면 성공.</li>' +
+      '<li><b>주별 미션</b>: 그 주(월~일)에 <b>목표 횟수(주 N회)</b> 이상 서로 다른 날 완료하면 성공. 부족한 횟수만큼 벌금(1회당 벌금). 이번 주는 <b>진행 중</b>(미부과).</li>' +
+      '<li><b>마감</b>: 매일 미션은 그날 <b>밤 12시(23:59)</b>, 주 N회 미션은 <b>일요일 밤 12시(23:59)</b> 마감. 지난 날 뒤늦게 체크·등록해도 진도·기록은 남지만 <b>지각</b> 표시와 함께 벌금이 부과됩니다.</li>' +
+      '<li>맥체인은 그날 <b>4본문을 모두</b> 읽어야 성공(주 N회 모드에서는 한 주에 목표 횟수만큼 4본문 완료 시 성공) · 기도는 10분 타이머 완료 기록이 있으면 성공 · <b>조각말씀·기도·감사일기는 하루에 여러 번 기록해도 인정은 1일 1회</b>(글·기록은 모두 보관).</li>' +
       '<li>벌금 = 실패 횟수 × 미션별 벌금(기본 1,000원) · 시작 기준일(' + rep.startDate + ') 이전은 계산하지 않습니다.</li></ul></div>' +
       '<div class="card feed-card"><div class="card-head"><div class="card-title">📋 최근 수행 요약</div><span class="muted small">' + items.length + '건' + (items.length > FEED_MAX ? ' 중 최근 ' + FEED_MAX + '건' : '') + '</span></div>' + feedBtns + '<div class="feed-list" id="feedList">' + feed + '</div>' +
       '<div class="foot-note">전체 글은 내 미션 탭의 조각말씀·감사일기 팝업에서 볼 수 있습니다 · 정산 금액은 위 정산표 기준입니다.</div></div>';
@@ -2398,12 +2513,17 @@
     var cfg = M.cfg();
     var rows = M.DEFS.map(function (d) {
       var c = cfg[d.k];
-      return '<div class="cfg-row">' +
+      /* 1225-56: 주 목표 횟수 1~7회 — 7회=매일, 1~6회=주 N회(한 주에 서로 다른 날 N회) */
+      var selVal = c.freq === 'weekly' ? (c.weeklyTarget >= 7 ? 'daily' : String(c.weeklyTarget)) : 'daily';
+      var opts = '';
+      for (var n = 1; n <= 6; n++) opts += '<option value="' + n + '"' + (selVal === String(n) ? ' selected' : '') + '>주 ' + n + '회</option>';
+      opts += '<option value="daily"' + (selVal === 'daily' ? ' selected' : '') + '>매일 (주 7회)</option>';
+      opts += '<option value="weekly" hidden' + (selVal === 'weekly' ? ' selected' : '') + '>주 1회</option>';
+      return '<div class="cfg-row" data-mk="' + d.k + '">' +
         '<div class="cfg-name">' + d.icon + ' ' + d.name + '<div class="muted small">' + d.hint + '</div></div>' +
         '<div class="cfg-inputs">' +
-        '<label class="cfg-lab">주기<select class="input" id="cfgFreq_' + d.k + '"' + (can ? '' : ' disabled') + '>' +
-        '<option value="daily"' + (c.freq === 'daily' ? ' selected' : '') + '>매일</option>' +
-        '<option value="weekly"' + (c.freq === 'weekly' ? ' selected' : '') + '>주 1회</option></select></label>' +
+        '<label class="cfg-lab">주 목표<select class="input" id="cfgFreq_' + d.k + '"' + (can ? '' : ' disabled') + '>' +
+        opts + '</select></label>' +
         '<label class="cfg-lab">벌금(원)<input class="input num" id="cfgFine_' + d.k + '" type="number" min="0" step="100" value="' + c.fine + '"' + (can ? '' : ' disabled') + '></label>' +
         '</div></div>';
     }).join('');
@@ -2416,7 +2536,7 @@
       '</div>' +
       rows +
       (can ? '<div class="btn-row"><button type="button" class="btn primary" id="cfgSaveBtn" onclick="TG.missions.saveConfig()">설정 저장</button></div>' : '') +
-      '<div class="foot-note">기본값: 조각말씀 매일 · 맥체인 매일 · 감사일기 주 1회 · 기도 10분 매일, 벌금 각 1,000원. 주기를 매일↔주 1회로 바꾸면 벌금 계산도 바로 바뀝니다.</div>' +
+      '<div class="foot-note">기본값: 조각말씀 매일(주 7회) · 맥체인 매일 · 감사일기 주 1회 · 기도 10분 매일, 벌금 각 1,000원. <b>주 1~6회</b>로 바꾸면 한 주(월~일)에 서로 다른 날 그 횟수 이상 기록해야 성공하며, 부족한 횟수만큼 벌금이 붙습니다. 하루에 여러 번 기록해도 미션 인정은 1회입니다.</div>' +
       '</div>' +
       M.mcPeriodHtml() +
       M.renderParticipantsCard();

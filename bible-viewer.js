@@ -524,8 +524,22 @@
     if (closeBtn) closeBtn.hidden = !all;
     if (all || !btn) return;
     var me = C.auth.me();
+    var M = C.missions;
+    /* 1225-56: 내일(미래 날짜) 맥체인은 아직 체크할 수 없게 잠금 — 자정(00:00)이 지나면 열린다 */
+    var future = !!(M && M.isMcFuture && M.isMcFuture(B.state.ymd));
+    if (future) {
+      btn.disabled = true;
+      btn.classList.add('locked');
+      btn.classList.remove('done');
+      btn.textContent = '🔒 ' + (M.MC_FUTURE_MSG || '내일(00:00 이후)부터 체크할 수 있어요');
+      try { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-disabled', 'true'); } catch (e) {}
+      return;
+    }
+    btn.disabled = false;
+    btn.classList.remove('locked');
+    try { btn.removeAttribute('aria-disabled'); } catch (e) {}
     var done = false;
-    if (me && C.missions && C.missions.mcheyneState) done = !!C.missions.mcheyneState(me.key, B.state.ymd)[B.state.idx];
+    if (me && M && M.mcheyneState) done = !!M.mcheyneState(me.key, B.state.ymd)[B.state.idx];
     btn.textContent = done ? '읽음 완료 ✓' : '✓ 이 구절 읽음 체크';
     btn.classList.toggle('done', done);
     try { btn.setAttribute('aria-pressed', done ? 'true' : 'false'); } catch (e) {}
@@ -662,6 +676,11 @@
     var M = C.missions;
     var ymd = B.state.ymd, idx = B.state.idx;
     if (!M || !M.refsOf || !M.refsOf(ymd)) { C.toast('이 날짜는 맥체인 읽기표에 없습니다.', 'info'); return Promise.resolve(false); }
+    if (M.isMcFuture && M.isMcFuture(ymd)) {
+      C.toast(M.MC_FUTURE_MSG || '내일(00:00 이후)부터 체크할 수 있어요', 'info');
+      B.updateCheckBtn();
+      return Promise.resolve(false);
+    }
     var was = !!M.mcheyneState(me.key, ymd)[idx];
     var p;
     try { p = M.toggleMcheyne(ymd, idx); } // 낙관적 로컬 반영은 이 호출 안에서 동기(0ms)로 끝난다

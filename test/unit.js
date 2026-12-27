@@ -2140,22 +2140,26 @@ function makeFirebase() {
   ok(!!doc.getElementById('prayerYearCard'), '기도 타이머 팝업에 연간 누적 카드');
   has(doc.getElementById('prayerYearCard').textContent, '2026년 기도 누적', 'YYYY년 기도 누적 라벨');
   const ys0 = M.prayerYearStats(ownerKey, '2026');
-  eq(doc.getElementById('prayerYearCount').textContent, ys0.count + '회', '기도 연간 완료 횟수 표시');
+  eq(doc.getElementById('prayerYearCount').textContent, ys0.count + '회', '기도 연간 인정 횟수 표시');
   eq(doc.getElementById('prayerYearTime').textContent, M.fmtPrayerTotal(ys0.count), '기도 연간 누적 시간 표시');
+  has(doc.getElementById('prayerYearRecords').textContent, '기도 완료 기록 ' + ys0.records + '건', '1225-56: 기도 완료 기록 건수 표시');
   await C.db.post('together_mission_prayer/' + ownerKey + '/2025-12-31', { sec: 600, completedAt: 5000 });
   eq(M.prayerYearStats(ownerKey, '2026').count, ys0.count, '다른 해(2025) 기도 기록은 2026 누적에서 제외');
   M.stopAlarm(true); await flush(6); if (C._ignorePop) C._ignorePop = 0;
   await M.prComplete(Date.now() - 100); await flush(14);
-  ok(M.prayerYearStats(ownerKey, '2026').count === ys0.count + 1, '기도 완료 → 연간 누적 +1');
-  eq(doc.getElementById('prayerYearCount').textContent, (ys0.count + 1) + '회', '기도 완료 후 팝업 연간 횟수 즉시 갱신');
-  eq(doc.getElementById('prayerYearTime').textContent, M.fmtPrayerTotal(ys0.count + 1), '기도 완료 후 팝업 누적 시간 즉시 갱신');
+  ok(M.prayerYearStats(ownerKey, '2026').count === ys0.count, '1225-56: 같은 날 기도 추가 완료 → 인정 횟수는 그대로(하루 1회)');
+  ok(M.prayerYearStats(ownerKey, '2026').records === ys0.records + 1, '1225-56: 기도 완료 기록은 1건 추가로 보존');
+  eq(doc.getElementById('prayerYearCount').textContent, ys0.count + '회', '기도 완료 후 팝업 연간 인정 횟수 즉시 갱신');
+  eq(doc.getElementById('prayerYearTime').textContent, M.fmtPrayerTotal(ys0.count), '기도 완료 후 팝업 누적 시간 즉시 갱신');
+  eq(doc.getElementById('prayerYearRecords').textContent, '기도 완료 기록 ' + (ys0.records + 1) + '건 · 하루에 여러 번 완료해도 인정은 1회', '기도 완료 후 기록 건수 즉시 갱신');
   M.stopAlarm(true); await flush(10); if (C._ignorePop) C._ignorePop = 0;
   const todayPrayKeys = Object.keys(((C.data.together_mission_prayer || {})[ownerKey] || {})['2026-12-22'] || {});
   const lastPK = todayPrayKeys[todayPrayKeys.length - 1];
   M.cancelPrayer('2026-12-22', lastPK);
   ok(!!doc.getElementById('confirmOk'), '기도 완료 취소 확인 모달');
   doc.getElementById('confirmOk').click(); await flush(20);
-  ok(M.prayerYearStats(ownerKey, '2026').count === ys0.count, '기도 완료 취소 → 연간 누적 -1');
+  ok(M.prayerYearStats(ownerKey, '2026').records === ys0.records, '1225-56: 기도 완료 취소 → 기록 건수 -1');
+  ok(M.prayerYearStats(ownerKey, '2026').count === ys0.count, '기도 완료 취소 → 연간 인정 횟수 유지(하루 1회)');
   eq(doc.getElementById('prayerYearCount').textContent, ys0.count + '회', '기도 취소 후 팝업 연간 횟수 즉시 갱신');
   await C.db.del('together_mission_prayer/' + ownerKey + '/2025-12-31');
   M.closeMission(true); await sleep(220); await flush(14); if (C._ignorePop) C._ignorePop = 0;
@@ -2589,11 +2593,11 @@ function makeFirebase() {
     has(cssP, '.fp-pv[data-design="dark"] .fp-pill { color: #14213a;', '모던다크 날짜 뱃지 어두운 글씨색(#14213a) 대비 규칙 유지');
     has(cssP, '.fp-pv[data-design="pastel"] { background: linear-gradient(160deg,#FDF3E3,#FDE8EF 55%,#E6F0FD); }', '파스텔 그라데이션 배경');
     has(cssP, '.fp-ov [hidden] { display: none !important; }', '포스터 내부 hidden 강제 숨김');
-    has(idxP, 'fellowship-poster.js?v=1225-55"></script>\n<script src="fellowship.js?v=1225-55', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
-    has(idxP, 'styles.css?v=1225-55', 'index.html: styles.css?v=1225-55');
-    has(swP, "var CACHE = 'together-v1225-55'", 'sw.js CACHE 1225-54');
+    has(idxP, 'fellowship-poster.js?v=1225-56"></script>\n<script src="fellowship.js?v=1225-56', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
+    has(idxP, 'styles.css?v=1225-56', 'index.html: styles.css?v=1225-56');
+    has(swP, "var CACHE = 'together-v1225-56'", 'sw.js CACHE 1225-54');
     has(swP, "'fellowship-poster.js'", 'sw.js 프리캐시 목록에 fellowship-poster.js');
-    eq(C.VERSION, '1225-55', 'core VERSION 1225-54');
+    eq(C.VERSION, '1225-56', 'core VERSION 1225-54');
     has(cssP, '@page fmportrait { size: A4 portrait; margin: 10mm; }', '월간교제록 @page A4 portrait · 여백 10mm');
     has(cssP, 'body:has(#fmSheet) .fm-toolbar, body:has(#fmSheet) .fm-noprint { display: none !important; }', '월간교제록 인쇄 시 버튼·도구 숨김');
     has(cssP, '.f-seg5 .seg-btn', '교제록 5개 서브탭 스타일');
@@ -3110,10 +3114,10 @@ function makeFirebase() {
     const setI = (id, v) => { const e = doc.getElementById(id); e.value = v; e.dispatchEvent(new win.Event('input', { bubbles: true })); };
 
     /* 캐시 1225-51 */
-    has(idx51, 'fellowship.js?v=1225-55', 'index.html: fellowship.js?v=1225-55');
-    has(idx51, 'styles.css?v=1225-55', 'index.html: styles.css?v=1225-55');
-    has(sw51, "var CACHE = 'together-v1225-55'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-55', 'core VERSION 1225-54');
+    has(idx51, 'fellowship.js?v=1225-56', 'index.html: fellowship.js?v=1225-56');
+    has(idx51, 'styles.css?v=1225-56', 'index.html: styles.css?v=1225-56');
+    has(sw51, "var CACHE = 'together-v1225-56'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-56', 'core VERSION 1225-54');
 
     /* 데이터(2027-02·2027-03 — 다른 절이 쓰지 않는 달): 2월 부서교제 기록+일정 / 3월 부서교제 일정+중복 기록 · 기도회(제외) · 임원 일정(임원 단어) · 심방 */
     await C.db.set('together_fellowship/fm51_n_dept', { type: 'dept', date: '2027-02-13', title: '2월 생활교제', people: ['김임원b'], body: '나눔', createdAt: 10 });
@@ -3220,10 +3224,10 @@ function makeFirebase() {
     const sw52 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
     /* 캐시 1225-53 */
-    has(idx52, 'styles.css?v=1225-55', 'index.html: styles.css?v=1225-55');
-    has(idx52, 'events.js?v=1225-55', 'index.html: events.js?v=1225-55');
-    has(sw52, "var CACHE = 'together-v1225-55'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-55', 'core VERSION 1225-54');
+    has(idx52, 'styles.css?v=1225-56', 'index.html: styles.css?v=1225-56');
+    has(idx52, 'events.js?v=1225-56', 'index.html: events.js?v=1225-56');
+    has(sw52, "var CACHE = 'together-v1225-56'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-56', 'core VERSION 1225-54');
 
     /* 카드 HTML: 체크리스트 있는 일정 → 접힌 요약(.ev-card-sum) 안에 바로 표시 */
     const evChk = { id: 'e_52_chk', title: '겨울 수련회 준비', typeId: 'youth', start: '2027-01-09', end: '', time: '18:00', place: '본당', note: '', author: '최성영', checklist: [{ text: '차량 준비', done: true }, { text: '식사 준비', done: false }, { text: '기도제목 나누기', done: false }] };
@@ -3261,11 +3265,11 @@ function makeFirebase() {
     const css53 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx53 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw53 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx53, 'fellowship.js?v=1225-55', 'index.html: fellowship.js?v=1225-55');
-    has(idx53, 'attendance.js?v=1225-55', 'index.html: attendance.js?v=1225-55');
-    has(idx53, 'styles.css?v=1225-55', 'index.html: styles.css?v=1225-55');
-    has(sw53, "var CACHE = 'together-v1225-55'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-55', 'core VERSION 1225-54');
+    has(idx53, 'fellowship.js?v=1225-56', 'index.html: fellowship.js?v=1225-56');
+    has(idx53, 'attendance.js?v=1225-56', 'index.html: attendance.js?v=1225-56');
+    has(idx53, 'styles.css?v=1225-56', 'index.html: styles.css?v=1225-56');
+    has(sw53, "var CACHE = 'together-v1225-56'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-56', 'core VERSION 1225-54');
     has(css53, '.member-order-bar[hidden] { display: none !important; }', 'CSS: 부서원 순서 저장 바 hidden 숨김');
     has(css53, '.f-offfilters', 'CSS: 임원교제 분류 필터 칩');
 
@@ -3512,11 +3516,11 @@ function makeFirebase() {
     const css54 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx54 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw54 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx54, 'fellowship.js?v=1225-55', 'index.html: fellowship.js?v=1225-55');
-    has(idx54, 'styles.css?v=1225-55', 'index.html: styles.css?v=1225-55');
-    has(idx54, 'attendance.js?v=1225-55', 'index.html: attendance.js?v=1225-55');
-    has(sw54, "var CACHE = 'together-v1225-55'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-55', 'core VERSION 1225-54');
+    has(idx54, 'fellowship.js?v=1225-56', 'index.html: fellowship.js?v=1225-56');
+    has(idx54, 'styles.css?v=1225-56', 'index.html: styles.css?v=1225-56');
+    has(idx54, 'attendance.js?v=1225-56', 'index.html: attendance.js?v=1225-56');
+    has(sw54, "var CACHE = 'together-v1225-56'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-56', 'core VERSION 1225-54');
     has(css54, '.off-dot', 'CSS: 임원교제 태그 색상 점');
     has(css54, '.f-photo-grid', 'CSS: 임원/심방 사진 썸네일 그리드');
     has(css54, '.att-badge.att-birth', 'CSS: 출석부 구원생일 배지');
@@ -3865,10 +3869,10 @@ function makeFirebase() {
     const att55 = fs.readFileSync(path.join(ROOT, 'attendance.js'), 'utf8');
     const core55 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     /* ---------- ① 버전 1225-55 ---------- */
-    has(idx55, 'fellowship.js?v=1225-55', '1225-55: index.html fellowship.js?v=1225-55');
-    has(idx55, 'attendance.js?v=1225-55', '1225-55: index.html attendance.js?v=1225-55');
-    has(sw55, "var CACHE = 'together-v1225-55'", '1225-55: sw.js CACHE together-v1225-55');
-    eq(C.VERSION, '1225-55', '1225-55: core VERSION');
+    has(idx55, 'fellowship.js?v=1225-56', '1225-55: index.html fellowship.js?v=1225-56');
+    has(idx55, 'attendance.js?v=1225-56', '1225-55: index.html attendance.js?v=1225-56');
+    has(sw55, "var CACHE = 'together-v1225-56'", '1225-55: sw.js CACHE together-v1225-56');
+    eq(C.VERSION, '1225-56', '1225-55: core VERSION');
     /* ---------- ② 정적 감사: PATCH 페이로드에 중첩 객체 패턴 제거 ---------- */
     has(fel55, "patches[e.id + '/officerTypeId'] = target.id;", '1225-55: saveOfficerTypes 평탄 키 e.id/officerTypeId');
     has(fel55, "patches[e.id + '/officerType'] = target.name;", '1225-55: saveOfficerTypes 평탄 키 e.id/officerType');
@@ -4004,6 +4008,232 @@ function makeFirebase() {
     F.state.officer = { q: '', from: '', to: '', kind: '' };
     C.ui.tab = 'home'; C.ui.fellowshipType = 'events';
     await flush(4);
+  }
+
+  /* ============ 30.12. 1225-56: 미션 주 목표(주 1~7회) · 조각/기도/감사 일 1회 인정 · 맥체인 내일 자정 잠금 ============ */
+  console.log('30.12) 1225-56 미션 주 목표·일 1회 인정·맥체인 자정 잠금');
+  {
+    const idx56 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw56 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const mis56 = fs.readFileSync(path.join(ROOT, 'missions.js'), 'utf8');
+    const bv56 = fs.readFileSync(path.join(ROOT, 'bible-viewer.js'), 'utf8');
+    has(idx56, 'missions.js?v=1225-56', '1225-56: index.html missions.js?v=1225-56');
+    has(sw56, "var CACHE = 'together-v1225-56'", '1225-56: sw.js CACHE together-v1225-56');
+    eq(C.VERSION, '1225-56', '1225-56: core VERSION 1225-56');
+    ok(mis56.indexOf('toISOString') < 0, '1225-56: missions.js 는 날짜 비교에 UTC toISOString 미사용');
+    has(mis56, 'M.isMcFuture = function', '1225-56: 맥체인 미래 날짜 잠금 판정 함수');
+    has(mis56, 'weeklyTarget', '1225-56: 미션 설정 weeklyTarget 저장');
+    has(bv56, 'M.isMcFuture', '1225-56: 성경 뷰어 읽음 체크 버튼도 미래 날짜 잠금');
+
+    const snap56 = JSON.parse(JSON.stringify(fb.db));
+    const prevToday56 = C.today;
+    const restoreKeys56 = ['together_mission_config', 'together_mission_piece', 'together_mission_thanks', 'together_mission_prayer', 'together_mission_mcheyne'];
+    const removeDummy56 = () => {
+      ['cfgStart', 'cfgLink', 'cfgFreq_piece', 'cfgFine_piece', 'cfgFreq_mcheyne', 'cfgFine_mcheyne', 'cfgFreq_thanks', 'cfgFine_thanks', 'cfgFreq_prayer', 'cfgFine_prayer'].forEach(id => { const el = doc.getElementById(id); if (el && el.parentNode === doc.body) el.parentNode.removeChild(el); });
+    };
+    const delRange56 = async (kind, ukey, from, to) => {
+      if (kind === 'piece' || kind === 'thanks') {
+        const col = kind === 'piece' ? C.data.together_mission_piece : C.data.together_mission_thanks;
+        for (const id of Object.keys(col || {})) { const e = col[id]; if (e && e.userKey === ukey && e.date >= from && e.date <= to) await C.db.del((kind === 'piece' ? 'together_mission_piece/' : 'together_mission_thanks/') + id); }
+      } else {
+        const root56 = kind === 'prayer' ? 'together_mission_prayer' : 'together_mission_mcheyne';
+        const mine56 = (C.data[root56] || {})[ukey] || {};
+        for (const d of C.rangeDays(from, to)) { if (mine56[d]) await C.db.del(root56 + '/' + ukey + '/' + d); }
+      }
+    };
+    try {
+      C.today = () => '2026-12-22';
+      if (!C.auth.me() || C.auth.me().id !== 'choe') { try { Auth._doLogout(); } catch (err) {} await Auth.login('choe', '5678', true); }
+      if (M.sheetKey) M.closeMission(true);
+
+      /* ---------- ① 주 목표 횟수(주 1~7회) 설정·저장·집계 ---------- */
+      removeDummy56();
+      C.ui.tab = 'mission'; C.ui.mView = 'config'; M.render(doc.getElementById('app')); await flush(2);
+      const sel56 = doc.getElementById('cfgFreq_piece');
+      ok(!!sel56 && sel56.tagName === 'SELECT', '1225-56: 미션 설정에 주 목표 선택칸(cfgFreq_piece)');
+      eq(Array.from(sel56.options).filter(o => !o.hidden).map(o => o.textContent), ['주 1회', '주 2회', '주 3회', '주 4회', '주 5회', '주 6회', '매일 (주 7회)'], '1225-56: 주 목표 선택지 1~6회 + 매일(주 7회)');
+      has(doc.getElementById('app').textContent, '주 목표', '1225-56: 설정 라벨 주 목표');
+      setInputs({ cfgStart: '2026-12-01', cfgLink: '', cfgFreq_piece: '2', cfgFine_piece: '1000', cfgFreq_mcheyne: 'daily', cfgFine_mcheyne: '1000', cfgFreq_thanks: '1', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
+      const logBefore56 = fb.log.length;
+      await M.saveConfig(); await flush(8);
+      const c56 = M.cfg();
+      eq([c56.piece.freq, c56.piece.weeklyTarget, c56.thanks.freq, c56.thanks.weeklyTarget, c56.mcheyne.freq, c56.mcheyne.weeklyTarget, c56.prayer.weeklyTarget], ['weekly', 2, 'weekly', 1, 'daily', 7, 7], '1225-56: 주 목표 저장 — 조각 주2회·감사 주1회·매일=주7회');
+      eq([fb.db.together_mission_config.piece.weeklyTarget, fb.db.together_mission_config.piece.freq, fb.db.together_mission_config.thanks.weeklyTarget, fb.db.together_mission_config.mcheyne.weeklyTarget], [2, 'weekly', 1, 7], '1225-56: together_mission_config/<미션>/weeklyTarget 저장');
+      eq(fb.log.slice(logBefore56).filter(l => l.m === 'PATCH' && l.p.indexOf('together_mission_config') >= 0), [], '1225-56: 설정 저장은 PATCH 중첩 없이 PUT(set) 1회');
+      ok(fb.log.slice(logBefore56).some(l => l.m === 'PUT' && l.p === 'together_mission_config'), '1225-56: together_mission_config PUT 저장');
+      ok(M.freqLabel('weekly', 2) === '주 2회' && M.freqLabel('weekly', 1) === '주 1회' && M.freqLabel('daily', 7) === '매일', '1225-56: 문구 주 N회 반영');
+      has(doc.getElementById('app').textContent, '주 2회', '1225-56: 설정 화면에 저장된 주 2회 표시');
+
+      /* 조각말씀: 같은 날 2건 작성 → 인정 1회, 다른 날 1건 더 → 주 2회 달성 */
+      await delRange56('piece', ownerKey, '2026-12-07', '2026-12-27');
+      await delRange56('thanks', ownerKey, '2026-12-07', '2026-12-27');
+      await delRange56('prayer', ownerKey, '2026-12-07', '2026-12-27');
+      await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-21', text: '1225-56 묵상 A', link: '', createdAt: 1000 });
+      await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-21', text: '1225-56 묵상 B', link: '', createdAt: 1001 });
+      await flush(4);
+      eq([M.allEntries('piece').filter(e => e.userKey === ownerKey && e.date === '2026-12-21').length, M.acceptedDays('piece', ownerKey, '2026-12-21', '2026-12-21')], [2, 1], '1225-56: 조각말씀 같은 날 2건 보존 · 인정은 1회');
+      let cy56 = M.cycleStatus(ownerKey);
+      eq([cy56.status.piece, cy56.weeklyInfo.piece.count, cy56.weeklyInfo.piece.target, cy56.weeklyCount, cy56.weeklyGoal], ['doing', 1, 2, 1, 3], '1225-56: 주 2회 중 1일 완료 → 진행 중(주간 합계 1/3: 조각 2회+감사 1회)');
+      eq(M.weeklyStatus().users.find(u => u.key === ownerKey).cells.piece.text, '1/2', '1225-56: 주간 현황표 주 2회 셀 1/2');
+      M.setView('mine'); await flush(4);
+      has(doc.getElementById('missionProgress').textContent, '1/3', '1225-56: 진행률 주간 목표 합계 1/3');
+      has(doc.getElementById('pieceCard').textContent, '주 2회', '1225-56: 조각말씀 카드 주 2회 배지');
+      has(doc.getElementById('pieceCard').textContent, '주 2회 중 1회', '1225-56: 조각말씀 카드 주 2회 중 1회');
+      await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-22', text: '1225-56 묵상 C', link: '', createdAt: 1002 });
+      await flush(4);
+      cy56 = M.cycleStatus(ownerKey);
+      eq([cy56.status.piece, cy56.weeklyInfo.piece.count, cy56.weeklyInfo.piece.done, cy56.weeklyCount, cy56.weeklyGoal], ['done', 2, true, 2, 3], '1225-56: 주 2회(12-21·12-22) 달성 → 완료');
+      eq(M.weeklyStatus().users.find(u => u.key === ownerKey).cells.piece.text, 'O', '1225-56: 주간 현황표 주 2회 달성 O');
+      await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-22', text: '1225-56 묵상 D', link: '', createdAt: 1003 });
+      await flush(4);
+      eq([M.allEntries('piece').filter(e => e.userKey === ownerKey && e.date === '2026-12-22').length, M.acceptedDays('piece', ownerKey, '2026-12-22', '2026-12-22'), M.cycleStatus(ownerKey).weeklyInfo.piece.count], [2, 1, 2], '1225-56: 같은 날 추가 작성해도 주간 인정 횟수 증가 0');
+      const dupPiece56 = M.allListHtml('piece');
+      has(dupPiece56, '오늘 이미 인정됨 (추가 작성)', '1225-56: 조각말씀 중복 날짜 안내 배지');
+      has(dupPiece56, '1225-56 묵상 C', '1225-56: 조각말씀 첫 글 보존');
+      has(dupPiece56, '1225-56 묵상 D', '1225-56: 조각말씀 추가 글도 보존·표시');
+      M.render(doc.getElementById('app')); await flush(2);
+      has(doc.getElementById('pieceCard').textContent, '오늘 1회 인정 (작성 2건)', '1225-56: 요약 카드 오늘 1회 인정(작성 2건)');
+
+      /* 감사일기: 같은 날 2건 → 인정 1회 */
+      await C.db.post('together_mission_thanks', { userKey: ownerKey, date: '2026-12-22', title: '1225-56 감사1', text: '첫 감사', createdAt: 2000 });
+      await C.db.post('together_mission_thanks', { userKey: ownerKey, date: '2026-12-22', title: '1225-56 감사2', text: '추가 감사', createdAt: 2001 });
+      await flush(4);
+      eq([M.allEntries('thanks').filter(e => e.userKey === ownerKey && e.date === '2026-12-22').length, M.acceptedDays('thanks', ownerKey, '2026-12-22', '2026-12-22'), M.cycleStatus(ownerKey).weeklyInfo.thanks.count], [2, 1, 1], '1225-56: 감사일기 같은 날 2건 보존 · 인정 1회');
+      const tHtml56 = M.allListHtml('thanks');
+      has(tHtml56, '오늘 이미 인정됨 (추가 작성)', '1225-56: 감사일기 중복 날짜 안내');
+      ok(tHtml56.indexOf('1225-56 감사1') >= 0 && tHtml56.indexOf('1225-56 감사2') >= 0, '1225-56: 감사일기 두 글 모두 보존·표시');
+
+      /* 기도: 같은 날 2회 완료 → 인정 1회 · 연간 누적은 인정 일수, 기록은 모두 보존 */
+      await C.db.del('together_mission_prayer/' + ownerKey + '/2026-11-30');
+      const pBefore56 = M.prayerYearStats(ownerKey, '2026');
+      await C.db.post('together_mission_prayer/' + ownerKey + '/2026-11-30', { sec: 600, completedAt: new Date(2026, 10, 30, 9, 0, 0).getTime(), late: false });
+      const pAfterOne56 = M.prayerYearStats(ownerKey, '2026');
+      await C.db.post('together_mission_prayer/' + ownerKey + '/2026-11-30', { sec: 600, completedAt: new Date(2026, 10, 30, 21, 0, 0).getTime(), late: false });
+      const pAfterTwo56 = M.prayerYearStats(ownerKey, '2026');
+      eq([pAfterOne56.count - pBefore56.count, pAfterTwo56.count - pBefore56.count, pAfterTwo56.records - pBefore56.records], [1, 1, 2], '1225-56: 기도 같은 날 2회 → 인정 1일 · 기록 2건 보존');
+      await C.db.post('together_mission_prayer/' + ownerKey + '/2026-12-22', { sec: 600, completedAt: new Date(2026, 11, 22, 7, 0, 0).getTime(), late: false });
+      await C.db.post('together_mission_prayer/' + ownerKey + '/2026-12-22', { sec: 600, completedAt: new Date(2026, 11, 22, 20, 0, 0).getTime(), late: false });
+      await flush(4);
+      eq([M.acceptedDays('prayer', ownerKey, '2026-12-22', '2026-12-22'), M.cycleStatus(ownerKey).status.prayer], [1, 'done'], '1225-56: 기도 같은 날 2회 완료 → 인정 1회 · 오늘 완료');
+      if (M.sheetKey) M.closeMission(true);
+      M.openMission('prayer'); await flush(6);
+      const prToday56 = doc.getElementById('prayerTodayLog');
+      has(prToday56.querySelector('.sub-title').textContent, '오늘 완료 2회 · 인정 1회', '1225-56: 기도 팝업 오늘 완료 2회·인정 1회');
+      eq(prToday56.querySelectorAll('.pr-rec').length, 2, '1225-56: 기도 완료 기록 2건 모두 표시');
+      ok(prToday56.querySelectorAll('.dup-day-badge').length >= 1, '1225-56: 기도 추가 완료 기록에 인정 1회 배지');
+      has(doc.getElementById('prayerYearRecords').textContent, '하루에 여러 번 완료해도 인정은 1회', '1225-56: 기도 연간 카드 하루 1회 안내');
+      M.closeMission(true);
+
+      /* 주간 정산 보고서: 주 2회 목표 — 부족 횟수만큼 벌금, 충족 시 0원 */
+      await delRange56('piece', ownerKey, '2026-12-07', '2026-12-20');
+      await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-08', text: 'w1', link: '', createdAt: 3000 });
+      await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-08', text: 'w1b', link: '', createdAt: 3001 });
+      await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-15', text: 'w2a', link: '', createdAt: 3002 });
+      await C.db.post('together_mission_piece', { userKey: ownerKey, date: '2026-12-17', text: 'w2b', link: '', createdAt: 3003 });
+      await flush(4);
+      const rowW1 = M.report(M.periodRange('weekpick', '2026-12-07')).users.find(u => u.key === ownerKey).missions.piece;
+      const rowW2 = M.report(M.periodRange('weekpick', '2026-12-14')).users.find(u => u.key === ownerKey).missions.piece;
+      eq([rowW1.freq, rowW1.weeklyTarget, rowW1.ok, rowW1.fail, rowW1.fine], ['weekly', 2, 1, 1, 1000], '1225-56: 주 2회 목표 주간 — 1일만 완료 → 1회 부족 벌금 1,000원');
+      eq([rowW2.ok, rowW2.fail, rowW2.fine], [2, 0, 0], '1225-56: 주 2회 목표 주간 — 2일 완료 → 성공·벌금 0');
+      C.ui.tab = 'mission'; C.ui.mView = 'all'; M.periodKind = 'weekpick'; M.periodWeek = '2026-12-07'; M.render(doc.getElementById('app')); await flush(2);
+      const allHtml56 = doc.getElementById('app').textContent;
+      has(allHtml56, '주 2회', '1225-56: 정산 화면 미션 행 주 2회 표시');
+      has(allHtml56, '목표 횟수(주 N회)', '1225-56: 정산 기준 주 N회 목표 안내');
+      has(allHtml56, '하루에 여러 번 기록해도 인정은 1일 1회', '1225-56: 정산 기준 일 1회 인정 안내');
+
+      /* 7회 선택 → 매일(daily) 모드 */
+      C.ui.mView = 'mine'; M.render(doc.getElementById('app')); await flush(2);
+      setInputs({ cfgStart: '2026-12-01', cfgLink: '', cfgFreq_piece: '2', cfgFine_piece: '1000', cfgFreq_mcheyne: '7', cfgFine_mcheyne: '1000', cfgFreq_thanks: '1', cfgFine_thanks: '1000', cfgFreq_prayer: 'daily', cfgFine_prayer: '1000' });
+      await M.saveConfig(); await flush(8);
+      eq([M.cfg().mcheyne.freq, M.cfg().mcheyne.weeklyTarget], ['daily', 7], '1225-56: 주 목표 7회 선택 → 매일(daily) 모드');
+      removeDummy56();
+
+      /* ---------- ③ 맥체인 다음 날(미래) 미리 체크 잠금 ---------- */
+      await C.db.del('together_mission_config/mcheynePeriod'); await flush(2);
+      await delRange56('mcheyne', ownerKey, '2026-12-20', '2026-12-28');
+      let futureErr56 = null;
+      const logM56 = fb.log.length;
+      try { await M.toggleMcheyne('2026-12-23', 0); } catch (e) { futureErr56 = e; }
+      ok(!!futureErr56 && futureErr56.message.indexOf('내일(00:00 이후)부터 체크할 수 있어요') >= 0, '1225-56: toggleMcheyne 미래 날짜(2026-12-23) 차단');
+      eq(M.mcheyneState(ownerKey, '2026-12-23'), [false, false, false, false], '1225-56: 미래 날짜 체크 시도 후 상태 변화 없음');
+      eq(fb.log.slice(logM56).filter(l => /together_mission_mcheyne/.test(l.p) && l.m !== 'GET'), [], '1225-56: 미래 날짜 차단 시 DB 쓰기 0');
+      if (M.sheetKey) M.closeMission(true);
+      M.mcDate = '2026-12-23'; M.mcMonth = '2026-12'; M.mcCalOpen = false;
+      M.openMission('mcheyne'); await flush(4);
+      eq(doc.querySelectorAll('.mc-row-toggle[disabled]').length, 4, '1225-56: 내일(2026-12-23) 맥체인 체크 버튼 4개 모두 disabled');
+      ok(!!doc.getElementById('mcFutureNote') && doc.getElementById('mcFutureNote').textContent.indexOf('내일(00:00 이후)부터 체크할 수 있어요') >= 0, '1225-56: 미래 날짜 잠금 안내 문구');
+      ok(doc.getElementById('mcCheckAllBtn').disabled === true && doc.getElementById('mcCheckAllBtn').textContent.indexOf('🔒') >= 0, '1225-56: 내일 전체 체크 버튼 잠김(🔒·disabled)');
+      ok(doc.querySelectorAll('.mc-read-row.locked').length === 4, '1225-56: 미래 날짜 잠금 스타일(.locked)');
+      doc.getElementById('toastRoot').innerHTML = '';
+      await M.mcToggle(0); await flush(2);
+      has(doc.getElementById('toastRoot').textContent, '내일(00:00 이후)부터 체크할 수 있어요', '1225-56: mcToggle 미래 날짜 → 안내 토스트');
+      eq(M.mcheyneState(ownerKey, '2026-12-23')[0], false, '1225-56: mcToggle 차단 후 미체크 유지');
+      doc.getElementById('toastRoot').innerHTML = '';
+      eq(await M.mcSetAll(true), false, '1225-56: mcSetAll 미래 날짜 차단(false)');
+      has(doc.getElementById('toastRoot').textContent, '내일(00:00 이후)부터 체크할 수 있어요', '1225-56: mcSetAll 미래 날짜 → 안내 토스트');
+      eq(M.mcheyneState(ownerKey, '2026-12-23'), [false, false, false, false], '1225-56: 전체 체크 차단 후 미체크 유지');
+      doc.getElementById('toastRoot').innerHTML = '';
+      eq(await M.mcToggleAt('2026-12-23', 1), false, '1225-56: mcToggleAt 미래 날짜 차단(false)');
+      eq(fb.log.slice(logM56).filter(l => /together_mission_mcheyne/.test(l.p) && l.m !== 'GET'), [], '1225-56: 핸들러 우회 시도 모두 DB 쓰기 0');
+
+      /* 오늘·과거는 정상 체크/해제 */
+      M.mcDate = '2026-12-22'; M.renderSheetBody(); await flush(2);
+      eq(doc.querySelectorAll('.mc-row-toggle[disabled]').length, 0, '1225-56: 오늘(2026-12-22) 체크 버튼 활성');
+      ok(!doc.getElementById('mcFutureNote'), '1225-56: 오늘은 잠금 안내 없음');
+      await M.mcToggle(0); await flush(6);
+      eq(M.mcheyneState(ownerKey, '2026-12-22')[0], true, '1225-56: 오늘 날짜 체크 가능');
+      await M.mcToggle(0); await flush(6);
+      eq(M.mcheyneState(ownerKey, '2026-12-22')[0], false, '1225-56: 오늘 날짜 해제 가능');
+      M.mcDate = '2026-12-21'; M.renderSheetBody(); await flush(2);
+      eq(doc.querySelectorAll('.mc-row-toggle[disabled]').length, 0, '1225-56: 지난 날짜(2026-12-21) 체크 버튼 활성');
+      await M.mcToggle(0); await flush(6);
+      eq(M.mcheyneState(ownerKey, '2026-12-21')[0], true, '1225-56: 지난 날짜 체크 가능');
+      await M.mcToggle(0); await flush(6);
+      eq(M.mcheyneState(ownerKey, '2026-12-21')[0], false, '1225-56: 지난 날짜 해제 가능');
+
+      /* KST 자정 경계 — 같은 날짜라도 오늘이 12-23 이 되면 잠금 해제 */
+      eq([C.ymd(new Date(2026, 11, 22, 0, 0, 0)), C.ymd(new Date(2026, 11, 22, 23, 59, 59))], ['2026-12-22', '2026-12-22'], '1225-56: 로컬 자정 경계 날짜(UTC 변환 없음)');
+      eq([M.isMcFuture('2026-12-22'), M.isMcFuture('2026-12-23'), M.isMcFuture('2026-12-21')], [false, true, false], '1225-56: 미래 판정(오늘=허용·내일=잠금·어제=허용)');
+      M.mcDate = '2026-12-23'; C.today = () => '2026-12-23'; M.renderSheetBody(); await flush(2);
+      ok(!doc.getElementById('mcFutureNote') && doc.querySelectorAll('.mc-row-toggle[disabled]').length === 0, '1225-56: 자정(00:00) 지나 12-23 이 되면 잠금 해제');
+      await M.mcToggle(0); await flush(6);
+      eq(M.mcheyneState(ownerKey, '2026-12-23')[0], true, '1225-56: 00:00 이후 어제의 내일이 오늘이 되어 체크 가능');
+      await M.mcToggle(0); await flush(6);
+      eq(M.mcheyneState(ownerKey, '2026-12-23')[0], false, '1225-56: 00:00 이후 체크 해제 가능');
+      C.today = () => '2026-12-22';
+      eq(M.isMcFuture('2026-12-23'), true, '1225-56: 다시 12-22 기준이면 12-23 잠금');
+
+      /* 본문 뷰어(bible-viewer) 체크 버튼도 잠금 + 저장 차단 */
+      M.mcDate = '2026-12-23'; M.renderSheetBody();
+      const logB56 = fb.log.length;
+      B.openFromMcheyne('2026-12-23', 0); await flush(14);
+      const bBtn56 = doc.getElementById('bibleCheckBtn');
+      ok(!!bBtn56 && bBtn56.disabled === true && bBtn56.textContent.indexOf('🔒') >= 0 && bBtn56.textContent.indexOf('내일(00:00 이후)부터 체크할 수 있어요') >= 0, '1225-56: 성경 뷰어 미래 날짜 체크 버튼 disabled·자물쇠');
+      doc.getElementById('toastRoot').innerHTML = '';
+      const bRes56 = await B.toggleRead(); await flush(4);
+      eq([bRes56, M.mcheyneState(ownerKey, '2026-12-23')[0]], [false, false], '1225-56: 성경 뷰어 toggleRead 미래 날짜 차단');
+      has(doc.getElementById('toastRoot').textContent, '내일(00:00 이후)부터 체크할 수 있어요', '1225-56: 성경 뷰어 미래 날짜 → 안내 토스트');
+      eq(fb.log.slice(logB56).filter(l => /together_mission_mcheyne/.test(l.p) && l.m !== 'GET'), [], '1225-56: 성경 뷰어 차단 시 DB 쓰기 0');
+      B.close(true); await flush(8);
+      B.openFromMcheyne('2026-12-22', 0); await flush(14);
+      const bBtnT56 = doc.getElementById('bibleCheckBtn');
+      ok(!!bBtnT56 && bBtnT56.disabled === false && bBtnT56.textContent.indexOf('00:00') < 0 && bBtnT56.textContent.indexOf('이 구절 읽음 체크') >= 0, '1225-56: 성경 뷰어 오늘 날짜 체크 버튼 정상 활성');
+      B.close(true); await flush(8);
+      if (M.sheetKey) M.closeMission(true);
+      await flush(4);
+    } finally {
+      try { if (win.TG && win.TG.bible && win.TG.bible.isOpen && win.TG.bible.isOpen()) win.TG.bible.close(true); } catch (e0) {}
+      try { if (M.sheetKey) M.closeMission(true); } catch (e1) {}
+      C.today = prevToday56;
+      for (const k of restoreKeys56) {
+        if (snap56[k] === undefined) { try { await C.db.del(k); } catch (e2) {} }
+        else { try { await C.db.set(k, JSON.parse(JSON.stringify(snap56[k]))); } catch (e3) {} }
+      }
+      removeDummy56();
+      M.mcDate = '2026-12-22'; M.mcMonth = '2026-12'; M.mcCalOpen = false;
+      C.ui.tab = 'home'; C.ui.mView = 'mine';
+      await flush(8);
+    }
   }
 
   /* ============ 16. 1223-10: 0초 낙관적 반영·복사·창 6:9·장 표시·알림 딥링크·개인 알림 설정 ============ */

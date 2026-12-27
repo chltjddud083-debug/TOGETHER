@@ -287,11 +287,12 @@
     // 2) 내 미션 진행률 (오늘/이번 주 + 4개 미션 항목 → 팝업)
     var mRow = function (d) {
       var ok = st.cy.status[d.k] === 'done';
-      var weekly = M.cfg()[d.k].freq === 'weekly';
-      var pillTxt = weekly ? (ok ? '이번 주 완료 ✓' : '이번 주 진행 중') : (ok ? '오늘 완료 ✓' : '오늘 미완료');
+      var mc56 = M.cfg()[d.k], weekly = mc56.freq === 'weekly', wt56 = mc56.weeklyTarget;
+      var wi56 = st.cy.weeklyInfo ? st.cy.weeklyInfo[d.k] : null;
+      var pillTxt = weekly ? (ok ? '이번 주 완료 ✓' : (wt56 > 1 ? '이번 주 ' + ((wi56 && wi56.count) || 0) + '/' + wt56 : '이번 주 진행 중')) : (ok ? '오늘 완료 ✓' : '오늘 미완료');
       return '<button type="button" class="mprog-row' + (ok ? ' ok' : '') + '" id="homeMission_' + d.k + '" data-mk="' + C.esc(d.k) + '" onclick="TG.home.goMission(\'' + d.k + '\')">' +
         '<span class="mprog-ico">' + d.icon + '</span>' +
-        '<span class="mprog-name">' + d.name + ' <span class="muted small">' + (weekly ? '주 1회(월~일)' : '매일') + '</span></span>' +
+        '<span class="mprog-name">' + d.name + ' <span class="muted small">' + (weekly ? '주 ' + wt56 + '회(월~일)' : '매일') + '</span></span>' +
         '<span class="pill ' + (ok ? 'ok' : 'todo') + '">' + pillTxt + '</span>' +
         '<span class="chev">›</span></button>';
     };
@@ -311,7 +312,7 @@
       '<div class="card-head"><div><div class="card-title">🎯 내 미션 진행률</div><div class="card-sub">' + C.fmtDay(today, true) + ' · 달성 ' + st.cy.done + '/' + st.cy.total + '</div></div>' +
       '<button type="button" class="btn ghost small" id="homeWeeklyStatusBtn" onclick="TG.missions.openWeeklyStatusSheet()">주간 현황</button></div>' +
       homeGroup('homeTodayGroup', '오늘 미션', st.dailyDefs, st.cy.dailyDone, st.cy.dailyTotal, '매일') +
-      homeGroup('homeWeekGroup', '이번 주 미션', st.weeklyDefs, st.cy.weeklyDone, st.cy.weeklyTotal, C.fmtShort(C.weekStart(today)) + ' ~ ' + C.fmtShort(C.weekEnd(today))) +
+      homeGroup('homeWeekGroup', '이번 주 미션', st.weeklyDefs, st.cy.weeklyCount, st.cy.weeklyGoal, C.fmtShort(C.weekStart(today)) + ' ~ ' + C.fmtShort(C.weekEnd(today))) +
       '</div>';
 
     // 3) 연간 누적 벌금
