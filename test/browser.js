@@ -486,13 +486,44 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   results.evIds = { y: evIdY, past: evIdPast };
   check(await page.evaluate((id) => { const c = document.getElementById('ev-card-' + id); return !!c && c.textContent.indexOf('지난 일정') >= 0 && c.classList.contains('is-past'); }, evIdPast), '지난 일정 카드 배지(지난 일정) 표시');
   check(await page.evaluate((id) => { const c = document.getElementById('ev-card-' + id); return c.textContent.indexOf('12/26 (토) ~ 12/27 (일)') >= 0 && c.textContent.indexOf('청년회') >= 0 && c.classList.contains('open') && !c.querySelector('.ev-card-detail').hidden; }, evIdY), '여러 날 일정 카드: 12/26 (토) ~ 12/27 (일) · 종류 배지 · 저장 후 펼침');
+  // 1225-52: 펼친 카드 — 요약 체크리스트는 CSS로 숨김(상세의 상호작용 체크리스트만)
+  check(await page.evaluate((id) => { const c = document.getElementById('ev-card-' + id); const s = c.querySelector('.ev-card-sum-chk'); const box = c.querySelector('.ev-card-detail .ev-chk-box'); return c.classList.contains('open') && !!s && getComputedStyle(s).display === 'none' && !!box && box.getBoundingClientRect().width > 0; }, evIdY), '1225-52: 펼친 카드 → 요약 체크리스트 숨김(display:none) · 상세 체크리스트만 보임 · 중복 0');
   // 카드 접기 → 다시 펼침(체크리스트·수정/복사/삭제 버튼)
   await page.evaluate((id) => { document.querySelector('#ev-card-' + id + ' .ev-card-sum').click(); }, evIdY);
   await sleep(120);
   check(await page.evaluate((id) => { const c = document.getElementById('ev-card-' + id); return c.classList.contains('collapsed') && c.querySelector('.ev-card-detail').hidden; }, evIdY), '일정 카드 탭 → 접힘(상세 숨김)');
+  // 1225-52: 접힌 카드 요약(.ev-card-sum)에 체크리스트 바로 표시 (390px)
+  const sumChk390 = await page.evaluate((id) => {
+    const c = document.getElementById('ev-card-' + id);
+    const s = c.querySelector('.ev-card-sum-chk');
+    const title = c.querySelector('.ev-card-sum .ev-card-title');
+    const rs = s ? s.getBoundingClientRect() : null, rc = c.getBoundingClientRect();
+    const items = s ? Array.from(s.querySelectorAll('.ev-card-sum-chk-item')) : [];
+    return {
+      collapsed: c.classList.contains('collapsed'), detailHidden: c.querySelector('.ev-card-detail').hidden,
+      has: !!s, visible: !!s && getComputedStyle(s).display !== 'none' && rs.width > 0 && rs.height > 0,
+      head: s ? s.querySelector('.ev-card-sum-chk-head').textContent.trim() : '',
+      items: items.map((x) => x.textContent.trim()), doneFlags: items.map((x) => x.classList.contains('done')),
+      inCard: !!rs && rs.left >= rc.left - 1 && rs.right <= rc.right + 1,
+      afterTitle: !!s && !!title && title.nextElementSibling === s,
+      inSum: !!s && !!s.closest('.ev-card-sum') && !!s.closest('.ev-card-sum-main'),
+      inputs: s ? s.querySelectorAll('input,button,label').length : -1,
+      otherCardsWithChk: Array.from(document.querySelectorAll('#evList .ev-card')).filter((x) => x.id !== 'ev-card-' + id).filter((x) => x.querySelector('.ev-card-sum-chk')).length,
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    };
+  }, evIdY);
+  results.sumChk390 = sumChk390;
+  check(sumChk390.collapsed && sumChk390.detailHidden && sumChk390.has && sumChk390.visible && sumChk390.head === '✅ 준비 체크리스트 0/2' && JSON.stringify(sumChk390.items) === JSON.stringify(['☐ 차량 준비', '☐ 식사 준비']) && JSON.stringify(sumChk390.doneFlags) === JSON.stringify([false, false]) && sumChk390.inCard && sumChk390.afterTitle && sumChk390.inSum && sumChk390.inputs === 0 && sumChk390.otherCardsWithChk === 0 && !sumChk390.overflow, '1225-52: 접힌 일정 카드 요약에 체크리스트 바로 표시(✅ 준비 체크리스트 0/2 · ☐ 차량 준비 · ☐ 식사 준비) · 제목 아래 · 카드 안 · 읽기 전용 · 넘침 0 · 체크리스트 없는 카드 미표시');
   await page.evaluate((id) => { document.querySelector('#ev-card-' + id + ' .ev-card-sum').click(); }, evIdY);
   await sleep(200);
   check(await page.evaluate((id) => { const c = document.getElementById('ev-card-' + id); return c.classList.contains('open') && !c.querySelector('.ev-card-detail').hidden && c.querySelectorAll('.ev-chk-box').length === 2 && !!c.querySelector('.ev-chk-add input') && !!c.querySelector('.ev-card-acts .mini-btn'); }, evIdY), '일정 카드 다시 탭 → 펼침(체크리스트·수정/복사/삭제 버튼)');
+  check(await page.evaluate((id) => {
+    const c = document.getElementById('ev-card-' + id);
+    const s = c.querySelector('.ev-card-sum-chk');
+    const boxes = Array.from(c.querySelectorAll('.ev-chk-box'));
+    const visibleHeads = Array.from(c.querySelectorAll('.ev-chk-head, .ev-card-sum-chk-head')).filter((x) => x.getBoundingClientRect().width > 0 && x.getBoundingClientRect().height > 0);
+    return c.classList.contains('open') && !!s && getComputedStyle(s).display === 'none' && boxes.length === 2 && boxes.every((b) => b.getBoundingClientRect().width > 0) && visibleHeads.length === 1;
+  }, evIdY), '1225-52: 다시 펼침 → 요약 체크리스트 숨김 · 상세 체크리스트만 보임(체크박스 2개 · 체크리스트 헤더 1개)');
   await click('#evChkBox_' + evIdY + '_0');
   await wait((id) => { const e = window.__db.together_events[id]; return e && e.checklist && e.checklist[0] && e.checklist[0].done === true; }, evIdY);
   await wait((id) => document.getElementById('ev-card-' + id).textContent.indexOf('1/2') >= 0, evIdY, 3000);
@@ -504,7 +535,25 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.evaluate((id) => { document.querySelectorAll('#ev-card-' + id + ' .ev-chk-row')[1].querySelector('.ev-chk-del').click(); }, evIdY);
   await wait((id) => window.__db.together_events[id].checklist.length === 2, evIdY);
   check(await page.evaluate((id) => window.__db.together_events[id].checklist.map((x) => x.text).join(',') === '차량 준비,기도제목 나누기', evIdY), '카드에서 체크리스트 항목 삭제');
-  await page.evaluate((id) => { TG.events.open = {}; TG.events.open[id] = true; TG.app.render(); }, evIdY);
+  // 1225-52: 체크·추가·삭제 뒤 접힌 카드 요약 체크리스트도 최신 상태(1/2 · ☑/☐) · 대표 스크린샷
+  await page.evaluate((id) => { TG.events.open = {}; TG.app.render(); window.scrollTo(0, 0); }, evIdY);
+  await sleep(220);
+  const sumChk390b = await page.evaluate((id) => {
+    const c = document.getElementById('ev-card-' + id);
+    const s = c.querySelector('.ev-card-sum-chk');
+    const items = s ? Array.from(s.querySelectorAll('.ev-card-sum-chk-item')) : [];
+    const r = s ? s.getBoundingClientRect() : null;
+    const done = items.find((x) => x.classList.contains('done'));
+    return { collapsed: c.classList.contains('collapsed'), vis: !!s && getComputedStyle(s).display !== 'none' && r.width > 0 && r.height > 0, head: s ? s.querySelector('.ev-card-sum-chk-head').textContent.trim() : '', items: items.map((x) => x.textContent.trim()), doneFlags: items.map((x) => x.classList.contains('done')), inView: !!r && r.left >= 0 && r.right <= window.innerWidth + 1, strike: !!done && getComputedStyle(done).textDecorationLine.indexOf('line-through') >= 0 };
+  }, evIdY);
+  results.sumChk390b = sumChk390b;
+  check(sumChk390b.collapsed && sumChk390b.vis && sumChk390b.head === '✅ 준비 체크리스트 1/2' && JSON.stringify(sumChk390b.items) === JSON.stringify(['☑ 차량 준비', '☐ 기도제목 나누기']) && JSON.stringify(sumChk390b.doneFlags) === JSON.stringify([true, false]) && sumChk390b.inView && sumChk390b.strike, '1225-52: 체크·추가·삭제 뒤 접힌 카드 요약도 최신 1/2 · ☑ 차량 준비(취소선) · ☐ 기도제목 나누기 (' + sumChk390b.head + ' | ' + sumChk390b.items.join(' / ') + ')');
+  await page.evaluate((id) => { document.getElementById('ev-card-' + id).scrollIntoView({ block: 'center' }); }, evIdY);
+  await sleep(160);
+  await page.evaluate(() => { const t = document.getElementById('toastRoot'); if (t) t.innerHTML = ''; });
+  await shot('ev_card_chk_390');
+  await overflow('일정 카드 체크리스트(390)');
+  await page.evaluate((id) => { TG.events.open = {}; TG.events.open[id] = true; TG.app.render(); window.scrollTo(0, 0); }, evIdY);
   await sleep(200);
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(280);
@@ -2698,6 +2747,16 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   await page.waitForSelector('#evSection');
   await sleep(220);
   await overflow('360 일정');
+  // 1225-52: 360px 접힌 카드 요약 체크리스트 — 카드 안 · 넘침 0
+  const sumChk360 = await page.evaluate((id) => {
+    const c = document.getElementById('ev-card-' + id);
+    if (!c) return null;
+    if (c.classList.contains('open')) c.querySelector('.ev-card-sum').click();
+    const s = c.querySelector('.ev-card-sum-chk');
+    const r = s ? s.getBoundingClientRect() : null, rc = c.getBoundingClientRect();
+    return !!s && getComputedStyle(s).display !== 'none' && r.width > 0 && r.height > 0 && r.left >= rc.left - 1 && r.right <= rc.right + 1 && s.scrollWidth <= s.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
+  }, evIdY);
+  check(sumChk360, '1225-52: 360 일정 접힌 카드 요약 체크리스트 표시 · 카드 안 · 가로 넘침 0');
   const segClipped360 = await page.evaluate(() => Array.from(document.querySelectorAll('.f-seg .seg-btn')).some((b) => b.scrollWidth > b.clientWidth + 1));
   check(!segClipped360, '360 교제록 4개 서브탭(일정·부서·임원·심방) 글자 잘림·넘침 0');
   await click('#evCalBtn'); await page.waitForSelector('#evCal');

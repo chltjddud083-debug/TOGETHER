@@ -2578,11 +2578,11 @@ function makeFirebase() {
     has(cssP, '.fp-pv[data-design="dark"] .fp-pill { color: #14213a;', '모던다크 날짜 뱃지 어두운 글씨색(#14213a) 대비 규칙 유지');
     has(cssP, '.fp-pv[data-design="pastel"] { background: linear-gradient(160deg,#FDF3E3,#FDE8EF 55%,#E6F0FD); }', '파스텔 그라데이션 배경');
     has(cssP, '.fp-ov [hidden] { display: none !important; }', '포스터 내부 hidden 강제 숨김');
-    has(idxP, 'fellowship-poster.js?v=1225-51"></script>\n<script src="fellowship.js?v=1225-51', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-51');
-    has(idxP, 'styles.css?v=1225-51', 'index.html: styles.css?v=1225-51');
-    has(swP, "var CACHE = 'together-v1225-51'", 'sw.js CACHE 1225-51');
+    has(idxP, 'fellowship-poster.js?v=1225-52"></script>\n<script src="fellowship.js?v=1225-52', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
+    has(idxP, 'styles.css?v=1225-52', 'index.html: styles.css?v=1225-52');
+    has(swP, "var CACHE = 'together-v1225-52'", 'sw.js CACHE 1225-52');
     has(swP, "'fellowship-poster.js'", 'sw.js 프리캐시 목록에 fellowship-poster.js');
-    eq(C.VERSION, '1225-51', 'core VERSION 1225-51');
+    eq(C.VERSION, '1225-52', 'core VERSION 1225-52');
     has(cssP, '@page fmportrait { size: A4 portrait; margin: 10mm; }', '월간교제록 @page A4 portrait · 여백 10mm');
     has(cssP, 'body:has(#fmSheet) .fm-toolbar, body:has(#fmSheet) .fm-noprint { display: none !important; }', '월간교제록 인쇄 시 버튼·도구 숨김');
     has(cssP, '.f-seg5 .seg-btn', '교제록 5개 서브탭 스타일');
@@ -3099,10 +3099,10 @@ function makeFirebase() {
     const setI = (id, v) => { const e = doc.getElementById(id); e.value = v; e.dispatchEvent(new win.Event('input', { bubbles: true })); };
 
     /* 캐시 1225-51 */
-    has(idx51, 'fellowship.js?v=1225-51', 'index.html: fellowship.js?v=1225-51');
-    has(idx51, 'styles.css?v=1225-51', 'index.html: styles.css?v=1225-51');
-    has(sw51, "var CACHE = 'together-v1225-51'", 'sw.js CACHE 1225-51');
-    eq(C.VERSION, '1225-51', 'core VERSION 1225-51');
+    has(idx51, 'fellowship.js?v=1225-52', 'index.html: fellowship.js?v=1225-52');
+    has(idx51, 'styles.css?v=1225-52', 'index.html: styles.css?v=1225-52');
+    has(sw51, "var CACHE = 'together-v1225-52'", 'sw.js CACHE 1225-52');
+    eq(C.VERSION, '1225-52', 'core VERSION 1225-52');
 
     /* 데이터(2027-02·2027-03 — 다른 절이 쓰지 않는 달): 2월 부서교제 기록+일정 / 3월 부서교제 일정+중복 기록 · 기도회(제외) · 임원 일정(임원 단어) · 심방 */
     await C.db.set('together_fellowship/fm51_n_dept', { type: 'dept', date: '2027-02-13', title: '2월 생활교제', people: ['김임원b'], body: '나눔', createdAt: 10 });
@@ -3198,6 +3198,50 @@ function makeFirebase() {
     for (const k of ['fm51_ev_n_dept', 'fm51_ev_dept', 'fm51_ev_pray', 'fm51_ev_off', 'fm51_ev_off2', 'fm51_ev_visit', 'fm51_ev_dept2']) await C.db.del('together_events/' + k);
     await C.db.del('together_meta/monthly_fellowship'); await flush(4);
     F.monthlyYm = ''; C.ui.tab = 'home'; C.ui.fellowshipType = 'events';
+  }
+
+  /* ============ 30.8. 1225-52: 접힌 일정 카드 요약에 체크리스트 바로 표시 ============ */
+  console.log('30.8) 1225-52 접힌 일정 카드 요약에 체크리스트 바로 표시');
+  {
+    const E52 = C.events;
+    const css52 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const idx52 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw52 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+
+    /* 캐시 1225-52 */
+    has(idx52, 'styles.css?v=1225-52', 'index.html: styles.css?v=1225-52');
+    has(idx52, 'events.js?v=1225-52', 'index.html: events.js?v=1225-52');
+    has(sw52, "var CACHE = 'together-v1225-52'", 'sw.js CACHE 1225-52');
+    eq(C.VERSION, '1225-52', 'core VERSION 1225-52');
+
+    /* 카드 HTML: 체크리스트 있는 일정 → 접힌 요약(.ev-card-sum) 안에 바로 표시 */
+    const evChk = { id: 'e_52_chk', title: '겨울 수련회 준비', typeId: 'youth', start: '2027-01-09', end: '', time: '18:00', place: '본당', note: '', author: '최성영', checklist: [{ text: '차량 준비', done: true }, { text: '식사 준비', done: false }, { text: '기도제목 나누기', done: false }] };
+    const evNo = { id: 'e_52_no', title: '정기 모임', typeId: 'together', start: '2027-01-10', end: '', time: '', place: '', note: '', author: '최성영', checklist: [] };
+    const box52 = doc.createElement('div');
+    box52.innerHTML = E52.cardHtml(evChk, '2026-12-22', true) + E52.cardHtml(evNo, '2026-12-22', true);
+    const cardChk = box52.querySelector('#ev-card-e_52_chk');
+    const cardNo = box52.querySelector('#ev-card-e_52_no');
+    const sumChk = cardChk.querySelector('.ev-card-sum .ev-card-sum-chk');
+    ok(!!sumChk, '체크리스트 있는 카드: 접힌 요약(.ev-card-sum)에 .ev-card-sum-chk 표시');
+    const titleEl = cardChk.querySelector('.ev-card-sum .ev-card-title');
+    ok(!!sumChk && !!titleEl && titleEl.nextElementSibling === sumChk, '요약 체크리스트는 .ev-card-title 바로 뒤(아래)에 위치');
+    ok(!!sumChk && sumChk.parentNode === cardChk.querySelector('.ev-card-sum-main'), '요약 체크리스트는 .ev-card-sum-main 안(버튼 안 span 구조)');
+    eq(sumChk ? sumChk.querySelector('.ev-card-sum-chk-head').textContent : '', '✅ 준비 체크리스트 1/3', '헤더: ✅ 준비 체크리스트 1/3 (done/total)');
+    eq(sumChk ? Array.from(sumChk.querySelectorAll('.ev-card-sum-chk-item')).map(x => x.textContent) : [], ['☑ 차량 준비', '☐ 식사 준비', '☐ 기도제목 나누기'], '항목: ☑/☐ + 텍스트');
+    eq(sumChk ? Array.from(sumChk.querySelectorAll('.ev-card-sum-chk-item')).map(x => x.classList.contains('done')) : [], [true, false, false], '완료 항목에만 done(취소선·연한 색)');
+    ok(!!sumChk && sumChk.querySelectorAll('input, button, label').length === 0, '요약 체크리스트는 읽기 전용(상호작용 input·button 없음)');
+    ok(!cardNo.querySelector('.ev-card-sum-chk') && cardNo.querySelector('.ev-card-sum').textContent.indexOf('준비 체크리스트') < 0, '체크리스트 없는 카드: 요약에 체크리스트 미표시');
+    /* 펼친 상세의 기존 체크리스트는 그대로(중복은 CSS로 숨김) */
+    ok(cardChk.querySelectorAll('.ev-card-detail .ev-chk-box').length === 3, '펼친 상세: 기존 상호작용 체크리스트(체크박스 3개) 그대로 유지');
+    ok(cardChk.querySelector('.ev-card-sum').querySelectorAll('.ev-chk').length === 0, '접힌 요약에는 상세 .ev-chk를 넣지 않음(체크리스트만 추가)');
+    /* 기존 요소 불변: 날짜·시간·제목 */
+    has(cardChk.querySelector('.ev-card-sum').textContent, '📅 01/09 (토)', '요약 기존 날짜 표시 유지');
+    has(cardChk.querySelector('.ev-card-sum').textContent, '⏰ 18:00', '요약 기존 시간 표시 유지');
+    has(cardChk.querySelector('.ev-card-sum').textContent, '겨울 수련회 준비', '요약 기존 제목 유지');
+    /* CSS: 펼침(.open) 시 요약 체크리스트 숨김 · 스타일 */
+    has(css52, '.ev-card.open .ev-card-sum-chk { display: none; }', 'CSS: 카드 펼침(.open) 시 요약 체크리스트 숨김(상세와 중복 없음)');
+    has(css52, '.ev-card-sum-chk { display: block;', 'CSS: .ev-card-sum-chk 블록 스타일');
+    has(css52, '.ev-card-sum-chk-item.done { color: #94a3b8; text-decoration: line-through; }', 'CSS: 완료 항목 취소선·연한 색(#94a3b8)');
   }
 
   /* ============ 16. 1223-10: 0초 낙관적 반영·복사·창 6:9·장 표시·알림 딥링크·개인 알림 설정 ============ */

@@ -1329,6 +1329,12 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .ev-badge.today { background: #dbeafe; color: #1d4ed8; }
 .ev-badge.upcoming { background: #dcfce7; color: #15803d; }
 .ev-card-detail { margin-top: 8px; }
+/* 1225-52: 접힌 일정 카드 요약에 체크리스트 바로 표시 — 펼치면 상세의 체크리스트만 보이도록 숨김 */
+.ev-card-sum-chk { display: block; margin-top: 6px; padding: 5px 8px; border-radius: 9px; background: #f8fafc; font-size: 12px; color: #334155; line-height: 1.45; }
+.ev-card-sum-chk-head { display: block; font-weight: 800; font-size: 11.5px; margin-bottom: 1px; }
+.ev-card-sum-chk-item { display: block; overflow-wrap: anywhere; }
+.ev-card-sum-chk-item.done { color: #94a3b8; text-decoration: line-through; }
+.ev-card.open .ev-card-sum-chk { display: none; }
 .ev-card-meta { font-size: 12.5px; color: #475569; font-weight: 600; margin-bottom: 3px; }
 .ev-card-note { font-size: 13.5px; white-space: pre-wrap; color: #1e293b; margin: 4px 0 6px; line-height: 1.55; word-break: break-word; }
 .ev-card-foot-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }

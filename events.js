@@ -756,6 +756,14 @@
     var open = !!E.open[ev.id];
     var idAttr = C.esc(ev.id), jsId = E.jsq(ev.id);
     var chk = E.checklistOf(ev);
+    /* 1225-52: 접힌 카드 요약에 체크리스트 바로 표시(펼치면 CSS로 숨김 — 상세의 체크리스트만) */
+    var chkDone = chk.filter(function (x) { return x.done; }).length;
+    var sumChk = chk.length
+      ? '<span class="ev-card-sum-chk">' +
+          '<span class="ev-card-sum-chk-head">✅ 준비 체크리스트 ' + chkDone + '/' + chk.length + '</span>' +
+          chk.map(function (x) { return '<span class="ev-card-sum-chk-item' + (x.done ? ' done' : '') + '">' + (x.done ? '☑' : '☐') + ' ' + C.esc(x.text) + '</span>'; }).join('') +
+        '</span>'
+      : '';
     var fBtn = E.fellowshipBtnHtml(ev, can);
     var acts = (fBtn || can)
       ? '<span class="entry-acts ev-card-acts">' + fBtn +
@@ -777,6 +785,7 @@
       (ev.time ? '<span class="ev-card-time">⏰ ' + C.esc(ev.time) + '</span>' : '<span class="ev-card-time ev-all-day">종일</span>') +
       '</span>' +
       '<span class="ev-card-title">' + C.esc(ev.title || '(제목 없음)') + '</span>' +
+      sumChk +
       '</span>' +
       '<span class="ev-card-chev" aria-hidden="true">' + (open ? '▴' : '▾') + '</span>' +
       '</button>' +
