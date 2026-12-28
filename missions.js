@@ -7,7 +7,7 @@
 
   M.DEFS = [
     { k: 'mcheyne', name: '성경읽기', icon: '📚', hint: '맥체인 4본문 + 오늘의 성경을 모두 읽으면 성공' },
-    { k: 'prayer', name: '기도 10분', icon: '⏱', hint: '10분 타이머 완료 시 자동 기록' },
+    { k: 'prayer', name: '기도 10분', icon: '⏱', hint: '10분 달성 시 자동 기록 · 계속 누적' },
     { k: 'piece', name: '조각말씀 나누기', icon: '📖', hint: '오늘의 조각말씀을 읽고 묵상을 나눠요' },
     { k: 'thanks', name: '감사일기', icon: '🙏', hint: '감사 제목·내용을 남겨요' }
   ];
@@ -600,211 +600,131 @@
     return out;
   };
 
-  /* ---------------- 타이머 (기도 10분) ---------------- */
-  var TIMER_MS = 600000;
-  M.TIMER_MS = TIMER_MS;
+  /* ---------------- 타이머 (기도 10분) — 1225-72: 00:00부터 올라가는 스톱워치 · 10분 달성 후에도 계속 · 하루 누적 · 무음/무진동 ---------------- */
+  var TIMER_SEC = 600;
+  M.TIMER_SEC = TIMER_SEC;
   function tkey() { var me = C.auth.me(); return me ? 'together_timer_' + me.key : 'together_timer'; }
+  M.prKey = tkey;
+  function prTodayStartMs(day) {
+    try { return C.parseYmd(day || C.today()).getTime(); } catch (e) { return Date.now() - 86400000; }
+  }
+  function prFresh(today) { return { date: today || C.today(), elapsedSec: 0, running: false, startedAt: 0, autoSaved: false }; }
+  M.prFresh = prFresh;
+  /* 저장값 정규화 — 다른 날짜·옛 형식이면 null(새 날 00:00), 자정 넘김·24시간 초과는 날짜 경계 안전 처리 */
+  function prNormalize(raw, today) {
+    if (!raw || typeof raw !== 'object' || raw.date !== today) return null;
+    var s = prFresh(today);
+    var es = Number(raw.elapsedSec);
+    if (isFinite(es) && es > 0) s.elapsedSec = Math.min(es, 86400);
+    s.autoSaved = !!raw.autoSaved;
+    if (raw.running) {
+      var st = Number(raw.startedAt), now = Date.now(), dayStart = prTodayStartMs(today);
+      if (!isFinite(st) || st <= 0 || st > now) st = now;
+      if (st < dayStart) st = dayStart;
+      var live = s.elapsedSec + Math.max(0, (now - st) / 1000);
+      if (live >= 86400) { s.elapsedSec = 86400; s.running = false; s.startedAt = 0; }
+      else { s.running = true; s.startedAt = st; }
+    }
+    return s;
+  }
+  /* 오늘(YYYY-MM-DD) 기준 상태 — 날짜가 바뀌면 자동으로 새 날 00:00으로 시작 */
   M.prState = function () {
-    var s = C.lsGet(tkey(), null);
-    if (!s) return { running: false, endAt: 0, remain: TIMER_MS };
+    var today = C.today();
+    var raw = C.lsGet(tkey(), null);
+    var s = prNormalize(raw, today);
+    if (!s) {
+      s = prFresh(today);
+      if (raw !== null) C.lsSet(tkey(), s);
+    }
     return s;
   };
-  M.prSave = function (s) { C.lsSet(tkey(), s); };
-  M.prRemainMs = function () { var s = M.prState(); if (s.running) return Math.max(0, s.endAt - Date.now()); return Math.max(0, s.remain == null ? TIMER_MS : s.remain); };
-  /* 타이머 버튼 조작 뒤: 열린 시트·요약 카드의 남은 시간 표시를 맞춘다 (탭 전체 재렌더 없음) */
+  M.prSave = function (s) {
+    var today = C.today();
+    var out = prFresh(today);
+    out.elapsedSec = Math.max(0, Math.min(86400, Math.round((Number(s && s.elapsedSec) || 0) * 1000) / 1000));
+    out.running = !!(s && s.running);
+    out.startedAt = out.running ? Math.max(0, Number(s.startedAt) || Date.now()) : 0;
+    out.autoSaved = !!(s && s.autoSaved);
+    C.lsSet(tkey(), out);
+    return out;
+  };
+  /* 현재까지 누적 ms — 실행 중이면 startedAt부터 지난 시간을 즉시 더한다 (00:00부터 증가) */
+  M.prElapsedMs = function () {
+    var s = M.prState();
+    var sec = s.elapsedSec;
+    if (s.running) sec += Math.max(0, (Date.now() - s.startedAt) / 1000);
+    return Math.max(0, sec * 1000);
+  };
+  M.prElapsedSec = function () { return Math.floor(M.prElapsedMs() / 1000); };
+  function fmtElapsed(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (h > 0) return h + ':' + ('0' + m).slice(-2) + ':' + ('0' + s).slice(-2);
+    return ('0' + m).slice(-2) + ':' + ('0' + s).slice(-2);
+  }
+  M.fmtElapsed = fmtElapsed;
+  function prStateText(s, sec) {
+    if (sec >= TIMER_SEC) return s.running ? '10분 달성! 계속 기도 중 · 그만할 때 일시정지를 누르세요' : '일시정지 · 10분 달성';
+    if (s.running) return '진행 중 · 끌 때까지 계속 기록돼요';
+    if (sec > 0) return '일시정지';
+    return '시작을 누르면 오늘 기도 시간이 올라갑니다';
+  }
+  M.prStateText = prStateText;
+  function prBadgeHtml(sec) {
+    if (sec < TIMER_SEC) return '';
+    return '<span class="pr-badge done" id="prDoneBadge">10분 달성! 계속 기도 중</span>' +
+      '<span class="pr-badge over" id="prOverBadge">+' + fmtElapsed(sec - TIMER_SEC) + ' 초과</span>';
+  }
+  M.prBadgeHtml = prBadgeHtml;
+  function prPct(sec) { return Math.min(100, Math.max(0, (sec / TIMER_SEC) * 100)); }
+  /* 버튼 조작 뒤: 열린 시트·요약 카드의 시간 표시를 맞춘다 (전체 탭 재렌더 없음) */
   function syncTimerViews() {
     if (M.sheetKey === 'prayer') M.renderSheetBody();
     if (C.ui && C.ui.tab === 'mission' && (C.ui.mView || 'mine') === 'mine' && C.$('app')) M.render(C.$('app'));
     M.prTick();
   }
   M.prStart = function () {
-    M.unlockAudio();            // 모바일 자동재생 차단 방지: 사용자 탭 시 AudioContext unlock
-    M.askNotifyPermission();    // 브라우저 알림 권한(미결정이면 조용히 요청)
+    M.askNotifyPermission();    // 브라우저 알림 권한(미결정이면 조용히 요청) — 소리·진동은 울리지 않는다
     var s = M.prState();
-    var rem = s.running ? Math.max(0, s.endAt - Date.now()) : (s.remain == null ? TIMER_MS : s.remain);
-    if (rem <= 0) rem = TIMER_MS;
-    M.prSave({ running: true, endAt: Date.now() + rem, remain: rem });
-    M.startTicker(); syncTimerViews();
+    if (s.running) return;
+    s.running = true; s.startedAt = Date.now();
+    M.prSave(s);
+    M.startTicker(); syncTimerViews(); M.prTick();
   };
   M.prPause = function () {
     var s = M.prState(); if (!s.running) return;
-    var rem = Math.max(0, s.endAt - Date.now());
-    M.prSave({ running: false, endAt: 0, remain: rem }); syncTimerViews();
+    var add = Math.max(0, (Date.now() - s.startedAt) / 1000);
+    s.elapsedSec = Math.min(86400, s.elapsedSec + add);
+    s.running = false; s.startedAt = 0;
+    M.prSave(s);
+    syncTimerViews();
+    M.prTick();
   };
-  M.prReset = function () { M.prSave({ running: false, endAt: 0, remain: TIMER_MS }); syncTimerViews(); };
-  function fmtRemain(ms) {
-    var sec = Math.max(0, Math.ceil(ms / 1000));
-    return ('0' + Math.floor(sec / 60)).slice(-2) + ':' + ('0' + (sec % 60)).slice(-2);
-  }
-  M.fmtRemain = fmtRemain;
-  /* 초기/정지/진행 중 남은 ms */
-  M.prRemainNow = function () {
-    var s = M.prState();
-    return s.running ? Math.max(0, s.endAt - Date.now()) : Math.max(0, s.remain == null ? TIMER_MS : s.remain);
-  };
-  /* 틱: 전체 탭 DOM을 다시 그리지 않고 타이머 숫자·카드 배지 textContent만 직접 갱신 (버벅임 0) */
-  M.prTick = function () {
-    var s = M.prState();
-    var ms = s.running ? Math.max(0, s.endAt - Date.now()) : Math.max(0, s.remain == null ? TIMER_MS : s.remain);
-    var txt = fmtRemain(ms);
-    var el = C.$('prTimer');
-    if (el && el._lastTxt !== txt) { el.textContent = txt; el._lastTxt = txt; }
-    var badge = C.$('missionPrayerTime');
-    if (badge && badge._lastTxt !== txt) { badge.textContent = txt; badge._lastTxt = txt; }
-    var st = C.$('prTimerState');
-    if (st) {
-      var stTxt = s.running ? '진행 중 · 화면을 꺼도 종료 시각 기준으로 이어집니다' : (ms <= 0 ? '완료!' : (ms < TIMER_MS ? '일시정지' : '10분 동안 기도해요'));
-      if (st._lastTxt !== stTxt) { st.textContent = stTxt; st._lastTxt = stTxt; }
+  /* 초기화는 2단계 확인 — 취소하면 시간·상태 그대로, 확인할 때만 00:00 정지 (DB 완료 기록은 그대로) */
+  M.prReset = function () {
+    var sec = M.prElapsedSec();
+    var msg = '오늘 누적 기도 시간(' + fmtElapsed(sec) + ')을 00:00으로 초기화할까요?';
+    if (C.modal) {
+      C.modal('기도 시간 초기화',
+        '<p class="confirm-msg" id="prResetMsg">' + C.esc(msg) + '</p>' +
+        '<div class="modal-actions"><button type="button" class="btn ghost" id="prResetCancel" onclick="TG.missions.prResetCancel()">취소</button>' +
+        '<button type="button" class="btn danger" id="prResetOk" onclick="TG.missions.prResetConfirm()">초기화</button></div>');
+      var bc = C.$('prResetCancel'); if (bc) bc.onclick = function () { M.prResetCancel(); };
+      var bo = C.$('prResetOk'); if (bo) bo.onclick = function () { M.prResetConfirm(); };
+    } else if (window.confirm && window.confirm(msg)) {
+      M.prResetConfirm();
     }
-    var bS = C.$('prStartBtn'), bP = C.$('prPauseBtn');
-    if (bS) {
-      var sTxt = (!s.running && ms < TIMER_MS && ms > 0) ? '계속' : '시작';
-      if (bS.textContent !== sTxt) bS.textContent = sTxt;
-      bS.disabled = !!s.running;
-    }
-    if (bP) bP.disabled = !s.running;
-    if (s.running && s.endAt - Date.now() <= 0) M.prComplete(s.endAt);
   };
-  M.startTicker = function () {
-    if (M._ticker) return;
-    M._ticker = setInterval(function () {
-      var s = M.prState();
-      if (!s.running) return;
-      if (C.$('prTimer') || C.$('missionPrayerTime')) M.prTick();
-      else if (s.endAt - Date.now() <= 0) M.prComplete(s.endAt); // 팝업·카드가 없어도 완료 알람은 울린다
-    }, 300);
+  M.prResetCancel = function () { try { C.closeModal(); } catch (e) {} };
+  M.prResetConfirm = function () {
+    try { C.closeModal(); } catch (e) {}
+    M.prResetDo();
   };
-  M.resumeTimer = function () {
-    var s = M.prState();
-    if (s.running) { M.startTicker(); if (s.endAt - Date.now() <= 0) M.prComplete(s.endAt); }
+  M.prResetDo = function () {
+    M.prSave(prFresh(C.today()));
+    syncTimerViews();
+    M.prTick();
   };
-  /* ---------------- 기도 완료 알람: 강한 반복 진동 + 반복 알람음 + 모달 + 브라우저 알림 ---------------- */
-  M.VIB_PATTERN = [600, 150, 600, 150, 800, 200, 600, 150, 800]; // 강한 진동 패턴
-  M.ALARM_MAX_MS = 18000;   // 안전 상한(~18초)
-  M.ALARM_VIB_EVERY = 2500; // 2.5초 간격 반복 진동
-  M.ALARM_SOUND_MAX = 5;    // 알람음 최대 5회 반복
-  M.ALARM_SOUND_EVERY = 2600;
-  M._alarm = { active: false, vibTimer: 0, soundTimer: 0, stopTimer: 0, count: 0 };
-  M._audioCtx = null;
-
-  function getAudioCtx() {
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      if (!M._audioCtx || M._audioCtx.state === 'closed') M._audioCtx = new AC();
-      return M._audioCtx;
-    } catch (e) { return null; }
-  }
-  /* 사용자가 타이머 시작 버튼을 탭할 때 호출 → 10분 뒤 자동 재생이 막히지 않게 AudioContext resume */
-  M.unlockAudio = function () {
-    try {
-      var ctx = getAudioCtx();
-      if (!ctx) return false;
-      if (ctx.state === 'suspended' && ctx.resume) {
-        try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-      }
-      try {
-        if (ctx.createBuffer && ctx.createBufferSource) {
-          var buf = ctx.createBuffer(1, 1, 22050);
-          var src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(0);
-        }
-      } catch (e) {}
-      return true;
-    } catch (e) { return false; }
-  };
-  M.vibrate = function (pattern) {
-    try {
-      if (!navigator.vibrate) return false;
-      navigator.vibrate(pattern === undefined ? M.VIB_PATTERN : pattern);
-      return true;
-    } catch (e) { return false; }
-  };
-  /* 뚜렷한 5음 알람 멜로디 (한 번 재생) */
-  M.alarmMelody = function (ctx) {
-    var now = ctx.currentTime || 0;
-    var seq = [
-      { f: 987.77, t: 0.00, d: 0.22, g: 0.30 },
-      { f: 783.99, t: 0.24, d: 0.22, g: 0.30 },
-      { f: 987.77, t: 0.48, d: 0.22, g: 0.32 },
-      { f: 1174.66, t: 0.72, d: 0.34, g: 0.36 },
-      { f: 1567.98, t: 1.10, d: 0.50, g: 0.34 }
-    ];
-    seq.forEach(function (n) {
-      try {
-        var o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.value = n.f;
-        var t0 = now + n.t;
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(n.g, t0 + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.d);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(t0); o.stop(t0 + n.d + 0.05);
-      } catch (e) {}
-    });
-  };
-  M.chime = function () {
-    var ctx = getAudioCtx();
-    if (!ctx) return false;
-    try { if (ctx.state === 'suspended' && ctx.resume) { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
-    M.alarmMelody(ctx);
-    return true;
-  };
-
-  function clearAlarmTimers() {
-    var A = M._alarm;
-    try { clearInterval(A.vibTimer); } catch (e) {}
-    try { clearTimeout(A.soundTimer); } catch (e) {}
-    try { clearTimeout(A.stopTimer); } catch (e) {}
-    A.vibTimer = 0; A.soundTimer = 0; A.stopTimer = 0;
-  }
-  M.stopAlarm = function (closeModal) {
-    var A = M._alarm;
-    A.active = false;
-    clearAlarmTimers();
-    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
-    if (closeModal) {
-      try { C.closeModal(); } catch (e) {}
-      var el = C.$('prayerAlarm'); if (el && el.parentNode) el.parentNode.removeChild(el);
-    }
-    return A;
-  };
-
-  M.startAlarm = function () {
-    clearAlarmTimers(); // 이전 알람 타이머만 정리(진동은 중단하지 않고 바로 강한 패턴 시작)
-    var A = M._alarm;
-    A.active = true; A.count = 0;
-    // 1) 강한 진동: 즉시 + 2.5초 간격으로 알림 끄기/안전 상한까지
-    M.vibrate(M.VIB_PATTERN);
-    A.vibTimer = setInterval(function () { if (A.active) M.vibrate(M.VIB_PATTERN); }, M.ALARM_VIB_EVERY);
-    // 2) 알람음: 뚜렷한 멜로디를 최대 5회 반복
-    var play = function () {
-      if (!A.active || A.count >= M.ALARM_SOUND_MAX) return;
-      A.count++;
-      M.chime();
-      if (A.count < M.ALARM_SOUND_MAX) A.soundTimer = setTimeout(play, M.ALARM_SOUND_EVERY);
-      else A.soundTimer = 0;
-    };
-    play();
-    // 3) 안전 상한: 최대 18초 뒤 자동 정지
-    A.stopTimer = setTimeout(function () { if (A.active) M.stopAlarm(); }, M.ALARM_MAX_MS);
-    return A;
-  };
-
-  M.showAlarmModal = function (day) {
-    var html = '<div class="alarm-box" id="prayerAlarm">' +
-      '<div class="alarm-ico">🙏</div>' +
-      '<div class="alarm-title">기도 10분 완료!</div>' +
-      '<div class="alarm-sub">' + C.fmtDay(day) + ' · 기도 미션 성공 ✓ 자동 기록되었습니다.</div>' +
-      '<div class="alarm-hint">강한 진동과 알람음이 울리고 있어요.<br>끄려면 아래 <b>알림 끄기</b>를 눌러 주세요.</div>' +
-      '<button type="button" class="btn primary block alarm-stop" id="alarmStopBtn" onclick="TG.missions.stopAlarm(true)">🔕 알림 끄기</button>' +
-      '</div>';
-    C.modal('🙏 기도 10분 완료!', html, { onClose: function () { if (M._alarm.active) M.stopAlarm(false); } });
-    try {
-      var x = C.$('modalRoot') && C.$('modalRoot').querySelector('.modal-x');
-      if (x) x.setAttribute('onclick', 'TG.missions.stopAlarm(true)'); // ✕를 눌러도 알람 끄기
-    } catch (e) {}
-  };
-
   M.askNotifyPermission = function () {
     try {
       if (typeof Notification === 'undefined') return false;
@@ -819,8 +739,8 @@
   M.showBrowserNotification = function (day) {
     try {
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
-      var title = '🙏 기도 10분 완료!';
-      var opts = { body: '오늘의 기도 10분 미션이 자동 기록되었습니다.', vibrate: [600, 150, 600, 150, 800], requireInteraction: true, tag: 'together-prayer-done', icon: new URL('icon-512.png', window.location.href).href, badge: new URL('badge-handshake.svg', window.location.href).href, data: { tab: 'mission', subtab: 'mine', open: 'prayer' } };
+      var title = '🙏 기도 10분 달성!';
+      var opts = { body: '오늘의 기도 10분 미션이 자동 기록되었습니다. 계속 기도 중이에요.', requireInteraction: true, tag: 'together-prayer-done', icon: new URL('icon-512.png', window.location.href).href, badge: new URL('badge-handshake.svg', window.location.href).href, data: { tab: 'mission', subtab: 'mine', open: 'prayer' } };
       var fallback = function () { try { new Notification(title, opts); } catch (e) {} };
       if (navigator.serviceWorker && navigator.serviceWorker.ready && navigator.serviceWorker.ready.then) {
         navigator.serviceWorker.ready.then(function (reg) {
@@ -832,30 +752,104 @@
       return true;
     } catch (e) { return false; }
   };
-  M.prComplete = async function (endAt) {
-    if (M._completing) return; M._completing = true;
-    var me = C.auth.me();
-    M.prSave({ running: false, endAt: 0, remain: TIMER_MS });
-    if (me) {
-      var day = C.today();
-      try { if (endAt && C.ymd(new Date(endAt)) < day) day = C.ymd(new Date(endAt)); } catch (e) {}
-      /* 완료 알람: 강한 반복 진동 + 반복 알람음 + 모달 + 브라우저 알림 */
-      M.startAlarm();
-      M.showAlarmModal(day);
-      M.showBrowserNotification(day);
-      try {
-        var prLate = M.isLateFor('prayer', day);
-        await C.db.post('together_mission_prayer/' + me.key + '/' + day, { sec: 600, completedAt: Date.now(), late: prLate });
-        if (prLate) C.toast('읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)', 'info');
-        else C.toast('🙏 기도 10분 완료! ' + C.fmtShort(day) + ' 기도 미션 성공 ✓', 'success');
-      } catch (e) { /* 배너는 db에서 표시 */ }
-    }
-    M._completing = false;
-    /* 팝업을 닫아 둔 상태여도 요약 카드·열린 시트·다른 탭이 완료를 반영 */
-    if (C.ui.tab === 'mission' && C.ui.mView === 'mine' && C.$('app')) M.render(C.$('app'));
-    else if (C.ui.tab === 'home' && C.$('app') && C.home && C.home.render) C.home.render(C.$('app'));
-    if (M.sheetKey) M.renderSheetBody();
+  function prayerDoneToday(ukey, day) {
+    var d = ((C.data.together_mission_prayer || {})[ukey] || {})[day] || {};
+    for (var k in d) if (d[k]) return true;
+    return false;
+  }
+  M.prayerDoneToday = prayerDoneToday;
+  function refreshPrayerAfterComplete() {
+    if (C.ui && C.ui.tab === 'mission' && C.ui.mView === 'mine' && C.$('app')) M.render(C.$('app'));
+    else if (C.ui && C.ui.tab === 'home' && C.$('app') && C.home && C.home.render) C.home.render(C.$('app'));
+    if (M.sheetKey === 'prayer') M.renderSheetBody();
     M.prTick();
+  }
+  /* 10:00(600초) 도달 시 1회 자동 완료 저장 — 타이머는 절대 멈추지 않는다 (running === true 유지) */
+  M.prAutoComplete = async function () {
+    if (M._completing) return false;
+    var s = M.prState();
+    if (M.prElapsedSec() < TIMER_SEC) { if (M._completeFailAt) M._completeFailAt = 0; return false; }
+    if (s.autoSaved) return false;
+    if (M._completeFailAt && Date.now() - M._completeFailAt < 5000) return false;
+    var me = C.auth.me(); if (!me) return false;
+    /* 오늘 이미 완료 기록이 있으면 중복 저장·중복 알림 없이 완료 배지만 유지 */
+    if (prayerDoneToday(me.key, s.date)) {
+      s.autoSaved = true; M.prSave(s);
+      refreshPrayerAfterComplete();
+      return false;
+    }
+    M._completing = true;
+    s.autoSaved = true; M.prSave(s);   // await 전에 먼저 저장해 중복 호출 차단
+    var posted = false, day = s.date, prLate = false;
+    try {
+      prLate = M.isLateFor('prayer', day);
+      await C.db.post('together_mission_prayer/' + me.key + '/' + day, { sec: 600, completedAt: Date.now(), late: prLate, elapsedSec: Math.floor(M.prElapsedSec()) });
+      posted = true;
+      M._completeFailAt = 0;
+      if (prLate) C.toast('읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)', 'info');
+      else C.toast('🙏 기도 10분 달성! 계속 기도 중이에요', 'success');
+      M.showBrowserNotification(day);
+    } catch (e) {
+      M._completeFailAt = Date.now();
+      var s2 = M.prState();
+      if (!prayerDoneToday(me.key, day)) { s2.autoSaved = false; M.prSave(s2); }
+    } finally {
+      M._completing = false;
+      refreshPrayerAfterComplete();
+    }
+    return posted;
+  };
+  /* 틱: 전체 탭 DOM을 다시 그리지 않고 타이머 숫자·진행률·배지 textContent만 직접 갱신 (벅벅임 0) */
+  M.prTick = function () {
+    var s = M.prState();
+    var sec = M.prElapsedSec();
+    var txt = fmtElapsed(sec);
+    var done = sec >= TIMER_SEC;
+    var el = C.$('prTimer');
+    if (el) {
+      if (el._lastTxt !== txt) { el.textContent = txt; el._lastTxt = txt; }
+      var tcls = 'timer' + (done ? ' done' : '');
+      if (el.className !== tcls) el.className = tcls;
+    }
+    var badge = C.$('missionPrayerTime');
+    if (badge && badge._lastTxt !== txt) { badge.textContent = txt; badge._lastTxt = txt; }
+    var st = C.$('prTimerState');
+    if (st) {
+      var stTxt = prStateText(s, sec);
+      if (st._lastTxt !== stTxt) { st.textContent = stTxt; st._lastTxt = stTxt; }
+    }
+    var fill = C.$('prProgressFill');
+    if (fill) {
+      var w = prPct(sec).toFixed(1) + '%';
+      if (fill._lastW !== w) { fill.style.width = w; fill._lastW = w; }
+      var fcls = 'pr-progress-fill' + (done ? ' done' : '');
+      if (fill.className !== fcls) fill.className = fcls;
+    }
+    var badges = C.$('prBadges');
+    if (badges) {
+      var bHtml = prBadgeHtml(sec);
+      if (badges._lastHtml !== bHtml) { badges.innerHTML = bHtml; badges._lastHtml = bHtml; }
+    }
+    var bS = C.$('prStartBtn'), bP = C.$('prPauseBtn');
+    if (bS) {
+      var sTxt = s.running ? '기도 중' : (sec > 0 ? '계속' : '시작');
+      if (bS.textContent !== sTxt) bS.textContent = sTxt;
+      bS.disabled = !!s.running;
+    }
+    if (bP) bP.disabled = !s.running;
+    if (done && !s.autoSaved) { try { M.prAutoComplete(); } catch (e) {} }
+  };
+  M.startTicker = function () {
+    if (M._ticker) return;
+    M._ticker = setInterval(function () {
+      var s = M.prState();
+      if (!s.running) return;
+      M.prTick();
+    }, 300);
+  };
+  M.resumeTimer = function () {
+    var s = M.prState();
+    if (s.running) { M.startTicker(); M.prTick(); }
   };
 
   /* DB 쓰기 뒤: 같은 프레임에 한 번만 렌더 (이미 같은 데이터로 그렸으면 생략) */
@@ -1420,7 +1414,7 @@
   /* ---------------- 미션 팝업 시트 ---------------- */
   var SHEET_TITLES = {
     mcheyne: { icon: '📚', title: '성경읽기', sub: '맥체인 + 오늘의 성경' },
-    prayer: { icon: '⏱', title: '기도 10분', sub: '10분 타이머' },
+    prayer: { icon: '⏱', title: '기도 10분', sub: '오늘 누적 스톱워치' },
     piece: { icon: '📖', title: '조각말씀 나누기', sub: '오늘의 조각말씀 묵상' },
     thanks: { icon: '🙏', title: '감사일기', sub: '감사 제목·내용' }
   };
@@ -1983,8 +1977,8 @@
 
   M.sheetPrayerHtml = function (me, today) {
     var prState = M.prState();
-    var prMs = prState.running ? Math.max(0, prState.endAt - Date.now()) : Math.max(0, prState.remain == null ? TIMER_MS : prState.remain);
-    var prSec = Math.ceil(prMs / 1000);
+    var prSec = Math.floor(M.prElapsedMs() / 1000);
+    var prDone = prSec >= TIMER_SEC;
     var myPrayer = (C.data.together_mission_prayer || {})[me.key] || {};
     var todayPr = myPrayer[today] || {};
     var todayKeys = Object.keys(todayPr).filter(function (k) { return !!todayPr[k]; });
@@ -2015,15 +2009,19 @@
       '<div class="prayer-year-val"><b id="prayerYearCount">' + ys.count + '회</b><span class="prayer-year-dot">·</span><b id="prayerYearTime">' + C.esc(M.fmtPrayerTotal(ys.count)) + '</b></div>' +
       '<div class="muted small" id="prayerYearRecords">기도 완료 기록 ' + ys.records + '건 · 하루에 여러 번 완료해도 인정은 1회</div>' +
       '</div>';
-    return '<div class="timer-wrap"><div class="timer" id="prTimer">' + fmtRemain(prMs) + '</div>' +
-      '<div class="timer-state" id="prTimerState">' + (prState.running ? '진행 중 · 화면을 꺼도 종료 시각 기준으로 이어집니다' : (prSec === 0 ? '완료!' : (prSec < 600 ? '일시정지' : '10분 동안 기도해요'))) + '</div></div>' +
+    return '<div class="timer-wrap">' +
+      '<div class="timer-caption">오늘 누적 기도 시간</div>' +
+      '<div class="timer' + (prDone ? ' done' : '') + '" id="prTimer">' + fmtElapsed(prSec) + '</div>' +
+      '<div class="pr-progress" id="prProgress"><div class="pr-progress-fill' + (prDone ? ' done' : '') + '" id="prProgressFill" style="width:' + prPct(prSec).toFixed(1) + '%"></div></div>' +
+      '<div class="pr-badges" id="prBadges">' + prBadgeHtml(prSec) + '</div>' +
+      '<div class="timer-state" id="prTimerState">' + C.esc(prStateText(prState, prSec)) + '</div></div>' +
       '<div class="btn-row timer-btns">' +
-      '<button type="button" class="btn primary" id="prStartBtn" onclick="TG.missions.prStart()"' + (prState.running ? ' disabled' : '') + '>' + (!prState.running && prSec < 600 && prSec > 0 ? '계속' : '시작') + '</button>' +
+      '<button type="button" class="btn primary" id="prStartBtn" onclick="TG.missions.prStart()"' + (prState.running ? ' disabled' : '') + '>' + (prState.running ? '기도 중' : (prSec > 0 ? '계속' : '시작')) + '</button>' +
       '<button type="button" class="btn ghost" id="prPauseBtn" onclick="TG.missions.prPause()"' + (!prState.running ? ' disabled' : '') + '>일시정지</button>' +
       '<button type="button" class="btn ghost" id="prResetBtn" onclick="TG.missions.prReset()">초기화</button>' +
       '</div>' +
       yearCard +
-      '<div class="foot-note">10분(600초)을 채우면 자동으로 성공 기록이 저장됩니다 · 팝업을 닫아도 타이머는 계속되고 완료 시 진동·알림음으로 알려 드려요 · 완료 기록은 <b>취소</b>로 되돌릴 수 있어요</div>' +
+      '<div class="foot-note">00:00부터 올라가는 스톱워치예요 · 10분(600초)이 되면 완료 기록이 1회 자동 저장되고 타이머는 멈추지 않고 계속 올라가요 · 그만할 때 <b>일시정지</b>를 누르세요 · 오늘 누적 시간은 하루 동안 이어지고 날짜가 바뀌면 00:00부터 새로 시작해요 · 소리·진동 없이 조용히 기록돼요 · 완료 기록은 <b>취소</b>로 되돌릴 수 있어요</div>' +
       '<div class="prayer-log" id="prayerTodayLog"><div class="sub-title">오늘 완료 ' + todayKeys.length + '회' + (todayKeys.length > 1 ? ' · 인정 1회' : '') + '</div>' + todayHtml + '</div>' +
       '<div class="prayer-log" id="prayerWeekLog"><div class="sub-title">이번 주 완료 ' + wkRecs.length + '회' + (wkRecs.length > wkAccepted ? ' · 인정 ' + wkAccepted + '회' : '') + '</div>' + weekHtml + '</div>';
   };
@@ -2120,13 +2118,15 @@
       sub = '오늘 본문 <b>' + c + '/' + reqToday + '</b>' + (c === reqToday ? ' 모두 읽음' : '');
     } else if (k === 'prayer') {
       var s = M.prState();
-      var ms = s.running ? Math.max(0, s.endAt - Date.now()) : Math.max(0, s.remain == null ? TIMER_MS : s.remain);
+      var pSec = Math.floor(M.prElapsedMs() / 1000);
+      var pTxt = fmtElapsed(pSec);
+      var pDone = pSec >= TIMER_SEC;
       var myP = ((C.data.together_mission_prayer || {})[me.key] || {})[today] || {};
       var nP = 0; for (var pkk in myP) if (myP[pkk]) nP++;
-      if (s.running) sub = '남은 시간 <span class="msum-time" id="missionPrayerTime">' + fmtRemain(ms) + '</span>';
-      else if (ms > 0 && ms < TIMER_MS) sub = '일시정지 <span class="msum-time" id="missionPrayerTime">' + fmtRemain(ms) + '</span>';
+      if (s.running) sub = (pDone ? '10분 달성! 계속 기도 중 ' : '기도 중 ') + '<span class="msum-time" id="missionPrayerTime">' + pTxt + '</span>';
+      else if (pSec > 0) sub = (pDone ? '10분 달성 · 일시정지 ' : '일시정지 ') + '<span class="msum-time" id="missionPrayerTime">' + pTxt + '</span>';
       else if (nP > 0) sub = '오늘 완료 ' + nP + '회' + (nP > 1 ? ' · 인정 1회' : ' · 10분 기도 기록');
-      else sub = '10분 타이머로 기도해요';
+      else sub = '10분 스톱워치로 기도해요';
     } else {
       /* 1225-56: 글은 모두 보존·표시하되 미션 인정은 하루 1회 */
       var tN = M.countMyEntries(k, me.key, today, today);

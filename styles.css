@@ -266,8 +266,17 @@ code { background: #eef2ff; padding: 0 4px; border-radius: 4px; font-size: 0.92e
 .cal-dots.noref { font-size: 10px; color: #94a3b8; height: auto; }
 
 .timer-wrap { text-align: center; padding: 10px 0 4px; }
-.timer { font-size: 56px; font-weight: 800; letter-spacing: 2px; font-variant-numeric: tabular-nums; color: var(--navy); line-height: 1.1; }
+.timer-caption { font-size: 11.5px; color: var(--muted); font-weight: 700; letter-spacing: -.1px; }
+.timer { font-size: 56px; font-weight: 800; letter-spacing: 2px; font-variant-numeric: tabular-nums; color: var(--navy); line-height: 1.1; transition: color .25s ease; }
+.timer.done { color: #0d9488; }
 .timer-state { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.pr-progress { width: min(260px, 78%); height: 8px; margin: 8px auto 0; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.pr-progress-fill { height: 100%; width: 0; background: #6366f1; border-radius: 999px; transition: width .3s linear, background-color .25s ease; }
+.pr-progress-fill.done { background: #0d9488; }
+.pr-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 7px; min-height: 22px; }
+.pr-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1.3; }
+.pr-badge.done { background: #ccfbf1; color: #0f766e; border: 1px solid #5eead4; }
+.pr-badge.over { background: #f0fdfa; color: #0d9488; border: 1px solid #99f6e4; font-variant-numeric: tabular-nums; }
 .timer-btns { justify-content: center; }
 .timer-btns .btn { min-width: 78px; }
 .prayer-log { margin-top: 10px; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
