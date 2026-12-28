@@ -2590,11 +2590,11 @@ function makeFirebase() {
     has(cssP, '.fp-pv[data-design="dark"] .fp-pill { color: #14213a;', '모던다크 날짜 뱃지 어두운 글씨색(#14213a) 대비 규칙 유지');
     has(cssP, '.fp-pv[data-design="pastel"] { background: linear-gradient(160deg,#FDF3E3,#FDE8EF 55%,#E6F0FD); }', '파스텔 그라데이션 배경');
     has(cssP, '.fp-ov [hidden] { display: none !important; }', '포스터 내부 hidden 강제 숨김');
-    has(idxP, 'fellowship-poster.js?v=1225-76"></script>\n<script src="fellowship.js?v=1225-76', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
-    has(idxP, 'styles.css?v=1225-76', 'index.html: styles.css?v=1225-76');
-    has(swP, "var CACHE = 'together-v1225-76'", 'sw.js CACHE 1225-54');
+    has(idxP, 'fellowship-poster.js?v=1225-77"></script>\n<script src="fellowship.js?v=1225-77', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
+    has(idxP, 'styles.css?v=1225-77', 'index.html: styles.css?v=1225-77');
+    has(swP, "var CACHE = 'together-v1225-77'", 'sw.js CACHE 1225-54');
     has(swP, "'fellowship-poster.js'", 'sw.js 프리캐시 목록에 fellowship-poster.js');
-    eq(C.VERSION, '1225-76', 'core VERSION 1225-54');
+    eq(C.VERSION, '1225-77', 'core VERSION 1225-54');
     has(cssP, '@page fmportrait { size: A4 portrait; margin: 10mm; }', '월간교제록 @page A4 portrait · 여백 10mm');
     has(cssP, 'body:has(#fmSheet) .fm-toolbar, body:has(#fmSheet) .fm-noprint { display: none !important; }', '월간교제록 인쇄 시 버튼·도구 숨김');
     has(cssP, '.f-seg5 .seg-btn', '교제록 5개 서브탭 스타일');
@@ -3113,10 +3113,10 @@ function makeFirebase() {
     const setI = (id, v) => { const e = doc.getElementById(id); e.value = v; e.dispatchEvent(new win.Event('input', { bubbles: true })); };
 
     /* 캐시 1225-51 */
-    has(idx51, 'fellowship.js?v=1225-76', 'index.html: fellowship.js?v=1225-76');
-    has(idx51, 'styles.css?v=1225-76', 'index.html: styles.css?v=1225-76');
-    has(sw51, "var CACHE = 'together-v1225-76'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-76', 'core VERSION 1225-54');
+    has(idx51, 'fellowship.js?v=1225-77', 'index.html: fellowship.js?v=1225-77');
+    has(idx51, 'styles.css?v=1225-77', 'index.html: styles.css?v=1225-77');
+    has(sw51, "var CACHE = 'together-v1225-77'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-77', 'core VERSION 1225-54');
 
     /* 데이터(2027-02·2027-03 — 다른 절이 쓰지 않는 달): 2월 부서교제 기록+일정 / 3월 부서교제 일정+중복 기록 · 기도회(제외) · 임원 일정(임원 단어) · 심방 */
     await C.db.set('together_fellowship/fm51_n_dept', { type: 'dept', date: '2027-02-13', title: '2월 생활교제', people: ['김임원b'], body: '나눔', createdAt: 10 });
@@ -3227,10 +3227,10 @@ function makeFirebase() {
     const sw52 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
     /* 캐시 1225-53 */
-    has(idx52, 'styles.css?v=1225-76', 'index.html: styles.css?v=1225-76');
-    has(idx52, 'events.js?v=1225-76', 'index.html: events.js?v=1225-76');
-    has(sw52, "var CACHE = 'together-v1225-76'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-76', 'core VERSION 1225-54');
+    has(idx52, 'styles.css?v=1225-77', 'index.html: styles.css?v=1225-77');
+    has(idx52, 'events.js?v=1225-77', 'index.html: events.js?v=1225-77');
+    has(sw52, "var CACHE = 'together-v1225-77'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-77', 'core VERSION 1225-54');
 
     /* 카드 HTML: 체크리스트 있는 일정 → 접힌 요약(.ev-card-sum) 안에 바로 표시 */
     const evChk = { id: 'e_52_chk', title: '겨울 수련회 준비', typeId: 'youth', start: '2027-01-09', end: '', time: '18:00', place: '본당', note: '', author: '최성영', checklist: [{ text: '차량 준비', done: true }, { text: '식사 준비', done: false }, { text: '기도제목 나누기', done: false }] };
@@ -3268,11 +3268,11 @@ function makeFirebase() {
     const css53 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx53 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw53 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx53, 'fellowship.js?v=1225-76', 'index.html: fellowship.js?v=1225-76');
-    has(idx53, 'attendance.js?v=1225-76', 'index.html: attendance.js?v=1225-76');
-    has(idx53, 'styles.css?v=1225-76', 'index.html: styles.css?v=1225-76');
-    has(sw53, "var CACHE = 'together-v1225-76'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-76', 'core VERSION 1225-54');
+    has(idx53, 'fellowship.js?v=1225-77', 'index.html: fellowship.js?v=1225-77');
+    has(idx53, 'attendance.js?v=1225-77', 'index.html: attendance.js?v=1225-77');
+    has(idx53, 'styles.css?v=1225-77', 'index.html: styles.css?v=1225-77');
+    has(sw53, "var CACHE = 'together-v1225-77'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-77', 'core VERSION 1225-54');
     has(css53, '.member-order-bar[hidden] { display: none !important; }', 'CSS: 부서원 순서 저장 바 hidden 숨김');
     has(css53, '.f-offfilters', 'CSS: 임원교제 분류 필터 칩');
 
@@ -3519,11 +3519,11 @@ function makeFirebase() {
     const css54 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx54 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw54 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx54, 'fellowship.js?v=1225-76', 'index.html: fellowship.js?v=1225-76');
-    has(idx54, 'styles.css?v=1225-76', 'index.html: styles.css?v=1225-76');
-    has(idx54, 'attendance.js?v=1225-76', 'index.html: attendance.js?v=1225-76');
-    has(sw54, "var CACHE = 'together-v1225-76'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-76', 'core VERSION 1225-54');
+    has(idx54, 'fellowship.js?v=1225-77', 'index.html: fellowship.js?v=1225-77');
+    has(idx54, 'styles.css?v=1225-77', 'index.html: styles.css?v=1225-77');
+    has(idx54, 'attendance.js?v=1225-77', 'index.html: attendance.js?v=1225-77');
+    has(sw54, "var CACHE = 'together-v1225-77'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-77', 'core VERSION 1225-54');
     has(css54, '.off-dot', 'CSS: 임원교제 태그 색상 점');
     has(css54, '.f-photo-grid', 'CSS: 임원/심방 사진 썸네일 그리드');
     has(css54, '.att-badge.att-birth', 'CSS: 출석부 구원생일 배지');
@@ -3869,10 +3869,10 @@ function makeFirebase() {
     const att55 = fs.readFileSync(path.join(ROOT, 'attendance.js'), 'utf8');
     const core55 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     /* ---------- ① 버전 1225-55 ---------- */
-    has(idx55, 'fellowship.js?v=1225-76', '1225-55: index.html fellowship.js?v=1225-76');
-    has(idx55, 'attendance.js?v=1225-76', '1225-55: index.html attendance.js?v=1225-76');
-    has(sw55, "var CACHE = 'together-v1225-76'", '1225-55: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-55: core VERSION');
+    has(idx55, 'fellowship.js?v=1225-77', '1225-55: index.html fellowship.js?v=1225-77');
+    has(idx55, 'attendance.js?v=1225-77', '1225-55: index.html attendance.js?v=1225-77');
+    has(sw55, "var CACHE = 'together-v1225-77'", '1225-55: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-55: core VERSION');
     /* ---------- ② 정적 감사: PATCH 페이로드에 중첩 객체 패턴 제거 ---------- */
     has(fel55, "patches[e.id + '/officerTypeId'] = target.id;", '1225-55: saveOfficerTypes 평탄 키 e.id/officerTypeId');
     has(fel55, "patches[e.id + '/officerType'] = target.name;", '1225-55: saveOfficerTypes 평탄 키 e.id/officerType');
@@ -4017,9 +4017,9 @@ function makeFirebase() {
     const sw56 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const mis56 = fs.readFileSync(path.join(ROOT, 'missions.js'), 'utf8');
     const bv56 = fs.readFileSync(path.join(ROOT, 'bible-viewer.js'), 'utf8');
-    has(idx56, 'missions.js?v=1225-76', '1225-56: index.html missions.js?v=1225-76');
-    has(sw56, "var CACHE = 'together-v1225-76'", '1225-56: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-56: core VERSION 1225-56');
+    has(idx56, 'missions.js?v=1225-77', '1225-56: index.html missions.js?v=1225-77');
+    has(sw56, "var CACHE = 'together-v1225-77'", '1225-56: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-56: core VERSION 1225-56');
     ok(mis56.indexOf('toISOString') < 0, '1225-56: missions.js 는 날짜 비교에 UTC toISOString 미사용');
     has(mis56, 'M.isMcFuture = function', '1225-56: 맥체인 미래 날짜 잠금 판정 함수');
     has(mis56, 'weeklyTarget', '1225-56: 미션 설정 weeklyTarget 저장');
@@ -4254,9 +4254,9 @@ function makeFirebase() {
     has(css57, '#fabRefresh { display: none !important; } /* 1225-57: 인쇄에서 ↻ 숨김 */', '1225-57: 인쇄 미디어에서 ↻ 숨김');
     has(css57, '#fabRefresh.spinning { animation: tgFabSpin .6s linear infinite; }', '1225-57: 클릭 회전 피드백');
     has(css57, '.shell { padding-bottom: 228px; }', '1225-57: 4단 스택만큼 하단 여백 확보');
-    has(sw57, "var CACHE = 'together-v1225-76'", '1225-57: sw.js CACHE');
-    has(idx57, 'app.js?v=1225-76', '1225-57: index.html app.js?v=1225-76');
-    eq(C.VERSION, '1225-76', '1225-57: core VERSION');
+    has(sw57, "var CACHE = 'together-v1225-77'", '1225-57: sw.js CACHE');
+    has(idx57, 'app.js?v=1225-77', '1225-57: index.html app.js?v=1225-77');
+    eq(C.VERSION, '1225-77', '1225-57: core VERSION');
     has(app57, 'G.fabRefresh = function', '1225-57: app.js G.fabRefresh');
     has(app57, 'reg.update()', '1225-57: 서비스워커 최신 확인 registration.update()');
     has(app57, 'location.reload()', '1225-57: 페이지 새로고침 location.reload()');
@@ -4299,11 +4299,11 @@ function makeFirebase() {
     const css58 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const fel58 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const ev58 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
-    has(idx58, 'styles.css?v=1225-76', '1225-58: index.html styles.css?v=1225-76');
-    has(idx58, 'events.js?v=1225-76', '1225-58: index.html events.js?v=1225-76');
-    has(idx58, 'fellowship.js?v=1225-76', '1225-58: index.html fellowship.js?v=1225-76');
-    has(sw58, "var CACHE = 'together-v1225-76'", '1225-58: sw.js CACHE');
-    eq(C.VERSION, '1225-76', '1225-58: core VERSION');
+    has(idx58, 'styles.css?v=1225-77', '1225-58: index.html styles.css?v=1225-77');
+    has(idx58, 'events.js?v=1225-77', '1225-58: index.html events.js?v=1225-77');
+    has(idx58, 'fellowship.js?v=1225-77', '1225-58: index.html fellowship.js?v=1225-77');
+    has(sw58, "var CACHE = 'together-v1225-77'", '1225-58: sw.js CACHE');
+    eq(C.VERSION, '1225-77', '1225-58: core VERSION');
     has(fel58, 'F.classifyEvent = function (ev)', '1225-58: fellowship.js 공용 분류기 F.classifyEvent');
     has(fel58, 'F.isDeptEvent = function (ev) { var c = F.classifyEvent(ev); return !!c && c.type === \'dept\'; };', '1225-58: isDeptEvent 가 공용 분류기 위임(월간교제 규칙과 단일 소스)');
     has(fel58, 'F.isOfficerEvent = function (ev) { var c = F.classifyEvent(ev); return !!c && c.type === \'officer\'; };', '1225-58: isOfficerEvent 가 공용 분류기 위임');
@@ -4748,11 +4748,11 @@ function makeFirebase() {
     const css59 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const fel59 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const pos59 = fs.readFileSync(path.join(ROOT, 'fellowship-poster.js'), 'utf8');
-    has(idx59, 'styles.css?v=1225-76', '1225-61: index.html styles.css?v=1225-76');
-    has(idx59, 'fellowship.js?v=1225-76', '1225-61: index.html fellowship.js?v=1225-76');
-    has(idx59, 'fellowship-poster.js?v=1225-76', '1225-61: index.html fellowship-poster.js?v=1225-76');
-    has(sw59, "var CACHE = 'together-v1225-76'", '1225-61: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-61: core VERSION 1225-61');
+    has(idx59, 'styles.css?v=1225-77', '1225-61: index.html styles.css?v=1225-77');
+    has(idx59, 'fellowship.js?v=1225-77', '1225-61: index.html fellowship.js?v=1225-77');
+    has(idx59, 'fellowship-poster.js?v=1225-77', '1225-61: index.html fellowship-poster.js?v=1225-77');
+    has(sw59, "var CACHE = 'together-v1225-77'", '1225-61: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-61: core VERSION 1225-61');
     has(fel59, 'F.syncCandidates = function (type)', '1225-61: F.syncCandidates 탭별 미연결 일정 후보');
     has(fel59, 'F.syncEventsToFellowship = async function (selectedIds, type)', '1225-61: F.syncEventsToFellowship 선택 ID 배열 공용 로직');
     has(fel59, 'F.openSyncPicker = function (type)', '1225-61: F.openSyncPicker 선택 모달');
@@ -5014,11 +5014,11 @@ function makeFirebase() {
     const css60 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const fel60 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const ev60 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
-    has(idx60, 'styles.css?v=1225-76', '1225-61: index.html styles.css?v=1225-76');
-    has(idx60, 'events.js?v=1225-76', '1225-61: index.html events.js?v=1225-76');
-    has(idx60, 'fellowship.js?v=1225-76', '1225-61: index.html fellowship.js?v=1225-76');
-    has(sw60, "var CACHE = 'together-v1225-76'", '1225-61: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-61: core VERSION 1225-61');
+    has(idx60, 'styles.css?v=1225-77', '1225-61: index.html styles.css?v=1225-77');
+    has(idx60, 'events.js?v=1225-77', '1225-61: index.html events.js?v=1225-77');
+    has(idx60, 'fellowship.js?v=1225-77', '1225-61: index.html fellowship.js?v=1225-77');
+    has(sw60, "var CACHE = 'together-v1225-77'", '1225-61: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-61: core VERSION 1225-61');
     has(ev60, 'id="evPrefixSeg"', '1225-61: 일정 폼 머리말 칩 세그먼트(#evPrefixSeg)');
     has(ev60, 'E.PREFIXES = [', '1225-61: E.PREFIXES 4종');
     has(ev60, "{ kind: '', label: '없음' }", '1225-61: 머리말 — 없음');
@@ -5277,11 +5277,11 @@ function makeFirebase() {
     const fel61 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const pos61 = fs.readFileSync(path.join(ROOT, 'fellowship-poster.js'), 'utf8');
     const ev61Src = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
-    has(idx61, 'styles.css?v=1225-76', '1225-61: index.html styles.css?v=1225-76');
-    has(idx61, 'fellowship.js?v=1225-76', '1225-61: index.html fellowship.js?v=1225-76');
-    has(sw61, "var CACHE = 'together-v1225-76'", '1225-61: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-61: core VERSION 1225-61');
-    has(core61, "C.VERSION = '1225-76';", '1225-61: core.js VERSION');
+    has(idx61, 'styles.css?v=1225-77', '1225-61: index.html styles.css?v=1225-77');
+    has(idx61, 'fellowship.js?v=1225-77', '1225-61: index.html fellowship.js?v=1225-77');
+    has(sw61, "var CACHE = 'together-v1225-77'", '1225-61: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-61: core VERSION 1225-61');
+    has(core61, "C.VERSION = '1225-77';", '1225-61: core.js VERSION');
     has(fel61, 'F.eventLinkBoxHtml = function (ctx)', '1225-61: F.eventLinkBoxHtml 연결 표시·교체·해제 공용 박스');
     has(fel61, 'F.eventLinkReplace = function ()', '1225-61: F.eventLinkReplace 교체 버튼');
     has(fel61, 'F.eventLinkUnlink = function ()', '1225-61: F.eventLinkUnlink 연동 해제 버튼');
@@ -5657,13 +5657,13 @@ function makeFirebase() {
     const pos62 = fs.readFileSync(path.join(ROOT, 'fellowship-poster.js'), 'utf8');
     const acc62 = fs.readFileSync(path.join(ROOT, 'accounting.js'), 'utf8');
     const ev62 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
-    has(idx62, 'styles.css?v=1225-76', '1225-62: index.html styles.css?v=1225-76');
-    has(idx62, 'fellowship-poster.js?v=1225-76', '1225-62: index.html fellowship-poster.js?v=1225-76');
-    has(idx62, 'fellowship.js?v=1225-76', '1225-62: index.html fellowship.js?v=1225-76');
-    has(idx62, 'accounting.js?v=1225-76', '1225-62: index.html accounting.js?v=1225-76');
-    has(sw62, "var CACHE = 'together-v1225-76'", '1225-62: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-62: core VERSION 1225-62');
-    has(core62, "C.VERSION = '1225-76';", '1225-62: core.js VERSION');
+    has(idx62, 'styles.css?v=1225-77', '1225-62: index.html styles.css?v=1225-77');
+    has(idx62, 'fellowship-poster.js?v=1225-77', '1225-62: index.html fellowship-poster.js?v=1225-77');
+    has(idx62, 'fellowship.js?v=1225-77', '1225-62: index.html fellowship.js?v=1225-77');
+    has(idx62, 'accounting.js?v=1225-77', '1225-62: index.html accounting.js?v=1225-77');
+    has(sw62, "var CACHE = 'together-v1225-77'", '1225-62: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-62: core VERSION 1225-62');
+    has(core62, "C.VERSION = '1225-77';", '1225-62: core.js VERSION');
     ok(pos62.indexOf('포스터 미반영') < 0 && pos62.indexOf('fpTitle') < 0 && pos62.indexOf('fpPlace') < 0 && pos62.indexOf('fAlsoEvent') < 0 && pos62.indexOf('fpGrpRecord') < 0, '1225-62: 포스터 폼 소스 — 제목·장소·포스터 미반영 섹션·일정도 함께 등록 제거');
     has(fel62, 'F.linkedRecordForEvent = function', '1225-62: 연결 교제록 헬퍼 정의는 유지(다른 기능 공용)');
     ok(acc62.indexOf("C.db.patch('together_accounting/duesPaid/' + year, duesPatch)") >= 0 && acc62.indexOf('await C.db.set(ops[i].path') < 0 && acc62.indexOf('await C.db.del(ops[i].path') < 0, '1225-62: saveDuesEdit — 순차 set/del 제거 · duesPaid/<year> 평탄 multi-path PATCH 1방');
@@ -5799,7 +5799,7 @@ function makeFirebase() {
       eq(Object.keys(dp62).length, 13, '1225-62: duesPaid PATCH — 12칸 추가 + 1칸 취소 = 13개 키 한 번에');
       ok(Object.keys(dp62).every(k => /^m62_[abc]\/\d+$/.test(k)), '1225-62: duesPaid PATCH 키 = mid/mo 평탄 키만');
       eq([dp62['m62_a/1'].paid, dp62['m62_a/1'].paidYm, dp62['m62_a/1'].amount, dp62['m62_a/1'].type, dp62['m62_a/8'].amount, dp62['m62_c/2']], [true, '2026-12', 10000, 'worker', 10000, null], '1225-62: duesPaid PATCH — 추가 값(단가·paidYm·paid) · 취소는 null');
-      eq([dp62['m62_b/1'].amount, dp62['m62_b/1'].type, dp62['m62_b/3'].amount, dp62['m62_b/3'].type], [10000, 'worker', 5000, 'nonworker'], '1225-62: 전환일 이력 단가 유지 — m62_b 1·2월 직장인 10,000 · 3·4월 비직장인 5,000');
+      eq([dp62['m62_b/1'].amount, dp62['m62_b/1'].type, dp62['m62_b/3'].amount, dp62['m62_b/3'].type], [10000, 'worker', 5000, 'nonworker'], '1225-62: 전환일 이력 단가 유지 — m62_b 1·2월 청년(worker) 10,000 · 3·4월 대학생(nonworker) 5,000');
       const sp62 = w62a[1].body;
       ok(Object.keys(sp62).every(k => k.indexOf('/') > 0 || sp62[k] === null), '1225-62: 수입 PATCH 키 전부 id/field 평탄 키 · 삭제는 id: null');
       const duesNow62 = Object.entries(fb.db.together_accounting).filter(([, v]) => v && v.source === 'dues');
@@ -5807,7 +5807,7 @@ function makeFirebase() {
       const aInc62 = duesNow62.find(([, v]) => v.duesRef && v.duesRef.memberId === 'm62_a');
       eq([aInc62[1].title, aInc62[1].amount, aInc62[1].date, aInc62[1].ledgerYm, aInc62[1].duesRef], ['김가b 1-8월 회비 납입', 80000, '2026-12-01', '2026-12', { year: '2026', memberId: 'm62_a', paidYm: '2026-12' }], '1225-62: m62_a 자동 수입 — 1-8월 · 80,000원 · duesRef 동일');
       const bInc62 = duesNow62.find(([, v]) => v.duesRef && v.duesRef.memberId === 'm62_b');
-      eq([bInc62[1].title, bInc62[1].amount], ['김나s 1-4월 회비 납입', 30000], '1225-62: m62_b 자동 수입 — 1-2월 직장인 + 3-4월 비직장인 = 30,000원');
+      eq([bInc62[1].title, bInc62[1].amount], ['김나s 1-4월 회비 납입', 30000], '1225-62: m62_b 자동 수입 — 1-2월 청년 + 3-4월 대학생 = 30,000원');
       eq([fb.db.together_accounting.ai62_c.id, fb.db.together_accounting.ai62_c.title, fb.db.together_accounting.ai62_c.amount], ['ai62_c', '김다b 1월 회비 납입', 10000], '1225-62: m62_c 기존 자동 수입 — 같은 레코드 갱신(중복 생성 0) · 2월 취소로 1월만 10,000원');
       ok(!fb.db.together_accounting.ai62_orphan && !fb.db.together_accounting.ai62_orphan2, '1225-62: duesPaid 매칭 0건 고아 source:dues 레코드 2건 자동 삭제(다른 해·다른 paidYm 모두)');
       eq(sp62['ai62_orphan'], null, '1225-62: 고아 삭제는 평탄 키 id: null');
@@ -5962,13 +5962,13 @@ function makeFirebase() {
     const ev63 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
     const app63 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
     const css63 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx63, 'styles.css?v=1225-76', '1225-63: index.html styles.css?v=1225-76');
-    has(idx63, 'fellowship.js?v=1225-76', '1225-63: index.html fellowship.js?v=1225-76');
-    has(idx63, 'events.js?v=1225-76', '1225-63: index.html events.js?v=1225-76');
-    has(idx63, 'app.js?v=1225-76', '1225-63: index.html app.js?v=1225-76');
-    has(sw63, "var CACHE = 'together-v1225-76'", '1225-63: sw.js CACHE together-v1225-76');
-    has(core63, "C.VERSION = '1225-76';", '1225-63: core.js VERSION');
-    eq(C.VERSION, '1225-76', '1225-63: core VERSION 1225-63');
+    has(idx63, 'styles.css?v=1225-77', '1225-63: index.html styles.css?v=1225-77');
+    has(idx63, 'fellowship.js?v=1225-77', '1225-63: index.html fellowship.js?v=1225-77');
+    has(idx63, 'events.js?v=1225-77', '1225-63: index.html events.js?v=1225-77');
+    has(idx63, 'app.js?v=1225-77', '1225-63: index.html app.js?v=1225-77');
+    has(sw63, "var CACHE = 'together-v1225-77'", '1225-63: sw.js CACHE together-v1225-77');
+    has(core63, "C.VERSION = '1225-77';", '1225-63: core.js VERSION');
+    eq(C.VERSION, '1225-77', '1225-63: core VERSION 1225-63');
     ok(fel63.indexOf('fNew_') < 0 && fel63.indexOf('➕ 새 기록</button>') < 0 && fel63.indexOf("openForm(\\'' + type + '\\')") < 0, '1225-63: fellowship.js — 「➕ 새 기록」 버튼 제거');
     has(fel63, "F.NO_EVENT_MSG = '달력 일정 불러오기로 먼저 일정을 연결해 주세요.'", '1225-63: 안내 문구 상수');
     has(fel63, "F.SYNC_EMPTY_MSG = '불러올 새 일정이 없어요. 달력에서 먼저 일정을 등록해 주세요.'", '1225-63: 0건 안내 문구');
@@ -6268,13 +6268,13 @@ function makeFirebase() {
     const fel64 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const ev64 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
     const app64 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-    has(idx64, 'styles.css?v=1225-76', '1225-74: index.html styles.css?v=1225-76');
-    has(idx64, 'fellowship.js?v=1225-76', '1225-74: index.html fellowship.js?v=1225-76');
-    has(idx64, 'events.js?v=1225-76', '1225-74: index.html events.js?v=1225-76');
-    has(idx64, 'app.js?v=1225-76', '1225-74: index.html app.js?v=1225-76');
-    has(sw64, "var CACHE = 'together-v1225-76'", '1225-74: sw.js CACHE together-v1225-76');
-    has(core64, "C.VERSION = '1225-76';", '1225-74: core.js VERSION 1225-74');
-    eq(C.VERSION, '1225-76', '1225-74: core VERSION 1225-74');
+    has(idx64, 'styles.css?v=1225-77', '1225-74: index.html styles.css?v=1225-77');
+    has(idx64, 'fellowship.js?v=1225-77', '1225-74: index.html fellowship.js?v=1225-77');
+    has(idx64, 'events.js?v=1225-77', '1225-74: index.html events.js?v=1225-77');
+    has(idx64, 'app.js?v=1225-77', '1225-74: index.html app.js?v=1225-77');
+    has(sw64, "var CACHE = 'together-v1225-77'", '1225-74: sw.js CACHE together-v1225-77');
+    has(core64, "C.VERSION = '1225-77';", '1225-74: core.js VERSION 1225-74');
+    eq(C.VERSION, '1225-77', '1225-74: core VERSION 1225-74');
     has(ev64, 'E.displayTitle = function (ev)', '1225-74: E.displayTitle 표시 헬퍼');
     has(ev64, 'C.fellowship.parseEventTitle({ title: raw })', '1225-74: displayTitle — 제목 머리말을 parseEventTitle 로 정규화');
     has(fel64, 'F.stripEventExtraParens = function (s)', '1225-74: F.stripEventExtraParens — 추가글 바깥 괄호 1겹 제거');
@@ -6783,13 +6783,13 @@ function makeFirebase() {
     const ev67 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
     const pos67 = fs.readFileSync(path.join(ROOT, 'fellowship-poster.js'), 'utf8');
     const css67 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx67, 'styles.css?v=1225-76', '1225-74: index.html styles.css?v=1225-76');
-    has(idx67, 'fellowship-poster.js?v=1225-76', '1225-74: index.html fellowship-poster.js?v=1225-76');
-    has(idx67, 'fellowship.js?v=1225-76', '1225-74: index.html fellowship.js?v=1225-76');
-    has(idx67, 'events.js?v=1225-76', '1225-74: index.html events.js?v=1225-76');
-    has(sw67, "var CACHE = 'together-v1225-76'", '1225-74: sw.js CACHE together-v1225-76');
-    has(core67, "C.VERSION = '1225-76';", '1225-74: core.js VERSION 1225-74');
-    eq(C.VERSION, '1225-76', '1225-74: core VERSION 1225-74');
+    has(idx67, 'styles.css?v=1225-77', '1225-74: index.html styles.css?v=1225-77');
+    has(idx67, 'fellowship-poster.js?v=1225-77', '1225-74: index.html fellowship-poster.js?v=1225-77');
+    has(idx67, 'fellowship.js?v=1225-77', '1225-74: index.html fellowship.js?v=1225-77');
+    has(idx67, 'events.js?v=1225-77', '1225-74: index.html events.js?v=1225-77');
+    has(sw67, "var CACHE = 'together-v1225-77'", '1225-74: sw.js CACHE together-v1225-77');
+    has(core67, "C.VERSION = '1225-77';", '1225-74: core.js VERSION 1225-74');
+    eq(C.VERSION, '1225-77', '1225-74: core VERSION 1225-74');
 
     /* 정적 소스 확인 — 라벨 복원 · 교제 방식 제거 · 양방향 연동 함수 복원 · 월간 들여쓰기 헬퍼 */
     has(ev67, '교제 내용 <span class="muted small">(부서교제록과 양방향 연동 · 달력엔 표시 안 됨)</span>', '1225-74: 일정 폼 라벨 = 교제 내용(부서교제록과 양방향 연동 · 달력엔 표시 안 됨)');
@@ -7025,12 +7025,12 @@ function makeFirebase() {
     const sw68 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const fel68 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const mcd68 = fs.readFileSync(path.join(ROOT, 'mcheyne-data.js'), 'utf8');
-    has(idx68, 'styles.css?v=1225-76', '1225-74: index.html styles.css?v=1225-76');
-    has(idx68, 'missions.js?v=1225-76', '1225-74: index.html missions.js?v=1225-76');
-    has(idx68, 'bible-viewer.js?v=1225-76', '1225-74: index.html bible-viewer.js?v=1225-76');
-    has(idx68, 'mcheyne-data.js?v=1225-76', '1225-74: index.html mcheyne-data.js?v=1225-76');
-    has(sw68, "var CACHE = 'together-v1225-76'", '1225-74: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-74: core VERSION');
+    has(idx68, 'styles.css?v=1225-77', '1225-74: index.html styles.css?v=1225-77');
+    has(idx68, 'missions.js?v=1225-77', '1225-74: index.html missions.js?v=1225-77');
+    has(idx68, 'bible-viewer.js?v=1225-77', '1225-74: index.html bible-viewer.js?v=1225-77');
+    has(idx68, 'mcheyne-data.js?v=1225-77', '1225-74: index.html mcheyne-data.js?v=1225-77');
+    has(sw68, "var CACHE = 'together-v1225-77'", '1225-74: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-74: core VERSION');
     has(mcd68, 'todayBible: {', '1225-74: mcheyne-data.js — todayBible 별도 필드');
     has(ms68, 'M.todayBibleOf = function', '1225-74: missions.js — todayBibleOf 매핑 헬퍼');
     has(bv68, 'B.openTodayBible = function', '1225-74: bible-viewer.js — openTodayBible(책/장 바로 열기)');
@@ -7196,11 +7196,11 @@ function makeFirebase() {
     const sw69 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const bv69 = fs.readFileSync(path.join(ROOT, 'bible-viewer.js'), 'utf8');
     const css69 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx69, 'styles.css?v=1225-76', '1225-74: index.html styles.css?v=1225-76');
-    has(idx69, 'missions.js?v=1225-76', '1225-74: index.html missions.js?v=1225-76');
-    has(idx69, 'bible-viewer.js?v=1225-76', '1225-74: index.html bible-viewer.js?v=1225-76');
-    has(sw69, "var CACHE = 'together-v1225-76'", '1225-74: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-74: core VERSION');
+    has(idx69, 'styles.css?v=1225-77', '1225-74: index.html styles.css?v=1225-77');
+    has(idx69, 'missions.js?v=1225-77', '1225-74: index.html missions.js?v=1225-77');
+    has(idx69, 'bible-viewer.js?v=1225-77', '1225-74: index.html bible-viewer.js?v=1225-77');
+    has(sw69, "var CACHE = 'together-v1225-77'", '1225-74: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-74: core VERSION');
 
     /* (1) 미션 이름 성경읽기 통일 — 내부 key mcheyne 불변 */
     const def69 = M.defOf('mcheyne');
@@ -7422,11 +7422,11 @@ function makeFirebase() {
     const css70 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx70 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw70 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx70, 'styles.css?v=1225-76', '1225-74: index.html styles.css?v=1225-76');
-    has(idx70, 'missions.js?v=1225-76', '1225-74: index.html missions.js?v=1225-76');
-    has(idx70, 'core.js?v=1225-76', '1225-74: index.html core.js?v=1225-76');
-    has(sw70, "var CACHE = 'together-v1225-76'", '1225-74: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-74: core VERSION');
+    has(idx70, 'styles.css?v=1225-77', '1225-74: index.html styles.css?v=1225-77');
+    has(idx70, 'missions.js?v=1225-77', '1225-74: index.html missions.js?v=1225-77');
+    has(idx70, 'core.js?v=1225-77', '1225-74: index.html core.js?v=1225-77');
+    has(sw70, "var CACHE = 'together-v1225-77'", '1225-74: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-74: core VERSION');
     has(ms70, 'var uniqueRead = Object.keys(set).length;', '1225-74: missions.js — 고유 장수(uniqueRead) 별도 계산');
     ok(ms70.indexOf('if (read > total) read = total;') < 0, '1225-74: missions.js — read 1,189장 상한 클램프 제거');
     ok(ms70.indexOf('Math.min(100, b.pct)') < 0 && ms70.indexOf("pct >= 100 ? '100%'") < 0, '1225-74: missions.js — 퍼센트 100% 상한 제거');
@@ -7522,11 +7522,11 @@ function makeFirebase() {
     const css71 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx71 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw71 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx71, 'styles.css?v=1225-76', '1225-74: index.html styles.css?v=1225-76');
-    has(idx71, 'missions.js?v=1225-76', '1225-74: index.html missions.js?v=1225-76');
-    has(idx71, 'core.js?v=1225-76', '1225-74: index.html core.js?v=1225-76');
-    has(sw71, "var CACHE = 'together-v1225-76'", '1225-74: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-74: core VERSION');
+    has(idx71, 'styles.css?v=1225-77', '1225-74: index.html styles.css?v=1225-77');
+    has(idx71, 'missions.js?v=1225-77', '1225-74: index.html missions.js?v=1225-77');
+    has(idx71, 'core.js?v=1225-77', '1225-74: index.html core.js?v=1225-77');
+    has(sw71, "var CACHE = 'together-v1225-77'", '1225-74: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-74: core VERSION');
     has(ms71, 'M.RACE_LANES = 4;', '1225-74: 4레인 상수');
     has(css71, '@keyframes wkRun', '1225-74: 달리기 @keyframes wkRun');
     has(css71, 'animation: wkRun .46s ease-in-out infinite alternate', '1225-74: .wk-emoji 계속 달리는 무한 반복 애니메이션');
@@ -8005,9 +8005,9 @@ function makeFirebase() {
       /* 9) 페이지·서비스워커 버전 1225-74 */
       const idx73 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
       const sw73 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-      has(idx73, 'core.js?v=1225-76', '1225-74: index.html core.js?v=1225-76');
-      has(sw73, "var CACHE = 'together-v1225-76'", '1225-74: sw.js together-v1225-76');
-      eq(C.VERSION, '1225-76', '1225-74: core VERSION');
+      has(idx73, 'core.js?v=1225-77', '1225-74: index.html core.js?v=1225-77');
+      has(sw73, "var CACHE = 'together-v1225-77'", '1225-74: sw.js together-v1225-77');
+      eq(C.VERSION, '1225-77', '1225-74: core VERSION');
     } finally {
       try { if (F.monthlyEdit) await F.cancelMonthlyEdit(); } catch (e80) {}
       try { C.closeModal(); } catch (e81) {}
@@ -8281,8 +8281,8 @@ function makeFirebase() {
     }
   }
 
-  /* ============ 30.32. 1225-76: 변경 이력·부분 되돌리기·최근 50개·교제록 최종 수정 한 줄·미도달 레이스 순위 ============ */
-  console.log('30.32) 1225-76 변경 이력·항목별 되돌리기·50개 정리·최종 수정 한 줄·미도달 레이스 순위');
+  /* ============ 30.32. 1225-77: 변경 이력·부분 되돌리기·최근 50개·교제록 최종 수정 한 줄·미도달 레이스 순위 ============ */
+  console.log('30.32) 1225-77 변경 이력·항목별 되돌리기·50개 정리·최종 수정 한 줄·미도달 레이스 순위');
   {
     const pass75Start = pass, fail75Start = fail;
     const idx75 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -8290,14 +8290,14 @@ function makeFirebase() {
     const core75 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     const admin75 = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
     const css75 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx75, 'core.js?v=1225-76', '1225-76: index.html core.js?v=1225-76');
-    has(sw75, "var CACHE = 'together-v1225-76'", '1225-76: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-76: core VERSION');
-    has(core75, 'C.history = (function ()', '1225-76: core C.history 구현');
-    has(admin75, 'together_change_log', '1225-76: 보안 규칙 안내에 together_change_log');
-    has(admin75, '이 항목만 되돌리기', '1225-76: 관리 탭 항목별 되돌리기 버튼');
-    has(css75, '.clog-before-txt', '1225-76: 이전/삭제 문장 빨간 취소선 스타일');
-    has(css75, '.clog-after-txt', '1225-76: 새/추가 문장 초록 스타일');
+    has(idx75, 'core.js?v=1225-77', '1225-77: index.html core.js?v=1225-77');
+    has(sw75, "var CACHE = 'together-v1225-77'", '1225-77: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-77: core VERSION');
+    has(core75, 'C.history = (function ()', '1225-77: core C.history 구현');
+    has(admin75, 'together_change_log', '1225-77: 보안 규칙 안내에 together_change_log');
+    has(admin75, '이 항목만 되돌리기', '1225-77: 관리 탭 항목별 되돌리기 버튼');
+    has(css75, '.clog-before-txt', '1225-77: 이전/삭제 문장 빨간 취소선 스타일');
+    has(css75, '.clog-after-txt', '1225-77: 새/추가 문장 초록 스타일');
 
     const prevToday75 = C.today, prevTab75 = C.ui.tab, prevFT75 = C.ui.fellowshipType, prevMView75 = C.ui.mView, prevAd75 = C.ui.adView;
     const prevRace75 = M.raceOpen, prevPK75 = M.periodKind, prevPW75 = M.periodWeek, prevFO75 = Object.assign({}, F.open);
@@ -8314,11 +8314,11 @@ function makeFirebase() {
       const d75 = C.history.computeDiffs('fellowship', 'update',
         { title: '같은 제목', body: '옛 문장입니다.', people: ['박예진s'], photos: ['data:image/jpeg;base64,AAAA'], updatedAt: 1, updatedBy: '최성영' },
         { title: '같은 제목', body: '새 문장입니다.', people: ['박예진s'], photos: ['data:image/jpeg;base64,BBBB'], updatedAt: 2, updatedBy: '최성영' });
-      eq(d75.map(d => d.field), ['body'], '1225-76: computeDiffs — 바뀐 본문만, photos·updatedAt 제외');
-      eq(d75[0], { field: 'body', label: '교제 내용', before: '옛 문장입니다.', after: '새 문장입니다.' }, '1225-76: diff {field,label,before,after}');
-      ok(JSON.stringify(d75).indexOf('data:image') < 0, '1225-76: diff에 base64 사진 미포함');
+      eq(d75.map(d => d.field), ['body'], '1225-77: computeDiffs — 바뀐 본문만, photos·updatedAt 제외');
+      eq(d75[0], { field: 'body', label: '교제 내용', before: '옛 문장입니다.', after: '새 문장입니다.' }, '1225-77: diff {field,label,before,after}');
+      ok(JSON.stringify(d75).indexOf('data:image') < 0, '1225-77: diff에 base64 사진 미포함');
       const dd75 = C.history.computeDiffs('fellowship', 'delete', { type: 'officer', title: '삭제 제목', body: '삭제 본문', people: ['김형제b'], photos: ['data:image/png;base64,AAAA'], createdAt: 1 }, null);
-      ok(dd75.some(d => d.field === 'body' && d.before === '삭제 본문' && d.after === '') && dd75.some(d => d.field === 'people') && !dd75.some(d => d.field === 'photos'), '1225-76: delete diff는 삭제 본문·명단 스냅샷, 빈 after·사진 제외');
+      ok(dd75.some(d => d.field === 'body' && d.before === '삭제 본문' && d.after === '') && dd75.some(d => d.field === 'people') && !dd75.some(d => d.field === 'photos'), '1225-77: delete diff는 삭제 본문·명단 스냅샷, 빈 after·사진 제외');
 
       /* 2) log + 최근 50건 자동 정리 (다른 레코드 슬롯 불변) */
       fb.set('together_change_log/fellowship/h75_sib', { old: { action: 'update', by: '형제', byKey: 'x', at: 1, title: '형제 기록', diffs: [{ field: 'body', label: '교제 내용', before: 'a', after: 'b' }] } });
@@ -8329,13 +8329,13 @@ function makeFirebase() {
       await flush(8);
       const h50all = fb.get('together_change_log/fellowship/h75_50') || {};
       const h50entries = Object.keys(h50all).map(k => h50all[k]);
-      eq(Object.keys(h50all).length, 50, '1225-76: log 55건 → 최근 50건만 유지');
-      eq(h50entries.map(e => e.at).sort((a, b) => a - b)[0], 1006, '1225-76: 가장 오래된 1~5 제거 → at 1006부터');
-      eq(h50entries.map(e => e.at).sort((a, b) => a - b)[49], 1055, '1225-76: 최신 at 1055 유지');
-      ok(h50entries.every(e => e.action === 'update' && e.by === Auth.me().name && e.byKey === ownerKey && e.title === '50건 정리' && Array.isArray(e.diffs)), '1225-76: 이력 엔트리 형식 {action,by,byKey,at,title,diffs}');
-      eq(JSON.stringify(fb.get('together_change_log/fellowship/h75_sib')), sibBefore75, '1225-76: 50건 정리 — 다른 레코드 슬롯 불변');
+      eq(Object.keys(h50all).length, 50, '1225-77: log 55건 → 최근 50건만 유지');
+      eq(h50entries.map(e => e.at).sort((a, b) => a - b)[0], 1006, '1225-77: 가장 오래된 1~5 제거 → at 1006부터');
+      eq(h50entries.map(e => e.at).sort((a, b) => a - b)[49], 1055, '1225-77: 최신 at 1055 유지');
+      ok(h50entries.every(e => e.action === 'update' && e.by === Auth.me().name && e.byKey === ownerKey && e.title === '50건 정리' && Array.isArray(e.diffs)), '1225-77: 이력 엔트리 형식 {action,by,byKey,at,title,diffs}');
+      eq(JSON.stringify(fb.get('together_change_log/fellowship/h75_sib')), sibBefore75, '1225-77: 50건 정리 — 다른 레코드 슬롯 불변');
       const oneEntry75 = h50entries.find(e => e.at === 1055);
-      ok(JSON.stringify(oneEntry75).length < 1024, '1225-76: 일반 텍스트 변경 이력 1건 < 1KB (' + JSON.stringify(oneEntry75).length + 'B)');
+      ok(JSON.stringify(oneEntry75).length < 1024, '1225-77: 일반 텍스트 변경 이력 1건 < 1KB (' + JSON.stringify(oneEntry75).length + 'B)');
 
       /* 3) 교제록 저장 → 이력 자동 기록 + 카드 수정하기 아래 최종 수정 한 줄 */
       const photo75 = 'data:image/png;base64,AAAA';
@@ -8350,49 +8350,49 @@ function makeFirebase() {
       F.state.officer = { q: '', from: '', to: '', kind: '' }; F.open = {};
       F.render(doc.getElementById('app')); await flush(6);
       const card75 = doc.querySelector('#fList_officer .fcard[data-id="h75_edit"]');
-      ok(!!card75, '1225-76: 교제록 카드 렌더');
+      ok(!!card75, '1225-77: 교제록 카드 렌더');
       const sum75 = card75 && card75.querySelector('.fcard-sum'); if (sum75) sum75.click();
       await flush(2);
       const htmlOfficer75 = doc.getElementById('fList_officer').innerHTML;
       const iBtn75 = htmlOfficer75.indexOf('id="fEdit_h75_edit"'), iLast75 = htmlOfficer75.indexOf('id="fLastEdit_h75_edit"');
-      ok(iBtn75 >= 0 && iLast75 > iBtn75, '1225-76: 교제록 카드 — 수정하기 버튼 다음 줄에 최종 수정 한 줄');
+      ok(iBtn75 >= 0 && iLast75 > iBtn75, '1225-77: 교제록 카드 — 수정하기 버튼 다음 줄에 최종 수정 한 줄');
       const le75 = doc.getElementById('fLastEdit_h75_edit');
-      ok(!!le75 && le75.textContent === '최종 수정: 최성영 · ' + C.tsFmt(baseRec75.updatedAt), '1225-76: 「최종 수정: 최성영 · YYYY.MM.DD HH:MM」 표시 (' + (le75 && le75.textContent) + ')');
+      ok(!!le75 && le75.textContent === '최종 수정: 최성영 · ' + C.tsFmt(baseRec75.updatedAt), '1225-77: 「최종 수정: 최성영 · YYYY.MM.DD HH:MM」 표시 (' + (le75 && le75.textContent) + ')');
       const deptHtml75 = F.deptCardDetailHtml({ id: 'h75_dept', type: 'dept', date: '2026-12-20', title: '부서교제', body: 'x', people: [], createdAt: baseRec75.createdAt, updatedAt: baseRec75.updatedAt, updatedBy: '박예진' }, { canEdit: true, officer: true });
-      ok(deptHtml75.indexOf('fcard-acts-single') >= 0 && deptHtml75.indexOf('fcard-acts-single') < deptHtml75.indexOf('fLastEdit_h75_dept') && deptHtml75.indexOf('최종 수정: 박예진') >= 0, '1225-76: 부서교제 카드도 수정하기 줄 아래 최종 수정 한 줄');
+      ok(deptHtml75.indexOf('fcard-acts-single') >= 0 && deptHtml75.indexOf('fcard-acts-single') < deptHtml75.indexOf('fLastEdit_h75_dept') && deptHtml75.indexOf('최종 수정: 박예진') >= 0, '1225-77: 부서교제 카드도 수정하기 줄 아래 최종 수정 한 줄');
       const newLe75 = F.lastEditHtml({ id: 'h75_new', author: '새작성자', createdAt: Date.parse('2026-12-22T11:00:00+09:00') });
-      has(newLe75, '작성: 새작성자 · ' + C.tsFmt(Date.parse('2026-12-22T11:00:00+09:00')), '1225-76: 수정 이력 없는 카드는 「작성: 작성자 · 시각」');
+      has(newLe75, '작성: 새작성자 · ' + C.tsFmt(Date.parse('2026-12-22T11:00:00+09:00')), '1225-77: 수정 이력 없는 카드는 「작성: 작성자 · 시각」');
 
       const sf75 = await F.startEdit('officer', 'h75_edit'); await flush(6);
-      ok(sf75 === true && !!doc.getElementById('fBody'), '1225-76: 교제록 수정 폼 열림');
+      ok(sf75 === true && !!doc.getElementById('fBody'), '1225-77: 교제록 수정 폼 열림');
       setInputs({ fBody: '바뀐 문장입니다.' });
       await F.saveForm(); await flush(20);
       const recAfter75 = fb.get('together_fellowship/h75_edit');
-      ok(recAfter75.body === '바뀐 문장입니다.' && JSON.stringify(recAfter75.people) === JSON.stringify(baseRec75.people) && JSON.stringify(recAfter75.photos) === JSON.stringify(baseRec75.photos), '1225-76: 교제록 수정 — 본문만 바뀌고 참석자·사진 불변');
+      ok(recAfter75.body === '바뀐 문장입니다.' && JSON.stringify(recAfter75.people) === JSON.stringify(baseRec75.people) && JSON.stringify(recAfter75.photos) === JSON.stringify(baseRec75.photos), '1225-77: 교제록 수정 — 본문만 바뀌고 참석자·사진 불변');
       const hE75 = fb.get('together_change_log/fellowship/h75_edit') || {};
       const hEntries75 = Object.keys(hE75).map(k => Object.assign({ key: k }, hE75[k])).sort((a, b) => (a.at - b.at));
-      ok(hEntries75.length === 1 && hEntries75[0].action === 'update' && hEntries75[0].by === Auth.me().name && hEntries75[0].title === '동행부 임원교제', '1225-76: 교제록 저장 시 action:update 이력 자동 기록');
+      ok(hEntries75.length === 1 && hEntries75[0].action === 'update' && hEntries75[0].by === Auth.me().name && hEntries75[0].title === '동행부 임원교제', '1225-77: 교제록 저장 시 action:update 이력 자동 기록');
       const hDiff75 = (hEntries75[0] && hEntries75[0].diffs) || [];
-      ok(hDiff75.length === 1 && hDiff75[0].field === 'body' && hDiff75[0].before === '원래 문장입니다.' && hDiff75[0].after === '바뀐 문장입니다.', '1225-76: 이력에 본문 before→after 기록');
-      ok(JSON.stringify(hEntries75[0]).indexOf('data:image') < 0 && JSON.stringify(hEntries75[0]).indexOf('photos') < 0, '1225-76: 이력에 사진/base64·photos 필드 미저장');
+      ok(hDiff75.length === 1 && hDiff75[0].field === 'body' && hDiff75[0].before === '원래 문장입니다.' && hDiff75[0].after === '바뀐 문장입니다.', '1225-77: 이력에 본문 before→after 기록');
+      ok(JSON.stringify(hEntries75[0]).indexOf('data:image') < 0 && JSON.stringify(hEntries75[0]).indexOf('photos') < 0, '1225-77: 이력에 사진/base64·photos 필드 미저장');
 
       /* 4) 관리 탭 변경 이력 뷰 → 본문 항목만 되돌리기(평탄 PATCH 1회) */
       C.ui.tab = 'admin'; C.ui.adView = 'history'; D._historyLoaded = false; D._historyError = null; D._historyScope = 'all'; D._historyQuery = '';
       D.render(doc.getElementById('app'));
       for (let i = 0; i < 30 && (!D._historyLoaded || (doc.getElementById('clogList') || {}).textContent.indexOf('바뀐 문장입니다.') < 0); i++) await flush(2);
       const adH75 = doc.getElementById('app').innerHTML;
-      has(adH75, '📜 변경 이력', '1225-76: 관리 탭 변경 이력 화면');
-      has(adH75, '이 항목만 되돌리기', '1225-76: 항목별 되돌리기 버튼 표시');
+      has(adH75, '📜 변경 이력', '1225-77: 관리 탭 변경 이력 화면');
+      has(adH75, '이 항목만 되돌리기', '1225-77: 항목별 되돌리기 버튼 표시');
       const entryEl75 = doc.querySelector('.clog-entry[data-record="h75_edit"]');
-      ok(!!entryEl75 && entryEl75.textContent.indexOf('교제 내용') >= 0 && entryEl75.textContent.indexOf('원래 문장입니다.') >= 0 && entryEl75.textContent.indexOf('바뀐 문장입니다.') >= 0 && entryEl75.textContent.indexOf(Auth.me().name) >= 0, '1225-76: 이력 카드에 작성자·항목·전→후 문장 표시');
-      ok(!!doc.querySelector('.clog-before-txt') && !!doc.querySelector('.clog-after-txt'), '1225-76: 이전 문장 .clog-before-txt · 새 문장 .clog-after-txt');
+      ok(!!entryEl75 && entryEl75.textContent.indexOf('교제 내용') >= 0 && entryEl75.textContent.indexOf('원래 문장입니다.') >= 0 && entryEl75.textContent.indexOf('바뀐 문장입니다.') >= 0 && entryEl75.textContent.indexOf(Auth.me().name) >= 0, '1225-77: 이력 카드에 작성자·항목·전→후 문장 표시');
+      ok(!!doc.querySelector('.clog-before-txt') && !!doc.querySelector('.clog-after-txt'), '1225-77: 이전 문장 .clog-before-txt · 새 문장 .clog-after-txt');
       const tsText75 = entryEl75 ? ((entryEl75.querySelector('.clog-meta') || {}).textContent || '') : '';
-      ok(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(tsText75), '1225-76: 이력 시각 YYYY-MM-DD HH:MM 표시 (' + tsText75 + ')');
-      eq(Array.from(doc.querySelectorAll('.clog-chip')).map(b => b.textContent), ['전체', '교제록', '월간교제', '일정', '부서원', '회계'], '1225-76: 영역 필터 6개(전체/교제록/월간교제/일정/부서원/회계)');
-      D.setHistoryQuery('바뀐'); ok(D._historyFiltered().some(r => r.recordId === 'h75_edit'), '1225-76: 검색 — 바뀐 내용으로 이력 찾기');
-      D.setHistoryQuery('없는검색어xyz'); eq(D._historyFiltered().length, 0, '1225-76: 검색 — 일치 없음 0건');
+      ok(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(tsText75), '1225-77: 이력 시각 YYYY-MM-DD HH:MM 표시 (' + tsText75 + ')');
+      eq(Array.from(doc.querySelectorAll('.clog-chip')).map(b => b.textContent), ['전체', '교제록', '월간교제', '일정', '부서원', '회계'], '1225-77: 영역 필터 6개(전체/교제록/월간교제/일정/부서원/회계)');
+      D.setHistoryQuery('바뀐'); ok(D._historyFiltered().some(r => r.recordId === 'h75_edit'), '1225-77: 검색 — 바뀐 내용으로 이력 찾기');
+      D.setHistoryQuery('없는검색어xyz'); eq(D._historyFiltered().length, 0, '1225-77: 검색 — 일치 없음 0건');
       D.setHistoryQuery('');
-      D.setHistoryScope('fellowship'); ok(D._historyFiltered().every(r => r.scope === 'fellowship'), '1225-76: 영역 필터 — 교제록만');
+      D.setHistoryScope('fellowship'); ok(D._historyFiltered().every(r => r.scope === 'fellowship'), '1225-77: 영역 필터 — 교제록만');
       D.setHistoryScope('all');
 
       const eid75 = hEntries75[0].key;
@@ -8404,20 +8404,20 @@ function makeFirebase() {
       const prRev75 = D.revertField('fellowship', 'h75_edit', eid75, 'body');
       await flush(2);
       const cfmMsg75 = (doc.querySelector('.confirm-msg') || {}).textContent || '';
-      ok(cfmMsg75.indexOf('"교제 내용"만 이전 값으로 되돌릴까요?') >= 0 && cfmMsg75.indexOf('다른 항목·사진·인원은 그대로 유지됩니다.') >= 0, '1225-76: 부분 되돌리기 확인 문구');
+      ok(cfmMsg75.indexOf('"교제 내용"만 이전 값으로 되돌릴까요?') >= 0 && cfmMsg75.indexOf('다른 항목·사진·인원은 그대로 유지됩니다.') >= 0, '1225-77: 부분 되돌리기 확인 문구');
       doc.getElementById('confirmOk').click();
       const revOk75 = await prRev75; await flush(16);
       win.fetch = origFetch75;
-      ok(revOk75 === true, '1225-76: 부분 되돌리기 완료');
+      ok(revOk75 === true, '1225-77: 부분 되돌리기 완료');
       const recRev75 = fb.get('together_fellowship/h75_edit');
-      ok(recRev75.body === '원래 문장입니다.' && JSON.stringify(recRev75.people) === JSON.stringify(baseRec75.people) && JSON.stringify(recRev75.photos) === JSON.stringify(baseRec75.photos) && recRev75.title === baseRec75.title && recRev75.place === baseRec75.place, '1225-76: 본문만 이전 값으로 되돌림 — 참석자·사진·제목·장소 그대로');
+      ok(recRev75.body === '원래 문장입니다.' && JSON.stringify(recRev75.people) === JSON.stringify(baseRec75.people) && JSON.stringify(recRev75.photos) === JSON.stringify(baseRec75.photos) && recRev75.title === baseRec75.title && recRev75.place === baseRec75.place, '1225-77: 본문만 이전 값으로 되돌림 — 참석자·사진·제목·장소 그대로');
       const patchRev75 = cap75.find(x => x.m === 'PATCH' && x.p === 'together_fellowship');
       const keysRev75 = patchRev75 && patchRev75.body ? Object.keys(patchRev75.body) : [];
-      ok(!!patchRev75 && keysRev75.indexOf('h75_edit/body') >= 0 && !keysRev75.some(k => /photos|people|title|place/.test(k)) && keysRev75.every(k => k.indexOf('h75_edit/') === 0), '1225-76: 되돌리기 PATCH는 이 레코드의 body(+updatedAt/By)만 — 사진·인원·다른 항목·다른 레코드 불변');
+      ok(!!patchRev75 && keysRev75.indexOf('h75_edit/body') >= 0 && !keysRev75.some(k => /photos|people|title|place/.test(k)) && keysRev75.every(k => k.indexOf('h75_edit/') === 0), '1225-77: 되돌리기 PATCH는 이 레코드의 body(+updatedAt/By)만 — 사진·인원·다른 항목·다른 레코드 불변');
       const hRevAll75 = fb.get('together_change_log/fellowship/h75_edit') || {};
       const revEntries75 = Object.keys(hRevAll75).map(k => hRevAll75[k]).filter(e => e.action === 'revert');
-      ok(revEntries75.length === 1 && revEntries75[0].diffs.length === 1 && revEntries75[0].diffs[0].field === 'body' && revEntries75[0].diffs[0].before === '바뀐 문장입니다.' && revEntries75[0].diffs[0].after === '원래 문장입니다.', '1225-76: 되돌리기 후 action:revert 이력 추가');
-      ok(doc.getElementById('app').innerHTML.indexOf('되돌림') >= 0 && doc.getElementById('app').innerHTML.indexOf('원래 문장입니다.') >= 0, '1225-76: 되돌리기 후 관리 탭 이력 새로고침 표시');
+      ok(revEntries75.length === 1 && revEntries75[0].diffs.length === 1 && revEntries75[0].diffs[0].field === 'body' && revEntries75[0].diffs[0].before === '바뀐 문장입니다.' && revEntries75[0].diffs[0].after === '원래 문장입니다.', '1225-77: 되돌리기 후 action:revert 이력 추가');
+      ok(doc.getElementById('app').innerHTML.indexOf('되돌림') >= 0 && doc.getElementById('app').innerHTML.indexOf('원래 문장입니다.') >= 0, '1225-77: 되돌리기 후 관리 탭 이력 새로고침 표시');
 
       /* 5) 주간 레이스 — 100% 미도달 4명(80/60/40/20%)도 1~4위 배지, 0%는 – */
       C.today = () => '2026-12-30';
@@ -8449,19 +8449,19 @@ function makeFirebase() {
       }
       await flush(8);
       const race75 = M.weekRace('2026-12-28');
-      eq(race75.users.map(u => u.pct), [80, 60, 40, 20, 0], '1225-76: 4명 모두 100% 미도달 — 달성률 [80,60,40,20,0]%');
-      eq(race75.users.map(u => u.showRank), [true, true, true, true, false], '1225-76: 달성률 >0%면 미도달도 순위 표시 · 0%는 숨김');
+      eq(race75.users.map(u => u.pct), [80, 60, 40, 20, 0], '1225-77: 4명 모두 100% 미도달 — 달성률 [80,60,40,20,0]%');
+      eq(race75.users.map(u => u.showRank), [true, true, true, true, false], '1225-77: 달성률 >0%면 미도달도 순위 표시 · 0%는 숨김');
       M.raceOpen = false;
       const dh75 = doc.createElement('div'); dh75.innerHTML = M.weekRaceHtml('2026-12-28');
-      eq(Array.from(dh75.querySelectorAll('.wk-lane')).map(e => e.getAttribute('data-finished')), ['0', '0', '0', '0'], '1225-76: 레이스 4명 모두 finished=false');
-      eq(Array.from(dh75.querySelectorAll('.wk-lane .wk-rank')).map(e => e.textContent), ['1위', '2위', '3위', '4위'], '1225-76: 100% 미도달 4명도 1위~4위 배지');
-      eq(Array.from(dh75.querySelectorAll('.wk-rank')).map(e => e.className), ['wk-rank r1', 'wk-rank r2', 'wk-rank r3', 'wk-rank r4'], '1225-76: r1·r2·r3·r4 배지 스타일 클래스 구분');
-      has(dh75.querySelector('.card-sub').textContent, '100% 먼저 도달한 순서 · 미도달 시 달성률 순', '1225-76: 레이스 부제 — 미도달 시 달성률 순 안내');
-      has(dh75.querySelector('.foot-note').textContent, '100% 먼저 도달한 순서 · 미도달 시 달성률 순', '1225-76: 레이스 각주 — 미도달 시 달성률 순 안내');
+      eq(Array.from(dh75.querySelectorAll('.wk-lane')).map(e => e.getAttribute('data-finished')), ['0', '0', '0', '0'], '1225-77: 레이스 4명 모두 finished=false');
+      eq(Array.from(dh75.querySelectorAll('.wk-lane .wk-rank')).map(e => e.textContent), ['1위', '2위', '3위', '4위'], '1225-77: 100% 미도달 4명도 1위~4위 배지');
+      eq(Array.from(dh75.querySelectorAll('.wk-rank')).map(e => e.className), ['wk-rank r1', 'wk-rank r2', 'wk-rank r3', 'wk-rank r4'], '1225-77: r1·r2·r3·r4 배지 스타일 클래스 구분');
+      has(dh75.querySelector('.card-sub').textContent, '100% 먼저 도달한 순서 · 미도달 시 달성률 순', '1225-77: 레이스 부제 — 미도달 시 달성률 순 안내');
+      has(dh75.querySelector('.foot-note').textContent, '100% 먼저 도달한 순서 · 미도달 시 달성률 순', '1225-77: 레이스 각주 — 미도달 시 달성률 순 안내');
       M.raceOpen = true;
       const dh75b = doc.createElement('div'); dh75b.innerHTML = M.weekRaceHtml('2026-12-28');
-      eq(Array.from(dh75b.querySelectorAll('.wk-lane .wk-rank')).map(e => e.textContent), ['1위', '2위', '3위', '4위', '–'], '1225-76: 0% 참여자는 – 표시');
-      eq(dh75b.querySelectorAll('.wk-lane')[4].querySelector('.wk-rank').className, 'wk-rank none', '1225-76: 0% – 배지 .wk-rank.none');
+      eq(Array.from(dh75b.querySelectorAll('.wk-lane .wk-rank')).map(e => e.textContent), ['1위', '2위', '3위', '4위', '–'], '1225-77: 0% 참여자는 – 표시');
+      eq(dh75b.querySelectorAll('.wk-lane')[4].querySelector('.wk-rank').className, 'wk-rank none', '1225-77: 0% – 배지 .wk-rank.none');
       M.raceOpen = false;
     } finally {
       try { if (doc.querySelector('#modalRoot .modal-box')) C.closeModal(); } catch (e90) {}
@@ -8481,8 +8481,8 @@ function makeFirebase() {
     console.log('30.32 결과: ' + (pass - pass75Start) + ' 통과, ' + (fail - fail75Start) + ' 실패');
   }
 
-  /* ============ 30.33. 1225-76: 홈 인사 배너 안 구호 2줄 (상단 바는 그대로) ============ */
-  console.log('30.33) 1225-76 홈 인사 배너 구호 2줄');
+  /* ============ 30.33. 1225-77: 홈 인사 배너 안 구호 2줄 (상단 바는 그대로) ============ */
+  console.log('30.33) 1225-77 홈 인사 배너 구호 2줄');
   {
     const pass76Start = pass, fail76Start = fail;
     const idx76 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -8490,34 +8490,206 @@ function makeFirebase() {
     const core76 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     const app76 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
     const css76 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx76, 'styles.css?v=1225-76', '1225-76: index.html styles.css?v=1225-76');
-    has(sw76, "var CACHE = 'together-v1225-76'", '1225-76: sw.js CACHE together-v1225-76');
-    eq(C.VERSION, '1225-76', '1225-76: core VERSION');
+    has(idx76, 'styles.css?v=1225-77', '1225-77: index.html styles.css?v=1225-77');
+    has(sw76, "var CACHE = 'together-v1225-77'", '1225-77: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-77: core VERSION');
     const tb76 = idx76.slice(idx76.indexOf('<header class="topbar">'), idx76.indexOf('</header>'));
-    ok(tb76.indexOf('동행하자') < 0 && tb76.indexOf('hero-slogan') < 0, '1225-76: 상단 고정 바(.topbar)에는 구호를 넣지 않음');
-    has(app76, 'hero-greet-row', '1225-76: 홈 인사 배너에 인사+구호 줄(.hero-greet-row)');
-    has(app76, '<div class="hero-slogan"><span>동행하자 주님과!</span><span>행복하자 끝까지!</span></div>', '1225-76: 구호 2줄 — 동행하자 주님과! / 행복하자 끝까지!');
-    has(css76, '.hero-slogan {', '1225-76: .hero-slogan 스타일');
-    has(css76, '.hero-greet-row {', '1225-76: .hero-greet-row 스타일');
-    has(css76, '.hero-slogan span + span', '1225-76: 구호 둘째 줄 톤 구분');
-    ok(css76.indexOf('.hero-slogan') > 0 && css76.slice(css76.indexOf('.hero-slogan'), css76.indexOf('.hero-date')).indexOf('white-space: nowrap') >= 0, '1225-76: 구호 줄바꿈 없음(white-space: nowrap)');
+    ok(tb76.indexOf('동행하자') < 0 && tb76.indexOf('hero-slogan') < 0, '1225-77: 상단 고정 바(.topbar)에는 구호를 넣지 않음');
+    has(app76, 'hero-greet-row', '1225-77: 홈 인사 배너에 인사+구호 줄(.hero-greet-row)');
+    has(app76, '<div class="hero-slogan"><span>동행하자 주님과!</span><span>행복하자 끝까지!</span></div>', '1225-77: 구호 2줄 — 동행하자 주님과! / 행복하자 끝까지!');
+    has(css76, '.hero-slogan {', '1225-77: .hero-slogan 스타일');
+    has(css76, '.hero-greet-row {', '1225-77: .hero-greet-row 스타일');
+    has(css76, '.hero-slogan span + span', '1225-77: 구호 둘째 줄 톤 구분');
+    ok(css76.indexOf('.hero-slogan') > 0 && css76.slice(css76.indexOf('.hero-slogan'), css76.indexOf('.hero-date')).indexOf('white-space: nowrap') >= 0, '1225-77: 구호 줄바꿈 없음(white-space: nowrap)');
     const prevTab76 = C.ui.tab;
     try {
       C.ui.tab = 'home'; C.home.render(doc.getElementById('app'));
       const hero76 = doc.querySelector('.home-hero');
       const sl76 = hero76 && hero76.querySelector('.hero-slogan');
-      ok(!!sl76, '1225-76: 렌더된 홈 히어로 안에 .hero-slogan');
-      eq(sl76 ? Array.from(sl76.querySelectorAll('span')).map(s => s.textContent) : [], ['동행하자 주님과!', '행복하자 끝까지!'], '1225-76: 구호 두 줄 텍스트 정확');
+      ok(!!sl76, '1225-77: 렌더된 홈 히어로 안에 .hero-slogan');
+      eq(sl76 ? Array.from(sl76.querySelectorAll('span')).map(s => s.textContent) : [], ['동행하자 주님과!', '행복하자 끝까지!'], '1225-77: 구호 두 줄 텍스트 정확');
       const row76 = hero76 && hero76.querySelector('.hero-greet-row');
-      ok(!!row76 && !!row76.querySelector('.hero-greet') && !!row76.querySelector('.hero-slogan'), '1225-76: 인사말과 구호가 같은 줄 컨테이너 안');
-      has(row76 ? row76.querySelector('.hero-greet').textContent : '', '오늘도 함께 걸어요', '1225-76: 기존 인사말 유지');
+      ok(!!row76 && !!row76.querySelector('.hero-greet') && !!row76.querySelector('.hero-slogan'), '1225-77: 인사말과 구호가 같은 줄 컨테이너 안');
+      has(row76 ? row76.querySelector('.hero-greet').textContent : '', '오늘도 함께 걸어요', '1225-77: 기존 인사말 유지');
       const tbEl76 = doc.querySelector('.topbar');
-      ok(!tbEl76 || (tbEl76.textContent.indexOf('동행하자') < 0 && tbEl76.textContent.indexOf('행복하자') < 0), '1225-76: 렌더된 .topbar에 구호 없음');
-      eq(Array.from(doc.querySelectorAll('.hero-slogan')).length, 1, '1225-76: 구호 배치는 홈 히어로 1곳만');
+      ok(!tbEl76 || (tbEl76.textContent.indexOf('동행하자') < 0 && tbEl76.textContent.indexOf('행복하자') < 0), '1225-77: 렌더된 .topbar에 구호 없음');
+      eq(Array.from(doc.querySelectorAll('.hero-slogan')).length, 1, '1225-77: 구호 배치는 홈 히어로 1곳만');
     } finally {
       C.ui.tab = prevTab76; try { C.app.render(); } catch (e76) {}
     }
     console.log('30.33 결과: ' + (pass - pass76Start) + ' 통과, ' + (fail - fail76Start) + ' 실패');
+  }
+
+  /* ============ 30.34. 1225-77: 회비 신분 표시명 직장인/비직장인 → 청년/대학생 · 배지 직/비 → 청/대 (내부값 worker/nonworker 불변) ============ */
+  console.log('30.34) 1225-77 회비 신분 표시명 청년/대학생 · 배지 청/대 · 내부값 호환');
+  {
+    const pass77Start = pass, fail77Start = fail;
+    const idx77 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw77 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const core77 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+    const att77 = fs.readFileSync(path.join(ROOT, 'attendance.js'), 'utf8');
+    const acc77 = fs.readFileSync(path.join(ROOT, 'accounting.js'), 'utf8');
+    const adm77 = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+    const css77 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    has(idx77, 'core.js?v=1225-77', '1225-77: index.html core.js?v=1225-77');
+    has(idx77, 'attendance.js?v=1225-77', '1225-77: index.html attendance.js?v=1225-77');
+    has(idx77, 'accounting.js?v=1225-77', '1225-77: index.html accounting.js?v=1225-77');
+    has(idx77, 'admin.js?v=1225-77', '1225-77: index.html admin.js?v=1225-77');
+    has(sw77, "var CACHE = 'together-v1225-77'", '1225-77: sw.js CACHE together-v1225-77');
+    eq(C.VERSION, '1225-77', '1225-77: core VERSION');
+    ok(idx77.indexOf('1225-76') < 0 && sw77.indexOf('1225-76') < 0 && core77.indexOf("C.VERSION = '1225-76'") < 0, '1225-77: 옛 버전 1225-76 잔존 없음');
+
+    /* 1) 표시 문자열 — 앱 코드 전체에 직장인/비직장인 0건 · 청년/대학생 표시 */
+    ['attendance.js', 'accounting.js', 'admin.js', 'index.html', 'styles.css'].forEach(fn => {
+      const src = fs.readFileSync(path.join(ROOT, fn), 'utf8');
+      ok(src.indexOf('직장인') < 0 && src.indexOf('비직장인') < 0, '1225-77: ' + fn + '에 직장인/비직장인 0건');
+    });
+    has(att77, "A.duesTypeLabel = function (t) { return t === 'nonworker' ? '대학생' : '청년'; };", '1225-77: attendance.duesTypeLabel → 청년/대학생');
+    has(acc77, "A.duesTypeLabel = function (t) { return t === 'nonworker' ? '대학생' : '청년'; };", '1225-77: accounting.duesTypeLabel → 청년/대학생');
+    has(acc77, "A.duesTypeShort = function (t) { return t === 'nonworker' ? '대' : '청'; };", '1225-77: accounting.duesTypeShort → 청/대');
+    has(att77, '월 회비 단가(청년·대학생)가 달라집니다', '1225-77: 부서원 폼 회비 신분 도움말 청년·대학생');
+    has(att77, "onclick=\"TG.attendance.pickDuesType(\\'worker\\')\"> 청년</label>", '1225-77: 부서원 폼 라디오 worker = 청년');
+    has(att77, "onclick=\"TG.attendance.pickDuesType(\\'nonworker\\')\"> 대학생</label>", '1225-77: 부서원 폼 라디오 nonworker = 대학생');
+    has(acc77, '청년 월 회비 (원)', '1225-77: 단가 설정 라벨 청년 월 회비');
+    has(acc77, '대학생 월 회비 (원)', '1225-77: 단가 설정 라벨 대학생 월 회비');
+    has(acc77, '기본값: 청년 10,000원 · 대학생 5,000원', '1225-77: 단가 설정 각주 청년/대학생');
+    has(acc77, "'회비 단가를 저장했습니다. (청년 ' + C.won(w) + ' · 대학생 ' + C.won(n) + ')'", '1225-77: 단가 저장 토스트 청년/대학생');
+    has(acc77, "id=\"duesRates\">청년 <b>' + C.won(cfg.worker) + '</b> · 대학생 <b>' + C.won(cfg.nonworker) + '</b></div>", '1225-77: 단가 행 청년 · 대학생');
+    has(acc77, '청년/대학생 전환일이 있는 부서원은', '1225-77: 회비 각주 전환일 문구 청년/대학생');
+    has(adm77, "return (h && h.effectiveDate ? h.effectiveDate + ' · ' : '') + (h && h.type === 'nonworker' ? '대학생' : '청년');", '1225-77: admin 이력 포맷터 청년/대학생');
+
+    /* 2) API 변환 + 내부값(worker/nonworker) 호환 그대로 */
+    eq([A.duesTypeLabel('worker'), A.duesTypeLabel('nonworker'), A.duesTypeLabel(), A.duesTypeLabel('x')], ['청년', '대학생', '청년', '청년'], '1225-77: A.duesTypeLabel worker→청년 · nonworker→대학생(기본 청년)');
+    eq([Acc.duesTypeLabel('worker'), Acc.duesTypeLabel('nonworker')], ['청년', '대학생'], '1225-77: Acc.duesTypeLabel worker→청년 · nonworker→대학생');
+    eq([Acc.duesTypeShort('worker'), Acc.duesTypeShort('nonworker'), Acc.duesTypeShort()], ['청', '대', '청'], '1225-77: Acc.duesTypeShort worker→청 · nonworker→대 · 기본 청');
+    eq(A.duesTypeOf({ duesType: 'nonworker' }), 'nonworker', '1225-77: 내부값 duesTypeOf nonworker 유지');
+    eq(A.duesTypeOf({}), 'worker', '1225-77: 내부값 duesTypeOf 기본 worker 유지');
+    const dm77 = { duesType: 'worker', duesTypeHistory: [{ type: 'worker', effectiveDate: '2026-01-01' }, { type: 'nonworker', effectiveDate: '2026-07-01' }] };
+    eq([A.duesTypeAt(dm77, 2026, 6), A.duesTypeAt(dm77, 2026, 7)], ['worker', 'nonworker'], '1225-77: duesTypeAt 내부값 worker/nonworker 유지');
+    eq([Acc.duesRateAt(dm77, 2026, 6), Acc.duesRateAt(dm77, 2026, 7)], [10000, 5000], '1225-77: 전환일 단가 worker 10,000 · nonworker 5,000 유지');
+    eq(Acc.duesConfig(), { worker: 10000, nonworker: 5000 }, '1225-77: duesConfig 키 worker/nonworker 유지');
+
+    /* 3) 화면 렌더 — 부서원 목록·상세·메모·수정 폼 */
+    const prevTab77 = C.ui.tab, prevAccV77 = C.ui.accView, prevDuesYear77 = Acc.state.duesYear;
+    const snap77 = { members: fb.get('together_members'), acc: fb.get('together_accounting') };
+    const prevHist77 = { data: D._historyData, scope: D._historyScope, query: D._historyQuery, loaded: D._historyLoaded };
+    try {
+      if (!Auth.me() || Auth.me().key !== ownerKey) { try { Auth._doLogout(); } catch (e0) {} await Auth.login('choe', '5678', true); }
+      await flush(4);
+      await C.db.set('together_members', {
+        h77_worker: { name: '김청년', gender: 'b', role: '부서원', phone: '010-1111-2222', active: true, order: 1, duesType: 'worker', duesTypeHistory: [{ type: 'worker', effectiveDate: '2026-01-01' }] },
+        h77_student: { name: '박대학', gender: 's', role: '부서원', phone: '010-3333-4444', active: true, order: 2, duesType: 'nonworker', duesTypeHistory: [{ type: 'worker', effectiveDate: '2026-01-01' }, { type: 'nonworker', effectiveDate: '2026-07-01' }] }
+      });
+      await C.db.set('together_accounting', {});
+      await flush(6);
+      A.initState();
+      A.openMembers();
+      await flush(2);
+      const mRows77 = Array.from(doc.querySelectorAll('#memberList .member-row')).map(r => {
+        const chip = r.querySelector('.dues-chip');
+        return { mid: r.getAttribute('data-mid'), txt: chip ? chip.textContent : '', dt: chip ? chip.getAttribute('data-dues-type') : '', cls: chip ? chip.className : '', row: r.textContent };
+      });
+      eq(mRows77.map(x => x.mid), ['h77_worker', 'h77_student'], '1225-77: 부서원 관리 목록 2명 렌더');
+      eq(mRows77.map(x => x.txt), ['청년', '대학생'], '1225-77: 부서원 관리 목록 신분 배지 청년/대학생');
+      eq(mRows77.map(x => x.dt), ['worker', 'nonworker'], '1225-77: 목록 배지 data-dues-type 내부값 worker/nonworker 유지');
+      ok(mRows77.every(x => x.cls.indexOf('dues-worker') >= 0 || x.cls.indexOf('dues-nonworker') >= 0), '1225-77: 목록 배지 CSS 클래스 dues-worker/dues-nonworker 유지');
+      ok(mRows77[1].row.indexOf('2026-07-01부터') >= 0 && mRows77[1].row.indexOf('대학생') >= 0, '1225-77: 부서원 목록 전환일(2026-07-01부터) + 대학생 배지');
+      C.closeModal(); await flush(2); if (C._ignorePop) C._ignorePop = 0;
+
+      A.openMemberForm('h77_worker'); await flush(2);
+      const formW77 = {
+        wChecked: doc.getElementById('mfDuesWorker').checked, nChecked: doc.getElementById('mfDuesNonworker').checked,
+        wVal: doc.getElementById('mfDuesWorker').value, nVal: doc.getElementById('mfDuesNonworker').value,
+        wTxt: doc.getElementById('mfDuesWorker').parentElement.textContent.trim(), nTxt: doc.getElementById('mfDuesNonworker').parentElement.textContent.trim(),
+        modal: doc.getElementById('modalRoot').textContent
+      };
+      ok(formW77.wVal === 'worker' && formW77.nVal === 'nonworker', '1225-77: 부서원 폼 라디오 값 내부값 worker/nonworker 유지');
+      eq([formW77.wTxt, formW77.nTxt], ['청년', '대학생'], '1225-77: 부서원 폼 라디오 라벨 청년/대학생');
+      ok(formW77.wChecked && !formW77.nChecked, '1225-77: worker 부서원 → 청년 선택 상태');
+      has(formW77.modal, '(청년·대학생)', '1225-77: 부서원 폼 도움말 청년·대학생');
+      has(formW77.modal, '2026-01-01 청년', '1225-77: 부서원 폼 전환 이력 청년 표시');
+      C.closeModal(); await flush(2); if (C._ignorePop) C._ignorePop = 0;
+
+      A.openMemberForm('h77_student'); await flush(2);
+      const formS77 = {
+        nChecked: doc.getElementById('mfDuesNonworker').checked, hist: doc.getElementById('mfDuesHist').textContent
+      };
+      ok(formS77.nChecked && formS77.hist.indexOf('2026-01-01 청년 → 2026-07-01 대학생') >= 0, '1225-77: 대학생 부서원 선택 · 전환 이력 「2026-01-01 청년 → 2026-07-01 대학생」');
+      C.closeModal(); await flush(2); if (C._ignorePop) C._ignorePop = 0;
+
+      A.openMemberInfo('h77_student'); await flush(2);
+      const info77 = { chip: doc.getElementById('memberDetailType').textContent, dt: doc.getElementById('memberDetailType').getAttribute('data-dues-type'), sum: doc.getElementById('memberSummary').textContent };
+      ok(info77.chip === '대학생' && info77.dt === 'nonworker' && info77.sum.indexOf('회비 신분대학생') >= 0, '1225-77: 부서원 정보 상세 배지·요약 대학생 (data-dues-type nonworker)');
+      C.closeModal(); await flush(2); if (C._ignorePop) C._ignorePop = 0;
+
+      A.openMemberNote('h77_worker'); await flush(2);
+      const note77 = { chip: doc.getElementById('memberNoteType').textContent, dt: doc.getElementById('memberNoteType').getAttribute('data-dues-type') };
+      ok(note77.chip === '청년' && note77.dt === 'worker', '1225-77: 출석체크 이름 탭 메모 팝업 신분 배지 청년');
+      C.closeModal(); await flush(2); if (C._ignorePop) C._ignorePop = 0;
+
+      /* 4) 회계 회비 납입 현황 — 단가 행 · 축약 배지(청/대) + title/aria · 단가 설정 모달 · 저장 토스트 */
+      C.ui.tab = 'accounting'; C.ui.accView = 'dues'; Acc.state.duesYear = 2026;
+      Acc.render(doc.getElementById('app')); await flush(2);
+      const ratesTxt77 = doc.getElementById('duesRates').textContent;
+      eq(ratesTxt77, '청년 10,000원 · 대학생 5,000원', '1225-77: 회비 납입 현황 단가 행 「청년 10,000원 · 대학생 5,000원」');
+      const dB77 = {
+        w: doc.querySelector('#duesTable tr[data-mid="h77_worker"] .dues-badge'),
+        s: doc.querySelector('#duesTable tr[data-mid="h77_student"] .dues-badge')
+      };
+      ok(!!dB77.w && dB77.w.textContent === '청' && dB77.w.getAttribute('title') === '청년' && dB77.w.getAttribute('aria-label') === '청년' && dB77.w.getAttribute('data-dues-type') === 'worker', '1225-77: 회비 표 청년 배지 「청」 · title/aria-label 청년 · data-dues-type worker');
+      ok(!!dB77.s && dB77.s.textContent === '대' && dB77.s.getAttribute('title') === '대학생' && dB77.s.getAttribute('aria-label') === '대학생' && dB77.s.getAttribute('data-dues-type') === 'nonworker', '1225-77: 회비 표 대학생 배지 「대」 · title/aria-label 대학생 · data-dues-type nonworker');
+      ok(!!doc.getElementById('duesSummary') && doc.querySelector('.dues-card .foot-note').textContent.indexOf('청년/대학생 전환일') >= 0, '1225-77: 회비 표 각주 전환일 문구 청년/대학생 · 요약 줄 표시');
+      ok(doc.getElementById('duesTable').textContent.indexOf('직장인') < 0 && doc.getElementById('duesTable').textContent.indexOf('비직장인') < 0 && doc.querySelector('.dues-card').textContent.indexOf('직장인') < 0, '1225-77: 회비 화면에 직장인/비직장인 0건');
+
+      Acc.openDuesConfig(); await flush(2);
+      const cfgModal77 = doc.getElementById('modalRoot').textContent;
+      has(cfgModal77, '청년 월 회비 (원)', '1225-77: 단가 설정 모달 청년 월 회비');
+      has(cfgModal77, '대학생 월 회비 (원)', '1225-77: 단가 설정 모달 대학생 월 회비');
+      has(cfgModal77, '기본값: 청년 10,000원 · 대학생 5,000원', '1225-77: 단가 설정 모달 각주 기본값 청년/대학생');
+      ok(cfgModal77.indexOf('직장인') < 0 && cfgModal77.indexOf('비직장인') < 0, '1225-77: 단가 설정 모달에 직장인/비직장인 0건');
+      setInputs({ duesCfgWorker: '10,000', duesCfgNonworker: '5,000' });
+      const toastBefore77 = doc.getElementById('toastRoot').textContent;
+      await Acc.saveDuesConfig(); await flush(6);
+      const toastAfter77 = doc.getElementById('toastRoot').textContent;
+      ok(toastAfter77.indexOf('회비 단가를 저장했습니다. (청년 10,000원 · 대학생 5,000원)') >= 0, '1225-77: 단가 저장 토스트 「회비 단가를 저장했습니다. (청년 10,000원 · 대학생 5,000원)」 (' + toastAfter77.slice(-80) + ')');
+      has(fb.db.together_accounting.duesConfig ? JSON.stringify(fb.db.together_accounting.duesConfig) : '', 'worker', '1225-77: duesConfig 저장 키 worker/nonworker 유지 (숫자 값)');
+      eq([fb.db.together_accounting.duesConfig.worker, fb.db.together_accounting.duesConfig.nonworker], [10000, 5000], '1225-77: duesConfig worker 10000 · nonworker 5000');
+
+      /* 5) 관리 변경 이력 — duesTypeHistory 포맷 청년/대학생 */
+      eq(D._historyValueText('member', 'duesTypeHistory', [{ type: 'worker', effectiveDate: '2026-01-01' }, { type: 'nonworker', effectiveDate: '2026-07-01' }]),
+        '2026-01-01 · 청년\n2026-07-01 · 대학생', '1225-77: 변경 이력 duesTypeHistory 포맷 「2026-01-01 · 청년 / 2026-07-01 · 대학생」');
+      eq(D._historyValueText('member', 'duesTypeHistory', [{ type: 'nonworker', effectiveDate: '2025-03-01' }]), '2025-03-01 · 대학생', '1225-77: 변경 이력 duesTypeHistory nonworker → 대학생');
+      D._historyData = {
+        member: {
+          h77_student: {
+            e77hist: {
+              action: 'update', at: Date.parse('2026-12-28T00:50:00+09:00'), by: '최성영', byKey: ownerKey, title: '박대학s',
+              diffs: [{
+                field: 'duesTypeHistory', label: '회비 유형 이력',
+                before: [{ type: 'worker', effectiveDate: '2026-01-01' }],
+                after: [{ type: 'worker', effectiveDate: '2026-01-01' }, { type: 'nonworker', effectiveDate: '2026-07-01' }]
+              }]
+            }
+          }
+        }
+      };
+      D._historyScope = 'all'; D._historyQuery = ''; D._historyLoaded = true;
+      const histHtml77 = D.historyListHtml();
+      has(histHtml77, '2026-01-01 · 청년', '1225-77: 관리 변경 이력 렌더 — before 2026-01-01 · 청년');
+      has(histHtml77, '2026-07-01 · 대학생', '1225-77: 관리 변경 이력 렌더 — after 2026-07-01 · 대학생');
+      ok(histHtml77.indexOf('직장인') < 0 && histHtml77.indexOf('비직장인') < 0, '1225-77: 관리 변경 이력 렌더에 직장인/비직장인 0건');
+    } finally {
+      try { if (doc.querySelector('#modalRoot .modal-box')) C.closeModal(); } catch (e93) {}
+      try { if (C.editGuard) await C.editGuard.releaseAll(true); } catch (e94) {}
+      try {
+        if (snap77.members == null) await C.db.del('together_members'); else await C.db.set('together_members', JSON.parse(JSON.stringify(snap77.members)));
+        if (snap77.acc == null) await C.db.del('together_accounting'); else await C.db.set('together_accounting', JSON.parse(JSON.stringify(snap77.acc)));
+      } catch (e95) {}
+      D._historyData = prevHist77.data; D._historyScope = prevHist77.scope; D._historyQuery = prevHist77.query; D._historyLoaded = prevHist77.loaded;
+      C.ui.tab = prevTab77; C.ui.accView = prevAccV77; Acc.state.duesYear = prevDuesYear77;
+      await flush(6);
+    }
+    console.log('30.34 결과: ' + (pass - pass77Start) + ' 통과, ' + (fail - fail77Start) + ' 실패');
   }
 
   /* ============ 16. 1223-10: 0초 낙관적 반영·복사·창 6:9·장 표시·알림 딥링크·개인 알림 설정 ============ */
@@ -9173,11 +9345,11 @@ function makeFirebase() {
 
     /* (2) duesTypeAt — 전환일 기준 신분 · duesRateAt 단가 */
     const dm = { duesType: 'worker', duesTypeHistory: [{ type: 'worker', effectiveDate: '2026-01-01' }, { type: 'nonworker', effectiveDate: '2026-07-01' }] };
-    eq([1, 2, 3, 4, 5, 6].map(m => A.duesTypeAt(dm, 2026, m)), ['worker', 'worker', 'worker', 'worker', 'worker', 'worker'], 'duesTypeAt: 1~6월 직장인');
-    eq([7, 8, 9, 10, 11, 12].map(m => A.duesTypeAt(dm, 2026, m)), ['nonworker', 'nonworker', 'nonworker', 'nonworker', 'nonworker', 'nonworker'], 'duesTypeAt: 7~12월 비직장인');
-    eq(A.duesTypeAt(dm, 2025, 12), 'worker', 'duesTypeAt: 이전 연도 이력 없음 → 첫 이력(직장인)');
+    eq([1, 2, 3, 4, 5, 6].map(m => A.duesTypeAt(dm, 2026, m)), ['worker', 'worker', 'worker', 'worker', 'worker', 'worker'], 'duesTypeAt: 1~6월 청년(worker)');
+    eq([7, 8, 9, 10, 11, 12].map(m => A.duesTypeAt(dm, 2026, m)), ['nonworker', 'nonworker', 'nonworker', 'nonworker', 'nonworker', 'nonworker'], 'duesTypeAt: 7~12월 대학생(nonworker)');
+    eq(A.duesTypeAt(dm, 2025, 12), 'worker', 'duesTypeAt: 이전 연도 이력 없음 → 첫 이력(청년)');
     eq(A.duesTypeAt({ duesType: 'nonworker' }, 2026, 3), 'nonworker', 'duesTypeAt: 이력 없음 → member.duesType');
-    eq(A.duesTypeAt({}, 2026, 3), 'worker', 'duesTypeAt: 이력·duesType 없음 → 기본 직장인');
+    eq(A.duesTypeAt({}, 2026, 3), 'worker', 'duesTypeAt: 이력·duesType 없음 → 기본 청년');
     let rateSum = 0;
     for (let mo = 1; mo <= 12; mo++) rateSum += Acc.duesRateAt(dm, 2026, mo);
     eq([Acc.duesRateAt(dm, 2026, 6), Acc.duesRateAt(dm, 2026, 7), rateSum], [10000, 5000, 90000], 'duesRateAt: 1~6월 10,000 + 7~12월 5,000 = 90,000원');
@@ -9194,15 +9366,15 @@ function makeFirebase() {
     await C.db.patch('together_members/m2', { duesType: 'nonworker', duesTypeHistory: [{ type: 'nonworker', effectiveDate: '2026-01-01' }] });
     await flush(4);
     A.openMemberForm('m1');
-    ok(!!doc.getElementById('mfDuesWorker') && !!doc.getElementById('mfDuesNonworker') && doc.getElementById('mfDuesWorker').checked && doc.getElementById('mfDuesEffRow').style.display === 'none', '부서원 수정 폼: 직장인/비직장인 선택 · 같은 신분이면 전환일칸 숨김');
+    ok(!!doc.getElementById('mfDuesWorker') && !!doc.getElementById('mfDuesNonworker') && doc.getElementById('mfDuesWorker').checked && doc.getElementById('mfDuesEffRow').style.display === 'none', '부서원 수정 폼: 청년/대학생 선택(worker/nonworker) · 같은 신분이면 전환일칸 숨김');
     A.pickDuesType('nonworker');
-    ok(doc.getElementById('mfDuesNonworker').checked && doc.getElementById('mfDuesEffRow').style.display !== 'none', '비직장인 선택 → 전환일 입력칸 표시');
+    ok(doc.getElementById('mfDuesNonworker').checked && doc.getElementById('mfDuesEffRow').style.display !== 'none', '대학생 선택 → 전환일 입력칸 표시');
     setInputs({ mfDuesEffective: '2026-07-01' });
     await A.saveMember('m1'); await flush(8);
     const m1After = fb.db.together_members.m1;
     eq(m1After.duesType, 'nonworker', '신분 전환 저장: duesType = nonworker');
-    eq(m1After.duesTypeHistory, [{ type: 'worker', effectiveDate: '2026-01-01' }, { type: 'nonworker', effectiveDate: '2026-07-01' }], '전환일 이력: 2026-01-01 직장인 → 2026-07-01 비직장인');
-    eq([A.duesTypeAt(m1After, 2026, 6), A.duesTypeAt(m1After, 2026, 7)], ['worker', 'nonworker'], '전환일 이력 적용: 6월까지 직장인 · 7월부터 비직장인');
+    eq(m1After.duesTypeHistory, [{ type: 'worker', effectiveDate: '2026-01-01' }, { type: 'nonworker', effectiveDate: '2026-07-01' }], '전환일 이력: 2026-01-01 청년 → 2026-07-01 대학생');
+    eq([A.duesTypeAt(m1After, 2026, 6), A.duesTypeAt(m1After, 2026, 7)], ['worker', 'nonworker'], '전환일 이력 적용: 6월까지 청년 · 7월부터 대학생');
     // 같은 날짜로 다시 전환 → 같은 날짜 기록 덮어쓰기(중복 없음)
     A.openMemberForm('m1'); A.pickDuesType('worker'); setInputs({ mfDuesEffective: '2026-07-01' });
     await A.saveMember('m1'); await flush(8);
@@ -9213,13 +9385,13 @@ function makeFirebase() {
     await A.saveMember('m1'); await flush(8);
     const mmList = doc.getElementById('memberList');
     const rowM1 = mmList && mmList.querySelector('.member-row[data-mid="m1"]');
-    ok(!!rowM1 && rowM1.textContent.indexOf('비직장인') >= 0 && rowM1.textContent.indexOf('2026-07-01부터') >= 0 && !!rowM1.querySelector('.dues-chip'), '부서원 목록: 현재 신분 배지 + 최근 전환일(2026-07-01부터)');
+    ok(!!rowM1 && rowM1.textContent.indexOf('대학생') >= 0 && rowM1.textContent.indexOf('2026-07-01부터') >= 0 && !!rowM1.querySelector('.dues-chip'), '부서원 목록: 현재 신분 배지 + 최근 전환일(2026-07-01부터)');
     try { C.closeModal(); } catch (e) { }
     await flush(4); if (C._ignorePop) C._ignorePop = 0;
 
     /* (5) 회비 납입 현황: 서브탭 · 단가 설정 · 수정 저장 → 자동 수입 생성/갱신/삭제 */
     await C.db.set('together_accounting', {}); await flush(4);
-    eq(Acc.duesConfig(), { worker: 10000, nonworker: 5000 }, '회비 단가 기본값: 직장인 10,000 · 비직장인 5,000');
+    eq(Acc.duesConfig(), { worker: 10000, nonworker: 5000 }, '회비 단가 기본값: 청년 10,000 · 대학생 5,000');
     C.ui.tab = 'accounting'; C.ui.accView = 'dues'; Acc.state.month = '2026-12'; Acc.state.duesYear = 2026;
     Acc.render(doc.getElementById('app'));
     const accTabs = Array.from(doc.querySelectorAll('.acc-seg .seg-btn')).map(b => b.getAttribute('data-accv') + ':' + b.textContent.trim());
@@ -9233,7 +9405,7 @@ function makeFirebase() {
     ok(!!doc.getElementById('duesEditBtn') && !!doc.getElementById('duesConfigBtn') && !!doc.getElementById('duesYearLabel'), '오너: 수정·단가 설정 버튼 표시');
     eq(doc.querySelectorAll('#duesTable tbody tr').length, 3, '부서원 3명 행');
     eq(doc.querySelectorAll('#duesTable .dues-cell').length, 36, '보기 전용 1~12월 칸 36개');
-    ok(doc.querySelector('#duesTable tr[data-mid="m2"] .dues-badge').textContent === '비' && doc.querySelector('#duesTable tr[data-mid="m2"] .dues-badge').getAttribute('title') === '비직장인' && doc.querySelector('#duesTable tr[data-mid="m3"] .dues-badge').textContent === '직' && doc.querySelector('#duesTable tr[data-mid="m3"] .dues-badge').getAttribute('aria-label') === '직장인', '신분 배지 축약 표시(직/비) + title·aria-label에 풀네임');
+    ok(doc.querySelector('#duesTable tr[data-mid="m2"] .dues-badge').textContent === '대' && doc.querySelector('#duesTable tr[data-mid="m2"] .dues-badge').getAttribute('title') === '대학생' && doc.querySelector('#duesTable tr[data-mid="m3"] .dues-badge').textContent === '청' && doc.querySelector('#duesTable tr[data-mid="m3"] .dues-badge').getAttribute('aria-label') === '청년', '신분 배지 축약 표시(청/대) + title·aria-label에 풀네임');
     // 단가 설정 모달 저장
     Acc.openDuesConfig();
     setInputs({ duesCfgWorker: '12,000', duesCfgNonworker: '6,000' });
@@ -9258,7 +9430,7 @@ function makeFirebase() {
     const inc1 = autoIn.find(x => x.duesRef.memberId === 'm1');
     const inc2 = autoIn.find(x => x.duesRef.memberId === 'm2');
     ok(!!inc1 && inc1.type === 'income' && inc1.title === (disp1 + ' 1-4월 회비 납입') && inc1.amount === 40000 && inc1.date === '2026-12-01' && inc1.duesRef.year === '2026' && inc1.duesRef.paidYm === '2026-12', '자동 수입: ' + disp1 + ' 1-4월 회비 납입 · 40,000원 · 2026-12 반영');
-    ok(!!inc2 && inc2.title === '이지각s 1-2월 회비 납입' && inc2.amount === 10000, '자동 수입: 이지각s(비직장인 5,000×2) 1-2월 회비 납입 · 10,000원');
+    ok(!!inc2 && inc2.title === '이지각s 1-2월 회비 납입' && inc2.amount === 10000, '자동 수입: 이지각s(대학생 5,000×2) 1-2월 회비 납입 · 10,000원');
     eq(Acc.summary('2026-12').monthIncome, 50000, '회계 장부 당월 수입에 자동 수입 포함(50,000원)');
     C.ui.accView = 'ledger'; Acc.state.month = '2026-12'; Acc.render(doc.getElementById('app'));
     has(doc.getElementById('accIncomeList').textContent, '자동·회비', '일반 수입·지출 장부: [자동·회비] 배지');
@@ -9366,18 +9538,18 @@ function makeFirebase() {
     C.ui.tab = 'accounting'; C.ui.accView = 'ledger'; Acc.state.month = ym14; Acc.render(doc.getElementById('app'));
     has(doc.getElementById('accIncomeList').textContent, '자동·회비', '앱 장부 목록의 [자동·회비] 구분 배지는 유지');
 
-    /* (3) 1223-15: 회비 납입 현황 신분 배지 축약(직/비) + title·aria-label에 직장인/비직장인 유지 */
+    /* (3) 1223-15·1225-77: 회비 납입 현황 신분 배지 축약(청/대) + title·aria-label에 청년/대학생 유지 */
     C.ui.tab = 'accounting'; C.ui.accView = 'dues'; Acc.state.duesYear = 2026; Acc.render(doc.getElementById('app'));
     const b14 = ['m1', 'm2', 'm3'].map(id => {
       const mm = fb.db.together_members[id] || {};
       const el = doc.querySelector('#duesTable tr[data-mid="' + id + '"] .dues-badge');
       return { want: Acc.duesTypeShort(A.duesTypeOf(mm)), full: A.duesTypeLabel(A.duesTypeOf(mm)), got: el ? el.textContent : '', title: el ? el.getAttribute('title') : '', aria: el ? el.getAttribute('aria-label') : '', cls: el ? el.getAttribute('class') : '' };
     });
-    ok(b14.every(x => x.got === x.want && x.got.length === 1) && b14.some(x => x.got === '직') && b14.some(x => x.got === '비'), '회비 납입 현황 신분 배지가 직/비로 축약 표시', JSON.stringify(b14));
-    ok(b14.every(x => x.title === x.full && x.aria === x.full), '축약 배지 title·aria-label에 직장인/비직장인 풀네임 유지');
+    ok(b14.every(x => x.got === x.want && x.got.length === 1) && b14.some(x => x.got === '청') && b14.some(x => x.got === '대'), '회비 납입 현황 신분 배지가 청/대로 축약 표시', JSON.stringify(b14));
+    ok(b14.every(x => x.title === x.full && x.aria === x.full), '축약 배지 title·aria-label에 청년/대학생 풀네임 유지');
     ok(b14.every(x => x.cls.indexOf('dues-badge') >= 0 && (x.cls.indexOf('dues-worker') >= 0 || x.cls.indexOf('dues-nonworker') >= 0)), '신분 배지 전용 클래스(dues-worker/dues-nonworker)');
-    has(css14, '.dues-badge.dues-worker', '직장인 배지 파랑 톤 스타일');
-    has(css14, '.dues-badge.dues-nonworker', '비직장인 배지 보라 톤 스타일');
+    has(css14, '.dues-badge.dues-worker', '청년 배지 파랑 톤 스타일');
+    has(css14, '.dues-badge.dues-nonworker', '대학생 배지 보라 톤 스타일');
     has(css14, 'min-width: 128px', '회비 표 이름 열 sticky 폭 조정');
 
     /* (4) 출석체크 이름 탭 → 참고사항(메모) 팝업 */
@@ -9388,7 +9560,7 @@ function makeFirebase() {
     ok(!!nameBtn14 && nameBtn14.getAttribute('onclick') === "TG.attendance.openMemberNote('m1')", '출석체크: 이름이 누를 수 있는 버튼(att-name-open) → openMemberNote');
     A.openMemberNote('m1');
     ok(!!doc.getElementById('memberNoteModal') && !!doc.getElementById('memberNoteInput') && !!doc.getElementById('memberNoteSaveBtn') && !!doc.getElementById('memberNoteClearBtn'), '이름 탭 → 참고사항 팝업(#memberNoteModal): 메모 입력·저장·지우기');
-    ok(doc.getElementById('memberNoteName').textContent === A.displayName(fb.db.together_members.m1) && doc.getElementById('memberNoteType').textContent === A.duesTypeLabel(A.duesTypeOf(fb.db.together_members.m1)), '팝업에 부서원 이름 + 신분(직장인/비직장인) 표시');
+    ok(doc.getElementById('memberNoteName').textContent === A.displayName(fb.db.together_members.m1) && doc.getElementById('memberNoteType').textContent === A.duesTypeLabel(A.duesTypeOf(fb.db.together_members.m1)), '팝업에 부서원 이름 + 신분(청년/대학생) 표시');
     ok(!!doc.querySelector('#memberNoteContact a[href="tel:01012345678"]') && !!doc.querySelector('#memberNoteContact a[href="sms:01012345678"]'), '번호 있으면 팝업에 전화/문자 바로가기');
     doc.getElementById('memberNoteInput').value = '최근 시험기간';
     const noteSaved0 = A.saveMemberNote('m1', doc.getElementById('memberNoteInput').value);
@@ -9747,7 +9919,7 @@ function makeFirebase() {
     await C.db.set('together_accounting/duesPaid/2026/m3/1', { paid: true, paidYm: '2026-12', amount: 10000, type: 'worker', paidAt: 1 }); await flush(4);
     C.ui.tab = 'accounting'; C.ui.accView = 'dues'; Acc.state.duesYear = 2026; Acc.render(doc.getElementById('app'));
     const b15 = ['m1', 'm2', 'm3'].map(id => { const el = doc.querySelector('#duesTable tr[data-mid="' + id + '"] .dues-badge'); return el ? { t: el.textContent, title: el.getAttribute('title'), aria: el.getAttribute('aria-label') } : null; });
-    ok(b15.every(x => x && (x.t === '직' || x.t === '비') && (x.title === '직장인' || x.title === '비직장인') && x.aria === x.title), '회비 납입 현황: 이름 옆 배지 직/비(파랑/보라) · title·aria-label에 풀네임');
+    ok(b15.every(x => x && (x.t === '청' || x.t === '대') && (x.title === '청년' || x.title === '대학생') && x.aria === x.title), '회비 납입 현황: 이름 옆 배지 청/대(파랑/보라) · title·aria-label에 풀네임');
     await C.db.patch('together_members/m3', { longAbsent: true, longAbsentReason: '군복무' }); await flush(4);
     Acc.render(doc.getElementById('app'));
     ok(doc.querySelectorAll('#duesTable tbody tr').length === 2 && !doc.querySelector('#duesTable tr[data-mid="m3"]'), '장기결석자는 회비 납입 현황 표에서 숨김');

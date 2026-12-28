@@ -740,9 +740,9 @@
     if (att && att.duesTypeAt) return att.duesTypeAt(member, year, month);
     return (member && member.duesType === 'nonworker') ? 'nonworker' : 'worker';
   };
-  A.duesTypeLabel = function (t) { return t === 'nonworker' ? '비직장인' : '직장인'; };
-  /* 1223-15: 회비 납입 현황 이름 옆 배지는 짧게 직/비 — 전체 이름은 title·aria-label에 유지 */
-  A.duesTypeShort = function (t) { return t === 'nonworker' ? '비' : '직'; };
+  A.duesTypeLabel = function (t) { return t === 'nonworker' ? '대학생' : '청년'; };
+  /* 1223-15: 회비 납입 현황 이름 옆 배지는 짧게 — 1225-77 표시명 청년/대학생에 맞춰 청/대, 전체 이름은 title·aria-label에 유지 */
+  A.duesTypeShort = function (t) { return t === 'nonworker' ? '대' : '청'; };
   A.duesRateAt = function (member, year, month, config) {
     var cfg = config || A.duesConfig();
     var type = A.duesTypeAt(member, year, month);
@@ -981,10 +981,10 @@
     if (!A.canEdit()) { C.toast('회비 단가 설정은 오너·관리자·임원만 할 수 있습니다.', 'info'); return; }
     var cfg = A.duesConfig();
     var html = '<div class="form-grid">' +
-      '<label class="cfg-lab">직장인 월 회비 (원)<input class="input" id="duesCfgWorker" type="text" inputmode="numeric" value="' + A.num(cfg.worker) + '" oninput="TG.accounting.fmtAmountInput(this)"></label>' +
-      '<label class="cfg-lab">비직장인 월 회비 (원)<input class="input" id="duesCfgNonworker" type="text" inputmode="numeric" value="' + A.num(cfg.nonworker) + '" oninput="TG.accounting.fmtAmountInput(this)"></label>' +
+      '<label class="cfg-lab">청년 월 회비 (원)<input class="input" id="duesCfgWorker" type="text" inputmode="numeric" value="' + A.num(cfg.worker) + '" oninput="TG.accounting.fmtAmountInput(this)"></label>' +
+      '<label class="cfg-lab">대학생 월 회비 (원)<input class="input" id="duesCfgNonworker" type="text" inputmode="numeric" value="' + A.num(cfg.nonworker) + '" oninput="TG.accounting.fmtAmountInput(this)"></label>' +
       '</div>' +
-      '<div class="foot-note">기본값: 직장인 10,000원 · 비직장인 5,000원 · 변경한 단가는 이후 회비 계산·자동 수입 금액에 바로 적용됩니다.</div>' +
+      '<div class="foot-note">기본값: 청년 10,000원 · 대학생 5,000원 · 변경한 단가는 이후 회비 계산·자동 수입 금액에 바로 적용됩니다.</div>' +
       '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button><button type="button" class="btn primary" id="duesCfgSaveBtn" onclick="TG.accounting.saveDuesConfig()">저장</button></div>';
     C.modal('💛 회비 단가 설정', html);
   };
@@ -999,7 +999,7 @@
       if (w > 99999999 || n > 99999999) throw new Error('금액이 너무 큽니다.');
       var me = C.auth.me() || {};
       await C.db.set('together_accounting/duesConfig', { worker: Math.round(w), nonworker: Math.round(n), updatedAt: Date.now(), by: me.key || '' });
-      C.toast('회비 단가를 저장했습니다. (직장인 ' + C.won(w) + ' · 비직장인 ' + C.won(n) + ')', 'success');
+      C.toast('회비 단가를 저장했습니다. (청년 ' + C.won(w) + ' · 대학생 ' + C.won(n) + ')', 'success');
       C.closeModal();
       A.render(C.$('app'));
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
@@ -1037,7 +1037,7 @@
           '</div>'
         : '') +
       /* 1223-18: 2줄 = 단가 금액 + 단가 설정 버튼 */
-      '<div class="dues-rate-row" id="duesRateRow"><div class="dues-rates" id="duesRates">직장인 <b>' + C.won(cfg.worker) + '</b> · 비직장인 <b>' + C.won(cfg.nonworker) + '</b></div>' +
+      '<div class="dues-rate-row" id="duesRateRow"><div class="dues-rates" id="duesRates">청년 <b>' + C.won(cfg.worker) + '</b> · 대학생 <b>' + C.won(cfg.nonworker) + '</b></div>' +
       (can ? '<button type="button" class="btn ghost small" id="duesConfigBtn" onclick="TG.accounting.openDuesConfig()">단가 설정</button>' : '') + '</div>' +
       (editing ? '<div class="dues-edit-hint">체크를 바꾸고 <b>✅ 완료</b>를 누르면 새로 체크한 달이 <b>입금 반영 월</b>의 수입으로 자동 생성·갱신됩니다. 체크를 모두 해제하면 자동 수입도 삭제됩니다.</div>' : '') +
       '</div>';
@@ -1071,7 +1071,7 @@
     var tbl = '<div class="card dues-card">' +
       '<div class="table-wrap dues-wrap" id="duesWrap"><table class="dues-tbl" id="duesTable"><thead>' + headCells + '</thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="dues-foot-note" id="duesSummary">' + year + '년 납입 완료 ' + paidCnt + '건 · ' + C.won(paidSum) + (hiddenLa ? ' · 장기결석 ' + hiddenLa + '명 숨김' : '') + ' <span class="dues-scroll-hint">· 표는 옆으로 밀어서 1~12월을 볼 수 있습니다</span></div>' +
-      '<div class="foot-note">보기 전용으로 열리며, 오너·관리자·임원이 <b>✏️ 수정</b>을 누르면 1~12월 체크를 바꿀 수 있습니다 · 저장 시 새로 체크한 달이 <b>입금 반영 월</b>의 <b>수입</b>으로 자동 생성·업신되고, 모두 해제하면 그 자동 수입이 삭제됩니다 · 회비 단가는 <b>단가 설정</b>에서 바꿉니다 · 직장인/비직장인 전환일이 있는 부서원은 그 달부터 달라진 단가가 적용됩니다 · 장기결석자는 표에서 숨김(해제하면 다시 표시 · 기존 납입·자동 수입은 보존)</div>' +
+      '<div class="foot-note">보기 전용으로 열리며, 오너·관리자·임원이 <b>✏️ 수정</b>을 누르면 1~12월 체크를 바꿀 수 있습니다 · 저장 시 새로 체크한 달이 <b>입금 반영 월</b>의 <b>수입</b>으로 자동 생성·업신되고, 모두 해제하면 그 자동 수입이 삭제됩니다 · 회비 단가는 <b>단가 설정</b>에서 바꿉니다 · 청년/대학생 전환일이 있는 부서원은 그 달부터 달라진 단가가 적용됩니다 · 장기결석자는 표에서 숨김(해제하면 다시 표시 · 기존 납입·자동 수입은 보존)</div>' +
       '</div>';
     return head + tbl;
   };

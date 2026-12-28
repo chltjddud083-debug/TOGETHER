@@ -243,7 +243,7 @@
       if (!v.length) return '';
       if (field === 'pray') return v.map(function (p) { return Array.isArray(p) ? ((p[0] || '') + (p[0] && p[1] ? ' — ' : '') + (p[1] || '')) : String(p); }).filter(Boolean).join('\n');
       if (field === 'checklist') return v.map(function (x) { return (x && x.done ? '✓ ' : '□ ') + String((x && x.text) || ''); }).join('\n');
-      if (field === 'duesTypeHistory') return v.map(function (h) { return (h && h.effectiveDate ? h.effectiveDate + ' · ' : '') + (h && h.type === 'nonworker' ? '비직장인' : '직장인'); }).join('\n');
+      if (field === 'duesTypeHistory') return v.map(function (h) { return (h && h.effectiveDate ? h.effectiveDate + ' · ' : '') + (h && h.type === 'nonworker' ? '대학생' : '청년'); }).join('\n');
       if (v.every(function (x) { return typeof x !== 'object'; })) return v.join(', ');
       try { return v.map(function (x) { return JSON.stringify(x); }).join('\n'); } catch (e) { return String(v); }
     }

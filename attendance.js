@@ -57,8 +57,8 @@
   };
   A.isLongAbsent = function (m) { return !!(m && m.longAbsent === true); };
 
-  /* ---------------- 회비 신분(직장인/비직장인) · 전환일 이력 (1223-13) ---------------- */
-  A.duesTypeLabel = function (t) { return t === 'nonworker' ? '비직장인' : '직장인'; };
+  /* ---------------- 회비 신분(청년/대학생, 내부값 worker/nonworker) · 전환일 이력 (1223-13 · 1225-77 표시명 변경) ---------------- */
+  A.duesTypeLabel = function (t) { return t === 'nonworker' ? '대학생' : '청년'; };
   A.duesTypeOf = function (m) { return (m && m.duesType === 'nonworker') ? 'nonworker' : 'worker'; };
   /* duesTypeHistory 정규화: [{ type:'worker'|'nonworker', effectiveDate:'YYYY-MM-DD' }] 오름차순 */
   A.duesHistory = function (m) {
@@ -961,10 +961,10 @@
       '<label class="gender-opt' + (g === 's' ? ' on' : '') + '"><input type="radio" name="mfGender" id="mfGenderS" value="s"' + (g === 's' ? ' checked' : '') + ' onclick="TG.attendance.pickGender(\'s\')"> 자매 <b>s</b></label>' +
       '<button type="button" class="mini-btn gender-clear" id="mfGenderNone" onclick="TG.attendance.pickGender(\'\')">지정 안 함</button>' +
       '</div>' +
-      '<div class="cfg-lab">회비 신분 <span class="muted small">월 회비 단가(직장인·비직장인)가 달라집니다</span></div>' +
+      '<div class="cfg-lab">회비 신분 <span class="muted small">월 회비 단가(청년·대학생)가 달라집니다</span></div>' +
       '<div class="gender-pick dues-pick" id="mfDuesPick" role="radiogroup" aria-label="회비 신분">' +
-      '<label class="gender-opt' + (dtCur === 'worker' ? ' on' : '') + '"><input type="radio" name="mfDuesType" id="mfDuesWorker" value="worker"' + (dtCur === 'worker' ? ' checked' : '') + ' onclick="TG.attendance.pickDuesType(\'worker\')"> 직장인</label>' +
-      '<label class="gender-opt' + (dtCur === 'nonworker' ? ' on' : '') + '"><input type="radio" name="mfDuesType" id="mfDuesNonworker" value="nonworker"' + (dtCur === 'nonworker' ? ' checked' : '') + ' onclick="TG.attendance.pickDuesType(\'nonworker\')"> 비직장인</label>' +
+      '<label class="gender-opt' + (dtCur === 'worker' ? ' on' : '') + '"><input type="radio" name="mfDuesType" id="mfDuesWorker" value="worker"' + (dtCur === 'worker' ? ' checked' : '') + ' onclick="TG.attendance.pickDuesType(\'worker\')"> 청년</label>' +
+      '<label class="gender-opt' + (dtCur === 'nonworker' ? ' on' : '') + '"><input type="radio" name="mfDuesType" id="mfDuesNonworker" value="nonworker"' + (dtCur === 'nonworker' ? ' checked' : '') + ' onclick="TG.attendance.pickDuesType(\'nonworker\')"> 대학생</label>' +
       '</div>' +
       '<div class="dues-hist-note" id="mfDuesHist"' + (dtHist.length ? '' : ' style="display:none"') + '>' + (dtHist.length ? '전환 이력: ' + dtHist.map(function (h) { return h.effectiveDate + ' ' + A.duesTypeLabel(h.type); }).join(' → ') : '') + '</div>' +
       '<label class="cfg-lab la-field" id="mfDuesEffRow" for="mfDuesEffective"' + (dtEffShow ? '' : ' style="display:none"') + '>적용 시작일 (전환일) <span class="muted small">이 날짜가 속한 달부터 새 신분 회비 적용</span><input class="input" id="mfDuesEffective" type="date" value="' + C.esc(C.today()) + '"></label>' +
