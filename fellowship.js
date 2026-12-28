@@ -2689,6 +2689,16 @@
       if (!F.isDeptEvent(ev)) return;
       var t = F.eventPrefixTitle(ev);
       var content = String(ev.fellowshipNote == null ? '' : ev.fellowshipNote).replace(/\r\n?/g, '\n').trim();
+      /* 1225-68: 일정 교제 내용(fellowshipNote)이 비어 있으면 eventId 로 연결된 dept 타입 부서교제록의 body 를 폴백으로 쓴다 */
+      if (!content && ev.id) {
+        var felList = (C.data && C.data.together_fellowship) || {};
+        for (var fk in felList) {
+          var fr = felList[fk];
+          if (!fr || typeof fr !== 'object' || fr.type !== 'dept' || fr.eventId !== ev.id) continue;
+          var fbody = String(fr.body == null ? '' : fr.body).replace(/\r\n?/g, '\n').trim();
+          if (fbody) { content = fbody; break; }
+        }
+      }
       var s = ev.start, e = (C.isYmd(ev.end) && ev.end >= s) ? ev.end : s, cur = s, guard = 0;
       while (cur <= e && guard < 40) {
         if (cur.slice(0, 7) === ym) raw.push({ date: cur, kind: 'event', title: t, text: t, content: content, eventId: ev.id || null, recId: null, createdAt: ev.createdAt || 0 });

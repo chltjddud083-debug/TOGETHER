@@ -2314,3 +2314,19 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 @media (max-width: 420px) {
   .f-evcur-acts .mini-btn { padding: 3px 7px; font-size: 11.5px; }
 }
+
+/* ---------- 1225-68: 맥체인 상단 「오늘의 성경」 카드 (광양교회 성경읽기 · 신약 하루 1장씩 · 1독 연동) ---------- */
+/* 맥체인 1~4 파란 카드와 같은 행 형식이되 에메랄드/틸 계열로 은은하게 구분 */
+.mc-today-bible { display: flex; align-items: stretch; padding: 0; overflow: hidden; grid-template-columns: none; border: 1.5px solid #99f6e4; background: #f0fdfa; border-radius: 12px; min-height: 54px; }
+.mc-today-bible .mc-chk-btn { flex: 1 1 auto; min-width: 0; border: none; background: transparent; display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 10px; cursor: pointer; text-align: left; color: inherit; font: inherit; min-height: 54px; touch-action: manipulation; }
+.mc-today-bible .mc-chk-btn:active { background: #ccfbf1; }
+.mc-today-bible .mc-row-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.mc-today-bible .mc-row-txt .mc-full { font-size: 14.5px; font-weight: 700; color: #134e4a; white-space: normal; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+.mc-today-bible .mc-chk.mc-tb-badge { width: auto; height: 22px; padding: 0 7px; border-radius: 99px; background: #0f766e; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; }
+.mc-today-bible .mc-read-btn { flex: none; border: none; border-left: 1px solid #99f6e4; background: #ccfbf1; color: #0f766e; font-weight: 800; font-size: 12px; padding: 0 9px; min-height: 54px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer; white-space: nowrap; touch-action: manipulation; font-family: inherit; }
+.mc-today-bible .mc-read-btn:active { background: #99f6e4; }
+.mc-today-bible.done { border-color: #0f766e; background: #ccfbf1; }
+.mc-today-bible.done .mc-read-btn { background: #0f766e; border-left-color: #0f766e; color: #fff; }
+.mc-today-bible.mc-tb-locked .mc-chk-btn { cursor: not-allowed; opacity: .68; background: #f8fafc; color: #64748b; }
+.mc-today-bible.mc-tb-locked .mc-chk-btn:active { background: #f8fafc; transform: none; }
+.mc-today-bible.mc-tb-locked .mc-chk.mc-tb-badge { background: #e2e8f0; color: #475569; }

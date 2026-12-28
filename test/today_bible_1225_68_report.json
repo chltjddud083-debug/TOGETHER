@@ -1,0 +1,231 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 오늘 날짜 = 2026-12-28 (2026-12-28)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드 줄 = 오늘의 성경 1 + 맥체인 4본문 · 오늘의 성경이 「1」번 바로 위 (rows 5)"
+    },
+    {
+      "ok": true,
+      "msg": "390 배지 라벨 「오늘의 성경」 (오늘의 성경)"
+    },
+    {
+      "ok": true,
+      "msg": "390 2026-12-28 카드 본문 = 마가복음 15장 (마가복음 15장)"
+    },
+    {
+      "ok": true,
+      "msg": "390 바로 아래 첫 맥체인 카드 = 1 역대하 33장 («1역대하 33장📖 말씀»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 구분 스타일 클래스 .mc-today-bible (mc-read mc-today-bible)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드 본문 클릭 = toggleTodayBible(2026-12-28) · 활성"
+    },
+    {
+      "ok": true,
+      "msg": "390 📖 말씀 버튼 = stopPropagation + openTodayBible(2026-12-28)"
+    },
+    {
+      "ok": true,
+      "msg": "390 체크 전 1독 0 / 1,189장 · 완료 0 / 365일 (0 / 1,189장 · 0 / 365일)"
+    },
+    {
+      "ok": true,
+      "msg": "390 맥체인 팝업(오늘의 성경) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 체크 저장 = together_mission_mcheyne/u_f59d189c889ce9c89432/_todayBible/2026-12-28 = true"
+    },
+    {
+      "ok": true,
+      "msg": "390 맥체인 4본문 날짜 노드(0~3)·슬롯은 건드리지 않음"
+    },
+    {
+      "ok": true,
+      "msg": "390 체크 후 1독 읽은 장수 0→1 / 1,189장 · 남은 1,188장 (1 / 1,189장 · 1,188장)"
+    },
+    {
+      "ok": true,
+      "msg": "390 1독 1장(+1) · 맥체인 완료 일수·읽은 본문은 0 그대로"
+    },
+    {
+      "ok": true,
+      "msg": "390 완료 일수 0 / 365일 유지 (0 / 365일)"
+    },
+    {
+      "ok": true,
+      "msg": "390 체크 후 카드 done · ✓ 오늘의 성경 배지 (✓ 오늘의 성경)"
+    },
+    {
+      "ok": true,
+      "msg": "390 DB 쓰기 1회 — _todayBible/2026-12-28 에 true 만 기록"
+    },
+    {
+      "ok": true,
+      "msg": "390 맥체인 슬롯 경로(together_mission_mcheyne/<uid>/2026-12-28…) 쓰기 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 맥체인 팝업(오늘의 성경 체크 후) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 뷰어 제목 = 마가복음 15장 · 부제 오늘의 성경 («마가복음 15장개역한글 · 오늘의 성경»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 마가복음 15장 본문 47절 표시 (47)"
+    },
+    {
+      "ok": true,
+      "msg": "390 마가복음 15:1 실제 개역한글 본문 («1새벽에 대제사장들이 즉시 장로들과 서기관들 곧 온 공회로 더불어 의논하고 예수를 결박하여 끌고 가서 빌라도»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘의 성경 보기 — 읽음 체크 버튼 숨김 · 닫기 버튼 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 해제 → 체크 삭제 · 1독 0 / 1,189장 원복"
+    },
+    {
+      "ok": true,
+      "msg": "390 해제 DB 쓰기 = DELETE _todayBible/2026-12-28 1회"
+    },
+    {
+      "ok": true,
+      "msg": "390 내일(2026-12-29) 카드 = 마가복음 16장 · 잠금(.mc-tb-locked·disabled·안내)"
+    },
+    {
+      "ok": true,
+      "msg": "390 미래 날짜 체크 차단 — 토스트 안내 · 상태 변화 0 · DB 쓰기 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 2026-12-27(시작 전) 오늘의 성경 카드 숨김 · 맥체인 4본문만"
+    },
+    {
+      "ok": true,
+      "msg": "390 2027-08-03(종료 후) 오늘의 성경 카드 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 2027-08-02(마지막 날) 카드 = 요한계시록 22장 («🔒 오늘의 성경요한계시록 22장내일(00:00 이후)부터 체크📖 말씀»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-68 (1225-68)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/today_bible_1225_68_390.png",
+    "test/shots/today_bible_checked_1225_68_390.png"
+  ],
+  "today": "2026-12-28",
+  "card390": {
+    "count": 5,
+    "firstId": "mcTodayBibleRow",
+    "secondIdx": "0",
+    "nextIdx": "0",
+    "nextText": "1역대하 33장📖 말씀",
+    "badge": "오늘의 성경",
+    "full": "마가복음 15장",
+    "cls": "mc-read mc-today-bible",
+    "chkOnclick": "TG.missions.toggleTodayBible('2026-12-28')",
+    "chkDisabled": false,
+    "openOnclick": "event.stopPropagation();TG.bible.openTodayBible('2026-12-28')",
+    "openText": "📖 말씀",
+    "bg": "rgb(240, 253, 250)",
+    "border": "rgb(153, 246, 228)",
+    "read": "0 / 1,189장",
+    "days": "0 / 365일"
+  },
+  "afterCheck390": {
+    "after": {
+      "key": "u_f59d189c889ce9c89432",
+      "state": true,
+      "saved": true,
+      "dayNode": null,
+      "read": "1 / 1,189장",
+      "remain": "1,188장",
+      "pct": "0.1%",
+      "days": "0 / 365일",
+      "bs": {
+        "total": 1189,
+        "read": 1,
+        "remaining": 1188,
+        "pct": 0.08410428931875526,
+        "pctText": "0.1%",
+        "daysDone": 0,
+        "daysTotal": 365
+      },
+      "mp": {
+        "done": 0,
+        "total": 365,
+        "pct": 0,
+        "readings": 0
+      },
+      "done": true,
+      "badge": "✓ 오늘의 성경",
+      "mcheyneSlots": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    "writes": [
+      {
+        "m": "PUT",
+        "p": "together_mission_mcheyne/u_f59d189c889ce9c89432/_todayBible/2026-12-28",
+        "body": true
+      }
+    ]
+  },
+  "viewer390": {
+    "title": "마가복음 15장개역한글 · 오늘의 성경",
+    "first": "1새벽에 대제사장들이 즉시 장로들과 서기관들 곧 온 공회로 더불어 의논하고 예수를 결박하여 끌고 가서 빌라도",
+    "verseCount": 47,
+    "chHeading": "마가복음 15장",
+    "chkHidden": true,
+    "footHidden": false
+  },
+  "afterUncheck390": {
+    "off": {
+      "state": false,
+      "read": 0,
+      "txt": "0 / 1,189장"
+    },
+    "writes": [
+      {
+        "m": "DELETE",
+        "p": "together_mission_mcheyne/u_f59d189c889ce9c89432/_todayBible/2026-12-28",
+        "body": null
+      }
+    ]
+  },
+  "future390": {
+    "exists": true,
+    "locked": true,
+    "disabled": true,
+    "text": "🔒 오늘의 성경마가복음 16장내일(00:00 이후)부터 체크📖 말씀"
+  },
+  "summary": {
+    "passed": 32,
+    "failed": 0,
+    "total": 32
+  }
+}

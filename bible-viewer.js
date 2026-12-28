@@ -223,6 +223,32 @@
     B.loadAndRender();
   };
 
+  /* 1225-68: 「오늘의 성경」 말씀 버튼 — 해당 책/장을 개역한글 본문 뷰어로 바로 열기(읽음 체크는 숨기고 닫기 버튼 표시). */
+  B.openTodayBible = function (ymd) {
+    var M = C.missions;
+    if (!M || !M.todayBibleOf) { C.toast('오늘의 성경 읽기표를 찾을 수 없습니다.', 'info'); return; }
+    ymd = C.isYmd(ymd) ? ymd : (M.mcDate || C.today());
+    var item = M.todayBibleOf(ymd);
+    if (!item) { C.toast('이 날짜는 오늘의 성경 읽기표에 없습니다.', 'info'); return; }
+    if (B.state.open) B.close(true);
+    B.state.open = true;
+    B.state.mode = 'todayBible';
+    B.state.ymd = '';
+    B.state.idx = 0;
+    B.state.parsed = null;
+    B.state.viewKind = 'chapter';
+    B.state.cur = { bookIndex: item.bookNum, ch: item.chapter };
+    B.state.pickerBook = 0;
+    B.state.selected = {};
+    B.state.copiedKeys = {};
+    B.state._returnView = null;
+    var created = B._ensurePopup();
+    B.updateSelBar();
+    B.updateCheckBtn();
+    if (created) B._pushLayer();
+    B.showChapter(item.bookNum, item.chapter);
+  };
+
   /* 전체성경 모드로 열기 — 마지막 위치(없으면 창세기 1장)부터. 읽음 체크는 숨기고 닫기 버튼 표시.
      이미 팝업이 열려 있으면 현재 위치/맥체인 슬롯을 잃지 않게 책 목록만 연다. */
   B.openAll = function () {
@@ -261,7 +287,7 @@
     else if (st.viewKind === 'chapters') { title = B.BOOKS[st.pickerBook - 1] || '전체성경'; sub = '개역한글 · 장을 선택하세요'; }
     else if (st.viewKind === 'chapter' && st.cur) {
       title = B.chapterLabel(st.cur.bookIndex, st.cur.ch);
-      sub = '개역한글 · ' + (st.mode === 'all' ? '전체성경' : C.fmtDay(st.ymd));
+      sub = '개역한글 · ' + (st.mode === 'all' ? '전체성경' : (st.mode === 'todayBible' ? '오늘의 성경' : C.fmtDay(st.ymd)));
     } else if (st.parsed) { title = st.parsed.title; sub = '개역한글 · ' + C.fmtDay(st.ymd); }
     el.innerHTML = C.esc(title) + '<span class="sheet-sub">' + C.esc(sub) + '</span>';
   };
@@ -519,10 +545,11 @@
     if (!B.state.open) return;
     var btn = C.$('bibleCheckBtn');
     var closeBtn = C.$('bibleFootCloseBtn');
-    var all = B.state.mode === 'all';
-    if (btn) btn.hidden = all;
-    if (closeBtn) closeBtn.hidden = !all;
-    if (all || !btn) return;
+    /* 1225-68: 읽음 체크 버튼은 맥체인 슬롯 모드(mode 'mcheyne')에서만 — 전체성경·오늘의 성경 보기는 숨기고 닫기 버튼 */
+    var readOnly = B.state.mode !== 'mcheyne';
+    if (btn) btn.hidden = readOnly;
+    if (closeBtn) closeBtn.hidden = !readOnly;
+    if (readOnly || !btn) return;
     var me = C.auth.me();
     var M = C.missions;
     /* 1225-56: 내일(미래 날짜) 맥체인은 아직 체크할 수 없게 잠금 — 자정(00:00)이 지나면 열린다 */
