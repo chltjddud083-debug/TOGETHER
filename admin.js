@@ -19,13 +19,15 @@
     '  "together_accounting": { ".read": true, ".write": true },\n' +
     '  "together_meta": { ".read": true, ".write": true },\n' +
     '  "together_edit_locks": { ".read": true, ".write": true },\n' +
-    '  "together_edit_backups": { ".read": true, ".write": true }';
+    '  "together_edit_backups": { ".read": true, ".write": true },\n' +
+    '  "together_change_log": { ".read": true, ".write": true }';
 
   D.setView = function (v) {
-    if (v === 'rules' && !C.auth.isAdmin()) {
+    if ((v === 'rules' || v === 'history') && !C.auth.isAdmin()) {
       C.toast('오너·관리자만 열 수 있습니다.', 'info');
       v = 'me';
     }
+    if (v === 'history') { D._historyLoaded = false; D._historyError = null; }
     C.ui.adView = v; C.saveRoute(); D.render(C.$('app'));
   };
 
@@ -35,17 +37,22 @@
     var isAdmin = C.auth.isAdmin();
     var v = C.ui.adView || 'me';
     /* 보안 규칙은 오너·관리자만 — 직접 상태로 들어와도 차단하고 내 정보로 되돌림 */
-    if (v === 'rules' && !isAdmin) {
+    if ((v === 'rules' || v === 'history') && !isAdmin) {
       C.ui.adView = 'me'; v = 'me';
       C.toast('오너·관리자만 열 수 있습니다.', 'info');
     }
-    var tabs = [['me', '👤 내 정보'], ['users', '🛡️ 회원 관리'], ['backup', '💾 백업·복원']];
+    var tabs = [['me', '👤 내 정보'], ['users', '🛡️ 회원 관리']];
+    if (isAdmin) tabs.push(['history', '📜 변경 이력']);
+    tabs.push(['backup', '💾 백업·복원']);
     if (isAdmin) tabs.push(['rules', '🔐 보안 규칙']);
     var seg = '<div class="seg ad-seg">' + tabs.map(function (t) {
       return '<button class="seg-btn' + (v === t[0] ? ' active' : '') + '" data-ad="' + t[0] + '" onclick="TG.admin.setView(\'' + t[0] + '\')">' + t[1] + '</button>';
     }).join('') + '</div>';
-    var body = v === 'users' ? D.renderUsers() : (v === 'backup' ? D.renderBackup() : (v === 'rules' ? D.renderRules() : D.renderMe()));
+    var body = v === 'users' ? D.renderUsers() : (v === 'history' ? D.renderHistory() : (v === 'backup' ? D.renderBackup() : (v === 'rules' ? D.renderRules() : D.renderMe())));
     root.innerHTML = '<div class="page" data-ad="' + v + '">' + seg + body + '</div>';
+    if (v === 'history' && isAdmin && !D._historyLoaded && !D._historyLoading) {
+      try { D.loadHistory(); } catch (e0) {}
+    }
   };
 
   /* ---------------- 내 정보 ---------------- */
@@ -214,6 +221,216 @@
     });
   };
 
+  /* ---------------- 1225-75: 변경 이력 뷰 · 항목별 부분 되돌리기 ----------------
+     together_change_log/<scope>/<recordId>/<entryId> 를 오너·관리자만 읽어 최신순으로 보여 준다.
+     되돌리기는 그 레코드의 그 필드 하나만 평탄 multi-path PATCH 로 이전 값으로 되돌리고,
+     같은 슬롯에 action:'revert' 이력을 새로 남긴다. 사진·인원·다른 항목은 건드리지 않는다. */
+  D._historyData = null;
+  D._historyLoaded = false;
+  D._historyLoading = false;
+  D._historyError = null;
+  D._historyScope = 'all';
+  D._historyQuery = '';
+  D.HISTORY_SCOPES = [['all', '전체'], ['fellowship', '교제록'], ['monthly', '월간교제'], ['event', '일정'], ['member', '부서원'], ['accounting', '회계']];
+  D.HISTORY_ACTIONS = {
+    create: { label: '추가', cls: 'act-create' }, update: { label: '수정', cls: 'act-update' },
+    delete: { label: '삭제', cls: 'act-delete' }, revert: { label: '되돌림', cls: 'act-revert' }
+  };
+  D._historyTime = function (ts) { return C.tsFmt(ts).replace(/\./g, '-'); };
+  D._historyValueText = function (scope, field, v) {
+    if (v == null || v === '') return '';
+    if (Array.isArray(v)) {
+      if (!v.length) return '';
+      if (field === 'pray') return v.map(function (p) { return Array.isArray(p) ? ((p[0] || '') + (p[0] && p[1] ? ' — ' : '') + (p[1] || '')) : String(p); }).filter(Boolean).join('\n');
+      if (field === 'checklist') return v.map(function (x) { return (x && x.done ? '✓ ' : '□ ') + String((x && x.text) || ''); }).join('\n');
+      if (field === 'duesTypeHistory') return v.map(function (h) { return (h && h.effectiveDate ? h.effectiveDate + ' · ' : '') + (h && h.type === 'nonworker' ? '비직장인' : '직장인'); }).join('\n');
+      if (v.every(function (x) { return typeof x !== 'object'; })) return v.join(', ');
+      try { return v.map(function (x) { return JSON.stringify(x); }).join('\n'); } catch (e) { return String(v); }
+    }
+    if (typeof v === 'boolean') return v ? '예' : '아니오';
+    if (scope === 'accounting' && field === 'amount') return C.won(Number(v) || 0);
+    if (typeof v === 'object') { try { return JSON.stringify(v); } catch (e) { return String(v); } }
+    if (field === 'gender') return v === 'b' ? '형제' : (v === 's' ? '자매' : String(v));
+    if (field === 'type' && scope === 'accounting') return v === 'expense' ? '지출' : '수입';
+    if (field === 'active') return v ? '활성' : '비활성';
+    return String(v);
+  };
+  D._historyEntries = function () {
+    var data = D._historyData || {}, out = [];
+    Object.keys(data).forEach(function (scope) {
+      var byId = data[scope]; if (!byId || typeof byId !== 'object') return;
+      Object.keys(byId).forEach(function (recordId) {
+        var entries = byId[recordId]; if (!entries || typeof entries !== 'object') return;
+        Object.keys(entries).forEach(function (entryId) {
+          var e = entries[entryId];
+          if (!e || typeof e !== 'object' || !e.action || !Array.isArray(e.diffs)) return;
+          out.push({ scope: scope, recordId: recordId, entryId: entryId, entry: e });
+        });
+      });
+    });
+    out.sort(function (a, b) {
+      var ta = Number(a.entry.at || 0), tb = Number(b.entry.at || 0);
+      if (tb !== ta) return tb - ta;
+      return String(b.entryId).localeCompare(String(a.entryId));
+    });
+    return out;
+  };
+  D._historyFiltered = function () {
+    var scope = D._historyScope || 'all', q = String(D._historyQuery || '').trim().toLowerCase();
+    return D._historyEntries().filter(function (row) {
+      var e = row.entry, m = C.history.SCOPES[row.scope] || {};
+      if (scope !== 'all' && row.scope !== scope) return false;
+      if (!q) return true;
+      var hay = [row.scope, m.label || '', e.title || '', e.by || '', (D.HISTORY_ACTIONS[e.action] || {}).label || '', row.recordId].join(' ');
+      (e.diffs || []).forEach(function (d) {
+        hay += ' ' + (d.label || '') + ' ' + (d.field || '') + ' ' + D._historyValueText(row.scope, d.field, d.before) + ' ' + D._historyValueText(row.scope, d.field, d.after);
+      });
+      return hay.toLowerCase().indexOf(q) >= 0;
+    });
+  };
+  D.historyListHtml = function () {
+    var rows = D._historyFiltered();
+    if (!rows.length) return '<div class="card"><div class="empty">' + (String(D._historyQuery || '').trim() || (D._historyScope && D._historyScope !== 'all') ? '조건에 맞는 변경 이력이 없습니다.' : '아직 기록된 변경 이력이 없습니다.') + '</div></div>';
+    return rows.map(function (row) {
+      var e = row.entry, m = C.history.SCOPES[row.scope] || { label: row.scope };
+      var act = D.HISTORY_ACTIONS[e.action] || { label: e.action, cls: 'act-update' };
+      var canRevertAction = (e.action === 'update' || e.action === 'revert');
+      var diffsHtml = (e.diffs || []).map(function (d) {
+        var beforeTxt = D._historyValueText(row.scope, d.field, d.before);
+        var afterTxt = D._historyValueText(row.scope, d.field, d.after);
+        var canRevert = canRevertAction && !d.truncated;
+        var btn = canRevert
+          ? '<button type="button" class="mini-btn clog-rev" data-scope="' + C.esc(row.scope) + '" data-record="' + C.esc(row.recordId) + '" data-entry="' + C.esc(row.entryId) + '" data-field="' + C.esc(d.field) + '" onclick="TG.admin.revertFromBtn(this)">↩ 이 항목만 되돌리기</button>'
+          : '';
+        var ba = '<div class="clog-ba">';
+        if (beforeTxt) ba += '<div class="clog-before"><span class="clog-mark" aria-hidden="true">−</span><span class="clog-before-txt">' + C.esc(beforeTxt) + '</span></div>';
+        if (afterTxt) ba += '<div class="clog-after"><span class="clog-mark" aria-hidden="true">+</span><span class="clog-after-txt">' + C.esc(afterTxt) + '</span></div>';
+        if (!beforeTxt && !afterTxt) ba += '<div class="clog-empty">(빈 값)</div>';
+        else if (e.action === 'delete' && !afterTxt) ba += '<div class="clog-after"><span class="clog-empty">삭제됨</span></div>';
+        ba += '</div>';
+        return '<div class="clog-diff" data-field="' + C.esc(d.field) + '">' +
+          '<div class="clog-field"><b>' + C.esc(d.label || d.field) + '</b>' + (d.truncated ? '<span class="clog-trunc">긴 내용은 일부만 표시</span>' : '') + btn + '</div>' + ba + '</div>';
+      }).join('');
+      return '<div class="card clog-entry" data-scope="' + C.esc(row.scope) + '" data-record="' + C.esc(row.recordId) + '" data-entry="' + C.esc(row.entryId) + '">' +
+        '<div class="clog-top"><span class="clog-badge ' + act.cls + '">' + C.esc(act.label) + '</span>' +
+        '<span class="clog-scope">' + C.esc(m.label || row.scope) + '</span>' +
+        '<b class="clog-title">' + C.esc(e.title || row.recordId) + '</b></div>' +
+        '<div class="clog-meta">' + C.esc(D._historyTime(e.at)) + ' · ' + C.esc(e.by || '사용자') + '</div>' +
+        '<div class="clog-diffs">' + (diffsHtml || '<div class="clog-empty">변경된 내용이 없습니다.</div>') + '</div></div>';
+    }).join('');
+  };
+  D.applyHistoryList = function () {
+    if (!D._historyLoaded) return false;
+    var box = C.$('clogList'); if (!box) return false;
+    box.innerHTML = D.historyListHtml();
+    var cnt = C.$('clogCount'); if (cnt) cnt.textContent = D._historyFiltered().length + '건';
+    return true;
+  };
+  D.renderHistory = function () {
+    if (!C.auth.isAdmin()) return '<div class="card"><div class="empty">변경 이력은 오너·관리자만 볼 수 있습니다. 🔒</div></div>';
+    var curScope = D._historyScope || 'all';
+    var chips = D.HISTORY_SCOPES.map(function (s) {
+      var on = curScope === s[0];
+      return '<button type="button" class="chip clog-chip' + (on ? ' active' : '') + '" data-clog-scope="' + s[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="TG.admin.setHistoryScope(\'' + s[0] + '\')">' + s[1] + '</button>';
+    }).join('');
+    var err = '';
+    if (D._historyError) {
+      var msg = (D._historyError.status === 401 || D._historyError.status === 403 || D._historyError.code === 'DB_AUTH')
+        ? '변경 이력 경로 권한이 필요합니다. 「🔐 보안 규칙」의 <code>together_change_log</code> 규칙을 Firebase 콘솔에 추가해 주세요.'
+        : '변경 이력을 불러오지 못했습니다.';
+      err = '<div class="notice clog-err" id="clogError">' + msg + '</div>';
+    }
+    var list = D._historyLoaded ? D.historyListHtml() : '<div class="card"><div class="empty clog-loading">변경 이력을 불러오는 중…</div></div>';
+    var count = D._historyLoaded ? D._historyFiltered().length + '건' : '';
+    return '<div class="card clog-head">' +
+      '<div class="card-head"><div><div class="card-title">📜 변경 이력</div>' +
+      '<div class="card-sub">내용이 바뀐 문장·항목을 전→후로 보관 · 레코드마다 최근 50건 자동 유지 · 항목별로 되돌릴 수 있어요</div></div>' +
+      '<button type="button" class="mini-btn clog-reload" id="clogReloadBtn" onclick="TG.admin.reloadHistory()">↻ 새로고침</button></div>' +
+      '<div class="chip-row clog-filters" id="clogFilters" role="group" aria-label="변경 이력 영역">' + chips + '</div>' +
+      '<div class="clog-search-row"><input class="input clog-search" id="clogSearch" type="search" value="' + C.esc(D._historyQuery || '') + '" placeholder="제목·작성자·바뀐 내용 검색" aria-label="변경 이력 검색" oninput="TG.admin.setHistoryQuery(this.value)">' +
+      '<span class="muted small clog-count" id="clogCount">' + count + '</span></div>' +
+      '</div>' + err + '<div class="clog-list" id="clogList">' + list + '</div>';
+  };
+  D.loadHistory = function (force) {
+    if (D._historyLoading) return D._historyLoading;
+    if (D._historyLoaded && !force) return Promise.resolve();
+    D._historyLoading = (async function () {
+      try {
+        var v = await C.api(C.history.PATH, 'GET');
+        D._historyData = (v && typeof v === 'object') ? v : {};
+        D._historyLoaded = true; D._historyError = null;
+      } catch (e) {
+        D._historyError = e; D._historyData = D._historyData || {}; D._historyLoaded = true;
+      } finally {
+        D._historyLoading = false;
+        if (C.ui && C.ui.tab === 'admin' && C.ui.adView === 'history') {
+          if (!D.applyHistoryList()) { try { D.render(C.$('app')); } catch (e1) {} }
+        }
+      }
+    })();
+    return D._historyLoading;
+  };
+  D.reloadHistory = function () { D._historyLoaded = false; D._historyError = null; return D.loadHistory(true); };
+  D.setHistoryScope = function (scope) {
+    D._historyScope = (D.HISTORY_SCOPES.some(function (s) { return s[0] === scope; })) ? scope : 'all';
+    var box = C.$('clogFilters');
+    if (box) Array.prototype.forEach.call(box.querySelectorAll('.clog-chip'), function (b) {
+      var on = b.getAttribute('data-clog-scope') === D._historyScope;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    D.applyHistoryList();
+  };
+  D.setHistoryQuery = function (v) { D._historyQuery = String(v == null ? '' : v); D.applyHistoryList(); };
+  D._findHistoryEntry = function (scope, recordId, entryId) {
+    var byId = (D._historyData || {})[scope]; if (!byId) return null;
+    var entries = byId[recordId]; if (!entries) return null;
+    return entries[entryId] || null;
+  };
+  D.revertFromBtn = function (btn) {
+    if (!btn) return Promise.resolve(false);
+    return D.revertField(btn.getAttribute('data-scope'), btn.getAttribute('data-record'), btn.getAttribute('data-entry'), btn.getAttribute('data-field'));
+  };
+  D.revertField = function (scope, recordId, entryId, field) {
+    if (!C.auth.isAdmin()) { C.toast('되돌리기는 오너·관리자만 할 수 있습니다.', 'info'); return Promise.resolve(false); }
+    var meta = C.history.SCOPES[scope];
+    var entry = D._findHistoryEntry(scope, recordId, entryId);
+    if (!meta || !entry) { C.toast('변경 이력을 찾을 수 없습니다.', 'error'); return Promise.resolve(false); }
+    if (entry.action !== 'update' && entry.action !== 'revert') { C.toast('수정 이력의 항목만 되돌릴 수 있습니다.', 'info'); return Promise.resolve(false); }
+    var diff = null;
+    (entry.diffs || []).forEach(function (d) { if (!diff && d && d.field === field) diff = d; });
+    if (!diff || diff.truncated) { C.toast('이 항목은 되돌릴 수 없습니다.', 'info'); return Promise.resolve(false); }
+    var label = diff.label || field;
+    var target = (diff.before === undefined) ? null : diff.before;
+    var msg = '"' + label + '"만 이전 값으로 되돌릴까요? 다른 항목·사진·인원은 그대로 유지됩니다.';
+    return new Promise(function (resolve) {
+      C.confirmBox(msg, async function () {
+        try {
+          var curRec = C.history.currentRecord(scope, recordId);
+          if (!curRec) { C.toast('이미 삭제된 기록이라 되돌릴 수 없습니다.', 'info'); resolve(false); return; }
+          var curVal = C.clone(curRec[field]);
+          var me = C.auth.me() || {};
+          var now = Date.now();
+          var flat = {};
+          flat[recordId + '/' + field] = (target === undefined ? null : target);
+          /* 내용 필드 하나만 되돌린다 — 같은 레코드의 updatedAt/updatedBy 메타만 함께 갱신, 사진·인원·다른 항목 불변 */
+          flat[recordId + '/updatedAt'] = now;
+          flat[recordId + '/updatedBy'] = me.name || me.id || '';
+          await C.db.patch(meta.base, flat);
+          var from = {}; from[field] = curVal;
+          var to = {}; to[field] = target;
+          await C.history.log(scope, recordId, 'revert', entry.title || '', from, to, { at: now });
+          D._historyLoaded = false;
+          await D.loadHistory(true);
+          C.toast('「' + label + '」 항목을 이전 값으로 되돌렸습니다.', 'success');
+          resolve(true);
+        } catch (e) {
+          if (!e || !e.code) C.toast((e && e.message) || '되돌리지 못했습니다.', 'error');
+          resolve(false);
+        }
+      });
+    });
+  };
+
   /* ---------------- 백업 / 복원 ---------------- */
   D.buildBackup = async function () {
     var out = { app: 'together', version: C.VERSION, exportedAt: new Date().toISOString(), exportedBy: (C.auth.me() || {}).name || '', data: {} };
@@ -295,7 +512,7 @@
       '</div>' +
       '<div class="card"><div class="card-title" style="margin-bottom:6px">🧪 연결 확인</div>' +
       '<div class="kv"><span>데이터베이스</span><b class="small2">' + C.esc(C.FB.replace('https://', '')) + '</b></div>' +
-      '<div class="kv"><span>저장 경로</span><b class="small2">together_users · together_members · together_fellowship · together_events · together_mission_* · together_attendance · together_accounting · together_meta</b></div>' +
+      '<div class="kv"><span>저장 경로</span><b class="small2">together_users · together_members · together_fellowship · together_events · together_mission_* · together_attendance · together_accounting · together_meta · together_change_log</b></div>' +
       '<div class="btn-row"><button type="button" class="btn ghost small" onclick="TG.admin.testDb()">🔄 읽기/쓰기 연결 테스트</button></div>' +
       '</div>';
   };

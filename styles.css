@@ -231,6 +231,8 @@ code { background: #eef2ff; padding: 0 4px; border-radius: 4px; font-size: 0.92e
 .person-chip { background: #eff6ff; color: #1e40af; border-radius: 99px; padding: 1px 7px; font-size: 11.5px; font-weight: 600; }
 .fcard-body { font-size: 13.5px; white-space: pre-wrap; color: #1e293b; margin: 6px 0; line-height: 1.55; word-break: break-word; }
 .fcard-foot { font-size: 11.5px; color: #94a3b8; margin-top: 4px; }
+/* 1225-75: 교제록 카드 수정하기 버튼 줄 바로 아래 최종 수정 한 줄 */
+.fcard-last-edit { font-size: 11px; color: #94a3b8; margin-top: 4px; line-height: 1.35; text-align: right; overflow-wrap: anywhere; }
 .people-box { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .person-toggle { border: 1px solid #cbd5e1; background: #fff; border-radius: 99px; padding: 5px 10px; font-size: 13px; cursor: pointer; min-height: 32px; }
 .person-toggle.on { background: var(--blue-d); color: #fff; border-color: var(--blue-d); }
@@ -1579,6 +1581,44 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .apv-bar .btn { min-height: 32px; padding: 5px 9px; }
 
 /* 관리 */
+/* 1225-75: 관리 › 변경 이력 — 컴팩트 필터·검색 + 전→후(then) diff + 항목별 되돌리기 */
+.clog-head { padding: 10px; }
+.clog-head .card-head { align-items: flex-start; gap: 6px; flex-wrap: wrap; }
+.clog-reload { flex: none; }
+.clog-filters { gap: 4px; margin: 7px 0 6px; }
+.clog-chip { flex: none; min-height: 28px; padding: 3px 8px; font-size: 11px; }
+.clog-search-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.clog-search { flex: 1 1 auto; min-width: 0; min-height: 32px; padding: 5px 8px; font-size: 12px; }
+.clog-count { flex: none; white-space: nowrap; }
+.clog-err { margin-bottom: 7px; font-size: 11.5px; }
+.clog-list { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.clog-entry { padding: 9px 10px; margin-bottom: 0; min-width: 0; }
+.clog-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+.clog-badge { flex: none; font-size: 10.5px; font-weight: 800; line-height: 1.35; padding: 2px 6px; border-radius: 99px; white-space: nowrap; }
+.clog-badge.act-create { background: #dcfce7; color: #166534; }
+.clog-badge.act-update { background: #dbeafe; color: #1d4ed8; }
+.clog-badge.act-delete { background: #fee2e2; color: #b91c1c; }
+.clog-badge.act-revert { background: #fef3c7; color: #92400e; }
+.clog-scope { flex: none; font-size: 10.5px; font-weight: 700; color: #475569; background: #f1f5f9; border-radius: 99px; padding: 2px 6px; white-space: nowrap; }
+.clog-title { font-size: 13px; font-weight: 700; color: #0f172a; min-width: 0; overflow-wrap: anywhere; }
+.clog-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+.clog-diffs { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.clog-diff { min-width: 0; }
+.clog-field { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11.5px; color: #334155; min-width: 0; }
+.clog-field b { min-width: 0; overflow-wrap: anywhere; }
+.clog-rev { flex: none; min-height: 26px; padding: 2px 6px; font-size: 10.5px; letter-spacing: -0.3px; white-space: nowrap; }
+.clog-trunc { font-size: 10px; color: #b45309; }
+.clog-ba { margin-top: 3px; border-radius: 7px; overflow: hidden; background: #f8fafc; min-width: 0; }
+.clog-before, .clog-after { display: flex; align-items: flex-start; gap: 4px; padding: 4px 6px; font-size: 12px; line-height: 1.45; min-width: 0; }
+.clog-before { background: #fef2f2; }
+.clog-after { background: #f0fdf4; }
+.clog-mark { flex: none; font-weight: 800; line-height: 1.45; }
+.clog-before .clog-mark { color: #b91c1c; }
+.clog-after .clog-mark { color: #166534; }
+.clog-before-txt { color: #b91c1c; text-decoration: line-through; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
+.clog-after-txt { color: #166534; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
+.clog-empty { font-size: 11px; color: #94a3b8; padding: 4px 6px; }
+.clog-loading { padding: 14px 0; }
 .user-card { padding: 10px; }
 .user-acts { gap: 5px; margin-top: 6px; }
 .kv { padding: 5px 0; }

@@ -1016,7 +1016,7 @@
       var name = C.val('mfName');
       if (!name) throw new Error('이름을 입력하세요.');
       var la = C.checked('mfLongAbsent');
-      var prevM = id ? (C.data.together_members || {})[id] : null;
+      var prevM = id ? C.clone((C.data.together_members || {})[id] || null) : null;
       var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
       var ref = id ? ('member:' + id) : null;
       var ctx = A.memberEditCtx && A.memberEditCtx.id === id ? A.memberEditCtx : null;
@@ -1070,8 +1070,11 @@
       if (id) {
         if (prevM) await C.editGuard.saveBackup(ref, prevM, me);
         await C.db.patch('together_members/' + id, rec);
+        if (C.history) await C.history.log('member', id, 'update', name, prevM, Object.assign({}, prevM || {}, rec));
       } else {
-        rec.createdAt = Date.now(); rec.order = A.nextOrder(); await C.db.post('together_members', rec);
+        rec.createdAt = Date.now(); rec.order = A.nextOrder();
+        var mkey = await C.db.post('together_members', rec);
+        if (mkey && C.history) await C.history.log('member', mkey, 'create', name, null, rec);
       }
       C.toast(id ? '부서원 정보가 수정되었습니다.' : '부서원이 추가되었습니다.', 'success');
       if (id) {
@@ -1106,7 +1109,11 @@
   A.deleteMember = function (id) {
     var m = (C.data.together_members || {})[id]; if (!m) return;
     C.confirmBox('「' + m.name + '」 부서원을 삭제할까요? (기존 출석 기록은 남지만 명단에서 사라집니다)', async function () {
-      try { await C.db.del('together_members/' + id); C.toast('삭제되었습니다.'); A.openMembers(); if (C.ui.tab === 'meeting') A.render(C.$('app')); } catch (e) {}
+      try {
+        await C.db.del('together_members/' + id);
+        if (C.history) await C.history.log('member', id, 'delete', m.name || '', m, null);
+        C.toast('삭제되었습니다.'); A.openMembers(); if (C.ui.tab === 'meeting') A.render(C.$('app'));
+      } catch (e) {}
     });
   };
 

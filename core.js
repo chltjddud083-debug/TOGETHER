@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-74';
+  C.VERSION = '1225-75';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -103,12 +103,12 @@ window.TG = window.TG || {};
     if (['mine', 'all', 'config'].indexOf(r.mView) >= 0) C.ui.mView = r.mView;
     if (['events', 'monthly', 'dept', 'officer', 'visit'].indexOf(r.fellowshipType) >= 0) C.ui.fellowshipType = r.fellowshipType;
     if (['check', 'stats'].indexOf(r.aView) >= 0) C.ui.aView = r.aView;
-    if (['me', 'users', 'backup', 'rules'].indexOf(r.adView) >= 0) C.ui.adView = r.adView;
+    if (['me', 'users', 'history', 'backup', 'rules'].indexOf(r.adView) >= 0) C.ui.adView = r.adView;
     if (['ledger', 'dues'].indexOf(r.accView) >= 0) C.ui.accView = r.accView;
     else if (C.ui.accView !== 'dues') C.ui.accView = 'ledger';
     var admin = !!(C.auth && C.auth.isAdmin && C.auth.isAdmin());
     if (C.ui.mView === 'config' && !admin) C.ui.mView = 'mine';
-    if (C.ui.adView === 'rules' && !admin) C.ui.adView = 'me';
+    if ((C.ui.adView === 'rules' || C.ui.adView === 'history') && !admin) C.ui.adView = 'me';
     if (r.view && typeof r.view === 'object') C.applyViewStates(r.view);
     return true;
   };
@@ -1106,12 +1106,189 @@ window.TG = window.TG || {};
     return G;
   })();
 
+  /* ---------------- 1225-75: 내용 변경 이력 · 최근 50건 자동 정리 ----------------
+     저장 위치: together_change_log/<scope>/<recordId>/<entryId>
+     entry = { action:'create'|'update'|'delete'|'revert', by, byKey, at, title, diffs:[{field,label,before,after,truncated?}] }
+     · 사진·base64·내부 메타(updatedAt 등)는 절대 넣지 않는다.
+     · together_cache(C.PATHS)에는 넣지 않고 C.api 로 직접 읽고 쓴다.
+     · log 실패는 저장 자체를 막지 않는다(규칙 미게시는 관리 탭에서 안내). */
+  C.history = (function () {
+    var H = {};
+    H.PATH = 'together_change_log';
+    H.MAX = 50;
+    H.MAX_TEXT = 4000;
+    H.VALUE_LIMIT = 6000;
+    H.SCOPES = {
+      fellowship: {
+        label: '교제록', base: 'together_fellowship',
+        fields: [
+          ['date', '날짜'], ['title', '제목'], ['type', '교제록 종류'], ['officerType', '임원교제 종류'],
+          ['people', '참석자'], ['place', '장소'], ['body', '교제 내용'], ['speaker', '강사'], ['topic', '말씀 주제'],
+          ['cap', '사진 설명'], ['pray', '기도 부탁'], ['names', '형제 명단'], ['names2', '자매 명단'],
+          ['org', '모임 이름'], ['meetType', '교제 유형'], ['design', '포스터 디자인'], ['theme', '포스터 색상']
+        ],
+        skip: ['id', 'photos', 'updatedAt', 'updatedBy', 'createdAt', 'author', 'authorKey', 'eventId', 'fellowshipId', 'officerTypeId', 'order']
+      },
+      monthly: {
+        label: '월간교제', base: 'together_meta/monthly_fellowship',
+        fields: [
+          ['prevDept', '지난달 부서교제'], ['prevVisit', '지난달 부서심방'], ['curDept', '이번달 부서교제'],
+          ['curVisit', '이번달 부서심방'], ['curOfficer', '이번달 임원교제'], ['notes', '특이사항 및 건의사항']
+        ],
+        skip: ['updatedAt', 'updatedBy', 'createdAt', 'author', 'authorKey']
+      },
+      event: {
+        label: '일정', base: 'together_events',
+        fields: [
+          ['title', '일정 제목'], ['typeId', '일정 종류'], ['start', '시작일'], ['end', '종료일'], ['time', '시간'],
+          ['place', '장소'], ['note', '메모'], ['fellowshipNote', '교제 내용'], ['fellowshipKind', '교제 분류'],
+          ['checklist', '체크리스트'], ['repeat', '반복'], ['repeatUntil', '반복 종료일']
+        ],
+        skip: ['id', 'updatedAt', 'updatedBy', 'createdAt', 'author', 'authorKey', 'fellowshipId', 'repeatKey']
+      },
+      member: {
+        label: '부서원', base: 'together_members',
+        fields: [
+          ['name', '이름'], ['role', '역할'], ['gender', '성별'], ['phone', '전화번호'], ['birth', '생일'],
+          ['note', '메모'], ['userKey', '연결 계정'], ['duesType', '회비 유형'], ['duesTypeHistory', '회비 유형 이력'],
+          ['active', '활성'], ['longAbsent', '장기결석'], ['longAbsentReason', '장기결석 사유']
+        ],
+        skip: ['id', 'order', 'createdAt', 'updatedAt', 'updatedBy', 'author', 'authorKey']
+      },
+      accounting: {
+        label: '회계', base: 'together_accounting',
+        fields: [
+          ['type', '구분'], ['date', '날짜'], ['ledgerYm', '장부 월'], ['title', '내역'], ['amount', '금액'], ['memo', '메모']
+        ],
+        skip: ['id', 'authorKey', 'authorName', 'createdAt', 'updatedAt', 'updatedBy', 'source', 'duesRef']
+      }
+    };
+    var labels = {};
+    for (var sc in H.SCOPES) { if (!Object.prototype.hasOwnProperty.call(H.SCOPES, sc)) continue; labels[sc] = {}; H.SCOPES[sc].fields.forEach(function (f) { labels[sc][f[0]] = f[1]; }); }
+    function isSkip(scope, field) {
+      var m = H.SCOPES[scope]; if (!m) return true;
+      if (String(field).charAt(0) === '_') return true;
+      return (m.skip || []).indexOf(field) >= 0;
+    }
+    function isEmptyVal(v) {
+      if (v == null || v === '') return true;
+      if (Array.isArray(v)) return v.length === 0;
+      if (typeof v === 'object') return Object.keys(v).length === 0;
+      return false;
+    }
+    function isBlob(v) {
+      if (typeof v === 'string') return /^data:image\//i.test(v) || /^data:application\//i.test(v);
+      return false;
+    }
+    function stable(v) {
+      if (isEmptyVal(v)) return '';
+      if (typeof v !== 'object') return String(v);
+      try { return JSON.stringify(v, function (k, val) {
+        if (val && typeof val === 'object' && !Array.isArray(val)) {
+          var o = {}; Object.keys(val).sort().forEach(function (k2) { o[k2] = val[k2]; }); return o;
+        }
+        return val;
+      }); } catch (e) { return String(v); }
+    }
+    function sameVal(a, b) { return stable(a) === stable(b); }
+    function capVal(v) {
+      if (v === undefined) return { v: null, t: false };
+      if (typeof v === 'string' && v.length > H.MAX_TEXT) return { v: v.slice(0, H.MAX_TEXT), t: true };
+      try { var j = JSON.stringify(v); if (j && j.length > H.VALUE_LIMIT) return { v: null, t: true, skip: true }; } catch (e) { return { v: null, t: true, skip: true }; }
+      return { v: C.clone(v), t: false };
+    }
+    H.labelOf = function (scope, field) { return (labels[scope] && labels[scope][field]) || field; };
+    H.computeDiffs = function (scope, action, before, after) {
+      var m = H.SCOPES[scope]; if (!m) return [];
+      var b = (before && typeof before === 'object') ? before : {};
+      var a = (after && typeof after === 'object') ? after : {};
+      var order = m.fields.map(function (f) { return f[0]; });
+      var extra = {};
+      [b, a].forEach(function (rec) {
+        Object.keys(rec).forEach(function (k) {
+          if (order.indexOf(k) < 0 && !isSkip(scope, k) && !isBlob(rec[k]) && !isEmptyVal(rec[k])) extra[k] = 1;
+        });
+      });
+      var fields = order.concat(Object.keys(extra).sort());
+      var out = [];
+      fields.forEach(function (field) {
+        if (isSkip(scope, field)) return;
+        var bv = b[field], av = a[field];
+        if (isBlob(bv) || isBlob(av)) return;
+        if (action === 'create') { if (isEmptyVal(av)) return; }
+        else if (action === 'delete') { if (isEmptyVal(bv)) return; }
+        else if (sameVal(bv, av)) return;
+        var cb = capVal(bv), ca = capVal(av);
+        if (cb.skip || ca.skip) return;
+        var bvOut = (action === 'create') ? '' : cb.v;
+        var avOut = (action === 'delete') ? '' : ca.v;
+        var d = { field: field, label: H.labelOf(scope, field), before: bvOut, after: avOut };
+        if (cb.t || ca.t) d.truncated = true;
+        out.push(d);
+      });
+      return out;
+    };
+    H.entryPath = function (scope, recordId) {
+      return H.PATH + '/' + scope + '/' + recordId;
+    };
+    H.currentRecord = function (scope, recordId) {
+      var root = C.data || {}, m = H.SCOPES[scope];
+      if (!m) return null;
+      if (scope === 'monthly') return (((root.together_meta || {}).monthly_fellowship || {})[recordId]) || null;
+      if (scope === 'fellowship') return (root.together_fellowship || {})[recordId] || null;
+      if (scope === 'event') return (root.together_events || {})[recordId] || null;
+      if (scope === 'member') return (root.together_members || {})[recordId] || null;
+      if (scope === 'accounting') return (root.together_accounting || {})[recordId] || null;
+      return null;
+    };
+    H.buildEntry = function (scope, action, title, diffs, opts) {
+      opts = opts || {};
+      var me = (C.auth && C.auth.me) ? C.auth.me() : null;
+      return {
+        action: action, by: opts.by || (me && (me.name || me.id)) || '사용자',
+        byKey: opts.byKey != null ? opts.byKey : ((me && me.key) || ''),
+        at: opts.at || Date.now(), title: String(title == null ? '' : title), diffs: diffs || []
+      };
+    };
+    H.log = async function (scope, recordId, action, title, before, after, opts) {
+      try {
+        if (!H.SCOPES[scope] || !recordId) return false;
+        if (['create', 'update', 'delete', 'revert'].indexOf(action) < 0) return false;
+        var diffs = H.computeDiffs(scope, action, before, after);
+        if (!diffs.length && action === 'update') return false;
+        var entry = H.buildEntry(scope, action, title, diffs, opts);
+        var path = H.entryPath(scope, recordId);
+        /* C.api 직접 사용 — 이력 저장 실패가 본 저장 토스트·배너를 가리지 않게 한다 */
+        await C.api(path, 'POST', entry);
+        /* 최근 50건만 유지 — 이 <scope>/<recordId> 슬롯의 오래된 항목만 평탄 multi-path PATCH 로 삭제 */
+        var all = await C.api(path, 'GET');
+        if (all && typeof all === 'object') {
+          var keys = Object.keys(all);
+          if (keys.length > H.MAX) {
+            keys.sort(function (a, b) {
+              var ta = Number((all[a] && all[a].at) || 0), tb = Number((all[b] && all[b].at) || 0);
+              return (ta - tb) || (a < b ? -1 : (a > b ? 1 : 0));
+            });
+            var cut = keys.slice(0, keys.length - H.MAX), flat = {};
+            cut.forEach(function (k) { flat[k] = null; });
+            if (Object.keys(flat).length) await C.api(path, 'PATCH', flat);
+          }
+        }
+        return true;
+      } catch (e) {
+        /* 이력 저장 실패가 본 저장을 막지 않는다 */
+        return false;
+      }
+    };
+    return H;
+  })();
+
   /* ---------------- 큰 탭 안 좌우 스와이프 → 세부 탭 이동 ---------------- */
   C.SUBTAB_ORDER = function (tab) {
     if (tab === 'mission') return (C.missions && C.missions.canOpenConfig && C.missions.canOpenConfig()) ? ['mine', 'all', 'config'] : ['mine', 'all'];
     if (tab === 'fellowship') return ['events', 'dept', 'officer', 'visit', 'monthly'];
     if (tab === 'meeting') return ['check', 'stats'];
-    if (tab === 'admin') return (C.auth && C.auth.isAdmin && C.auth.isAdmin()) ? ['me', 'users', 'backup', 'rules'] : ['me', 'users', 'backup'];
+    if (tab === 'admin') return (C.auth && C.auth.isAdmin && C.auth.isAdmin()) ? ['me', 'users', 'history', 'backup', 'rules'] : ['me', 'users', 'backup'];
     if (tab === 'accounting') return ['ledger', 'dues'];
     return [];
   };

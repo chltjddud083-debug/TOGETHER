@@ -1377,6 +1377,7 @@
         };
         if (fellowshipId) patch.fellowshipId = fellowshipId;
         await C.db.patch(E.PATH + '/' + id, patch);
+        if (C.history) await C.history.log('event', id, 'update', title, prevEvForBackup || oldEv, Object.assign({}, prevEvForBackup || oldEv || {}, patch));
         /* 1225-58: 연결된 교제록은 날짜·제목·장소(·자동 본문)만 평탄 multi-path PATCH로 동기화(본문·참석자·사진·officerType 보존) */
         var syncKept = false, syncMoved = '', syncFailed = false, syncBodyKept = false;
         if (linkedBefore && C.fellowship && C.fellowship.syncLinkedRecord) {
@@ -1402,15 +1403,18 @@
         if (fellowshipId) rec.fellowshipId = fellowshipId;
         var key = await C.db.post(E.PATH, rec);
         savedId = key;
+        if (key && C.history) await C.history.log('event', key, 'create', rec.title || title, null, rec);
         if (key) E.open[key] = true;
         var alsoErr = null, autoRes = null, autoCls = null;
         if (alsoFellowship) {
           try {
             if (!key) throw new Error('일정 키를 받지 못했습니다.');
-            var alsoFid = await C.db.post('together_fellowship', {
+            var alsoRec = {
               type: fellowshipType, date: start, title: title, people: [], place: place, body: note,
               author: me.name || me.id, authorKey: me.key, createdAt: Date.now(), eventId: key
-            });
+            };
+            var alsoFid = await C.db.post('together_fellowship', alsoRec);
+            if (alsoFid && C.history) await C.history.log('fellowship', alsoFid, 'create', alsoRec.title || title, null, alsoRec);
             /* 1225-74: 교제록은 일정이 기준 — 일정.fellowshipId 도 같은 교제록 id 로 평탄 PATCH(양방향 일관) */
             if (alsoFid) { try { var alsoEp = {}; alsoEp[key + '/fellowshipId'] = alsoFid; await C.db.patch(E.PATH, alsoEp); } catch (err2) {} }
           } catch (err) { alsoErr = err; }
@@ -1445,7 +1449,9 @@
     C.confirmBox('이 일정을 삭제할까요? 삭제하면 되돌릴 수 없습니다.', async function () {
       try {
         delete E.open[id];
+        var delEv = C.clone((C.data.together_events || {})[id] || null);
         await C.db.del(E.PATH + '/' + id);
+        if (delEv && C.history) await C.history.log('event', id, 'delete', delEv.title || '', delEv, null);
         /* 1225-58: 일정을 지워도 사용자가 쓴 교제록은 유지 — eventId 연결만 평탄 PATCH 로 해제 */
         var unlinked = 0;
         if (C.fellowship && C.fellowship.unlinkEventRecords) {

@@ -466,8 +466,11 @@
         }
         if (prevAc) await C.editGuard.saveBackup(refAc, prevAc, me);
       }
+      var histTitle = (type === 'expense' ? '지출 ' : '수입 ') + title;
       if (id) {
-        await C.db.patch('together_accounting/' + id, { type: type, date: date, ledgerYm: ledgerYm, title: title, amount: amount, memo: memo, updatedAt: Date.now() });
+        var acPatch = { type: type, date: date, ledgerYm: ledgerYm, title: title, amount: amount, memo: memo, updatedAt: Date.now() };
+        await C.db.patch('together_accounting/' + id, acPatch);
+        if (C.history) await C.history.log('accounting', id, 'update', histTitle, prevAc, Object.assign({}, prevAc || {}, acPatch));
         if (C.editGuard) { try { await C.editGuard.release(refAc); } catch (e2) {} A._formRef = null; }
         C.toast(monthNote + '수정되었습니다.', 'success');
       } else {
@@ -477,6 +480,7 @@
           authorKey: me.key, authorName: me.name || me.id || '', createdAt: Date.now(), updatedAt: Date.now()
         };
         await C.db.set('together_accounting/' + key, rec);
+        if (C.history) await C.history.log('accounting', key, 'create', histTitle, null, rec);
         C.toast(monthNote + (type === 'expense' ? '지출이 저장되었습니다.' : '수입이 저장되었습니다.'), 'success');
       }
       A.state.month = ledgerYm;
@@ -496,6 +500,7 @@
     C.confirmBox('「' + (e.title || '내역') + '」 ' + C.won(e.amount) + '을(를) 삭제할까요? 삭제하면 되돌릴 수 없습니다.', async function () {
       try {
         await C.db.del('together_accounting/' + id);
+        if (C.history) await C.history.log('accounting', id, 'delete', (e.type === 'expense' ? '지출 ' : '수입 ') + (e.title || ''), e, null);
         if (A.form && A.form.id === id) { A.form = null; C.closeModal(); }
         C.toast('삭제되었습니다.');
         A.render(C.$('app'));

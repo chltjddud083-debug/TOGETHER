@@ -1658,9 +1658,9 @@
     var toggle = more ? '<button type="button" class="wk-more" id="wkRaceMore" onclick="TG.missions.toggleRaceAll()">' + (M.raceOpen ? '접기' : '전체 ' + list.length + '명 보기') + '</button>' : '';
     return '<div class="card wk-race" id="weekRaceCard" data-week="' + start + '">' +
       '<div class="card-head"><div><div class="card-title">🏃 ' + C.esc(title) + '</div>' +
-      '<div class="card-sub">매주 월요일 리셋 · 100% 먼저 도달한 순서</div></div></div>' +
+      '<div class="card-sub">매주 월요일 리셋 · 100% 먼저 도달한 순서 · 미도달 시 달성률 순</div></div></div>' +
       '<div class="wk-lanes" id="weekRaceLanes">' + lanes + '</div>' + toggle +
-      '<div class="foot-note">' + C.esc(C.fmtShort(start) + ' ~ ' + C.fmtShort(end)) + ' 완료 기준 · 달성률 = 그 주 목표(일별 7회 · 주 N회) 합계 대비 · 100% 도달 순서대로 순위</div>' +
+      '<div class="foot-note">' + C.esc(C.fmtShort(start) + ' ~ ' + C.fmtShort(end)) + ' 완료 기준 · 달성률 = 그 주 목표(일별 7회 · 주 N회) 합계 대비 · 100% 먼저 도달한 순서 · 미도달 시 달성률 순</div>' +
       '</div>';
   };
   M.toggleRaceAll = function () {

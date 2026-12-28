@@ -912,6 +912,16 @@
     }
   };
 
+  /* 1225-75: 교제록 카드 수정하기 버튼 줄 바로 아래 — 최종 수정자·시각 한 줄 (없으면 작성자·작성 시각) */
+  F.lastEditHtml = function (e) {
+    if (!e) return '';
+    var edited = !!e.updatedAt;
+    var who = edited ? (e.updatedBy || e.author || '') : (e.author || '');
+    var ts = Number(edited ? e.updatedAt : (e.createdAt || 0));
+    if (!who && !ts) return '';
+    var txt = (edited ? '최종 수정: ' : '작성: ') + String(who || '') + (ts ? (who ? ' · ' : '') + C.tsFmt(ts) : '');
+    return '<div class="fcard-last-edit" id="fLastEdit_' + C.esc(e.id || '') + '">' + C.esc(txt) + '</div>';
+  };
   /* 1225-50: 펼친 부서 교제록 카드 — 중복 텍스트 대신 완성된 포스터 미리보기만 + 한 줄 아이콘(일정·이미지 저장·수정·삭제) */
   F.deptCardDetailHtml = function (e, opt) {
     var poster = (window.TGPoster && TGPoster.staticPvHtml) ? TGPoster.staticPvHtml(F.posterEntry('dept', e, null)) : '';
@@ -922,7 +932,8 @@
         '<button type="button" class="mini-btn danger" title="삭제" aria-label="삭제" onclick="TG.fellowship.confirmDelete(\'dept\',\'' + C.esc(e.id) + '\')">🗑</button>'
       : '';
     return '<div class="fcard-poster" id="fCardPoster_' + C.esc(e.id) + '">' + poster + '</div>' +
-      '<div class="fcard-acts-single"><span class="entry-acts">' + evBtn + imgBtn + editBtn + '</span></div>';
+      '<div class="fcard-acts-single"><span class="entry-acts">' + evBtn + imgBtn + editBtn + '</span></div>' +
+      F.lastEditHtml(e);
   };
   /* 카드 포스터 이미지로 저장 — html2canvas 는 TGPoster.saveImage 가 필요할 때 동적으로 불러온다 */
   F.saveCardPoster = function (id, btn) {
@@ -979,14 +990,15 @@
         (e.body ? '<div class="fcard-body">' + C.esc(e.body) + '</div>' : '') +
         F.entryPrayHtml(e) +
         F.cardPhotosHtml(e) +
-        '<div class="fcard-foot-row"><span class="fcard-foot">' + C.esc(e.author || '') + (e.updatedAt ? ' · 수정 ' + C.tsFmt(e.updatedAt) : (e.createdAt ? ' · ' + C.tsFmt(e.createdAt) : '')) + '</span>' +
+        '<div class="fcard-foot-row"><span class="fcard-foot">' + C.esc(e.author || '') + '</span>' +
         /* 1225-53: 포스터 기능은 부서교제록에만 — 임원교제·심방교제 카드에는 포스터 버튼이 없다 */
         '<span class="entry-acts">' +
         /* 1225-54: 심방교제 — 밴드 붙여넣기용으로 정리한 글을 한 번에 복사 */
         (type === 'visit' ? '<button type="button" class="mini-btn f-visit-copy" id="fVisitCopy_' + C.esc(e.id) + '" title="밴드에 붙여넣을 심방 기록 복사" onclick="TG.fellowship.copyVisit(\'' + C.esc(e.id) + '\')">📋 복사</button>' : '') +
         evBtn + (canEdit ? '<button type="button" class="mini-btn" id="fEdit_' + C.esc(e.id) + '" data-eg-ref="fellowship:' + C.esc(e.id) + '" data-eg-label="수정하기" onclick="TG.fellowship.startEdit(\'' + type + '\',\'' + F.jsq(e.id) + '\')">수정하기</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button>' : '') +
         '</span>' +
-        '</div>';
+        '</div>' +
+        F.lastEditHtml(e);
       /* 1225-54: 임원교제 카드 — 설정한 태그 색으로 왼쪽 컬러 띠·제목 앞 점을 칠한다 */
       var offRec = type === 'officer' ? F.officerTypeRecord(e) : null;
       var titleHtml;
@@ -1547,6 +1559,7 @@
         var flat = {};
         Object.keys(patch).forEach(function (k) { flat[id + '/' + k] = patch[k]; });
         await C.db.patch('together_fellowship', flat);
+        if (C.history) await C.history.log('fellowship', id, 'update', patch.title || (prevRec && F.recordDisplayTitle(prevRec)) || '', prevRec, Object.assign({}, prevRec || {}, patch));
         if (origEventId !== newEventId) await F.applyEventLinkPatch(id, origEventId, newEventId);
         /* 1225-62: 교제록 → 일정 fellowshipNote 연동은 부서교제(dept)만 — 임원·심방은 일정 fellowshipNote 를 건드리지 않는다 */
         if (newEventId && type === 'dept') await F.syncRecordContentToEvent({ title: title, body: body, officerType: type === 'officer' ? title : '' }, newEventId, type);
@@ -1556,6 +1569,7 @@
         if (type === 'officer') { rec.officerType = title; rec.officerTypeId = F.officerTypeIdFromName(title) || F.officerDefaultId(); }
         if (newEventId) rec.eventId = newEventId;
         var key = await C.db.post('together_fellowship', rec);
+        if (key && C.history) await C.history.log('fellowship', key, 'create', rec.title || '', null, rec);
         var alsoErr = null;
         if (alsoEvent) {
           try {
@@ -1998,6 +2012,7 @@
         var flat = {};
         Object.keys(rec).forEach(function (k) { flat[id + '/' + k] = rec[k]; });
         await C.db.patch('together_fellowship', flat);
+        if (C.history) await C.history.log('fellowship', id, 'update', rec.title || (prevRec && F.recordDisplayTitle(prevRec)) || '', prevRec, Object.assign({}, prevRec || {}, rec));
         var origLinked = F.linkedEvent(Object.assign({ id: id }, orig));
         var oldEventId = origLinked ? origLinked.id : String(orig.eventId || '');
         if (oldEventId !== newEventId) await F.applyEventLinkPatch(id, oldEventId, newEventId);
@@ -2011,6 +2026,7 @@
       if (!unified && seed && seed.eventId) rec.eventId = seed.eventId;
       else if (newEventId) rec.eventId = newEventId;
       var key = await C.db.post('together_fellowship', rec);
+      if (key && C.history) await C.history.log('fellowship', key, 'create', rec.title || '', null, rec);
       if (rec.eventId && key) {
         await F.writeEventFellowship(rec.eventId, key);
         await F.syncRecordContentToEvent(rec, rec.eventId, 'dept');
@@ -2396,8 +2412,10 @@
     cls = cls || F.classifyEvent(ev);
     if (!cls) return null;
     me = me || C.auth.me() || {};
-    var fid = await C.db.post('together_fellowship', F.autoRecordForEvent(ev, cls, me));
+    var autoRec = F.autoRecordForEvent(ev, cls, me);
+    var fid = await C.db.post('together_fellowship', autoRec);
     if (fid) {
+      if (C.history) await C.history.log('fellowship', fid, 'create', autoRec.title || ev.title || '', null, autoRec);
       /* 1225-74: 교제록은 일정이 기준 — 일정.fellowshipId 도 같은 값으로 평탄 PATCH (한쪽만 쓰는 연결 방지) */
       try { var ep = {}; ep[ev.id + '/fellowshipId'] = fid; await C.db.patch('together_events', ep); } catch (err) {}
     }
@@ -3297,6 +3315,11 @@
       var flatM = {};
       Object.keys(patch).forEach(function (k) { flatM[ym + '/' + k] = patch[k]; });
       await C.db.patch(F.MONTHLY_PATH, flatM);
+      if (C.history) {
+        var hadM = !!(prevRec && Object.keys(prevRec).length);
+        var mtitle = String(ym).slice(0, 4) + '년 ' + Number(String(ym).slice(5, 7)) + '월 월간교제록';
+        await C.history.log('monthly', ym, hadM ? 'update' : 'create', mtitle, hadM ? prevRec : null, Object.assign({}, prevRec || {}, patch));
+      }
       F.monthlyEdit = null;
       await C.editGuard.release(ref);
       F.render(C.$('app'));
@@ -3318,7 +3341,9 @@
   F.confirmDelete = function (type, id) {
     C.confirmBox('이 교제록을 삭제할까요? 삭제하면 되돌릴 수 없습니다.', async function () {
       try {
+        var delRec = C.clone((C.data.together_fellowship || {})[id] || null);
         await C.db.del('together_fellowship/' + id);
+        if (delRec && C.history) await C.history.log('fellowship', id, 'delete', F.recordDisplayTitle(delRec) || delRec.title || '', delRec, null);
         /* 1225-74: 이 교제록을 가리키던 일정의 fellowshipId 연결만 평탄 PATCH 로 해제(일정 본문·제목은 유지) */
         var unlinked = 0;
         try { unlinked = await F.unlinkFellowshipEvents(id); } catch (e1) {}
