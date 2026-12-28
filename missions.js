@@ -1480,6 +1480,7 @@
     return '<div class="ws-meta">' + C.fmtShort(ws.weekStart) + ' ~ ' + C.fmtShort(ws.weekEnd) + ' · 오늘까지 ' + ws.days.length + '일 기준 · <b>매일 미션</b> 완료 일수 · <b>주 N회 미션</b> 완료 일수/목표(달성 시 O)' + (wkNote ? ' · ' + C.esc(wkNote) : '') + '</div>' +
       '<div class="table-wrap"><table class="ws-tbl" id="weeklyStatusTbl"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
       '<div class="foot-note">이번 주(월~일) 기준 · 지난 날짜에 기록한 완료도 진행으로 표시 · 벌금 정산은 별도</div>' +
+      M.weekRaceHtml(ws.weekStart) +
       '<div class="ws-foot"><button type="button" class="btn primary" id="weeklyGoAllBtn" onclick="TG.missions.viewAllFromWeekly()">전체 정산 보기 →</button></div>';
   };
   M.openWeeklyStatusSheet = function () {
@@ -1506,6 +1507,148 @@
     M.periodKind = 'weekpick'; M.periodWeek = C.weekStart(C.today());
     if (C.app && C.app.go) C.app.go('mission');
     else M.render(C.$('app'));
+  };
+
+  /* ---------------- 1225-71: 주간 순위 레이스 (재미용 · 선택 주 월~일 기준 · 매주 월요일 리셋) ---------------- */
+  /* 별도 DB 저장/초기화 없이 선택한 주([월, 일])의 기록만으로 계산한다 — 다음 주가 되면 자동으로 전원 0% 출발선.
+     달성률 = 그 주 미션별 완료 일수(하루 1회 인정 · 목표 상한) 합계 / 그 주 목표 합계(일별 7회 · 주 N회).
+     1225-69의 M.datesWith 를 그대로 써서 성경읽기는 5본문(맥체인 4 + 오늘의 성경) 완료 기준이다. */
+  M.RACE_LANES = 4;
+  M.raceOpen = false;
+  M.raceShortName = function (name) {
+    var s = String(name == null ? '' : name).trim();
+    s = s.replace(/([가-힣])\s*[bBsS]$/, '$1');
+    if (s.length > 4) s = s.slice(0, 4);
+    return s || '?';
+  };
+  /* [from, to] 날짜별 마지막 기록 시각(ms) — 기존 DB의 createdAt/updatedAt/completedAt/_meta.completedAt 사용 (없으면 0) */
+  M.raceDayTs = function (kind, ukey, from, to) {
+    var out = {};
+    var put = function (d, ts) { if (ts && ts > (out[d] || 0)) out[d] = ts; };
+    if (kind === 'piece' || kind === 'thanks') {
+      var col = kind === 'piece' ? C.data.together_mission_piece : C.data.together_mission_thanks;
+      for (var id in col) {
+        var e = col[id]; if (!e || e.userKey !== ukey) continue;
+        var d = e.date; if (!C.isYmd(d) || d < from || d > to) continue;
+        put(d, Number(e.createdAt) || Number(e.updatedAt) || 0);
+      }
+    } else if (kind === 'prayer') {
+      var p = (C.data.together_mission_prayer || {})[ukey] || {};
+      for (var d2 in p) {
+        if (!C.isYmd(d2) || d2 < from || d2 > to) continue;
+        var day = p[d2] || {};
+        for (var k in day) {
+          var rec = day[k]; if (!rec) continue;
+          if (typeof rec === 'object' && rec.done === false) continue;
+          put(d2, (rec && typeof rec === 'object') ? (Number(rec.completedAt) || 0) : 0);
+        }
+      }
+    } else if (kind === 'mcheyne') {
+      var m = (C.data.together_mission_mcheyne || {})[ukey] || {};
+      for (var d3 in m) {
+        if (d3 === '_period' || d3 === '_todayBible') continue;
+        if (!C.isYmd(d3) || d3 < from || d3 > to) continue;
+        if (!M.mcheyneDayDone(ukey, d3)) continue;
+        var ts = 0;
+        for (var i = 0; i < 4; i++) {
+          var info = M.mcheyneSlotInfo(ukey, d3, i);
+          if (info.done && info.completedAt > ts) ts = info.completedAt;
+        }
+        put(d3, ts);
+      }
+    }
+    return out;
+  };
+  /* 시각이 없는 옛 기록은 그 날짜의 끝(23:59:59.999)으로 간주 — 날짜 순서는 유지된다 */
+  M.raceFallbackTs = function (ymd) {
+    if (!C.isYmd(ymd)) return 0;
+    return C.parseYmd(ymd).getTime() + 86399999;
+  };
+  M.weekRace = function (ws) {
+    var start = C.weekStart(C.isYmd(ws) ? ws : C.today());
+    var end = C.addDays(start, 6);
+    var cfg = M.cfg();
+    var users = M.participants();
+    var total = 0;
+    M.DEFS.forEach(function (d) { total += M.clampTarget(cfg[d.k].weeklyTarget, 1); });
+    var items = users.map(function (u, idx) {
+      var achieved = 0, allDone = total > 0, finishedAt = 0, byMission = {};
+      M.DEFS.forEach(function (d) {
+        var goal = M.clampTarget(cfg[d.k].weeklyTarget, 1);
+        var set = M.datesWith(d.k, u.key);
+        var dates = [];
+        for (var dt = start; dt <= end; dt = C.addDays(dt, 1)) { if (set[dt]) dates.push(dt); }
+        var cnt = dates.length, hit = Math.min(cnt, goal);
+        achieved += hit;
+        var doneM = cnt >= goal;
+        byMission[d.k] = { count: cnt, goal: goal, done: doneM };
+        if (!doneM) { allDone = false; return; }
+        /* 그 미션 목표를 채운 날 = 목표 번째 완료 날짜 → 그날의 마지막 기록 시각 */
+        var compDate = dates[goal - 1];
+        var tsMap = M.raceDayTs(d.k, u.key, start, end);
+        var ts = tsMap[compDate] || M.raceFallbackTs(compDate);
+        if (ts > finishedAt) finishedAt = ts;
+      });
+      var finished = allDone && total > 0;
+      var pct = total > 0 ? Math.min(100, Math.round(achieved / total * 100)) : 0;
+      if (finished) pct = 100;
+      return {
+        key: u.key, name: u.name || u.id || '(이름 없음)', shortName: M.raceShortName(u.name || u.id || ''), role: u.role,
+        achieved: achieved, total: total, pct: pct, finished: finished, finishedAt: finished ? finishedAt : 0, byMission: byMission, idx: idx
+      };
+    });
+    /* 정렬: 100% 완료자 먼저(먼저 도달한 순) → 미완료는 달성률·완료 횟수 높은 순 → 동률은 참여자 순서(이름 가나다) 유지 */
+    items.sort(function (a, b) {
+      if (a.finished && b.finished) return (a.finishedAt - b.finishedAt) || (a.idx - b.idx);
+      if (a.finished !== b.finished) return a.finished ? -1 : 1;
+      return (b.pct - a.pct) || (b.achieved - a.achieved) || (a.idx - b.idx);
+    });
+    items.forEach(function (it, i) {
+      it.rank = i + 1;
+      it.showRank = it.finished || it.pct > 0;
+    });
+    return { weekStart: start, weekEnd: end, isThis: start === C.weekStart(C.today()), total: total, users: items };
+  };
+  M.raceRankHtml = function (it) {
+    if (!it.showRank) return '<span class="wk-rank none" title="아직 출발 전">–</span>';
+    var cls = 'wk-rank r' + (it.rank <= 4 ? it.rank : 4);
+    return '<span class="' + cls + '" data-rank="' + it.rank + '">' + it.rank + '위</span>';
+  };
+  M.weekRaceHtml = function (ws) {
+    var race = M.weekRace(ws);
+    var start = race.weekStart, end = race.weekEnd;
+    var title = race.isThis ? '이번 주 레이스' : (C.fmtShort(start) + '~' + C.fmtShort(end) + ' 주간 레이스');
+    var accents = ['#2563eb', '#0f766e', '#d97706', '#64748b'];
+    var list = race.users;
+    var more = list.length > M.RACE_LANES;
+    var shown = (M.raceOpen || !more) ? list : list.slice(0, M.RACE_LANES);
+    var lanes = shown.length ? shown.map(function (it, i) {
+      var p = Math.max(0, Math.min(100, it.pct)) / 100;
+      return '<div class="wk-lane" data-user="' + C.esc(it.key) + '" data-rank="' + it.rank + '" data-pct="' + it.pct + '" data-finished="' + (it.finished ? '1' : '0') + '" style="--acc:' + accents[i % 4] + '">' +
+        M.raceRankHtml(it) +
+        '<div class="wk-track">' +
+          '<span class="wk-flag" aria-hidden="true">🏁</span>' +
+          '<div class="wk-runner" style="--p:' + p.toFixed(4) + '">' +
+            '<span class="wk-tag">' + C.esc(it.shortName) + '</span>' +
+            '<span class="wk-emoji" role="img" aria-label="달리기">🏃</span>' +
+            '<span class="wk-dust" aria-hidden="true">💨</span>' +
+          '</div>' +
+        '</div>' +
+        '<span class="wk-pct' + (it.finished ? ' full' : '') + '">' + it.pct + '%</span>' +
+        '</div>';
+    }).join('') : '<div class="empty wk-race-empty">참여자가 없습니다.</div>';
+    var toggle = more ? '<button type="button" class="wk-more" id="wkRaceMore" onclick="TG.missions.toggleRaceAll()">' + (M.raceOpen ? '접기' : '전체 ' + list.length + '명 보기') + '</button>' : '';
+    return '<div class="card wk-race" id="weekRaceCard" data-week="' + start + '">' +
+      '<div class="card-head"><div><div class="card-title">🏃 ' + C.esc(title) + '</div>' +
+      '<div class="card-sub">매주 월요일 리셋 · 100% 먼저 도달한 순서</div></div></div>' +
+      '<div class="wk-lanes" id="weekRaceLanes">' + lanes + '</div>' + toggle +
+      '<div class="foot-note">' + C.esc(C.fmtShort(start) + ' ~ ' + C.fmtShort(end)) + ' 완료 기준 · 달성률 = 그 주 목표(일별 7회 · 주 N회) 합계 대비 · 100% 도달 순서대로 순위</div>' +
+      '</div>';
+  };
+  M.toggleRaceAll = function () {
+    M.raceOpen = !M.raceOpen;
+    if (M.sheetKey === 'weekly') M.renderSheetBody();
+    if (C.$('app') && C.ui && C.ui.tab === 'mission' && (C.ui.mView || 'mine') === 'all') M.render(C.$('app'));
   };
 
   M.openMission = function (k) {
@@ -2676,8 +2819,11 @@
         '<div class="feed-meta"><b>' + C.esc(x.user) + '</b> · ' + C.fmtShort(x.date) + '</div>' + x.html + '</div>';
     }).join('') : '<div class="empty">이 기간의 미션 수행 내역이 없습니다.</div>';
 
+    /* 1225-71: 주간 정산표 바로 아래 주간 순위 레이스 (선택 주 기준 · 누적 보기에서는 숨김) */
+    var raceCard = isCum ? '' : M.weekRaceHtml(M.periodWeek);
+
     return '<div class="seg m-period-seg">' + periodBtns + '</div>' + weekPick +
-      totalHtml + settleCard + cards + histHtml +
+      totalHtml + settleCard + raceCard + cards + histHtml +
       '<div class="criteria card"><div class="sub-title">주간 정산 기준 (월~일)</div><ul class="crit-list">' +
       '<li><b>정산 단위</b>: 매주 월요일~일요일 한 주. 일별 미션과 주별(주 N회) 미션을 모두 합산해 그 주에 정산합니다.</li>' +
       '<li><b>일별 미션</b>: 기준일~어제까지 지나간 날마다 성공/실패 판정, 오늘은 <b>진행 중</b>(벌금 미부과).</li>' +

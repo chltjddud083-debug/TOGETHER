@@ -2348,3 +2348,31 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .mc-today-bible.mc-tb-locked .mc-chk-btn { cursor: not-allowed; opacity: .68; background: #f8fafc; color: #64748b; }
 .mc-today-bible.mc-tb-locked .mc-chk-btn:active { background: #f8fafc; transform: none; }
 .mc-today-bible.mc-tb-locked .mc-chk.mc-tb-badge { background: #e2e8f0; color: #475569; }
+
+/* ---------- 1225-71: 주간 순위 4레인 달리기 레이스 (전체 현황 주간 정산표 아래 · 주간 현황 팝업) ---------- */
+.wk-race { padding: 10px 10px 9px; }
+.wk-race .card-head { margin-bottom: 6px; }
+.wk-lanes { display: flex; flex-direction: column; gap: 6px; }
+.wk-lane { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wk-rank { flex: 0 0 30px; width: 30px; height: 22px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 800; background: #f1f5f9; color: #64748b; letter-spacing: -0.3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wk-rank.r1 { background: #fef3c7; color: #92400e; box-shadow: inset 0 0 0 1px #fde68a; }
+.wk-rank.r2 { background: #e5e7eb; color: #374151; box-shadow: inset 0 0 0 1px #cbd5e1; }
+.wk-rank.r3 { background: #ffedd5; color: #9a3412; box-shadow: inset 0 0 0 1px #fdba74; }
+.wk-rank.r4 { background: #e2e8f0; color: #475569; box-shadow: inset 0 0 0 1px #cbd5e1; }
+.wk-rank.none { background: transparent; color: #94a3b8; box-shadow: none; }
+.wk-track { position: relative; flex: 1 1 auto; min-width: 0; height: 46px; border-radius: 10px; overflow: hidden; background: #f1f5f9 linear-gradient(to right, #cbd5e1 50%, transparent 0) 0 50% / 10px 1px repeat-x; box-shadow: inset 0 0 0 1px #e2e8f0; }
+.wk-track::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--acc, #2563eb); opacity: .6; }
+.wk-track::after { content: ''; position: absolute; right: 8px; top: 0; bottom: 0; width: 8px; background: repeating-conic-gradient(#475569 0 25%, #fff 0 50%) 0 0 / 8px 8px; opacity: .78; pointer-events: none; }
+.wk-flag { position: absolute; right: 0; top: 1px; font-size: 10px; line-height: 1.1; z-index: 2; opacity: .9; pointer-events: none; }
+.wk-runner { position: absolute; top: 0; bottom: 0; left: calc(20px + (100% - 64px) * var(--p, 0)); transform: translateX(-50%); z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 3px; transition: left .6s cubic-bezier(.22,.8,.3,1); pointer-events: none; }
+.wk-tag { font-size: 9.5px; line-height: 1.15; font-weight: 800; color: #334155; background: rgba(255,255,255,.86); border-radius: 4px; padding: 0 3px; white-space: nowrap; letter-spacing: -0.3px; margin-bottom: 1px; }
+.wk-emoji { display: block; font-size: 21px; line-height: 1; transform: scaleX(-1); animation: wkRun .46s ease-in-out infinite alternate; will-change: transform; }
+.wk-dust { position: absolute; right: 100%; bottom: 4px; margin-right: -5px; font-size: 10px; line-height: 1; opacity: 0; animation: wkDust .9s linear infinite; pointer-events: none; }
+@keyframes wkRun { 0% { transform: scaleX(-1) translateY(0) rotate(-6deg); } 100% { transform: scaleX(-1) translateY(-3px) rotate(4deg); } }
+@keyframes wkDust { 0% { opacity: 0; transform: translate(0, 0) scale(.8); } 35% { opacity: .55; } 100% { opacity: 0; transform: translate(-7px, -1px) scale(1.05); } }
+.wk-pct { flex: 0 0 36px; width: 36px; text-align: right; font-size: 11.5px; font-weight: 800; color: #475569; font-variant-numeric: tabular-nums; }
+.wk-pct.full { color: #0f766e; }
+.wk-more { display: block; margin: 7px auto 0; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-size: 11.5px; font-weight: 700; border-radius: 99px; padding: 4px 12px; min-height: 28px; cursor: pointer; font-family: inherit; }
+.wk-race .foot-note { margin-top: 6px; }
+.wk-race-empty { padding: 8px 0; font-size: 12px; color: #64748b; }
+.wk-race .card-title { font-size: 14.5px; }
