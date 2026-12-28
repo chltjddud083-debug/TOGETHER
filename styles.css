@@ -170,7 +170,15 @@ code { background: #eef2ff; padding: 0 4px; border-radius: 4px; font-size: 0.92e
 }
 .hero-motto { font-size: 15.5px; font-weight: 800; line-height: 1.45; letter-spacing: -0.2px; }
 .hero-verse { font-size: 12px; opacity: .86; margin-top: 4px; font-weight: 600; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
-.hero-greet { margin-top: 11px; font-size: 13.5px; opacity: .95; }
+.hero-greet-row { display: flex; align-items: center; justify-content: space-between; gap: 5px 8px; margin-top: 11px; flex-wrap: wrap; }
+.hero-greet { font-size: 13.5px; opacity: .95; min-width: 0; }
+.hero-slogan {
+  display: flex; flex-direction: column; gap: 1px; flex: none;
+  padding-left: 8px; border-left: 1px solid rgba(255,255,255,.4);
+  font-size: 10.5px; font-weight: 700; line-height: 1.28; letter-spacing: -0.1px;
+  color: rgba(255,255,255,.96); white-space: nowrap; text-align: right;
+}
+.hero-slogan span + span { color: rgba(255,255,255,.82); font-weight: 600; }
 .hero-date { font-size: 12px; opacity: .8; margin-top: 2px; }
 
 .mc-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
@@ -1478,7 +1486,7 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 /* 홈 */
 .home-hero { padding: 13px 14px 11px; margin-bottom: 9px; border-radius: 18px; }
 .hero-motto { font-size: 15px; }
-.hero-greet { margin-top: 6px; }
+.hero-greet-row { margin-top: 6px; }
 .home-card .card-head { margin-bottom: 4px; }
 .home-att-filters { gap: 4px; margin: 0 0 6px; }
 .home-att-btn { padding: 4px 8px; min-height: 32px; }

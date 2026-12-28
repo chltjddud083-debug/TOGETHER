@@ -1,0 +1,120 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "앱 버전 1225-76 (1225-76)"
+    },
+    {
+      "ok": true,
+      "msg": "홈 인사 배너(.home-hero) 안 .hero-greet-row에 인사말+구호 함께"
+    },
+    {
+      "ok": true,
+      "msg": "구호 두 줄 정확 — [\"동행하자 주님과!\",\"행복하자 끝까지!\"]"
+    },
+    {
+      "ok": true,
+      "msg": "기존 인사말 유지 — 최성영 님, 오늘도 함께 걸어요 🤝"
+    },
+    {
+      "ok": true,
+      "msg": ".topbar에는 구호 없음(그대로)"
+    },
+    {
+      "ok": true,
+      "msg": "구호 배치는 홈 히어로 1곳만"
+    },
+    {
+      "ok": true,
+      "msg": "390px 문서 가로 넘침 없음 (390/390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390px 히어로·인사 줄 내부 넘침 없음 (hero 370≤370, row 342≤342)"
+    },
+    {
+      "ok": true,
+      "msg": "390px 구호 텍스트 잘림 없음 (scrollWidth 81 ≤ clientWidth 81)"
+    },
+    {
+      "ok": true,
+      "msg": "390px 구호가 히어로 카드 안에 온전히 (284.2~366 ⊂ 10~380)"
+    },
+    {
+      "ok": true,
+      "msg": "390px 인사말 한 줄·히어로 안 (24~210.3, 1줄)"
+    },
+    {
+      "ok": true,
+      "msg": "390px 구호 2줄 각각 한 줄(줄바꿈 없음, lh 13.44, h 13.4/13.4)"
+    },
+    {
+      "ok": true,
+      "msg": "390px 구호 줄 오른쪽 히어로 밖으로 안 나감"
+    },
+    {
+      "ok": true,
+      "msg": "390px 인사말·구호 겹침 없음 (같은 줄 나란히)"
+    },
+    {
+      "ok": true,
+      "msg": "390px 구호 글자 크기 10.5px · nowrap nowrap"
+    },
+    {
+      "ok": true,
+      "msg": "390px 인사말·구호 같은 줄 나란히 배치"
+    },
+    {
+      "ok": true,
+      "msg": "360px 문서 가로 넘침 없음 (360/360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360px 히어로·인사 줄 내부 넘침 없음 (hero 340≤340, row 312≤312)"
+    },
+    {
+      "ok": true,
+      "msg": "360px 구호 텍스트 잘림 없음 (scrollWidth 81 ≤ clientWidth 81)"
+    },
+    {
+      "ok": true,
+      "msg": "360px 구호가 히어로 카드 안에 온전히 (254.2~336 ⊂ 10~350)"
+    },
+    {
+      "ok": true,
+      "msg": "360px 인사말 한 줄·히어로 안 (24~210.3, 1줄)"
+    },
+    {
+      "ok": true,
+      "msg": "360px 구호 2줄 각각 한 줄(줄바꿈 없음, lh 13.44, h 13.4/13.4)"
+    },
+    {
+      "ok": true,
+      "msg": "360px 구호 줄 오른쪽 히어로 밖으로 안 나감"
+    },
+    {
+      "ok": true,
+      "msg": "360px 인사말·구호 겹침 없음 (같은 줄 나란히)"
+    },
+    {
+      "ok": true,
+      "msg": "360px 구호 글자 크기 10.5px · nowrap nowrap"
+    },
+    {
+      "ok": true,
+      "msg": "360px 인사말·구호 같은 줄 또는 아래 줄 자연 배치"
+    },
+    {
+      "ok": true,
+      "msg": "콘솔 에러 0"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/home_slogan_1225_76_390.png",
+    "test/shots/home_slogan_1225_76_hero_390.png",
+    "test/shots/home_slogan_1225_76_360.png"
+  ],
+  "pass": 27,
+  "fail": 0
+}

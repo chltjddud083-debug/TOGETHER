@@ -392,7 +392,10 @@
     root.innerHTML =
       '<section class="home-hero">' +
       '<div class="hero-motto">동행부 <span class="verse-ref">창 6:9</span></div>' +
+      '<div class="hero-greet-row">' +
       '<div class="hero-greet">' + C.esc(me.name || me.id) + ' 님, 오늘도 함께 걸어요 🤝</div>' +
+      '<div class="hero-slogan"><span>동행하자 주님과!</span><span>행복하자 끝까지!</span></div>' +
+      '</div>' +
       '<div class="hero-date">' + C.fmtDay(today) + '</div>' +
       '</section>' +
       upCard + attCard + missionCard + fineCard + fellowCard + accCard;
