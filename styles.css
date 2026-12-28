@@ -261,6 +261,8 @@ code { background: #eef2ff; padding: 0 4px; border-radius: 4px; font-size: 0.92e
 .cal-dots { display: flex; gap: 2px; height: 4px; align-items: center; }
 .cal-dots i { width: 4px; height: 4px; border-radius: 50%; background: #cbd5e1; display: block; }
 .cal-dots i.on { background: #10b981; }
+.cal-dots i.tb { background: #99f6e4; }
+.cal-dots i.tb.on { background: #0f766e; }
 .cal-dots.noref { font-size: 10px; color: #94a3b8; height: auto; }
 
 .timer-wrap { text-align: center; padding: 10px 0 4px; }
@@ -829,6 +831,12 @@ body.sheet-open { overflow: hidden; }
 .bible-font-btn { min-width: 34px; min-height: 32px; border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 8px; font-weight: 800; font-size: 12.5px; cursor: pointer; padding: 4px 7px; }
 .bible-font-btn:active { transform: scale(.96); }
 .bible-body { line-height: 1.75; color: #1e293b; word-break: keep-all; overflow-wrap: anywhere; }
+/* 1225-69: 성경 본문 뷰어 좌측 세로 읽기 진행률 바 (스크롤 컨테이너 왼쪽 가장자리 · 일반 #2563eb / 오늘의 성경 #0f766e) */
+.bible-body-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
+.bible-body-wrap .bible-body { flex: 1; min-width: 0; }
+.bible-progress { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #e2e8f0; z-index: 3; pointer-events: none; overflow: hidden; }
+.bible-progress-fill { position: absolute; left: 0; top: 0; width: 100%; height: 0%; background: #2563eb; border-radius: 0 0 2px 2px; transition: height .08s linear; }
+.bible-progress.tb .bible-progress-fill { background: #0f766e; }
 .bible-loading { text-align: center; color: var(--muted); font-size: 13px; padding: 28px 0; }
 .bible-error { line-height: 1.6; }
 .bible-chapter { margin-bottom: 18px; }

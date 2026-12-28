@@ -170,7 +170,10 @@
           '<button type="button" class="bible-nav-btn bible-nav-back" id="bibleBackRefBtn" onclick="TG.bible.backToRef()" hidden>↩ 맥체인 본문</button>' +
           '<button type="button" class="bible-nav-btn" id="bibleNextBtn" onclick="TG.bible.goNext()">다음 장 ›</button>' +
         '</div>' +
-        '<div class="sheet-body bible-body" id="bibleBody" style="font-size:' + fs + 'px"><div class="bible-loading" id="bibleLoading">개역한글 본문을 불러오는 중…</div></div>' +
+        '<div class="bible-body-wrap" id="bibleBodyWrap">' +
+          '<div class="bible-progress" id="bibleProgress" role="progressbar" aria-label="읽기 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bible-progress-fill" id="bibleProgressFill"></div></div>' +
+          '<div class="sheet-body bible-body" id="bibleBody" style="font-size:' + fs + 'px"><div class="bible-loading" id="bibleLoading">개역한글 본문을 불러오는 중…</div></div>' +
+        '</div>' +
         '<div class="bible-foot">' +
           '<div class="bible-selbar" id="bibleSelBar" hidden>' +
             '<span class="bible-sel-count" id="bibleSelCount">선택 0개</span>' +
@@ -183,6 +186,9 @@
       '</div>' +
     '</div>';
     root.insertAdjacentHTML('beforeend', html);
+    /* 1225-69: 본문 스크롤 진행률 바 — 스크롤 리스너는 passive, 갱신은 rAF로 가볍게 */
+    var bd = C.$('bibleBody');
+    if (bd) bd.addEventListener('scroll', B._onBodyScroll, { passive: true });
     return true;
   };
 
@@ -371,7 +377,38 @@
     if (!body) return null;
     body.innerHTML = html;
     try { body.scrollTop = 0; } catch (e) {}
+    B.resetProgress();
+    B.updateProgress();
     return body;
+  };
+  /* ---------------- 1225-69: 좌측 세로 읽기 진행률 바 ---------------- */
+  B._progressRaf = 0;
+  B._onBodyScroll = function () {
+    if (B._progressRaf) return;
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    B._progressRaf = raf(function () { B._progressRaf = 0; B.updateProgress(); });
+  };
+  /* 장/본문을 새로 열 때 0%로 초기화 */
+  B.resetProgress = function () {
+    var fill = C.$('bibleProgressFill'), bar = C.$('bibleProgress');
+    if (fill) fill.style.height = '0%';
+    if (bar) { bar.setAttribute('aria-valuenow', '0'); bar.classList.toggle('tb', B.state.mode === 'todayBible'); }
+  };
+  /* scrollTop / (scrollHeight - clientHeight) → 0~100%. 한 화면에 다 들어오면 100% */
+  B.updateProgress = function () {
+    var body = C.$('bibleBody'), fill = C.$('bibleProgressFill'), bar = C.$('bibleProgress');
+    if (!body || !fill) return 0;
+    if (bar) bar.classList.toggle('tb', B.state.mode === 'todayBible');
+    if (body.querySelector && body.querySelector('.bible-loading, .bible-error')) {
+      fill.style.height = '0%';
+      if (bar) bar.setAttribute('aria-valuenow', '0');
+      return 0;
+    }
+    var max = (body.scrollHeight || 0) - (body.clientHeight || 0);
+    var pct = max <= 1 ? 100 : Math.max(0, Math.min(100, (body.scrollTop || 0) / max * 100));
+    fill.style.height = pct.toFixed(1) + '%';
+    if (bar) bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+    return pct;
   };
   B._errorHtml = function (e) {
     return '<div class="empty bible-error" id="bibleError">' + C.esc(e && e.message ? e.message : '본문을 불러오지 못했습니다.') +
@@ -537,7 +574,12 @@
     B.state.fontSize = next;
     C.lsSet('tg_bible_font', next);
     var body = C.$('bibleBody');
-    if (body) body.style.fontSize = next + 'px';
+    if (body) {
+      body.style.fontSize = next + 'px';
+      /* 1225-69: 글자 크기가 바뀌면 본문 높이·진행률도 다시 계산 */
+      B.updateProgress();
+      B._onBodyScroll();
+    }
     return next;
   };
 
@@ -747,6 +789,13 @@
     B.state.selected = {};
     B.state.copiedKeys = {};
     B.state._returnView = null;
+    /* 1225-69: 진행률 바 rAF·스크롤 리스너 정리 */
+    if (B._progressRaf) {
+      try { (window.cancelAnimationFrame || clearTimeout)(B._progressRaf); } catch (e) {}
+      B._progressRaf = 0;
+    }
+    var pb = C.$('bibleBody');
+    if (pb) { try { pb.removeEventListener('scroll', B._onBodyScroll); } catch (e) {} }
     var el = C.$('bibleViewer');
     if (el && el.parentNode) {
       if (!immediate) {

@@ -6,7 +6,7 @@
   C.missions = M;
 
   M.DEFS = [
-    { k: 'mcheyne', name: '맥체인 성경 1독', icon: '📚', hint: '하루 4본문을 모두 읽으면 성공' },
+    { k: 'mcheyne', name: '성경읽기', icon: '📚', hint: '맥체인 4본문 + 오늘의 성경을 모두 읽으면 성공' },
     { k: 'prayer', name: '기도 10분', icon: '⏱', hint: '10분 타이머 완료 시 자동 기록' },
     { k: 'piece', name: '조각말씀 나누기', icon: '📖', hint: '오늘의 조각말씀을 읽고 묵상을 나눠요' },
     { k: 'thanks', name: '감사일기', icon: '🙏', hint: '감사 제목·내용을 남겨요' }
@@ -230,8 +230,15 @@
     }
     return { done: done, late: done && late, completedAt: completedAt };
   };
-  M.mcheyneDayDone = function (ukey, ymd) { var s = M.mcheyneState(ukey, ymd); return s[0] && s[1] && s[2] && s[3]; };
-  /* 그날 4본문 모두 + 전부 제시간(지각 없음) = 벌금 면제 성공 */
+  /* 1225-69: 그날 필수 본문 수 — 오늘의 성경이 있는 날(2026-12-28~2027-08-02)은 맥체인 4본문 + 오늘의 성경 1본문 = 5본문, 그 밖의 날은 맥체인 4본문 = 4본문 */
+  M.mcheyneDayTotal = function (ymd) { return M.todayBibleOf(ymd) ? 5 : 4; };
+  /* 1225-69: 그날 완료 = 맥체인 4본문 모두 읽음 AND (오늘의 성경이 있는 날이면 _todayBible[ymd] === true) */
+  M.mcheyneDayDone = function (ukey, ymd) {
+    var s = M.mcheyneState(ukey, ymd);
+    if (!(s[0] && s[1] && s[2] && s[3])) return false;
+    return M.todayBibleOf(ymd) ? M.todayBibleState(ukey, ymd) : true;
+  };
+  /* 그날 필수 본문(4 또는 5) 모두 + 맥체인 4본문 전부 제시간(지각 없음) = 벌금 면제 성공 */
   M.mcheyneDayOnTime = function (ukey, ymd) {
     if (!M.mcheyneDayDone(ukey, ymd)) return false;
     for (var i = 0; i < 4; i++) if (M.mcheyneSlotInfo(ukey, ymd, i).late) return false;
@@ -269,16 +276,17 @@
       var day = m[k] || {}; var c = 0;
       for (var i = 0; i < 4; i++) if (day[i]) c++;
       read += c;
-      if (c === 4) done++;
+      /* 1225-69: 완료 일수는 맥체인 4본문 + (있는 날) 오늘의 성경 1본문까지 읽어야 1일 */
+      if (M.mcheyneDayDone(ukey, k)) done++;
     }
     return { done: done, total: 365, pct: Math.round(done / 365 * 100), readings: read };
   };
 
   /* ---------------- 1225-68: 광양교회 성경읽기 「오늘의 성경」 (신약 하루 1장씩 · 218일) ---------------- */
   /* 데이터: window.MCHEYNE.todayBible.days (2026-12-28 마가복음 15장 ~ 2027-08-02 요한계시록 22장).
-     체크 저장: together_mission_mcheyne/<uid>/_todayBible/<ymd> = true — 맥체인 4본문 슬롯(0~3)·_meta 와 분리되어
-     맥체인 벌금·성공/실패·완료 일수(C / 365일) 계산에는 영향이 없다. 읽은 장은 M.bibleStats 의 고유 장 집합에
-     「책번호:장」 키로 합쳐져 맥체인 1독 달성률과 중복 없이 연동된다. */
+     체크 저장: together_mission_mcheyne/<uid>/_todayBible/<ymd> = true — 맥체인 4본문 슬롯(0~3)·_meta 와 분리 저장되고,
+     1225-69부터 그날 완료 판정(맥체인 4본문 + 오늘의 성경 = 5본문)과 완료 일수에 함께 반영된다. 읽은 장은 M.bibleStats 의 고유 장 집합에
+     「책번호:장」 키로 합쳐져 성경읽기 달성률과 중복 없이 연동된다. */
   M.TODAY_BIBLE_START = '2026-12-28';
   M.TODAY_BIBLE_END = '2027-08-02';
   M._todayBibleMap = null;
@@ -1410,7 +1418,7 @@
 
   /* ---------------- 미션 팝업 시트 ---------------- */
   var SHEET_TITLES = {
-    mcheyne: { icon: '📚', title: '성경읽기', sub: '맥체인 1독' },
+    mcheyne: { icon: '📚', title: '성경읽기', sub: '맥체인 + 오늘의 성경' },
     prayer: { icon: '⏱', title: '기도 10분', sub: '10분 타이머' },
     piece: { icon: '📖', title: '조각말씀 나누기', sub: '오늘의 조각말씀 묵상' },
     thanks: { icon: '🙏', title: '감사일기', sub: '감사 제목·내용' }
@@ -1703,7 +1711,11 @@
     var period = M.mcPeriod(me.key);
     var refs = M.refsOf(sel, me.key);
     var st = M.mcheyneState(me.key, sel);
-    var cnt = st.filter(Boolean).length;
+    /* 1225-69: 오늘의 성경이 있는 날은 필수 5본문(맥체인 4 + 오늘의 성경 1), 없는 날은 4본문 */
+    var tbItem = M.todayBibleOf(sel);
+    var tbDone = tbItem ? M.todayBibleState(me.key, sel) : false;
+    var reqN = tbItem ? 5 : 4;
+    var cnt = st.filter(Boolean).length + (tbDone ? 1 : 0);
     var prog = M.mcProgress(me.key);
     /* 1225-56: 아직 오지 않은 날짜(내일 이후)는 체크 버튼을 잠근다 — 00:00 지나면 자동 해제 */
     var future = M.isMcFuture(sel);
@@ -1721,10 +1733,8 @@
       : '이 날짜는 맥체인 읽기표(1월 1일~12월 31일)에 없는 날입니다.') + '</div>';
     /* 1225-68: 「오늘의 성경」 카드 — 맥체인 1번 본문(1 역대하 33장) 바로 위에 동일한 행 카드 형식 · 에메랄드 계열로 구분.
        읽기표 범위(2026-12-28 ~ 2027-08-02) 밖의 날짜는 카드를 표시하지 않는다. */
-    var tbItem = M.todayBibleOf(sel);
     var tbHtml = '';
     if (tbItem) {
-      var tbDone = M.todayBibleState(me.key, sel);
       var tbLabel = tbItem.label || (tbItem.bookName + ' ' + tbItem.chapter + '장');
       var tbBadge = (future ? '🔒 ' : (tbDone ? '✓ ' : '')) + '오늘의 성경';
       tbHtml = '<div class="mc-read mc-today-bible' + (tbDone ? ' done' : '') + (future ? ' mc-tb-locked' : '') + '" id="mcTodayBibleRow" data-ymd="' + sel + '" data-book="' + tbItem.bookNum + '" data-ch="' + tbItem.chapter + '">' +
@@ -1734,12 +1744,12 @@
         '</button>' +
         '<button type="button" class="mc-read-btn mc-open" id="mcTodayBibleOpen" onclick="event.stopPropagation();TG.bible.openTodayBible(\'' + sel + '\')" title="' + C.esc(tbLabel) + ' 개역한글 말씀 보기" aria-label="' + C.esc(tbLabel) + ' 말씀 보기"><span aria-hidden="true">📖</span> 말씀</button></div>';
     }
-    var allRead = !!(refs && st[0] && st[1] && st[2] && st[3]);
+    var allRead = !!(refs && st[0] && st[1] && st[2] && st[3] && (!tbItem || tbDone));
     var allBtn = refs ? '<div class="mc-all-row">' +
       (future
         ? '<button type="button" class="btn ghost small mc-all-btn locked" id="mcCheckAllBtn" disabled aria-disabled="true">🔒 전체 체크 잠김</button><span class="muted small">' + C.esc(M.MC_FUTURE_MSG) + '</span></div>'
         : '<button type="button" class="btn ghost small mc-all-btn' + (allRead ? ' done' : '') + '" id="mcCheckAllBtn" onclick="TG.missions.mcSetAll(' + (allRead ? 'false' : 'true') + ')">' + (allRead ? '↺ 전체 해제' : '✓ 전체 체크') + '</button>' +
-          '<span class="muted small">' + (allRead ? '4본문 모두 읽음' : '4본문 한 번에 읽음 처리') + '</span></div>') : '';
+          '<span class="muted small" id="mcAllNote">' + (allRead ? reqN + '본문 모두 읽음' : reqN + '본문 한 번에 읽음 처리') + '</span></div>') : '';
     if (!M.mcMonth) M.mcMonth = sel.slice(0, 7);
     var calHtml = M.mcCalOpen ? M.calHtml(me.key, sel, M.mcMonth) : '';
     var lateNote = sel < today ? '<div class="mc-late-note" id="mcLateNote">📌 지난 날짜입니다 · 체크하면 진도에는 반영되지만 벌금은 부과됩니다 (자정 마감)</div>' : '';
@@ -1756,8 +1766,8 @@
       futureNote +
       allBtn +
       '<div class="mc-reads">' + tbHtml + mcBtns + '</div>' +
-      '<div class="bar" style="margin:10px 0 4px"><div class="bar-fill" style="width:' + (cnt * 25) + '%"></div></div>' +
-      '<div class="foot-note">이 날 <b>' + cnt + '/4</b> 본문 · 전체 진도 <b>' + prog.done + '일</b> / 365일 (' + prog.pct + '%) · 읽은 본문 ' + prog.readings + '/1460</div>' +
+      '<div class="bar" style="margin:10px 0 4px"><div class="bar-fill" style="width:' + Math.round(cnt / reqN * 100) + '%"></div></div>' +
+      '<div class="foot-note">이 날 <b>' + cnt + '/' + reqN + '</b> 본문 · 전체 진도 <b>' + prog.done + '일</b> / 365일 (' + prog.pct + '%) · 읽은 본문 ' + prog.readings + '/1460</div>' +
       '<div class="btn-row"><button type="button" class="btn ghost small" id="mcCalBtn" onclick="TG.missions.toggleCal()">📅 월별 달력 ' + (M.mcCalOpen ? '접기' : '보기') + '</button>' +
       '<button type="button" class="btn ghost small" id="mcBibleAllBtn" onclick="TG.bible.openAll()">📚 전체성경</button></div>' +
       calHtml;
@@ -1925,7 +1935,12 @@
     var sub = '';
     if (k === 'mcheyne') {
       var mst = M.mcheyneState(me.key, today), c = mst.filter(Boolean).length;
-      sub = '오늘 본문 <b>' + c + '/4</b>' + (c === 4 ? ' 모두 읽음' : '');
+      /* 1225-69: 오늘의 성경이 있는 날은 5본문 기준 — 4본문만 읽으면 4/5 미완료 */
+      var tbToday = M.todayBibleOf(today);
+      var tbTodayDone = tbToday ? M.todayBibleState(me.key, today) : false;
+      var reqToday = tbToday ? 5 : 4;
+      if (tbTodayDone) c++;
+      sub = '오늘 본문 <b>' + c + '/' + reqToday + '</b>' + (c === reqToday ? ' 모두 읽음' : '');
     } else if (k === 'prayer') {
       var s = M.prState();
       var ms = s.running ? Math.max(0, s.endAt - Date.now()) : Math.max(0, s.remain == null ? TIMER_MS : s.remain);
@@ -1944,7 +1959,7 @@
       var line = latest ? trunc(k === 'piece' ? latest.text : (latest.title || latest.text), 26) : '';
       sub = '오늘 ' + tA + '회 인정 (작성 ' + tN + '건) · 이번 주 ' + wA + (weekly ? '/' + target : '') + '회' + (line ? ' · <span class="msum-latest">' + C.esc(line) + '</span>' : '');
     }
-    var label = k === 'mcheyne' ? '① 성경읽기 <span class="msum-small">맥체인 1독</span>'
+    var label = k === 'mcheyne' ? '① 성경읽기'
       : k === 'prayer' ? '② 기도 10분'
       : k === 'piece' ? '③ 조각말씀 나누기'
       : '④ 감사일기';
@@ -2053,22 +2068,35 @@
       return true;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', e.future ? 'info' : 'error'); return false; }
   };
-  /* 성경읽기 4본문 전체 체크 / 해제 */
+  /* 1225-69: 성경읽기 필수 본문 전체 체크 / 해제 — 오늘의 성경이 있는 날은 맥체인 4본문 + _todayBible[ymd] = 5본문 함께 */
   M.mcSetAll = async function (on) {
     try {
       var me = C.auth.me(); if (!me) return false;
       var ymd = M.mcDate || C.today();
       if (M.isMcFuture(ymd)) { C.toast(M.MC_FUTURE_MSG, 'info'); return false; }
       if (!M.refsOf(ymd, me.key)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
-      var sub = 'together_mission_mcheyne/' + me.key + '/' + ymd;
+      var hasTb = !!M.todayBibleOf(ymd);
+      var reqN = hasTb ? 5 : 4;
+      var base = 'together_mission_mcheyne/' + me.key;
       var late = on ? M.isLateFor('mcheyne', ymd) : false;
       if (on) {
         var ts = Date.now();
         var meta = { 0: { completedAt: ts, late: late }, 1: { completedAt: ts, late: late }, 2: { completedAt: ts, late: late }, 3: { completedAt: ts, late: late } };
-        await C.db.set(sub, { 0: true, 1: true, 2: true, 3: true, _meta: meta });
-      } else await C.db.del(sub);
+        /* 평탄 multi-path PATCH — 날짜 노드 0~3·_meta 와 _todayBible/<ymd> 를 한 번에 기록 */
+        var patchOn = {};
+        patchOn[ymd + '/0'] = true; patchOn[ymd + '/1'] = true; patchOn[ymd + '/2'] = true; patchOn[ymd + '/3'] = true;
+        patchOn[ymd + '/_meta'] = meta;
+        if (hasTb) patchOn['_todayBible/' + ymd] = true;
+        await C.db.patch(base, patchOn);
+      } else {
+        /* 평탄 multi-path PATCH null — 날짜 노드와 _todayBible/<ymd> 함께 해제 */
+        var patchOff = {};
+        patchOff[ymd] = null;
+        if (hasTb) patchOff['_todayBible/' + ymd] = null;
+        await C.db.patch(base, patchOff);
+      }
       if (on && late) C.toast(LATE_TOAST, 'info');
-      else C.toast(on ? '4본문 모두 읽음으로 체크했습니다.' : '전체 체크를 해제했습니다.', on ? 'success' : 'info');
+      else C.toast(on ? reqN + '본문 모두 읽음으로 체크했습니다.' : reqN + '본문 체크를 해제했습니다.', on ? 'success' : 'info');
       M.refreshViews();
       return true;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
@@ -2136,16 +2164,20 @@
     C.rangeDays(first, last).forEach(function (dt) {
       var refs = M.refsOf(dt, ukey); var st = refs ? M.mcheyneState(ukey, dt) : [false, false, false, false];
       var c = st.filter(Boolean).length;
-      var lateAll = c === 4 && !M.mcheyneDayOnTime(ukey, dt);
-      var cls = 'cal-cell' + (dt === sel ? ' sel' : '') + (dt === today ? ' today' : '') + (c === 4 ? ' done' : '') + (lateAll ? ' late' : '') + (!refs ? ' noref' : '') + (dt > today ? ' future' : '');
-      var dots = refs ? '<span class="cal-dots">' + st.map(function (b) { return '<i class="' + (b ? 'on' : '') + '"></i>'; }).join('') + '</span>' : '<span class="cal-dots noref">–</span>';
+      /* 1225-69: 오늘의 성경이 있는 날은 맥체인 4 + 오늘의 성경 1 = 5본문 완료 기준(점 5개) */
+      var tbItem = M.todayBibleOf(dt);
+      var tbOk = tbItem ? M.todayBibleState(ukey, dt) : false;
+      var dayDone = c === 4 && (!tbItem || tbOk);
+      var lateAll = dayDone && !M.mcheyneDayOnTime(ukey, dt);
+      var cls = 'cal-cell' + (dt === sel ? ' sel' : '') + (dt === today ? ' today' : '') + (dayDone ? ' done' : '') + (lateAll ? ' late' : '') + (!refs ? ' noref' : '') + (dt > today ? ' future' : '');
+      var dots = refs ? '<span class="cal-dots">' + st.map(function (b) { return '<i class="' + (b ? 'on' : '') + '"></i>'; }).join('') + (tbItem ? '<i class="tb' + (tbOk ? ' on' : '') + '"></i>' : '') + '</span>' : '<span class="cal-dots noref">–</span>';
       cells.push('<button type="button" class="' + cls + '"' + (dt > today ? ' disabled' : '') + ' onclick="TG.missions.setMcDate(\'' + dt + '\')"><span class="cal-d">' + C.parseYmd(dt).getDate() + '</span>' + dots + '</button>');
     });
     var pm = monthStr.split('-');
     return '<div class="calendar" id="mcCalWrap">' +
       '<div class="cal-head"><button type="button" class="icon-btn" onclick="TG.missions.calMove(-1)" aria-label="이전 달">◀</button><b>' + pm[0] + '년 ' + (+pm[1]) + '월</b><button type="button" class="icon-btn" onclick="TG.missions.calMove(1)" aria-label="다음 달">▶</button></div>' +
       '<div class="cal-grid">' + ['일', '월', '화', '수', '목', '금', '토'].map(function (w, ix) { return '<div class="cal-w' + (ix === 0 ? ' sun' : (ix === 6 ? ' sat' : '')) + '">' + w + '</div>'; }).join('') + cells.join('') + '</div>' +
-      '<div class="foot-note">점 4개 = 그날 4본문 · 모두 채워지면 완료(초록)</div>' +
+      '<div class="foot-note">점 = 그날 본문(맥체인 4 + 오늘의 성경 1, 있는 날만 점 5개) · 모두 채워지면 완료(초록)</div>' +
       '</div>';
   };
 
@@ -2535,7 +2567,7 @@
           '<span class="fine-amt' + (m.fine > 0 ? ' has' : '') + '">' + C.won(m.fine) + '</span></div>';
       }).join('');
       return '<div class="card fine-card" data-user="' + C.esc(u.key) + '">' +
-        '<div class="card-head"><div class="fine-name"><b>' + C.esc(u.name || u.id) + '</b> ' + C.roleBadge(u.role) + '<div class="muted small">맥체인 ' + prog.done + '/365일 (' + prog.pct + '%)</div></div>' +
+        '<div class="card-head"><div class="fine-name"><b>' + C.esc(u.name || u.id) + '</b> ' + C.roleBadge(u.role) + '<div class="muted small">성경읽기 ' + prog.done + '/365일 (' + prog.pct + '%)</div></div>' +
         '<div class="fine-total">' + C.won(u.totalFine) + '</div></div>' +
         settleRowHtml(u) +
         rows +
@@ -2564,7 +2596,7 @@
       '</details>';
 
     /* 최근 수행 요약 피드 — 전체 글은 내 미션 탭 조각말씀·감사일기 팝업에서 모아 본다 (역할 분리) */
-    var kinds = [['all', '전체'], ['piece', '조각말씀'], ['mcheyne', '맥체인'], ['thanks', '감사일기'], ['prayer', '기도']];
+    var kinds = [['all', '전체'], ['piece', '조각말씀'], ['mcheyne', '성경읽기'], ['thanks', '감사일기'], ['prayer', '기도']];
     var fk = M.feedKind || 'all';
     var feedBtns = '<div class="chip-row">' + kinds.map(function (k) {
       return '<button type="button" class="chip' + (fk === k[0] ? ' active' : '') + '" onclick="TG.missions.setFeed(\'' + k[0] + '\')">' + k[1] + '</button>';
@@ -2617,7 +2649,7 @@
       '<li><b>일별 미션</b>: 기준일~어제까지 지나간 날마다 성공/실패 판정, 오늘은 <b>진행 중</b>(벌금 미부과).</li>' +
       '<li><b>주별 미션</b>: 그 주(월~일)에 <b>목표 횟수(주 N회)</b> 이상 서로 다른 날 완료하면 성공. 부족한 횟수만큼 벌금(1회당 벌금). 이번 주는 <b>진행 중</b>(미부과).</li>' +
       '<li><b>마감</b>: 매일 미션은 그날 <b>밤 12시(23:59)</b>, 주 N회 미션은 <b>일요일 밤 12시(23:59)</b> 마감. 지난 날 뒤늦게 체크·등록해도 진도·기록은 남지만 <b>지각</b> 표시와 함께 벌금이 부과됩니다.</li>' +
-      '<li>맥체인은 그날 <b>4본문을 모두</b> 읽어야 성공(주 N회 모드에서는 한 주에 목표 횟수만큼 4본문 완료 시 성공) · 기도는 10분 타이머 완료 기록이 있으면 성공 · <b>조각말씀·기도·감사일기는 하루에 여러 번 기록해도 인정은 1일 1회</b>(글·기록은 모두 보관).</li>' +
+      '<li><b>성경읽기</b>는 그날 <b>맥체인 4본문</b>과 <b>오늘의 성경</b>(2026-12-28~2027-08-02) 1본문까지 <b>5본문을 모두</b> 읽어야 성공(오늘의 성경이 없는 날은 맥체인 4본문 완료로 성공 · 주 N회 모드에서는 한 주에 목표 횟수만큼 완료 시 성공) · 기도는 10분 타이머 완료 기록이 있으면 성공 · <b>조각말씀·기도·감사일기는 하루에 여러 번 기록해도 인정은 1일 1회</b>(글·기록은 모두 보관).</li>' +
       '<li>벌금 = 실패 횟수 × 미션별 벌금(기본 1,000원) · 시작 기준일(' + rep.startDate + ') 이전은 계산하지 않습니다.</li>' +
       '<li><b>누적 합산</b>: 기준일(' + rep.startDate + ')부터 오늘까지 <b>연도가 바뀌어도</b> 모든 해의 실패·벌금을 합쳐 누적하며, 본인 정산 완료·미정산분도 모든 연도 정산 기록을 합산합니다.</li></ul></div>' +
       '<div class="card feed-card"><div class="card-head"><div class="card-title">📋 최근 수행 요약</div><span class="muted small">' + items.length + '건' + (items.length > FEED_MAX ? ' 중 최근 ' + FEED_MAX + '건' : '') + '</span></div>' + feedBtns + '<div class="feed-list" id="feedList">' + feed + '</div>' +
@@ -2681,7 +2713,7 @@
       '</div>' +
       rows +
       (can ? '<div class="btn-row"><button type="button" class="btn primary" id="cfgSaveBtn" onclick="TG.missions.saveConfig()">설정 저장</button></div>' : '') +
-      '<div class="foot-note">기본값: 조각말씀 매일(주 7회) · 맥체인 매일 · 감사일기 주 1회 · 기도 10분 매일, 벌금 각 1,000원. <b>주 1~6회</b>로 바꾸면 한 주(월~일)에 서로 다른 날 그 횟수 이상 기록해야 성공하며, 부족한 횟수만큼 벌금이 붙습니다. 하루에 여러 번 기록해도 미션 인정은 1회입니다.</div>' +
+      '<div class="foot-note">기본값: 조각말씀 매일(주 7회) · 성경읽기 매일 · 감사일기 주 1회 · 기도 10분 매일, 벌금 각 1,000원. <b>주 1~6회</b>로 바꾸면 한 주(월~일)에 서로 다른 날 그 횟수 이상 기록해야 성공하며, 부족한 횟수만큼 벌금이 붙습니다. 하루에 여러 번 기록해도 미션 인정은 1회입니다.</div>' +
       '</div>' +
       M.mcPeriodHtml() +
       M.renderParticipantsCard();
