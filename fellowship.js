@@ -733,6 +733,7 @@
     root.innerHTML = '<div class="page">' + seg + body + '</div>';
     if (type === 'monthly') F.fmInitSheet();
     else if (type === 'dept' && window.TGPoster && TGPoster.fitStatic) TGPoster.fitStatic(root);
+    if (C.editGuard) { try { C.editGuard.scan(root); } catch (e0) {} }
   };
 
   F.sectionHtml = function (type) {
@@ -911,7 +912,7 @@
     var evBtn = F.eventBtnHtml(e, opt && opt.officer, true);
     var imgBtn = '<button type="button" class="mini-btn fp-card-img" id="fPosterImg_' + C.esc(e.id) + '" title="포스터 이미지로 저장" onclick="TG.fellowship.saveCardPoster(\'' + F.jsq(e.id) + '\',this)">🖼 저장</button>';
     var editBtn = (opt && opt.canEdit)
-      ? '<button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'dept\',\'' + C.esc(e.id) + '\')">✏️ 수정</button>' +
+      ? '<button type="button" class="mini-btn" id="fEditDept_' + C.esc(e.id) + '" data-eg-ref="fellowship:' + C.esc(e.id) + '" data-eg-label="수정하기" onclick="TG.fellowship.startEdit(\'dept\',\'' + F.jsq(e.id) + '\')">수정하기</button>' +
         '<button type="button" class="mini-btn danger" title="삭제" aria-label="삭제" onclick="TG.fellowship.confirmDelete(\'dept\',\'' + C.esc(e.id) + '\')">🗑</button>'
       : '';
     return '<div class="fcard-poster" id="fCardPoster_' + C.esc(e.id) + '">' + poster + '</div>' +
@@ -977,7 +978,7 @@
         '<span class="entry-acts">' +
         /* 1225-54: 심방교제 — 밴드 붙여넣기용으로 정리한 글을 한 번에 복사 */
         (type === 'visit' ? '<button type="button" class="mini-btn f-visit-copy" id="fVisitCopy_' + C.esc(e.id) + '" title="밴드에 붙여넣을 심방 기록 복사" onclick="TG.fellowship.copyVisit(\'' + C.esc(e.id) + '\')">📋 복사</button>' : '') +
-        evBtn + (canEdit ? '<button type="button" class="mini-btn" onclick="TG.fellowship.openForm(\'' + type + '\',\'' + C.esc(e.id) + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button>' : '') +
+        evBtn + (canEdit ? '<button type="button" class="mini-btn" id="fEdit_' + C.esc(e.id) + '" data-eg-ref="fellowship:' + C.esc(e.id) + '" data-eg-label="수정하기" onclick="TG.fellowship.startEdit(\'' + type + '\',\'' + F.jsq(e.id) + '\')">수정하기</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button>' : '') +
         '</span>' +
         '</div>';
       /* 1225-54: 임원교제 카드 — 설정한 태그 색으로 왼쪽 컬러 띠·제목 앞 점을 칠한다 */
@@ -1023,7 +1024,7 @@
 
   F.refreshList = function (type) {
     var box = C.$('fList_' + type);
-    if (box) { box.innerHTML = F.listHtml(type); if (type === 'dept' && window.TGPoster && TGPoster.fitStatic) TGPoster.fitStatic(box); }
+    if (box) { box.innerHTML = F.listHtml(type); if (type === 'dept' && window.TGPoster && TGPoster.fitStatic) TGPoster.fitStatic(box); if (C.editGuard) { try { C.editGuard.scan(box); } catch (e0) {} } }
     // 헤더 건수 갱신
     var sec = box ? box.closest('.f-section') : null;
     if (sec) { var sub = sec.querySelector('.card-sub'); if (sub) { var t = F.TYPES[type]; sub.textContent = t.sub + ' · ' + F.filtered(type).length + '건'; } }
@@ -1253,8 +1254,11 @@
     if (!C.auth.isOfficer()) { C.toast('교제록 작성·수정은 임원 이상만 할 수 있습니다.', 'info'); return; }
     /* 1225-63: 연결된 일정(eventId) 없는 새 기록 생성 차단 — 코드·콘솔에서 직접 불러도 막고 안내한다 */
     if (!id && !F.canCreateNew(preset)) { C.toast(F.NO_EVENT_MSG, 'info'); return; }
-    /* 1225-49: 부서 교제록은 별도 폼 모달 없이 통합 포스터 화면 하나로 바로 연다 (새 기록·수정·포스터 모두 같은 화면) */
-    if (type === 'dept') { F.openDeptUnified(id, preset); return; }
+    /* 1225-49 → 1225-73: 부서 교제록은 통합 포스터 화면. 기존 기록 수정은 반드시 수정 잠금을 먼저 잡는다 */
+    if (type === 'dept') {
+      if (id) { F.startEdit('dept', id); return; }
+      F.openDeptUnified(null, preset); return;
+    }
     preset = (preset && typeof preset === 'object' && !Array.isArray(preset)) ? preset : null;
     var e = id ? (C.data.together_fellowship || {})[id] : null;
     var draftKey = F.draftKeyFor(type, id || null, preset && preset.eventId);
@@ -1272,6 +1276,9 @@
       : F.officerTypeFromTitle(draft.officerType || draft.title))) || baseOfficerType) : '';
     F.form = {
       type: type, id: id || null,
+      ref: id ? ('fellowship:' + id) : null,
+      baseUpdatedAt: id && e ? Number(e.updatedAt || 0) : 0,
+      editMode: !!id,
       officerType: initOfficerType,
       people: initPeople,
       /* 1225-54: 임원교제·심방교제도 사진 첨부(최대 4장 · 작게 압축해 together_fellowship/<id>/photos 에 저장) */
@@ -1341,11 +1348,64 @@
       /* 1225-61: 연결된 일정 표시(📅 M/D (요일) 제목) + 교체·연동 해제 버튼 + 미연결/교체 시 선택 드롭다운 */
       '<div class="f-evlink-wrap" id="fEventLinkBox">' + F.formLinkBoxHtml() + '</div>' +
       (draft ? '<div class="foot-note" id="fDraftNote">💾 임시저장된 내용을 불러왔어요. <button type="button" class="linklike" id="fDraftClear" onclick="TG.fellowship.clearDraft()">임시저장 지우기</button></div>' : '') +
-      '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button>' +
+      '<div class="modal-actions"><button type="button" class="btn ghost" id="fCancelBtn" onclick="' + (id ? 'TG.fellowship.cancelEdit()' : 'TG.closeModal()') + '">취소</button>' +
       /* 1225-53: 포스터 기능은 부서교제록에만 — 임원교제·심방교제 폼에는 포스터 버튼 없음 */
-      '<button type="button" class="btn primary" id="fSaveBtn" onclick="TG.fellowship.saveForm()">' + (id ? '수정 저장' : '저장') + '</button></div>';
-    C.modal((id ? '✏️ ' : '➕ ') + t.label, html, { wide: true, onClose: function () { F.saveDraft(); } });
+      '<button type="button" class="btn primary" id="fSaveBtn" onclick="TG.fellowship.saveForm()">' + (id ? '수정 완료' : '저장') + '</button></div>';
+    C.modal((id ? '✏️ ' : '➕ ') + t.label, html, { wide: true, onClose: function () { F.saveDraft(); F._releaseFormLock(); } });
     F.bindDraftAutosave();
+    if (id && C.editGuard) {
+      F._formRef = F.form.ref;
+      F._formBase = F.form.baseUpdatedAt;
+      if (!C.editGuard.isHeld(F._formRef)) {
+        C.editGuard.acquire(F._formRef, { baseUpdatedAt: F._formBase }).then(function (res) {
+          if (!res || !res.ok) F._applyLockedForm(F._formRef, res && res.lock);
+        });
+      }
+    } else { F._formRef = null; F._formBase = 0; }
+  };
+  F._formRef = null; F._formBase = 0;
+  F._releaseFormLock = function () {
+    if (F._formRef && C.editGuard) { try { C.editGuard.release(F._formRef); } catch (e) {} }
+    F._formRef = null; F._formBase = 0;
+  };
+  F._applyLockedForm = function (ref, lock) {
+    if (typeof document === 'undefined' || !document.querySelector) return;
+    var box = document.querySelector('#modalRoot .modal-box'); if (!box) return;
+    var body = box.querySelector('.modal-body');
+    if (body && !C.$('egLockBanner')) {
+      var b = document.createElement('div'); b.id = 'egLockBanner'; b.className = 'eg-lock-banner';
+      b.textContent = C.editGuard.lockLabel(lock || { by: '다른 사용자' });
+      body.insertBefore(b, body.firstChild);
+    }
+    Array.prototype.forEach.call(box.querySelectorAll('input, textarea, select, button'), function (el) {
+      if (el.classList.contains('modal-x') || el.id === 'fCancelBtn') return;
+      el.disabled = true;
+    });
+    var sb = C.$('fSaveBtn'); if (sb) sb.disabled = true;
+  };
+  F.cancelEdit = function () {
+    if (!F.form) { try { C.closeModal(); } catch (e) {} return; }
+    if (F.form.id && F.form.draftKey && C.lsDel) C.lsDel(F.form.draftKey);
+    F._releaseFormLock();
+    F.form = null;
+    try { C.closeModal(); } catch (e) {}
+    F.renderCurrent();
+  };
+  F.startEdit = async function (type, id, opts) {
+    if (!C.auth.isOfficer()) { C.toast('교제록 작성·수정은 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    var e = id ? ((C.data.together_fellowship || {})[id]) : null;
+    if (!e) { C.toast('교제록을 찾을 수 없습니다.', 'error'); return false; }
+    type = type || e.type || 'dept';
+    var ref = 'fellowship:' + id;
+    var res = C.editGuard.isHeld(ref) ? { ok: true } : await C.editGuard.acquire(ref, { baseUpdatedAt: Number(e.updatedAt || 0) });
+    if (!res || !res.ok) {
+      if (res && res.lock) { C.editGuard.markLocked(ref, res.lock); C.toast(C.editGuard.lockLabel(res.lock), 'info'); }
+      else C.toast('수정 잠금을 얻지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error');
+      return false;
+    }
+    if (type === 'dept') F.openPoster({ id: id, type: 'dept', editMode: true, _lockHeld: true });
+    else F.openForm(type, id);
+    return true;
   };
   /* 1225-53 → 1225-54: 임원교제 태그 선택 — 이름(또는 태그 id)을 받아 F.form.officerType 에 이름을 둔다 */
   F.setOfficerType = function (tp) {
@@ -1414,12 +1474,14 @@
     F.saveDraft();
   };
 
-  F.saveForm = async function () {
+  F.saveForm = async function (force) {
     try {
       if (!F.form) return;
       var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
       var date = C.val('fDate'), place = C.val('fPlace'), body = C.val('fBody');
       var type = F.form.type, id = F.form.id;
+      var ref = id ? ('fellowship:' + id) : null;
+      var prevRec = id ? C.clone((C.data.together_fellowship || {})[id] || null) : null;
       /* 1225-53: 임원교제 제목 = 선택한 종류(3종). 나머지는 기존 제목 입력칸 그대로 */
       var title = type === 'officer'
         ? (F.OFFICER_TYPES.indexOf(F.form.officerType) >= 0 ? F.form.officerType : F.OFFICER_DEFAULT)
@@ -1450,6 +1512,26 @@
         if (eventTypeId && !evTypes.some(function (t) { return t.id === eventTypeId; })) eventTypeId = evTypes.length ? evTypes[0].id : '';
       }
       var btn = C.$('fSaveBtn'); if (btn) btn.disabled = true;
+      if (id && C.editGuard) {
+        var base = (F._formBase != null && F._formBase !== undefined) ? F._formBase : Number((prevRec && prevRec.updatedAt) || 0);
+        var lr = C.editGuard.isHeld(ref) ? { ok: true } : await C.editGuard.acquire(ref, { baseUpdatedAt: base });
+        if (!lr || !lr.ok) {
+          F._applyLockedForm(ref, lr && lr.lock);
+          if (lr && lr.lock) C.toast(C.editGuard.lockLabel(lr.lock), 'info');
+          else { if (!(lr && lr.code)) C.toast('수정 잠금을 얻지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error'); var b0 = C.$('fSaveBtn'); if (b0) b0.disabled = false; }
+          return;
+        }
+        if (!force) {
+          var cf = await C.editGuard.checkConflict(ref, base);
+          if (cf.conflict) {
+            var choice = await C.editGuard.promptConflict();
+            if (choice === 'cancel') { var b1 = C.$('fSaveBtn'); if (b1) b1.disabled = false; return; }
+            if (choice === 'reload') { await F.reloadAfterConflict(); return; }
+            if (cf.remote) prevRec = C.clone(cf.remote);
+          }
+        }
+        if (prevRec) await C.editGuard.saveBackup(ref, prevRec, me);
+      }
       /* 1225-54: 임원교제·심방교제는 사진(최대 4장 · 압축 data URL)도 함께 저장 */
       var photos = F.entryPhotos({ photos: (F.form.photos || []) });
       if (id) {
@@ -1487,7 +1569,8 @@
           if (type === 'dept') await F.syncRecordContentToEvent(rec, newEventId, type);
         }
       }
-      if (C.lsDel) C.lsDel(F.form.draftKey);
+      if (C.lsDel && F.form.draftKey) C.lsDel(F.form.draftKey);
+      F._releaseFormLock();
       F.form = null;
       C.closeModal();
       F.renderCurrent();
@@ -1495,6 +1578,15 @@
       if (!e.code) C.toast(e.message || '오류', 'error');
       var b = C.$('fSaveBtn'); if (b) b.disabled = false;
     }
+  };
+
+  F.reloadAfterConflict = async function () {
+    F._releaseFormLock();
+    if (F.form) { F.form = null; try { C.closeModal(); } catch (e) {} }
+    try { if (window.TGPoster && TGPoster.close) TGPoster.close(); } catch (e) {}
+    try { if (C.db && C.db.load) await C.db.load(); } catch (e) {}
+    try { if (C.refreshUI) C.refreshUI(); F.renderCurrent(); } catch (e) {}
+    C.toast('최신 내용을 불러왔습니다.', 'info');
   };
 
   /* ---------- 1225-48: 교제록 포스터 ----------
@@ -1726,6 +1818,12 @@
     if (!id && !F.canCreateNew(seed)) { C.toast(F.NO_EVENT_MSG, 'info'); return; }
     var me = C.auth.me();
     var canSave = orig ? (C.auth.isOfficer() || !!(me && orig.authorKey === me.key)) : C.auth.isOfficer();
+    var editMode = !!(draft && draft.editMode) || !orig;
+    /* 1225-73: 기존 기록은 수정 권한이 있고 잠금을 잡은 뒤에만 편집 화면을 연다. 권한 없으면 읽기 전용으로 연다. */
+    if (orig && C.editGuard && canSave && !C.editGuard.isHeld('fellowship:' + id) && !(draft && draft._lockHeld)) {
+      F.startEdit('dept', id); return;
+    }
+    if (orig && !canSave) editMode = false;
     var unified = true;   /* 1225-49/53: 부서 교제록만 언제나 통합 포스터 화면 */
     var entry = F.posterEntry(type, orig, seed);
     var roster = F.peoplePoolFor(type).slice();
@@ -1735,8 +1833,8 @@
     addRoster(orig && orig.people); addRoster(seed && seed.people);
     var opt = {
       entry: entry, id: id || null, roster: roster,
-      defaultOrg: F.defaultOrg(type), canSave: !!canSave,
-      saveLabel: orig ? '💾 수정 저장' : '💾 교제록 저장',
+      defaultOrg: F.defaultOrg(type), canSave: !!canSave, editMode: editMode,
+      saveLabel: orig ? (editMode ? '수정 완료' : '💾 수정 저장') : '💾 교제록 저장',
       onSave: function (fields) { return F.savePoster(id || null, type, fields, seed, orig); },
       onSaved: function (savedId) {
         /* 폼의 「🖼 포스터」에서 넘어왔고 저장까지 했으면 폼을 닫고 임시저장을 지운다.
@@ -1761,9 +1859,9 @@
     };
     if (unified) {
       opt.unifiedDept = true;
-      opt.title = orig ? '✏️ 부서 교제록' : '➕ 부서 교제록';
+      opt.title = orig ? (editMode ? '✏️ 부서 교제록' : '부서 교제록') : '➕ 부서 교제록';
       opt.defaultOrg = F.DEPT_DEFAULT;
-      opt.saveLabel = '💾 저장';
+      opt.saveLabel = orig ? (editMode ? '수정 완료' : '💾 저장') : '💾 저장';
       opt.memberPool = F.peoplePool();
       opt.memberGenders = F.memberGenderMap(opt.memberPool);
       opt.attendanceFor = F.attendanceFor;   /* 1225-50: 같은 날짜 출석부 참석자 자동 연동 */
@@ -1781,7 +1879,10 @@
       opt.getEventId = function () { return posterLink.pendingId || ''; };
       opt.linkedEventId = posterLink.pendingId;
       opt.eventLinkHtml = F.posterLinkBoxHtml();
-      opt.onClose = function () { if (F._posterLink === posterLink) F._posterLink = null; };
+      opt.onClose = function (savedOk) {
+        if (F._posterLink === posterLink) F._posterLink = null;
+        if (!savedOk && orig && editMode && C.editGuard) { try { C.editGuard.release('fellowship:' + id); } catch (e0) {} }
+      };
       /* 기도 부탁 자동완성에는 참석자로 적은 이름도 넣는다 */
       var nsx = F.nameState(entry.names, entry.names2);
       addRoster(nsx.b); addRoster(nsx.s);
@@ -1867,6 +1968,25 @@
     }
     return (async function () {
       if (orig) {
+        var lockRef = 'fellowship:' + id;
+        var base = Number(orig.updatedAt || 0);
+        if (C.editGuard) {
+          var lr = C.editGuard.isHeld(lockRef) ? { ok: true } : await C.editGuard.acquire(lockRef, { baseUpdatedAt: base });
+          if (!lr || !lr.ok) {
+            var le = new Error(lr && lr.lock ? C.editGuard.lockLabel(lr.lock) : '수정 잠금을 얻지 못했습니다.'); le.egCancel = true; throw le;
+          }
+          var prevRec = C.clone(orig);
+          if (!fields || !fields.__egForce) {
+            var cf = await C.editGuard.checkConflict(lockRef, base);
+            if (cf.conflict) {
+              var choice = await C.editGuard.promptConflict();
+              if (choice === 'cancel') { var ce = new Error('cancel'); ce.egCancel = true; throw ce; }
+              if (choice === 'reload') { await F.reloadAfterConflict(); var re = new Error('reload'); re.egCancel = true; throw re; }
+              if (cf.remote) prevRec = C.clone(cf.remote);
+            }
+          }
+          await C.editGuard.saveBackup(lockRef, prevRec, me);
+        }
         rec.updatedAt = Date.now(); rec.updatedBy = me.name || me.id;
         /* 1225-61: 교제록 내용은 평탄 multi-path 키로 저장 — 일정 연결(eventId)은 아래 전용 평탄 PATCH */
         var flat = {};
@@ -1877,6 +1997,7 @@
         if (oldEventId !== newEventId) await F.applyEventLinkPatch(id, oldEventId, newEventId);
         /* 1225-62: 부서교제록에 적은 순수 교제내용 → 연결 일정 fellowshipNote 평탄 PATCH (부서교제만 양방향 연동) */
         if (newEventId) await F.syncRecordContentToEvent(rec, newEventId, 'dept');
+        if (C.editGuard) { try { await C.editGuard.release(lockRef); } catch (e1) {} }
         C.toast('수정되었습니다.', 'success');
         return id;
       }
@@ -1934,6 +2055,7 @@
      · 열람 전원 · 저장/다시 불러오기는 오너/관리자/임원. */
   F.MONTHLY_PATH = 'together_meta/monthly_fellowship';
   F.monthlyYm = '';
+  F.monthlyEdit = null;
   function fmPad(n) { return (n < 10 ? '0' : '') + n; }
   function fmYmd(dt) { return dt.getFullYear() + '-' + fmPad(dt.getMonth() + 1) + '-' + fmPad(dt.getDate()); }
   function fmNextDay(ds) { var y = +ds.slice(0, 4), m = +ds.slice(5, 7) - 1, d = +ds.slice(8, 10); var dt = new Date(y, m, d); dt.setDate(dt.getDate() + 1); return fmYmd(dt); }
@@ -2882,21 +3004,75 @@
       days: days, weeks: weeks
     };
   };
-  F._fmNoteRowHtml = function (i, val, can) {
+  F.isMonthlyEditing = function (ym) {
+    return !!(F.monthlyEdit && F.monthlyEdit.ym === (ym || F.monthlyYmGet()));
+  };
+  F._fmSnapshot = function () {
+    var vals = {};
+    F.FM_FIELDS.forEach(function (f) { var el = C.$(f.id); vals[f.id] = el ? String(el.value || '') : ''; });
+    var notes = [];
+    if (typeof document !== 'undefined' && document.querySelectorAll) {
+      Array.prototype.forEach.call(document.querySelectorAll('.fm-note-in'), function (el) { notes.push(String(el.value || '')); });
+    }
+    return { vals: vals, notes: notes };
+  };
+  F._fmRestoreSnapshot = function (snap) {
+    if (!snap) return;
+    F.FM_FIELDS.forEach(function (f) {
+      var el = C.$(f.id); if (!el) return;
+      el.value = (snap.vals && snap.vals[f.id] != null) ? snap.vals[f.id] : '';
+      F.fmGrow(el);
+    });
+    if (Array.isArray(snap.notes)) F._fmRenderNotes(snap.notes);
+    F.fmUpdateCounts();
+  };
+  F.fmCanEdit = function () {
+    return !!(C.auth.isOfficer() && F.isMonthlyEditing(F.monthlyYmGet()));
+  };
+  F.startMonthlyEdit = async function () {
+    if (!C.auth.isOfficer()) { C.toast('월간교제록 수정은 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    var ym = F.monthlyYmGet();
+    if (F.isMonthlyEditing(ym)) return true;
+    var ref = 'monthly:' + ym;
+    var meta = F.monthlyMeta(ym);
+    var base = Number(meta.updatedAt || 0);
+    var snap = F._fmSnapshot();
+    var res = C.editGuard.isHeld(ref) ? { ok: true } : await C.editGuard.acquire(ref, { baseUpdatedAt: base });
+    if (!res || !res.ok) {
+      if (res && res.lock) { C.editGuard.markLocked(ref, res.lock); C.toast(C.editGuard.lockLabel(res.lock), 'info'); }
+      else C.toast('수정 잠금을 얻지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error');
+      return false;
+    }
+    F.monthlyEdit = { ym: ym, ref: ref, baseUpdatedAt: base, snapshot: snap, prevRecord: C.clone(meta) };
+    F.render(C.$('app'));
+    F._fmRestoreSnapshot(snap);
+    return true;
+  };
+  F.cancelMonthlyEdit = async function () {
+    var st = F.monthlyEdit; if (!st) return false;
+    var snap = st.snapshot, ref = st.ref;
+    F.monthlyEdit = null;
+    if (C.editGuard) { try { await C.editGuard.release(ref); } catch (e) {} }
+    F.render(C.$('app'));
+    F._fmRestoreSnapshot(snap);
+    return true;
+  };
+  F._fmNoteRowHtml = function (i, val, editable) {
     return '<div class="fm-note-row"><span class="fm-note-no">' + (i + 1) + ')</span>' +
-      '<input class="fm-note-in" id="fmNote' + i + '" type="text" value="' + C.esc(val || '') + '"' + (can ? '' : ' disabled') + '>' +
-      (can ? '<button type="button" class="fm-noprint fm-note-del" title="줄 삭제" aria-label="줄 삭제" onclick="TG.fellowship.fmDelNote(' + i + ')">×</button>' : '') + '</div>';
+      '<input class="fm-note-in" id="fmNote' + i + '" type="text" value="' + C.esc(val || '') + '"' + (editable ? '' : ' disabled') + '>' +
+      (editable ? '<button type="button" class="fm-noprint fm-note-del" title="줄 삭제" aria-label="줄 삭제" onclick="TG.fellowship.fmDelNote(' + i + ')">×</button>' : '') + '</div>';
   };
   F.fmNotesValues = function () {
     return Array.prototype.map.call(document.querySelectorAll('.fm-note-in'), function (el) { return String(el.value || '').trim(); });
   };
   F._fmRenderNotes = function (vals) {
     var box = C.$('fmNotes'); if (!box) return;
-    var can = C.auth.isOfficer();
-    box.innerHTML = vals.map(function (v, i) { return F._fmNoteRowHtml(i, v, can); }).join('');
+    var editable = F.fmCanEdit();
+    box.innerHTML = vals.map(function (v, i) { return F._fmNoteRowHtml(i, v, editable); }).join('');
   };
-  F.fmAddNote = function () { var v = F.fmNotesValues(); v.push(''); F._fmRenderNotes(v); };
+  F.fmAddNote = function () { if (!F.fmCanEdit()) return; var v = F.fmNotesValues(); v.push(''); F._fmRenderNotes(v); };
   F.fmDelNote = function (i) {
+    if (!F.fmCanEdit()) return;
     var v = F.fmNotesValues();
     if (v.length <= 1) v = ['']; else v.splice(i, 1);
     F._fmRenderNotes(v);
@@ -2957,6 +3133,7 @@
   };
   F.reloadMonthly = function () {
     if (!C.auth.isOfficer()) { C.toast('달력에서 다시 불러오기는 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    if (!F.isMonthlyEditing(F.monthlyYmGet())) { C.toast('먼저 수정하기를 눌러 주세요.', 'info'); return false; }
     var vals = F.fmAutoValues(F.monthlyYmGet());
     var hasText = false;
     F.FM_FIELDS.forEach(function (f) { var el = C.$(f.id); if (el && String(el.value || '').trim()) hasText = true; });
@@ -2976,7 +3153,9 @@
     var md = F.monthlyData(ym);
     var meta = F.monthlyMeta(ym);
     var can = C.auth.isOfficer();
-    var dis = can ? '' : ' disabled';
+    var editing = F.isMonthlyEditing(ym);
+    var editable = can && editing;
+    var dis = editable ? '' : ' disabled';
     var y = +ym.slice(0, 4), mo = +ym.slice(5, 7);
     var texts = {};
     F.FM_FIELDS.forEach(function (f) { texts[f.id] = F.fmFieldText(meta, md, f); });
@@ -2987,7 +3166,7 @@
     }
     var noteLines = String(meta.notes || '').split('\n');
     if (!noteLines.some(function (s) { return String(s).trim(); })) noteLines = ['', ''];
-    var notesHtml = noteLines.map(function (s, i) { return F._fmNoteRowHtml(i, s, can); }).join('');
+    var notesHtml = noteLines.map(function (s, i) { return F._fmNoteRowHtml(i, s, editable); }).join('');
     var weeksHtml = md.weeks.map(function (w) {
       return '<tr><th class="fm-wk">' + C.esc(w.label) + '</th>' + w.cells.map(function (c) {
         if (!c.inMonth) return '<td class="fm-day fm-out"></td>';
@@ -3005,9 +3184,13 @@
           '<button type="button" class="mini-btn fm-navb" id="fmNext" aria-label="다음 달" onclick="TG.fellowship.shiftMonthly(1)">▶</button>' +
         '</div>' +
         '<div class="fm-tools">' +
-          (can ? '<button type="button" class="btn small ghost" id="fmReload" title="달력·교제록에서 5개 칸을 다시 불러옵니다" onclick="TG.fellowship.reloadMonthly()">↻ 달력에서 다시 불러오기</button>' : '') +
+          (editable ? '<button type="button" class="btn small ghost" id="fmReload" title="달력·교제록에서 5개 칸을 다시 불러옵니다" onclick="TG.fellowship.reloadMonthly()">↻ 달력에서 다시 불러오기</button>' : '') +
           '<button type="button" class="btn small ghost" id="fmPrint" onclick="TG.fellowship.printMonthly()">🖨 인쇄 / PDF 저장</button>' +
-          (can ? '<button type="button" class="btn small primary" id="fmSave" onclick="TG.fellowship.saveMonthly()">💾 저장</button>' : '<span class="muted small" id="fmRo">🔒 열람 전용</span>') +
+          (can
+            ? (editing
+              ? '<span class="fm-edit-acts"><button type="button" class="btn small ghost" id="fmCancel" onclick="TG.fellowship.cancelMonthlyEdit()">취소</button><button type="button" class="btn small primary" id="fmSave" onclick="TG.fellowship.saveMonthly()">수정 완료</button></span>'
+              : '<button type="button" class="btn small primary" id="fmEditBtn" data-eg-ref="monthly:' + C.esc(ym) + '" data-eg-label="수정하기" onclick="TG.fellowship.startMonthlyEdit()">수정하기</button>')
+            : '<span class="muted small" id="fmRo">🔒 열람 전용</span>') +
         '</div>' +
       '</div>' +
       '<div class="fm-sheet" id="fmSheet">' +
@@ -3037,23 +3220,55 @@
         '<section class="fm-sec">' +
           '<div class="fm-h">○ 특이사항 및 건의사항</div>' +
           '<div class="fm-notes" id="fmNotes">' + notesHtml + '</div>' +
-          (can ? '<button type="button" class="btn small ghost fm-noprint fm-note-add" id="fmNoteAdd" onclick="TG.fellowship.fmAddNote()">+ 줄 추가</button>' : '') +
+          (editable ? '<button type="button" class="btn small ghost fm-noprint fm-note-add" id="fmNoteAdd" onclick="TG.fellowship.fmAddNote()">+ 줄 추가</button>' : '') +
         '</section>' +
       '</div>' +
     '</div>';
   };
-  F.saveMonthly = async function () {
+  F.saveMonthly = async function (force) {
     try {
       if (!C.auth.isOfficer()) { C.toast('월간교제록 저장은 임원 이상만 할 수 있습니다.', 'info'); return false; }
       var ym = F.monthlyYmGet();
+      var st = F.monthlyEdit;
+      if (!st || st.ym !== ym) { C.toast('먼저 수정하기를 눌러 주세요.', 'info'); return false; }
       var me = C.auth.me();
+      var ref = st.ref;
+      var lr = C.editGuard.isHeld(ref) ? { ok: true } : await C.editGuard.acquire(ref, { baseUpdatedAt: st.baseUpdatedAt });
+      if (!lr || !lr.ok) {
+        if (lr && lr.lock) { C.editGuard.markLocked(ref, lr.lock); C.toast(C.editGuard.lockLabel(lr.lock), 'info'); }
+        else C.toast('수정 잠금을 얻지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error');
+        return false;
+      }
+      var prevRec = st.prevRecord ? C.clone(st.prevRecord) : C.clone(F.monthlyMeta(ym));
+      if (!force) {
+        var cf = await C.editGuard.checkConflict(ref, st.baseUpdatedAt);
+        if (cf.conflict) {
+          var choice = await C.editGuard.promptConflict();
+          if (choice === 'cancel') return false;
+          if (choice === 'reload') {
+            F.monthlyEdit = null;
+            await C.editGuard.release(ref);
+            try { await C.db.load(); } catch (e0) {}
+            F.render(C.$('app'));
+            C.toast('최신 내용을 불러왔습니다.', 'info');
+            return false;
+          }
+          if (cf.remote) prevRec = C.clone(cf.remote);
+        }
+      }
+      if (prevRec && Object.keys(prevRec).length) await C.editGuard.saveBackup(ref, prevRec, me);
       var notes = F.fmNotesValues().filter(function (s) { return !!s; }).join('\n');
       var patch = {
         prevDept: C.val('fmPrevDept'), prevVisit: C.val('fmPrevVisit'),
         curDept: C.val('fmCurDept'), curVisit: C.val('fmCurVisit'), curOfficer: C.val('fmCurOfficer'),
         notes: notes, updatedAt: Date.now(), updatedBy: (me && (me.name || me.id)) || ''
       };
-      await C.db.patch(F.MONTHLY_PATH + '/' + ym, patch);
+      var flatM = {};
+      Object.keys(patch).forEach(function (k) { flatM[ym + '/' + k] = patch[k]; });
+      await C.db.patch(F.MONTHLY_PATH, flatM);
+      F.monthlyEdit = null;
+      await C.editGuard.release(ref);
+      F.render(C.$('app'));
       C.toast('월간교제록이 저장되었습니다.', 'success');
       return true;
     } catch (e) {

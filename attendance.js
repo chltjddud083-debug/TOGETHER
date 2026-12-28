@@ -435,7 +435,7 @@
       '</div></div>' +
       '</div>' +
       '<div class="card att-list" id="attMainList">' + rows + '</div>' + longHtml +
-      '<div class="foot-note">이름을 누르면 <b>참고사항(메모)</b> 팝업이 열립니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다 · 임원 이상은 <b>🚫 출석일 제외</b>로 수련회·연휴 등을 출석률 계산에서 뺄 수 있습니다</div>';
+      '<div class="foot-note">이름을 누르면 <b>부서원 정보·참고사항(메모)</b> 팝업이 열립니다 · 수정은 <b>수정하기</b>를 눌러 한 번에 저장합니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다 · 임원 이상은 <b>🚫 출석일 제외</b>로 수련회·연휴 등을 출석률 계산에서 뺄 수 있습니다</div>';
   };
 
   /* 1223-16: 날짜 ↔ 모임 버튼 양방향 호환
@@ -584,33 +584,57 @@
   /* ---------------- 1223-14: 부서원 이름 탭 → 참고사항(메모) 팝업 시트 ----------------
      저장: together_members/<memberId>/note (문자열, 빈 문자열이면 경로 삭제) · 임원 이상만 작성, 일반 부서원은 열람 전용 */
   A._noteMemberId = null;
+  A.memberEditCtx = null;
+  A._releaseMemberLock = function (id) {
+    if (!C.editGuard) return;
+    if (id) { try { C.editGuard.release('member:' + id); } catch (e) {} }
+    else if (A.memberEditCtx && A.memberEditCtx.ref) { try { C.editGuard.release(A.memberEditCtx.ref); } catch (e) {} }
+    A.memberEditCtx = null;
+  };
+  A.memberSummaryHtml = function (m) {
+    var type = A.duesTypeOf(m);
+    var status = A.isLongAbsent(m) ? ('장기결석' + (m.longAbsentReason ? ' · ' + m.longAbsentReason : '')) : (m.active === false ? '비활성' : '활성');
+    return '<div class="member-summary" id="memberSummary">' +
+      '<div><span class="ms-k">이름</span><span class="ms-v">' + C.esc(A.displayName(m)) + '</span></div>' +
+      '<div><span class="ms-k">직분 / 기수</span><span class="ms-v">' + C.esc(m.role || '—') + '</span></div>' +
+      '<div><span class="ms-k">연락처</span><span class="ms-v">' + C.esc(m.phone || '—') + '</span></div>' +
+      '<div><span class="ms-k">구원생일</span><span class="ms-v">' + C.esc(m.birth ? A.birthMd(m) : '—') + '</span></div>' +
+      '<div><span class="ms-k">회비 신분</span><span class="ms-v">' + C.esc(A.duesTypeLabel(type)) + '</span></div>' +
+      '<div><span class="ms-k">상태</span><span class="ms-v">' + C.esc(status) + '</span></div>' +
+      '</div>';
+  };
+  A._memberContactHtml = function (m) {
+    var pd = A.phoneDigits(m.phone);
+    return pd ? '<div class="member-note-contact" id="memberNoteContact">' +
+      '<a class="mini-btn contact-btn" data-contact="call" href="tel:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 전화 걸기">📞 전화</a>' +
+      '<a class="mini-btn contact-btn" data-contact="sms" href="sms:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 문자 보내기">💬 문자</a>' +
+      '</div>' : '';
+  };
+  /* 1225-73: 부서원 정보/메모는 먼저 읽기 전용으로 열고, 수정하기 → 한 창에서 정보+메모를 함께 수정한다. */
   A.openMemberNote = function (id) {
     var m = (C.data.together_members || {})[id]; if (!m) return;
     A._noteMemberId = id;
     var can = C.auth.isOfficer();
     var type = A.duesTypeOf(m);
-    var pd = A.phoneDigits(m.phone);
     var note = String(m.note || '');
-    var contact = pd ? '<div class="member-note-contact" id="memberNoteContact">' +
-      '<a class="mini-btn contact-btn" data-contact="call" href="tel:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 전화 걸기">📞 전화</a>' +
-      '<a class="mini-btn contact-btn" data-contact="sms" href="sms:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 문자 보내기">💬 문자</a>' +
-      '</div>' : '';
     var body = '<div id="memberNoteModal" class="member-note" data-mid="' + C.esc(id) + '">' +
       '<div class="member-note-top"><b class="mn-name" id="memberNoteName">' + C.esc(A.displayName(m)) + '</b>' +
       ' <span class="dues-chip dues-' + type + '" id="memberNoteType" data-dues-type="' + type + '">' + C.esc(A.duesTypeLabel(type)) + '</span></div>' +
-      contact +
-      '<label class="flabel" for="memberNoteInput">참고사항 / 메모</label>' +
-      (can
-        ? '<textarea class="input textarea member-note-textarea" id="memberNoteInput" rows="3" maxlength="300" placeholder="예: 최근 시험기간, 차량지원 가능">' + C.esc(note) + '</textarea>' +
-          '<div class="member-note-actions"><button type="button" class="btn primary small" id="memberNoteSaveBtn" onclick="TG.attendance.saveMemberNoteBtn()">저장</button>' +
-          '<button type="button" class="btn ghost small" id="memberNoteClearBtn" onclick="TG.attendance.clearMemberNoteBtn()">지우기</button>' +
-          '<button type="button" class="btn ghost small" id="memberNoteCloseBtn" onclick="TG.closeModal()">닫기</button></div>'
-        : '<div class="member-note-ro" id="memberNoteReadonly">' + (note ? C.esc(note) : '<span class="muted small">참고사항이 없습니다.</span>') + '</div>' +
-          '<div class="member-note-actions"><button type="button" class="btn ghost small" onclick="TG.closeModal()">닫기</button></div>' +
-          '<div class="muted small">🔒 메모 작성·수정은 임원 이상만 할 수 있습니다.</div>') +
+      A._memberContactHtml(m) +
+      A.memberSummaryHtml(m) +
+      '<label class="flabel">참고사항 / 메모</label>' +
+      '<div class="member-note-ro" id="memberNoteReadonly">' + (note ? C.esc(note) : '') + '</div>' +
+      '<div class="member-note-actions">' +
+        (can ? '<button type="button" class="btn primary small" id="memberNoteEditBtn" data-eg-ref="member:' + C.esc(id) + '" data-eg-label="수정하기">수정하기</button>' : '') +
+        '<button type="button" class="btn ghost small" id="memberNoteCloseBtn" onclick="TG.closeModal()">닫기</button>' +
+      '</div>' +
+      (can ? '' : '<div class="muted small">🔒 부서원 정보·메모 수정은 임원 이상만 할 수 있습니다.</div>') +
       '<div class="member-note-msg" id="memberNoteMsg"></div>' +
       '</div>';
-    C.modal('📝 ' + A.displayName(m) + ' 참고사항', body, { onClose: function () { A._noteMemberId = null; } });
+    C.modal('📝 ' + A.displayName(m) + ' 부서원 정보', body, { onClose: function () { A._releaseMemberLock(id); A._noteMemberId = null; } });
+    var eb = C.$('memberNoteEditBtn');
+    if (eb) eb.setAttribute('onclick', 'TG.attendance.startEditMember(\'' + String(id).replace(/'/g, "\\'") + '\',\'note\')');
+    if (C.editGuard) C.editGuard.scan(C.$('modalRoot'));
   };
   A._setNoteMsg = function (txt) {
     var el = C.$('memberNoteMsg'); if (el) el.textContent = txt || '';
@@ -619,6 +643,7 @@
   A.saveMemberNote = function (id, value) {
     id = id || A._noteMemberId;
     if (!C.auth.isOfficer()) { C.toast('참고사항 작성·수정은 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    if (!A.memberEditCtx || A.memberEditCtx.id !== id) { C.toast('먼저 수정하기를 눌러 주세요.', 'info'); return false; }
     var m = (C.data.together_members || {})[id]; if (!m) return false;
     var text = String(value == null ? '' : value).trim().slice(0, 300);
     var cur = String(m.note || '');
@@ -666,7 +691,7 @@
         (la && m.longAbsentReason ? '<div class="la-reason">사유: ' + C.esc(m.longAbsentReason) + '</div>' : '') +
         '<div class="muted small">' + [m.phone, m.birth ? '🎂 구원생일 ' + A.birthMd(m) : '', m.note ? '📝 ' + m.note : ''].filter(Boolean).map(C.esc).join(' · ') + '</div>' +
         contact + '</div>' +
-        '<div class="entry-acts"><button type="button" class="mini-btn" onclick="TG.attendance.openMemberForm(\'' + C.esc(m.id) + '\')">✏️ 수정</button>' +
+        '<div class="entry-acts"><button type="button" class="mini-btn" id="memberInfoBtn_' + C.esc(m.id) + '" onclick="TG.attendance.openMemberDetail(\'' + C.esc(m.id) + '\')">상세</button>' +
         (can ? '<button type="button" class="mini-btn' + (la ? ' ok' : '') + '" data-la-toggle="' + C.esc(m.id) + '" onclick="TG.attendance.toggleLongAbsent(\'' + C.esc(m.id) + '\')">' + (la ? '장기결석 해제' : '장기결석') + '</button>' : '') +
         '<button type="button" class="mini-btn ' + (m.active ? '' : 'ok') + '" onclick="TG.attendance.toggleMember(\'' + C.esc(m.id) + '\')">' + (m.active ? '⏸ 비활성' : '▶ 활성') + '</button>' +
         '<button type="button" class="mini-btn danger" onclick="TG.attendance.deleteMember(\'' + C.esc(m.id) + '\')">🗑</button></div></div>';
@@ -830,21 +855,99 @@
     document.addEventListener('pointercancel', onEnd, false);
   };
 
-  A.openMemberForm = function (id) {
+  A.openMemberForm = function (id, opts) {
     if (!C.auth.isOfficer()) { C.toast('부서원 관리는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    opts = opts || {};
+    if (!id) { A._renderMemberEditForm(null, opts); return; }
+    var m = (C.data.together_members || {})[id]; if (!m) { C.toast('부서원을 찾을 수 없습니다.', 'error'); return; }
+    if (opts.readOnly) { A._renderMemberReadOnly(id, opts); return; }
+    A._renderMemberEditForm(id, opts);
+  };
+  A.openMemberDetail = function (id) { A.openMemberForm(id, { readOnly: true }); };
+  A._renderMemberReadOnly = function (id, opts) {
+    var m = (C.data.together_members || {})[id]; if (!m) return;
+    var can = C.auth.isOfficer();
+    var type = A.duesTypeOf(m);
+    var note = String(m.note || '');
+    var body = '<div id="memberDetailModal" class="member-note" data-mid="' + C.esc(id) + '">' +
+      '<div class="member-note-top"><b class="mn-name" id="memberDetailName">' + C.esc(A.displayName(m)) + '</b>' +
+      ' <span class="dues-chip dues-' + type + '" id="memberDetailType" data-dues-type="' + type + '">' + C.esc(A.duesTypeLabel(type)) + '</span></div>' +
+      A._memberContactHtml(m) + A.memberSummaryHtml(m) +
+      '<label class="flabel">참고사항 / 메모</label>' +
+      '<div class="member-note-ro" id="memberDetailNote">' + (note ? C.esc(note) : '') + '</div>' +
+      '<div class="member-note-actions">' +
+        (can ? '<button type="button" class="btn primary small" id="memberDetailEditBtn" data-eg-ref="member:' + C.esc(id) + '" data-eg-label="수정하기">수정하기</button>' : '') +
+        '<button type="button" class="btn ghost small" onclick="TG.attendance.openMembers()">← 목록으로</button>' +
+        '<button type="button" class="btn ghost small" onclick="TG.closeModal()">닫기</button>' +
+      '</div>' +
+      (can ? '' : '<div class="muted small">🔒 부서원 정보·메모 수정은 임원 이상만 할 수 있습니다.</div>') +
+      '<div class="member-note-msg" id="memberNoteMsg"></div>' +
+      '</div>';
+    C.modal('👤 ' + A.displayName(m) + ' 부서원 정보', body, { wide: true, onClose: function () { A._releaseMemberLock(id); } });
+    var eb = C.$('memberDetailEditBtn');
+    if (eb) eb.setAttribute('onclick', 'TG.attendance.startEditMember(\'' + String(id).replace(/'/g, "\\'") + '\',\'detail\')');
+    if (C.editGuard) C.editGuard.scan(C.$('modalRoot'));
+  };
+  A._applyLockedMemberForm = function (ref, lock) {
+    if (typeof document === 'undefined' || !document.querySelector) return;
+    var box = document.querySelector('#modalRoot .modal-box'); if (!box) return;
+    var body = box.querySelector('.modal-body');
+    if (body && !C.$('egLockBanner')) {
+      var b = document.createElement('div'); b.id = 'egLockBanner'; b.className = 'eg-lock-banner';
+      b.textContent = C.editGuard.lockLabel(lock || { by: '다른 사용자' });
+      body.insertBefore(b, body.firstChild);
+    }
+    Array.prototype.forEach.call(box.querySelectorAll('input, textarea, select, button'), function (el) {
+      if (el.classList.contains('modal-x') || el.id === 'mfCancelBtn') return;
+      el.disabled = true;
+    });
+    var sb = C.$('mfSaveBtn'); if (sb) sb.disabled = true;
+  };
+  A.startEditMember = async function (id, from) {
+    if (!C.auth.isOfficer()) { C.toast('부서원 관리는 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    var m = (C.data.together_members || {})[id]; if (!m) { C.toast('부서원을 찾을 수 없습니다.', 'error'); return false; }
+    var ref = 'member:' + id;
+    var res = C.editGuard.isHeld(ref) ? { ok: true } : await C.editGuard.acquire(ref, { baseUpdatedAt: Number(m.updatedAt || 0) });
+    if (!res || !res.ok) {
+      if (res && res.lock) { C.editGuard.markLocked(ref, res.lock); C.toast(C.editGuard.lockLabel(res.lock), 'info'); }
+      else C.toast('수정 잠금을 얻지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error');
+      return false;
+    }
+    A.memberEditCtx = { id: id, ref: ref, baseUpdatedAt: Number(m.updatedAt || 0), from: from || 'detail', prevRecord: C.clone(m) };
+    A._renderMemberEditForm(id, { from: from || 'detail' });
+    return true;
+  };
+  A.cancelMemberEdit = function () {
+    var ctx = A.memberEditCtx;
+    if (!ctx) { try { C.closeModal(); } catch (e) {} return; }
+    var id = ctx.id, from = ctx.from;
+    A._releaseMemberLock(id);
+    if (from === 'note') A.openMemberNote(id);
+    else if (from === 'detail') A.openMemberForm(id, { readOnly: true });
+    else A.openMembers();
+  };
+  A._renderMemberEditForm = function (id, opts) {
+    opts = opts || {};
     var m = id ? (C.data.together_members || {})[id] : null;
     var users = C.data.together_users || {};
-    var opts = '<option value="">— 연결 안 함 —</option>';
+    var userOpts = '<option value="">— 연결 안 함 —</option>';
     for (var k in users) {
       var u = users[k]; if (!u || u.deletedAt || u.status === 'pending') continue;
-      opts += '<option value="' + C.esc(k) + '"' + (m && m.userKey === k ? ' selected' : '') + '>' + C.esc((u.name || u.id) + ' (' + (u.id || '') + ')') + '</option>';
+      userOpts += '<option value="' + C.esc(k) + '"' + (m && m.userKey === k ? ' selected' : '') + '>' + C.esc((u.name || u.id) + ' (' + (u.id || '') + ')') + '</option>';
     }
     var g = m && m.gender ? m.gender : '';
     var la = !!(m && m.longAbsent === true);
     var dtCur = m ? A.duesTypeOf(m) : 'worker';
     var dtHist = m ? A.duesHistory(m) : [];
     A._mfDuesOrig = m ? A.duesTypeOf(m) : null;
-    var dtEffShow = !m; /* 기존 부서원은 신분이 달라질 때만 전환일 입력칸 표시 */
+    var dtEffShow = !m;
+    if (id && (!A.memberEditCtx || A.memberEditCtx.id !== id)) {
+      var r0 = 'member:' + id, b0 = Number((m && m.updatedAt) || 0);
+      A.memberEditCtx = { id: id, ref: r0, baseUpdatedAt: b0, from: opts.from || 'detail', prevRecord: C.clone(m) };
+      if (C.editGuard && !C.editGuard.isHeld(r0)) {
+        C.editGuard.acquire(r0, { baseUpdatedAt: b0 }).then(function (res) { if (!res || !res.ok) A._applyLockedMemberForm(r0, res && res.lock); });
+      }
+    }
     var html = '<div class="form-grid">' +
       '<label class="cfg-lab">이름 *<input class="input" id="mfName" type="text" value="' + C.esc(m ? m.name || '' : '') + '" placeholder="이름"></label>' +
       '<label class="cfg-lab">직분 / 기수<input class="input" id="mfRole" type="text" value="' + C.esc(m ? m.role || '' : '') + '" placeholder="예: 임원 / 2기"></label>' +
@@ -865,13 +968,18 @@
       '<div class="dues-hist-note" id="mfDuesHist"' + (dtHist.length ? '' : ' style="display:none"') + '>' + (dtHist.length ? '전환 이력: ' + dtHist.map(function (h) { return h.effectiveDate + ' ' + A.duesTypeLabel(h.type); }).join(' → ') : '') + '</div>' +
       '<label class="cfg-lab la-field" id="mfDuesEffRow" for="mfDuesEffective"' + (dtEffShow ? '' : ' style="display:none"') + '>적용 시작일 (전환일) <span class="muted small">이 날짜가 속한 달부터 새 신분 회비 적용</span><input class="input" id="mfDuesEffective" type="date" value="' + C.esc(C.today()) + '"></label>' +
       '<label class="flabel" for="mfNote">메모</label><textarea class="input textarea" id="mfNote" rows="2" placeholder="메모">' + C.esc(m ? m.note || '' : '') + '</textarea>' +
-      '<label class="flabel" for="mfUser">연결 계정 (선택)</label><select class="input" id="mfUser">' + opts + '</select>' +
+      '<label class="flabel" for="mfUser">연결 계정 (선택)</label><select class="input" id="mfUser">' + userOpts + '</select>' +
       '<label class="keep-line"><input type="checkbox" id="mfActive"' + (!m || m.active !== false ? ' checked' : '') + '> 활성 (출석체크·통계에 포함)</label>' +
       '<label class="keep-line"><input type="checkbox" id="mfLongAbsent" onchange="TG.attendance.toggleLongAbsentField(this.checked)"' + (la ? ' checked' : '') + '> 장기결석 (출석률·통계·개근상에서 제외)</label>' +
       '<label class="cfg-lab la-field" id="mfLongAbsentRow" for="mfLongAbsentReason"' + (la ? '' : ' style="display:none"') + '>장기결석 사유' +
       '<input class="input" id="mfLongAbsentReason" type="text" maxlength="60" placeholder="예: 군복무, 학업, 타지 근무, 개인 사정" value="' + C.esc(m ? m.longAbsentReason || '' : '') + '"></label>' +
-      '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.attendance.openMembers()">← 목록으로</button><button type="button" class="btn primary" id="mfSaveBtn" onclick="TG.attendance.saveMember(\'' + (id ? C.esc(id) : '') + '\')">' + (id ? '수정 저장' : '추가') + '</button></div>';
-    C.modal(id ? '✏️ 부서원 수정' : '➕ 부서원 추가', html, { wide: true });
+      '<div class="modal-actions">' +
+        (id
+          ? '<button type="button" class="btn ghost" id="mfCancelBtn" onclick="TG.attendance.cancelMemberEdit()">취소</button>'
+          : '<button type="button" class="btn ghost" onclick="TG.attendance.openMembers()">← 목록으로</button>') +
+        '<button type="button" class="btn primary" id="mfSaveBtn" onclick="TG.attendance.saveMember(\'' + (id ? C.esc(id) : '') + '\')">' + (id ? '수정 완료' : '추가') + '</button></div>';
+    C.modal(id ? '✏️ 부서원 수정' : '➕ 부서원 추가', html, { wide: true, onClose: function () { if (id) A._releaseMemberLock(id); } });
+    if (C.editGuard) C.editGuard.scan(C.$('modalRoot'));
   };
 
   A.pickGender = function (g) {
@@ -902,12 +1010,40 @@
     return (n && n.checked) ? 'nonworker' : 'worker';
   };
 
-  A.saveMember = async function (id) {
+  A.saveMember = async function (id, force) {
     try {
       var name = C.val('mfName');
       if (!name) throw new Error('이름을 입력하세요.');
       var la = C.checked('mfLongAbsent');
       var prevM = id ? (C.data.together_members || {})[id] : null;
+      var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
+      var ref = id ? ('member:' + id) : null;
+      var ctx = A.memberEditCtx && A.memberEditCtx.id === id ? A.memberEditCtx : null;
+      if (id) {
+        var base = ctx ? ctx.baseUpdatedAt : Number((prevM && prevM.updatedAt) || 0);
+        var lr = C.editGuard.isHeld(ref) ? { ok: true } : await C.editGuard.acquire(ref, { baseUpdatedAt: base });
+        if (!lr || !lr.ok) {
+          A._applyLockedMemberForm(ref, lr && lr.lock);
+          if (lr && lr.lock) C.toast(C.editGuard.lockLabel(lr.lock), 'info');
+          else { if (!(lr && lr.code)) C.toast('수정 잠금을 얻지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error'); var b0 = C.$('mfSaveBtn'); if (b0) b0.disabled = false; }
+          return;
+        }
+        if (!force) {
+          var cf = await C.editGuard.checkConflict(ref, base);
+          if (cf.conflict) {
+            var choice = await C.editGuard.promptConflict();
+            if (choice === 'cancel') { var b1 = C.$('mfSaveBtn'); if (b1) b1.disabled = false; return; }
+            if (choice === 'reload') {
+              var fromR = ctx ? ctx.from : 'detail';
+              A._releaseMemberLock(id); A.memberEditCtx = null;
+              try { await C.db.load(); } catch (e0) {}
+              if (fromR === 'note') A.openMemberNote(id); else if (fromR === 'manage') A.openMembers(); else A.openMemberForm(id, { readOnly: true });
+              C.toast('최신 내용을 불러왔습니다.', 'info'); return;
+            }
+            if (cf.remote) prevM = C.clone(cf.remote);
+          }
+        }
+      }
       var prevType = prevM ? A.duesTypeOf(prevM) : '';
       var newType = A.duesTypeValue();
       var hist = prevM ? A.duesHistory(prevM) : [];
@@ -930,10 +1066,20 @@
         active: la ? true : C.checked('mfActive'), updatedAt: Date.now()
       };
       var btn = C.$('mfSaveBtn'); if (btn) btn.disabled = true;
-      if (id) await C.db.patch('together_members/' + id, rec);
-      else { rec.createdAt = Date.now(); rec.order = A.nextOrder(); await C.db.post('together_members', rec); }
+      if (id) {
+        if (prevM) await C.editGuard.saveBackup(ref, prevM, me);
+        await C.db.patch('together_members/' + id, rec);
+      } else {
+        rec.createdAt = Date.now(); rec.order = A.nextOrder(); await C.db.post('together_members', rec);
+      }
       C.toast(id ? '부서원 정보가 수정되었습니다.' : '부서원이 추가되었습니다.', 'success');
-      A.openMembers();
+      if (id) {
+        var from = ctx ? ctx.from : 'detail';
+        A._releaseMemberLock(id); A.memberEditCtx = null;
+        if (from === 'note') A.openMemberNote(id);
+        else if (from === 'detail') A.openMemberForm(id, { readOnly: true });
+        else A.openMembers();
+      } else A.openMembers();
       if (C.ui.tab === 'meeting') A.render(C.$('app'));
     } catch (e) {
       if (!e.code) C.toast(e.message || '오류', 'error');

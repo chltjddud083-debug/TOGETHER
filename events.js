@@ -795,7 +795,7 @@
     var acts = (fBtn || can)
       ? '<span class="entry-acts ev-card-acts">' + fBtn +
         (can
-          ? '<button type="button" class="mini-btn" id="evEdit_' + idAttr + '" onclick="TG.events.openForm(\'' + jsId + '\')">✏️ 수정</button>' +
+          ? '<button type="button" class="mini-btn" id="evEdit_' + idAttr + '" data-eg-ref="event:' + idAttr + '" data-eg-label="수정하기" onclick="TG.events.openForm(\'' + jsId + '\')">수정하기</button>' +
             '<button type="button" class="mini-btn" id="evCopy_' + idAttr + '" onclick="TG.events.openForm(null,\'' + jsId + '\')">📄 복사</button>' +
             '<button type="button" class="mini-btn danger" id="evDel_' + idAttr + '" onclick="TG.events.confirmDelete(\'' + jsId + '\')">🗑</button>'
           : '') +
@@ -865,7 +865,7 @@
     var cw = C.$('evCalWrap');
     var anim = E._calAnim || ''; E._calAnim = '';
     if (cw) cw.innerHTML = E.state.cal ? E.calHtml(anim) : '';
-    var l = C.$('evList'); if (l) l.innerHTML = E.listHtml();
+    var l = C.$('evList'); if (l) { l.innerHTML = E.listHtml(); if (C.editGuard) { try { C.editGuard.scan(l); } catch (e0) {} } }
     var cb = C.$('evCalBtn');
     if (cb) { cb.classList.toggle('primary', !!E.state.cal); cb.classList.toggle('ghost', !E.state.cal); cb.setAttribute('aria-pressed', E.state.cal ? 'true' : 'false'); }
   };
@@ -963,7 +963,7 @@
         (function () {
           var fb = E.fellowshipBtnHtml(ev, can, true);
           var acts = fb + (can
-            ? '<button type="button" class="mini-btn" id="evEditDay_' + C.esc(ev.id) + '" onclick="TG.events.editFromDay(\'' + E.jsq(ev.id) + '\')">✏️ 수정</button>' +
+            ? '<button type="button" class="mini-btn" id="evEditDay_' + C.esc(ev.id) + '" data-eg-ref="event:' + C.esc(ev.id) + '" data-eg-label="수정하기" onclick="TG.events.editFromDay(\'' + E.jsq(ev.id) + '\')">수정하기</button>' +
               '<button type="button" class="mini-btn" id="evCopyDay_' + C.esc(ev.id) + '" onclick="TG.events.copyFromDay(\'' + E.jsq(ev.id) + '\')">📄 복사</button>' +
               '<button type="button" class="mini-btn danger" id="evDelDay_' + C.esc(ev.id) + '" onclick="TG.events.deleteFromDay(\'' + E.jsq(ev.id) + '\')">🗑 삭제</button>'
             : '');
@@ -1000,6 +1000,7 @@
     var root = C.$('evDayRoot');
     if (!root) { root = document.createElement('div'); root.id = 'evDayRoot'; (document.body || document.documentElement).appendChild(root); }
     root.innerHTML = E.daySheetHtml();
+    if (C.editGuard) { try { C.editGuard.scan(root); } catch (e0) {} }
     try { document.body.classList.add('sheet-open'); } catch (e) {}
     if (C.saveOpenSheet) C.saveOpenSheet({ kind: 'evDay', day: day, focusId: focusId || '' });
     if (!wasOpen && !(C._hasLayer && C._hasLayer('ev:day'))) C.pushLayer({ id: 'ev:day', close: function () { E._closeDayNow(); } });
@@ -1202,7 +1203,12 @@
     /* 복사본은 원본의 교제록 연결을 물려받지 않는다(preset으로 넘어온 연결만 저장) */
     var linkedF = (!isCopy && id) ? E.linkedFellowship(Object.assign({ id: id }, src || {}))
       : ((preset && preset.fellowshipId) ? E.linkedFellowship({ id: null, fellowshipId: preset.fellowshipId }) : null);
-    E.form = { id: isCopy ? null : (id || null), copyFrom: copyFrom || null, checklist: checklist, fellowshipId: linkedF ? linkedF.id : ((preset && preset.fellowshipId) || null), prefixKind: initPrefix };
+    E.form = {
+      id: isCopy ? null : (id || null), copyFrom: copyFrom || null, checklist: checklist,
+      fellowshipId: linkedF ? linkedF.id : ((preset && preset.fellowshipId) || null), prefixKind: initPrefix,
+      ref: (!isCopy && id) ? ('event:' + id) : null,
+      baseUpdatedAt: (!isCopy && id && src) ? Number(src.updatedAt || 0) : 0
+    };
     var typeSel = types.length
       ? '<label class="cfg-lab">일정 종류<select class="input" id="evType">' + types.map(function (t) {
         return '<option value="' + C.esc(t.id) + '"' + (t.id === curType ? ' selected' : '') + '>' + C.esc(t.name) + '</option>';
@@ -1243,15 +1249,55 @@
       '<div id="evChkRows">' + checklist.map(function (x) { return E.chkRowHtml(x.text, x.done); }).join('') + '</div>' +
       '<button type="button" class="mini-btn ev-chk-row-add" id="evChkAddRowBtn" onclick="TG.events.formAddRow()">＋ 항목 추가</button>' +
       (linkedF ? '<div class="foot-note">📖 연결된 교제록: ' + C.esc(E.fellowshipLabel(linkedF)) + '</div>' : E.alsoFellowshipHtml(!E.form.id)) +
-      '<div class="modal-actions"><button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button>' +
-      '<button type="button" class="btn primary" id="evFormSaveBtn" onclick="TG.events.saveForm()">' + (E.form.id ? '수정 저장' : '저장') + '</button></div>';
+      '<div class="modal-actions"><button type="button" class="btn ghost" id="evFormCancelBtn" onclick="' + (E.form.id ? 'TG.events.cancelEdit()' : 'TG.closeModal()') + '">취소</button>' +
+      '<button type="button" class="btn primary" id="evFormSaveBtn" onclick="TG.events.saveForm()">' + (E.form.id ? '수정 완료' : '저장') + '</button></div>';
     C.modal((isCopy ? '📄 일정 복사' : (E.form.id ? '✏️ 일정 수정' : '➕ 일정 추가')), html, {
       wide: true, id: 'evFormModal',
-      onClose: function () { E.form = null; }
+      onClose: function () { E._releaseFormLock(); E.form = null; }
     });
     E.setPrefix(initPrefix);
+    if (E.form.id && C.editGuard) {
+      E._formRef = E.form.ref; E._formBase = E.form.baseUpdatedAt;
+      if (!C.editGuard.isHeld(E._formRef)) {
+        C.editGuard.acquire(E._formRef, { baseUpdatedAt: E._formBase }).then(function (res) {
+          if (!res || !res.ok) E._applyLockedForm(E._formRef, res && res.lock);
+        });
+      }
+    } else { E._formRef = null; E._formBase = 0; }
   };
-  E.saveForm = async function () {
+  E._formRef = null; E._formBase = 0;
+  E._releaseFormLock = function () {
+    if (E._formRef && C.editGuard) { try { C.editGuard.release(E._formRef); } catch (e) {} }
+    E._formRef = null; E._formBase = 0;
+  };
+  E._applyLockedForm = function (ref, lock) {
+    if (typeof document === 'undefined' || !document.querySelector) return;
+    var box = document.querySelector('#modalRoot .modal-box'); if (!box) return;
+    var body = box.querySelector('.modal-body');
+    if (body && !C.$('egLockBanner')) {
+      var b = document.createElement('div'); b.id = 'egLockBanner'; b.className = 'eg-lock-banner';
+      b.textContent = C.editGuard.lockLabel(lock || { by: '다른 사용자' });
+      body.insertBefore(b, body.firstChild);
+    }
+    Array.prototype.forEach.call(box.querySelectorAll('input, textarea, select, button'), function (el) {
+      if (el.classList.contains('modal-x') || el.id === 'evFormCancelBtn') return;
+      el.disabled = true;
+    });
+    var sb = C.$('evFormSaveBtn'); if (sb) sb.disabled = true;
+  };
+  E.cancelEdit = function () {
+    E._releaseFormLock(); E.form = null;
+    try { C.closeModal(); } catch (e) {}
+    E.refresh();
+  };
+  E._reloadAfterConflict = async function () {
+    E._releaseFormLock(); E.form = null;
+    try { C.closeModal(); } catch (e) {}
+    try { if (C.db && C.db.load) await C.db.load(); } catch (e) {}
+    try { E.refresh(); } catch (e) {}
+    C.toast('최신 내용을 불러왔습니다.', 'info');
+  };
+  E.saveForm = async function (force) {
     try {
       if (!C.auth.isOfficer()) { C.toast('일정 추가·수정은 임원 이상만 할 수 있습니다.', 'info'); return; }
       if (!E.form) return;
@@ -1295,6 +1341,28 @@
       var fellowshipType = C.val('evFellowshipType');
       if (['dept', 'officer', 'visit'].indexOf(fellowshipType) < 0) fellowshipType = 'dept';
       var btn = C.$('evFormSaveBtn'); if (btn) btn.disabled = true;
+      var refEv = id ? ('event:' + id) : null;
+      var prevEvForBackup = id ? C.clone((C.data.together_events || {})[id] || null) : null;
+      if (id && C.editGuard) {
+        var baseEv = (E._formBase != null) ? E._formBase : Number((prevEvForBackup && prevEvForBackup.updatedAt) || 0);
+        var lrEv = C.editGuard.isHeld(refEv) ? { ok: true } : await C.editGuard.acquire(refEv, { baseUpdatedAt: baseEv });
+        if (!lrEv || !lrEv.ok) {
+          E._applyLockedForm(refEv, lrEv && lrEv.lock);
+          if (lrEv && lrEv.lock) C.toast(C.editGuard.lockLabel(lrEv.lock), 'info');
+          else { if (!(lrEv && lrEv.code)) C.toast('수정 잠금을 얻지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error'); if (btn) btn.disabled = false; }
+          return;
+        }
+        if (!force) {
+          var cfEv = await C.editGuard.checkConflict(refEv, baseEv);
+          if (cfEv.conflict) {
+            var choiceEv = await C.editGuard.promptConflict();
+            if (choiceEv === 'cancel') { if (btn) btn.disabled = false; return; }
+            if (choiceEv === 'reload') { await E._reloadAfterConflict(); return; }
+            if (cfEv.remote) prevEvForBackup = C.clone(cfEv.remote);
+          }
+        }
+        if (prevEvForBackup) await C.editGuard.saveBackup(refEv, prevEvForBackup, me);
+      }
       var savedId = id;
       if (id) {
         /* 1225-58: 아래 db.patch가 로컬 미러 객체를 제자리에서 바꾸므로 수정 전 일정은 깊은 복사로 보관(직전 자동 본문 비교용) */
@@ -1361,6 +1429,7 @@
       if (fellowshipId && savedId && !(id && linkedBefore && linkedBefore.id === fellowshipId && linkedBefore.eventId === savedId)) {
         try { var linkBackP = {}; linkBackP[fellowshipId + '/eventId'] = savedId; await C.db.patch('together_fellowship', linkBackP); } catch (err) {}
       }
+      if (id && C.editGuard) { try { await C.editGuard.release(refEv); } catch (e1) {} E._formRef = null; }
       E.form = null;
       C.closeModal();
       E.refresh();

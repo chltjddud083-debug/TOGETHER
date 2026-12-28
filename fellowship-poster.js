@@ -42,6 +42,7 @@
   var H2C_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
   var h2cP = null;
   var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  var currentClose = null;
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   function trim(v) { return String(v == null ? '' : v).trim(); }
@@ -287,7 +288,8 @@
 
     var hd = el('div', 'fp-hd');
     hd.appendChild(el('div', 'fp-hd-title', opt.title || '🖼 교제록 포스터'));
-    var closeB = el('button', 'btn small ghost fp-close', '닫기', 'fpClose'); closeB.type = 'button';
+    var editMode = !!opt.editMode && !isNew;
+    var closeB = el('button', 'btn small ghost fp-close', editMode ? '취소' : '닫기', 'fpClose'); closeB.type = 'button';
     hd.appendChild(closeB);
     panel.appendChild(hd);
 
@@ -693,11 +695,14 @@
           if (opt.onSaved) { try { opt.onSaved(res); } catch (e) {} }
         }, function (err) {
           dbSaveB.disabled = false;
+          if (err && err.egCancel) { dbMsg.textContent = ''; return; }
           dbMsg.textContent = '저장하지 못했어요.' + (err && err.message ? ' ' + err.message : '');
         });
       };
     } else {
       formCol.appendChild(el('p', 'fp-rohint', '보기 전용 — 저장은 이 교제록을 작성한 사람이나 임원만 할 수 있어요. 포스터 이미지는 자유롭게 저장할 수 있어요.'));
+      Array.prototype.forEach.call(formCol.querySelectorAll('input, textarea, select, button'), function (el) { el.disabled = true; });
+      formCol.classList.add('fp-readonly');
     }
 
     /* ---------- 포스터 미리보기 (참고 페이지와 같은 구조, 값이 있는 섹션만 보인다) ---------- */
@@ -970,6 +975,7 @@
 
     /* 닫기 — TG.pushLayer 등록: 뒤로가기(popstate)면 포스터만 닫힌다 */
     var closed = false, savedOk = false;
+    currentClose = null;
     function closeNow(fromPop) {
       if (closed) return; closed = true;
       window.removeEventListener('resize', onResize);
@@ -979,8 +985,10 @@
         if (ly && C._releaseHistory) C._releaseHistory(ly);
       }
       if (ov.parentNode) ov.parentNode.removeChild(ov);
+      if (currentClose === closeNow) currentClose = null;
       if (opt.onClose) { try { opt.onClose(savedOk); } catch (x) {} }
     }
+    currentClose = closeNow;
     closeB.onclick = function () { closeNow(false); };
     ov.onclick = function (ev) { if (ev.target === ov) closeNow(false); };
 
@@ -1007,5 +1015,5 @@
     try { body.scrollTop = 0; } catch (x) {}
   }
 
-  window.TGPoster = { open: open, THEMES: THEMES, DESIGNS: DESIGNS, mix: mix, splitNames: splitNames, staticPv: staticPv, staticPvHtml: staticPvHtml, fitStatic: fitStatic, saveImage: saveImage, PHOTO: PHOTO, fitPhotos: fitPhotosTotal, shrinkDataUrl: shrinkDataUrl };
+  window.TGPoster = { open: open, close: function () { if (currentClose) currentClose(false); }, THEMES: THEMES, DESIGNS: DESIGNS, mix: mix, splitNames: splitNames, staticPv: staticPv, staticPvHtml: staticPvHtml, fitStatic: fitStatic, saveImage: saveImage, PHOTO: PHOTO, fitPhotos: fitPhotosTotal, shrinkDataUrl: shrinkDataUrl };
 })();

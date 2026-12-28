@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-72';
+  C.VERSION = '1225-73';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -879,6 +879,233 @@ window.TG = window.TG || {};
       return results;
     }
   };
+  /* ---------------- 1225-73: 수정 잠금 · updatedAt 충돌 감지 · 저장 전 1칸 백업 ----------------
+     · together_edit_locks/<scope>/<id> = { by, byKey, at }  (하트비트 30초 · TTL 2분)
+     · together_edit_backups/<scope>/<id> = { prev, savedBy, savedAt } (레코드별 1칸만 덮어씀)
+     · ref 표기: 'monthly:2026-12' · 'member:m_d1_01' · 'fellowship:<id>' · 'event:<id>' · 'accounting:<id>'
+     · 잠금/백업 경로는 together_cache(C.PATHS)에 넣지 않고 C.api 로 직접 읽고 쓴다. */
+  C.editGuard = (function () {
+    var G = {};
+    G.TTL = 120000;
+    G.HEARTBEAT_MS = 30000;
+    var sessions = {};
+    var pageHideBound = false;
+
+    G.parseRef = function (ref) {
+      var s = String(ref == null ? '' : ref), i = s.indexOf(':');
+      if (i < 0) return { scope: 'misc', id: s };
+      return { scope: s.slice(0, i), id: s.slice(i + 1) };
+    };
+    G.lockPath = function (ref) { var p = G.parseRef(ref); return 'together_edit_locks/' + p.scope + '/' + p.id; };
+    G.backupPath = function (ref) { var p = G.parseRef(ref); return 'together_edit_backups/' + p.scope + '/' + p.id; };
+    G.recordPath = function (ref) {
+      var p = G.parseRef(ref), id = p.id;
+      if (p.scope === 'member') return 'together_members/' + id;
+      if (p.scope === 'fellowship') return 'together_fellowship/' + id;
+      if (p.scope === 'event') return 'together_events/' + id;
+      if (p.scope === 'accounting') return 'together_accounting/' + id;
+      if (p.scope === 'monthly') return 'together_meta/monthly_fellowship/' + id;
+      return null;
+    };
+    G.recordOf = function (ref) {
+      var p = G.parseRef(ref);
+      var root = C.data || {};
+      if (p.scope === 'member') return (root.together_members || {})[p.id] || null;
+      if (p.scope === 'fellowship') return (root.together_fellowship || {})[p.id] || null;
+      if (p.scope === 'event') return (root.together_events || {})[p.id] || null;
+      if (p.scope === 'accounting') return (root.together_accounting || {})[p.id] || null;
+      if (p.scope === 'monthly') return (((root.together_meta || {}).monthly_fellowship || {})[p.id]) || null;
+      return null;
+    };
+    G.me = function () {
+      var m = (C.auth && C.auth.me) ? C.auth.me() : null;
+      if (!m || !m.key) return null;
+      return { key: m.key, name: m.name || m.id || '사용자' };
+    };
+    G.myKey = function () { var m = G.me(); return m ? m.key : ''; };
+    G.isLockedByOther = function (lock, myKey, now) {
+      if (!lock || typeof lock !== 'object' || !lock.byKey) return null;
+      if (myKey && lock.byKey === myKey) return null;
+      var at = Number(lock.at || 0);
+      if (!at) return null;
+      var t = (now == null) ? Date.now() : Number(now);
+      if ((t - at) >= G.TTL) return null;
+      return lock;
+    };
+    G.lockLabel = function (lock) { return '🔒 ' + ((lock && lock.by) || '다른 사용자') + '님 수정 중'; };
+    G.getLock = function (ref) {
+      return C.api(G.lockPath(ref), 'GET').then(function (v) { return (v && typeof v === 'object') ? v : null; }, function () { return null; });
+    };
+    G.getAllLocks = function () {
+      return C.api('together_edit_locks', 'GET').then(function (v) { return (v && typeof v === 'object') ? v : {}; }, function () { return null; });
+    };
+    function lockFromAll(all, ref) {
+      if (!all || typeof all !== 'object') return null;
+      var p = G.parseRef(ref), cur = all;
+      var segs = [p.scope, p.id];
+      for (var i = 0; i < segs.length; i++) {
+        if (cur == null || typeof cur !== 'object' || !(segs[i] in cur)) return null;
+        cur = cur[segs[i]];
+      }
+      return (cur && typeof cur === 'object') ? cur : null;
+    }
+    G.isHeld = function (ref, byKey) {
+      var s = sessions[ref];
+      if (!s) return false;
+      if (byKey && s.byKey !== byKey) return false;
+      return true;
+    };
+    G.sessionBase = function (ref) {
+      var s = sessions[ref]; return s ? Number(s.baseUpdatedAt || 0) : null;
+    };
+    function bindPageHide() {
+      if (pageHideBound || typeof window === 'undefined' || !window.addEventListener) return;
+      pageHideBound = true;
+      window.addEventListener('pagehide', function () { G.releaseAll(true); });
+    }
+    G.acquire = function (ref, opts) {
+      opts = opts || {};
+      var me = G.me();
+      if (!me) return Promise.resolve({ ok: false, reason: 'auth' });
+      var held = sessions[ref];
+      if (held && held.byKey === me.key) {
+        if (opts.baseUpdatedAt != null) held.baseUpdatedAt = Number(opts.baseUpdatedAt || 0);
+        return G.refresh(ref).then(function (res) { return res.ok ? { ok: true, lock: res.lock, session: held } : res; });
+      }
+      return G.getLock(ref).then(function (lock) {
+        var other = G.isLockedByOther(lock, me.key, Date.now());
+        if (other) return { ok: false, reason: 'locked', lock: other, label: G.lockLabel(other) };
+        var now = Date.now();
+        var payload = { by: me.name, byKey: me.key, at: now };
+        return C.api(G.lockPath(ref), 'PUT', payload).then(function () {
+          var s = { ref: ref, by: me.name, byKey: me.key, at: now, baseUpdatedAt: Number(opts.baseUpdatedAt || 0), timer: 0 };
+          sessions[ref] = s;
+          s.timer = setInterval(function () {
+            if (sessions[ref] !== s) return;
+            var t = Date.now(), next = { by: s.by, byKey: s.byKey, at: t };
+            C.api(G.lockPath(ref), 'PUT', next).then(function () { if (sessions[ref] === s) s.at = t; }, function () {});
+          }, G.HEARTBEAT_MS);
+          bindPageHide();
+          return { ok: true, lock: payload, session: s };
+        }, function (err) { return { ok: false, reason: 'net', error: err }; });
+      });
+    };
+    G.refresh = function (ref) {
+      var s = sessions[ref];
+      if (!s) return Promise.resolve({ ok: false, reason: 'no-session' });
+      var t = Date.now(), payload = { by: s.by, byKey: s.byKey, at: t };
+      return C.api(G.lockPath(ref), 'PUT', payload).then(function () {
+        s.at = t; return { ok: true, lock: payload, session: s };
+      }, function (err) { return { ok: false, reason: 'net', error: err }; });
+    };
+    G.ensure = function (ref, opts) {
+      if (G.isHeld(ref)) return Promise.resolve({ ok: true });
+      return G.acquire(ref, opts);
+    };
+    G.release = function (ref, opts) {
+      opts = opts || {};
+      var s = sessions[ref];
+      if (!s) return Promise.resolve(false);
+      if (s.timer) { try { clearInterval(s.timer); } catch (e) {} }
+      delete sessions[ref];
+      var path = G.lockPath(ref);
+      if (opts.sync && typeof fetch === 'function') {
+        try { fetch(C.FB + '/' + path + '.json', { method: 'DELETE', keepalive: true }); } catch (e) {}
+        return Promise.resolve(true);
+      }
+      return C.api(path, 'DELETE').then(function () { return true; }, function () { return false; });
+    };
+    G.releaseAll = function (sync) {
+      var keys = Object.keys(sessions);
+      return Promise.all(keys.map(function (k) { return G.release(k, { sync: !!sync }); }));
+    };
+    G.checkConflict = function (ref, baseUpdatedAt) {
+      var path = G.recordPath(ref);
+      if (!path) return Promise.resolve({ conflict: false, remoteUpdatedAt: 0, baseUpdatedAt: Number(baseUpdatedAt || 0), remote: null });
+      return C.api(path, 'GET').then(function (rec) {
+        var remote = Number((rec && rec.updatedAt) || 0);
+        var base = Number(baseUpdatedAt || 0);
+        return { conflict: !!rec && remote > base, remoteUpdatedAt: remote, baseUpdatedAt: base, remote: rec || null };
+      }, function () {
+        return { conflict: false, remoteUpdatedAt: 0, baseUpdatedAt: Number(baseUpdatedAt || 0), remote: null, error: true };
+      });
+    };
+    G.saveBackup = function (ref, prevRecord, me) {
+      if (prevRecord == null || typeof prevRecord !== 'object') return Promise.resolve(false);
+      me = me || G.me();
+      var snap = { prev: C.clone(prevRecord), savedBy: (me && (me.name || me.id)) || '', savedAt: Date.now() };
+      return C.api(G.backupPath(ref), 'PUT', snap).then(function () { return true; }, function () { return false; });
+    };
+    G.backupOf = function (ref) {
+      return C.api(G.backupPath(ref), 'GET').then(function (v) { return v || null; }, function () { return null; });
+    };
+    G.promptConflict = function () {
+      return new Promise(function (resolve) {
+        if (typeof document === 'undefined' || !document.body) { resolve('cancel'); return; }
+        var old = document.getElementById('egConflictOv'); if (old && old.parentNode) old.parentNode.removeChild(old);
+        var ov = document.createElement('div');
+        ov.id = 'egConflictOv'; ov.className = 'eg-conflict-ov';
+        ov.innerHTML = '<div class="eg-conflict-box" role="dialog" aria-modal="true" aria-label="수정 충돌 확인">' +
+          '<h3>다른 계정에서 먼저 수정했어요</h3>' +
+          '<p id="egConflictMsg">다른 계정에서 먼저 수정된 내용이에요. 덮어쓰기 전에 새로고침할까요?</p>' +
+          '<div class="eg-conflict-acts">' +
+          '<button type="button" class="btn ghost" id="egConflictCancel">취소</button>' +
+          '<button type="button" class="btn ghost" id="egConflictReload">새로고침</button>' +
+          '<button type="button" class="btn primary" id="egConflictOverwrite">그래도 저장</button>' +
+          '</div></div>';
+        document.body.appendChild(ov);
+        function fin(v) { if (ov.parentNode) ov.parentNode.removeChild(ov); resolve(v); }
+        var c = ov.querySelector('#egConflictCancel'), r = ov.querySelector('#egConflictReload'), o = ov.querySelector('#egConflictOverwrite');
+        if (c) c.onclick = function () { fin('cancel'); };
+        if (r) r.onclick = function () { fin('reload'); };
+        if (o) o.onclick = function () { fin('overwrite'); };
+        ov.onclick = function (ev) { if (ev.target === ov) fin('cancel'); };
+      });
+    };
+    G.markLocked = function (ref, lock) {
+      if (typeof document === 'undefined' || !document.querySelectorAll) return;
+      var els = document.querySelectorAll('[data-eg-ref]');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (String(el.getAttribute('data-eg-ref') || '') !== String(ref)) continue;
+        if (!el.hasAttribute('data-eg-label')) el.setAttribute('data-eg-label', String(el.textContent || '수정하기'));
+        el.disabled = true; el.textContent = G.lockLabel(lock); el.classList.add('eg-locked'); el.setAttribute('data-eg-locked', '1');
+      }
+    };
+    G.applyLocksToDom = function (all, root) {
+      if (typeof document === 'undefined' || !document.querySelectorAll) return 0;
+      var myKey = G.myKey(), now = Date.now(), scope = root && root.querySelectorAll ? root : document;
+      var els = scope.querySelectorAll('[data-eg-ref]'), n = 0;
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i], ref = String(el.getAttribute('data-eg-ref') || '');
+        if (!ref) continue;
+        var lock = G.isLockedByOther(lockFromAll(all, ref), myKey, now);
+        if (lock) {
+          if (!el.hasAttribute('data-eg-label')) el.setAttribute('data-eg-label', String(el.textContent || '수정하기'));
+          el.disabled = true; el.textContent = G.lockLabel(lock); el.classList.add('eg-locked'); el.setAttribute('data-eg-locked', '1');
+        } else {
+          var was = el.getAttribute('data-eg-locked') === '1';
+          el.removeAttribute('data-eg-locked'); el.classList.remove('eg-locked');
+          if (was) el.textContent = el.getAttribute('data-eg-label') || '수정하기';
+          el.disabled = el.getAttribute('data-eg-orig-disabled') === '1';
+        }
+        n++;
+      }
+      return n;
+    };
+    G.scan = function (root) {
+      if (typeof document === 'undefined' || !document.querySelectorAll) return Promise.resolve(0);
+      var scope = root && root.querySelectorAll ? root : document;
+      var els = scope.querySelectorAll('[data-eg-ref]');
+      if (!els.length) return Promise.resolve(0);
+      return G.getAllLocks().then(function (all) {
+        if (!all) return 0;
+        return G.applyLocksToDom(all, scope);
+      });
+    };
+    return G;
+  })();
+
   /* ---------------- 큰 탭 안 좌우 스와이프 → 세부 탭 이동 ---------------- */
   C.SUBTAB_ORDER = function (tab) {
     if (tab === 'mission') return (C.missions && C.missions.canOpenConfig && C.missions.canOpenConfig()) ? ['mine', 'all', 'config'] : ['mine', 'all'];

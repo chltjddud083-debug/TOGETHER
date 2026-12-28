@@ -343,7 +343,11 @@
     var ty = e ? (e.type === 'expense' ? 'expense' : 'income') : (type === 'expense' ? 'expense' : 'income');
     var ym = A.ensureMonth();
     var defDate = e && C.isYmd(e.date) ? e.date : (ym === A.todayYm() ? C.today() : ym + '-01');
-    A.form = { id: id || null, type: ty, ledgerYm: ym };
+    A.form = {
+      id: id || null, type: ty, ledgerYm: ym,
+      ref: id ? ('accounting:' + id) : null,
+      baseUpdatedAt: id && e ? Number(e.updatedAt || 0) : 0
+    };
     var title = (id ? '✏️ ' : '➕ ') + (ty === 'expense' ? '지출' : '수입') + (id ? ' 수정' : ' 추가');
     var html = '' +
       '<div class="acc-form-type" role="group" aria-label="구분">' +
@@ -361,10 +365,43 @@
       '<div class="modal-actions acc-form-actions">' +
         (id ? '<button type="button" class="btn ghost small danger acc-del-btn" id="accDelBtn" onclick="TG.accounting.confirmDelete(\'' + C.esc(id) + '\')">🗑 삭제</button>' : '') +
         '<span class="acc-actions-spacer"></span>' +
-        '<button type="button" class="btn ghost" onclick="TG.closeModal()">취소</button>' +
-        '<button type="button" class="btn primary" id="accSaveBtn" onclick="TG.accounting.saveForm()">' + (id ? '수정 저장' : '저장') + '</button>' +
+        '<button type="button" class="btn ghost" id="accCancelBtn" onclick="' + (id ? 'TG.accounting.cancelEdit()' : 'TG.closeModal()') + '">취소</button>' +
+        '<button type="button" class="btn primary" id="accSaveBtn" onclick="TG.accounting.saveForm()">' + (id ? '수정 완료' : '저장') + '</button>' +
       '</div>';
-    C.modal(title, html);
+    C.modal(title, html, { onClose: function () { A._releaseFormLock(); A.form = null; } });
+    if (id && C.editGuard) {
+      A._formRef = A.form.ref; A._formBase = A.form.baseUpdatedAt;
+      if (!C.editGuard.isHeld(A._formRef)) {
+        C.editGuard.acquire(A._formRef, { baseUpdatedAt: A._formBase }).then(function (res) {
+          if (!res || !res.ok) A._applyLockedForm(A._formRef, res && res.lock);
+        });
+      }
+    } else { A._formRef = null; A._formBase = 0; }
+  };
+  A._formRef = null; A._formBase = 0;
+  A._releaseFormLock = function () {
+    if (A._formRef && C.editGuard) { try { C.editGuard.release(A._formRef); } catch (e) {} }
+    A._formRef = null; A._formBase = 0;
+  };
+  A._applyLockedForm = function (ref, lock) {
+    if (typeof document === 'undefined' || !document.querySelector) return;
+    var box = document.querySelector('#modalRoot .modal-box'); if (!box) return;
+    var body = box.querySelector('.modal-body');
+    if (body && !C.$('egLockBanner')) {
+      var b = document.createElement('div'); b.id = 'egLockBanner'; b.className = 'eg-lock-banner';
+      b.textContent = C.editGuard.lockLabel(lock || { by: '다른 사용자' });
+      body.insertBefore(b, body.firstChild);
+    }
+    Array.prototype.forEach.call(box.querySelectorAll('input, textarea, select, button'), function (el) {
+      if (el.classList.contains('modal-x') || el.id === 'accCancelBtn') return;
+      el.disabled = true;
+    });
+    var sb = C.$('accSaveBtn'); if (sb) sb.disabled = true;
+  };
+  A.cancelEdit = function () {
+    A._releaseFormLock(); A.form = null;
+    try { C.closeModal(); } catch (e) {}
+    A.render(C.$('app'));
   };
 
   A.setFormType = function (type) {
@@ -384,7 +421,7 @@
     el.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
   };
 
-  A.saveForm = async function () {
+  A.saveForm = async function (force) {
     try {
       if (!A.form) return;
       if (!A.canEdit()) throw new Error('수입·지출 작성·수정은 오너·관리자·임원만 할 수 있습니다.');
@@ -402,8 +439,36 @@
       var id = A.form.id;
       var ledgerYm = validYm(A.form.ledgerYm) ? A.form.ledgerYm : A.ensureMonth();
       var monthNote = date.slice(0, 7) !== ledgerYm ? A.monthLabel(ledgerYm) + ' 장부에 ' : '';
+      var refAc = id ? ('accounting:' + id) : null;
+      var prevAc = id ? C.clone((C.data.together_accounting || {})[id] || null) : null;
+      if (id && C.editGuard) {
+        var baseAc = (A._formBase != null) ? A._formBase : Number((prevAc && prevAc.updatedAt) || 0);
+        var lrAc = C.editGuard.isHeld(refAc) ? { ok: true } : await C.editGuard.acquire(refAc, { baseUpdatedAt: baseAc });
+        if (!lrAc || !lrAc.ok) {
+          A._applyLockedForm(refAc, lrAc && lrAc.lock);
+          if (lrAc && lrAc.lock) C.toast(C.editGuard.lockLabel(lrAc.lock), 'info');
+          else { if (!(lrAc && lrAc.code)) C.toast('수정 잠금을 얻지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error'); if (btn) btn.disabled = false; }
+          return;
+        }
+        if (!force) {
+          var cfAc = await C.editGuard.checkConflict(refAc, baseAc);
+          if (cfAc.conflict) {
+            var choiceAc = await C.editGuard.promptConflict();
+            if (choiceAc === 'cancel') { if (btn) btn.disabled = false; return; }
+            if (choiceAc === 'reload') {
+              A._releaseFormLock(); A.form = null;
+              try { C.closeModal(); } catch (e0) {}
+              try { await C.db.load(); } catch (e1) {}
+              A.render(C.$('app')); C.toast('최신 내용을 불러왔습니다.', 'info'); return;
+            }
+            if (cfAc.remote) prevAc = C.clone(cfAc.remote);
+          }
+        }
+        if (prevAc) await C.editGuard.saveBackup(refAc, prevAc, me);
+      }
       if (id) {
         await C.db.patch('together_accounting/' + id, { type: type, date: date, ledgerYm: ledgerYm, title: title, amount: amount, memo: memo, updatedAt: Date.now() });
+        if (C.editGuard) { try { await C.editGuard.release(refAc); } catch (e2) {} A._formRef = null; }
         C.toast(monthNote + '수정되었습니다.', 'success');
       } else {
         var key = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
