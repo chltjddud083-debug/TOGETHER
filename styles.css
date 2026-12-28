@@ -2019,8 +2019,6 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .fp-t1, .fp-t2 { font-size: 4em; font-weight: 700; line-height: 1.15; text-align: center; letter-spacing: -.02em; word-break: keep-all; overflow-wrap: anywhere; }
 .fp-t1 { color: var(--am); margin-top: .4em; }
 .fp-kind { text-align: center; margin: .7em 0 1.4em; color: #857A6F; font-weight: 500; }
-/* 1225-66: 포스터 교제 방식 한 줄 (일정 fellowshipNote · 비면 숨김) */
-.fp-method { text-align: center; margin: -.9em 0 1.4em; color: #857A6F; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
 .fp-dk { display: block; width: fit-content; margin: 0 auto .9em; background: var(--k); color: #fff; padding: .5em 1.6em; border-radius: .3em; }
 .fp-nm { margin: 0; text-align: center; font-size: .95em; line-height: 1.75; word-break: keep-all; }
 .fp-topic { font-size: 1.8em; line-height: 1.35; margin: .2em 0 .4em; text-align: center; font-weight: 700; }
