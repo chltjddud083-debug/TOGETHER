@@ -129,7 +129,7 @@
   };
 
   /* ---------------- 상태 · 열기/닫기 ---------------- */
-  /* mode: 'mcheyne'(맥체인 슬롯 기준 읽음 체크) | 'all'(전체성경, 체크 숨김)
+  /* mode: 'mcheyne'(맥체인 슬롯 기준 읽음 체크) | 'todayBible'(오늘의 성경 날짜 기준 읽음 체크 · 1225-78) | 'all'(전체성경, 체크 숨김)
      viewKind: 'ref'(맥체인 범위) | 'chapter'(단일 장 전체) | 'books' | 'chapters'(전체성경 선택)
      selected/copiedKeys: "책번호:장:절" 키 — 장/책을 이동해도 유지 */
   B.state = {
@@ -229,7 +229,9 @@
     B.loadAndRender();
   };
 
-  /* 1225-68: 「오늘의 성경」 말씀 버튼 — 해당 책/장을 개역한글 본문 뷰어로 바로 열기(읽음 체크는 숨기고 닫기 버튼 표시). */
+  /* 1225-68: 「오늘의 성경」 말씀 버튼 — 해당 책/장을 개역한글 본문 뷰어로 바로 열기.
+     1225-78: 맥체인(openFromMcheyne)과 동일하게 하단 읽음 체크 버튼(#bibleCheckBtn)을 표시하고,
+     체크는 원래 날짜(ymd)의 _todayBible 을 토글한다(장을 이동해도 ymd·체크 상태 유지). */
   B.openTodayBible = function (ymd) {
     var M = C.missions;
     if (!M || !M.todayBibleOf) { C.toast('오늘의 성경 읽기표를 찾을 수 없습니다.', 'info'); return; }
@@ -239,7 +241,7 @@
     if (B.state.open) B.close(true);
     B.state.open = true;
     B.state.mode = 'todayBible';
-    B.state.ymd = '';
+    B.state.ymd = ymd;
     B.state.idx = 0;
     B.state.parsed = null;
     B.state.viewKind = 'chapter';
@@ -587,14 +589,15 @@
     if (!B.state.open) return;
     var btn = C.$('bibleCheckBtn');
     var closeBtn = C.$('bibleFootCloseBtn');
-    /* 1225-68: 읽음 체크 버튼은 맥체인 슬롯 모드(mode 'mcheyne')에서만 — 전체성경·오늘의 성경 보기는 숨기고 닫기 버튼 */
-    var readOnly = B.state.mode !== 'mcheyne';
+    /* 1225-78: 읽음 체크 버튼은 맥체인 슬롯 모드('mcheyne')와 오늘의 성경 모드('todayBible')에서 표시 —
+       전체성경('all') 보기만 숨기고 닫기 버튼 (1225-68: 오늘의 성경 숨김 → 1225-78 맥체인과 동일하게 표시) */
+    var readOnly = !(B.state.mode === 'mcheyne' || B.state.mode === 'todayBible');
     if (btn) btn.hidden = readOnly;
     if (closeBtn) closeBtn.hidden = !readOnly;
     if (readOnly || !btn) return;
     var me = C.auth.me();
     var M = C.missions;
-    /* 1225-56: 내일(미래 날짜) 맥체인은 아직 체크할 수 없게 잠금 — 자정(00:00)이 지나면 열린다 */
+    /* 1225-56: 내일(미래 날짜) 맥체인은 아직 체크할 수 없게 잠금 — 자정(00:00)이 지나면 열린다 (1225-78: 오늘의 성경도 동일) */
     var future = !!(M && M.isMcFuture && M.isMcFuture(B.state.ymd));
     if (future) {
       btn.disabled = true;
@@ -608,7 +611,10 @@
     btn.classList.remove('locked');
     try { btn.removeAttribute('aria-disabled'); } catch (e) {}
     var done = false;
-    if (me && M && M.mcheyneState) done = !!M.mcheyneState(me.key, B.state.ymd)[B.state.idx];
+    if (me && M) {
+      if (B.state.mode === 'todayBible') { if (M.todayBibleState) done = !!M.todayBibleState(me.key, B.state.ymd); }
+      else if (M.mcheyneState) done = !!M.mcheyneState(me.key, B.state.ymd)[B.state.idx];
+    }
     btn.textContent = done ? '읽음 완료 ✓' : '✓ 이 구절 읽음 체크';
     btn.classList.toggle('done', done);
     try { btn.setAttribute('aria-pressed', done ? 'true' : 'false'); } catch (e) {}
@@ -739,8 +745,38 @@
     });
   };
 
+  /* 1225-78: 오늘의 성경 모드 하단 읽음 체크 — 해당 날짜(B.state.ymd)의 _todayBible 토글(뷰어는 닫지 않고 유지).
+     1225-74 지각·벌금 판정은 M.toggleTodayBible → toggleTodayBibleAt 경로를 그대로 탄다(메타 저장·지각 토스트·카드/진행률 동기화). */
+  B._toggleTodayRead = function () {
+    var me = C.auth.me(); if (!me) return Promise.resolve(false);
+    var M = C.missions;
+    var ymd = B.state.ymd;
+    if (!M || !M.todayBibleOf || !M.toggleTodayBible || !M.todayBibleOf(ymd)) { C.toast('이 날짜는 오늘의 성경 읽기표에 없습니다.', 'info'); return Promise.resolve(false); }
+    if (M.isMcFuture && M.isMcFuture(ymd)) {
+      C.toast(M.MC_FUTURE_MSG || '내일(00:00 이후)부터 체크할 수 있어요', 'info');
+      B.updateCheckBtn();
+      return Promise.resolve(false);
+    }
+    var p;
+    try { p = M.toggleTodayBible(ymd); } // 낙관적 로컬 반영은 이 호출 안에서 동기(0ms)로 끝난다 (지각 토스트·뒤쪽 카드 동기화 포함)
+    catch (e) { C.toast(e.message || '오류', 'error'); return Promise.resolve(false); }
+    B.updateCheckBtn();
+    return Promise.resolve(p).then(function (on) {
+      if (B.state.open) B.updateCheckBtn();
+      if (M.refreshViews) { try { M.refreshViews(); } catch (e) {} }
+      C._renderedVersion = C.dataVersion;
+      return !!on;
+    }, function (e) {
+      if (!e.code) C.toast(e.message || '오류', 'error');
+      if (B.state.open) B.updateCheckBtn();
+      return false;
+    });
+  };
+
   B.toggleRead = function () {
-    if (!B.state.open || B.state.mode !== 'mcheyne') return Promise.resolve(false);
+    if (!B.state.open) return Promise.resolve(false);
+    if (B.state.mode === 'todayBible') return B._toggleTodayRead();
+    if (B.state.mode !== 'mcheyne') return Promise.resolve(false);
     var me = C.auth.me(); if (!me) return Promise.resolve(false);
     var M = C.missions;
     var ymd = B.state.ymd, idx = B.state.idx;

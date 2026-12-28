@@ -1,0 +1,498 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-78 (1225-78)"
+    },
+    {
+      "ok": true,
+      "msg": "390 준비 — 오늘(2026-12-28) 오늘의 성경 카드 = 마가복음 15장 · 📖 말씀 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "390 맥체인 팝업(오늘의 성경 카드) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘의 성경 뷰어 열림 — mode todayBible · ymd 2026-12-28 (todayBible · 2026-12-28)"
+    },
+    {
+      "ok": true,
+      "msg": "390 뷰어 제목 = 마가복음 15장 · 부제 오늘의 성경 («마가복음 15장개역한글 · 오늘의 성경»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 마가복음 15장 본문 표시 (47절 · «1새벽에 대제사장들이 즉시 장로들과 서기관들 곧 온 공회로 더불어 의논하고 예수를 결박하여»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 「✓ 이 구절 읽음 체크」 버튼 보임 (display inline-flex · 높이 38 · bottom 834)"
+    },
+    {
+      "ok": true,
+      "msg": "390 체크 전 버튼 상태 — 라벨 「✓ 이 구절 읽음 체크」 · 활성 · aria-pressed false"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 닫기 버튼 숨김 (맥체인과 동일)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘의 성경 뷰어(체크 전) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 클릭 후 뷰어 유지 (닫히지 않음)"
+    },
+    {
+      "ok": true,
+      "msg": "390 버튼 라벨 「읽음 완료 ✓」 · done 클래스 · aria-pressed true"
+    },
+    {
+      "ok": true,
+      "msg": "390 mock DB _todayBible/2026-12-28 = { done:true, completedAt, late:false } (1225-74 메타 형식)"
+    },
+    {
+      "ok": true,
+      "msg": "390 todayBibleState true · 맥체인 4본문 날짜 노드는 건드리지 않음"
+    },
+    {
+      "ok": true,
+      "msg": "390 DB 쓰기 1회 — PUT _todayBible/2026-12-28"
+    },
+    {
+      "ok": true,
+      "msg": "390 뒤쪽 오늘의 성경 카드 done · ✓ 오늘의 성경 배지 (✓ 오늘의 성경마가복음 15장)"
+    },
+    {
+      "ok": true,
+      "msg": "390 뒤쪽 진행률 1/5 즉시 동기화 («이 날 1/5 본문 · 전체 진도 0일 / 365일 (0%) · 읽은 본문 0/1460»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 뒤쪽 도넛 읽은 장수 1 / 1,189장 동기화 (1 / 1,189장)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘 제때 체크 → 지각 토스트 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘의 성경 뷰어(체크 후) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 다시 클릭 → 라벨 「✓ 이 구절 읽음 체크」 복귀 · 뷰어 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 해제 → _todayBible/2026-12-28 삭제"
+    },
+    {
+      "ok": true,
+      "msg": "390 해제 DB 쓰기 = DELETE _todayBible/2026-12-28 1회"
+    },
+    {
+      "ok": true,
+      "msg": "390 뒤쪽 카드 done 해제 · 배지 원복 · 진행률 0/5"
+    },
+    {
+      "ok": true,
+      "msg": "390 지난 날짜(자정 이후) 클릭 → _todayBible/2026-12-28 = { done:true, completedAt, late:true }"
+    },
+    {
+      "ok": true,
+      "msg": "390 todayBibleInfo late:true · done:true"
+    },
+    {
+      "ok": true,
+      "msg": "390 지각 안내 토스트 표시 («자정 이후 지각 체크 · 벌금은 부과됩니다»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 지각 체크 후에도 뷰어 유지 · 「읽음 완료 ✓」"
+    },
+    {
+      "ok": true,
+      "msg": "390 뒤쪽 오늘의 성경 카드 .late · 지각 배지"
+    },
+    {
+      "ok": true,
+      "msg": "390 지각 체크 DB 쓰기 = PUT 1회 · body.late true"
+    },
+    {
+      "ok": true,
+      "msg": "390 지각 체크 해제 → 경로 삭제 · 라벨 복귀"
+    },
+    {
+      "ok": true,
+      "msg": "390 준비 — 내일(2026-12-29) 카드 = 마가복음 16장 · 잠금"
+    },
+    {
+      "ok": true,
+      "msg": "390 미래 날짜 오늘의 성경 뷰어 = 마가복음 16장 («마가복음 16장개역한글 · 오늘의 성경»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 미래 날짜 — 체크 버튼 비활성(disabled · locked · aria-disabled)"
+    },
+    {
+      "ok": true,
+      "msg": "390 미래 날짜 잠김 문구 «🔒 내일(00:00 이후)부터 체크할 수 있어요» (🔒 내일(00:00 이후)부터 체크할 수 있어요)"
+    },
+    {
+      "ok": true,
+      "msg": "390 미래 날짜에서도 하단 닫기 버튼 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 미래 날짜 toggleRead 차단(false) · 상태 변화 없음 · 뷰어 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 미래 날짜 토스트 안내"
+    },
+    {
+      "ok": true,
+      "msg": "390 미래 날짜 차단 시 DB 쓰기 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘의 성경 뷰어(미래 날짜 잠김) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 다음 장 이동 → 제목 마가복음 16장 · 부제 오늘의 성경 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 장 이동 후에도 원래 ymd=2026-12-28 · 모드 todayBible · 체크 버튼 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 다른 장에서 체크해도 원래 날짜(2026-12-28) _todayBible 만 기록"
+    },
+    {
+      "ok": true,
+      "msg": "390 장 이동 상태 체크 — 뷰어 유지 · PUT _todayBible/2026-12-28 1회"
+    },
+    {
+      "ok": true,
+      "msg": "390 전체성경 목록 보기에서도 todayBible 체크 버튼(읽음 완료 ✓) 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 ‹ 뒤로 → 보던 장(마가복음 16장) 복귀 · 체크 상태 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 장 이동 상태에서 해제 → 2026-12-28 원복"
+    },
+    {
+      "ok": true,
+      "msg": "390 회귀: 맥체인 뷰어 — mode mcheyne · ymd 2026-12-28 · 체크 버튼 표시 · 닫기 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 회귀: 맥체인 뷰어 제목 역대하 33장 · 라벨 「✓ 이 구절 읽음 체크»"
+    },
+    {
+      "ok": true,
+      "msg": "390 회귀: 맥체인 체크 완료 → 1번 본문 true · 뷰어 닫힘 동작 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 회귀: 맥체인 체크 저장 = 함께 미션 슬롯 0 경로(오늘의 성경 경로 무변경)"
+    },
+    {
+      "ok": true,
+      "msg": "390 회귀: 맥체인 체크된 본문 → 「읽음 완료 ✓」 표시 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 회귀: 맥체인 해제 → 뷰어 유지 · 슬롯 0 해제"
+    },
+    {
+      "ok": true,
+      "msg": "390 회귀: 전체성경(openAll) — 모드 all · 읽음 체크 숨김 · 닫기 버튼 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/today_bible_check_1225_78_390.png",
+    "test/shots/today_bible_check_done_1225_78_390.png",
+    "test/shots/today_bible_check_late_1225_78_390.png",
+    "test/shots/today_bible_check_future_1225_78_390.png"
+  ],
+  "open": {
+    "st1": {
+      "open": true,
+      "hasViewer": true,
+      "hidden": false,
+      "text": "✓ 이 구절 읽음 체크",
+      "disabled": false,
+      "locked": false,
+      "done": false,
+      "pressed": "false",
+      "ariaDisabled": null,
+      "closeHidden": true,
+      "display": "inline-flex",
+      "btnH": 38,
+      "btnBottom": 834,
+      "title": "마가복음 15장개역한글 · 오늘의 성경",
+      "mode": "todayBible",
+      "ymd": "2026-12-28"
+    },
+    "body1": {
+      "verses": 47,
+      "first": "1새벽에 대제사장들이 즉시 장로들과 서기관들 곧 온 공회로 더불어 의논하고 예수를 결박하여"
+    }
+  },
+  "afterCheck": {
+    "st2": {
+      "open": true,
+      "hasViewer": true,
+      "hidden": false,
+      "text": "읽음 완료 ✓",
+      "disabled": false,
+      "locked": false,
+      "done": true,
+      "pressed": "true",
+      "ariaDisabled": null,
+      "closeHidden": true,
+      "display": "inline-flex",
+      "btnH": 38,
+      "btnBottom": 834,
+      "title": "마가복음 15장개역한글 · 오늘의 성경",
+      "mode": "todayBible",
+      "ymd": "2026-12-28"
+    },
+    "afterOn": {
+      "saved": {
+        "done": true,
+        "completedAt": 1798500796365,
+        "late": false
+      },
+      "dayNode": null,
+      "state": true,
+      "cardDone": true,
+      "badge": "✓ 오늘의 성경마가복음 15장",
+      "foot": "이 날 1/5 본문 · 전체 진도 0일 / 365일 (0%) · 읽은 본문 0/1460",
+      "donut": "1 / 1,189장",
+      "toast": ""
+    },
+    "writes": [
+      {
+        "m": "PUT",
+        "p": "together_mission_mcheyne/u_f59d189c889ce9c89432/_todayBible/2026-12-28",
+        "body": {
+          "done": true,
+          "completedAt": 1798500796365,
+          "late": false
+        }
+      }
+    ]
+  },
+  "afterUncheck": {
+    "st3": {
+      "open": true,
+      "hasViewer": true,
+      "hidden": false,
+      "text": "✓ 이 구절 읽음 체크",
+      "disabled": false,
+      "locked": false,
+      "done": false,
+      "pressed": "false",
+      "ariaDisabled": null,
+      "closeHidden": true,
+      "display": "inline-flex",
+      "btnH": 38,
+      "btnBottom": 834,
+      "title": "마가복음 15장개역한글 · 오늘의 성경",
+      "mode": "todayBible",
+      "ymd": "2026-12-28"
+    },
+    "afterOff": {
+      "state": false,
+      "cardDone": false,
+      "badge": "오늘의 성경마가복음 15장",
+      "foot": "이 날 0/5 본문 · 전체 진도 0일 / 365일 (0%) · 읽은 본문 0/1460"
+    },
+    "writes": [
+      {
+        "m": "DELETE",
+        "p": "together_mission_mcheyne/u_f59d189c889ce9c89432/_todayBible/2026-12-28",
+        "body": null
+      }
+    ]
+  },
+  "late": {
+    "st4": {
+      "open": true,
+      "hasViewer": true,
+      "hidden": false,
+      "text": "읽음 완료 ✓",
+      "disabled": false,
+      "locked": false,
+      "done": true,
+      "pressed": "true",
+      "ariaDisabled": null,
+      "closeHidden": true,
+      "display": "inline-flex",
+      "btnH": 38,
+      "btnBottom": 834,
+      "title": "마가복음 15장개역한글 · 오늘의 성경",
+      "mode": "todayBible",
+      "ymd": "2026-12-28"
+    },
+    "afterLate": {
+      "saved": {
+        "done": true,
+        "completedAt": 1798500797787,
+        "late": true
+      },
+      "info": {
+        "done": true,
+        "late": true,
+        "completedAt": 1798500797787
+      },
+      "cardLate": true,
+      "hasBadge": true,
+      "toast": "읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)"
+    },
+    "writes": [
+      {
+        "m": "PUT",
+        "p": "together_mission_mcheyne/u_f59d189c889ce9c89432/_todayBible/2026-12-28",
+        "body": {
+          "done": true,
+          "completedAt": 1798500797787,
+          "late": true
+        }
+      }
+    ]
+  },
+  "future": {
+    "st5": {
+      "open": true,
+      "hasViewer": true,
+      "hidden": false,
+      "text": "🔒 내일(00:00 이후)부터 체크할 수 있어요",
+      "disabled": true,
+      "locked": true,
+      "done": false,
+      "pressed": "false",
+      "ariaDisabled": "true",
+      "closeHidden": true,
+      "display": "inline-flex",
+      "btnH": 38,
+      "btnBottom": 834,
+      "title": "마가복음 16장개역한글 · 오늘의 성경",
+      "mode": "todayBible",
+      "ymd": "2026-12-29"
+    },
+    "futRes": false,
+    "afterFut": {
+      "state": false,
+      "isOpen": true,
+      "toast": "내일(00:00 이후)부터 체크할 수 있어요"
+    },
+    "writes": []
+  },
+  "nav": {
+    "navSt": {
+      "open": true,
+      "hasViewer": true,
+      "hidden": false,
+      "text": "✓ 이 구절 읽음 체크",
+      "disabled": false,
+      "locked": false,
+      "done": false,
+      "pressed": "false",
+      "ariaDisabled": null,
+      "closeHidden": true,
+      "display": "inline-flex",
+      "btnH": 38,
+      "btnBottom": 834,
+      "title": "마가복음 16장개역한글 · 오늘의 성경",
+      "mode": "todayBible",
+      "ymd": "2026-12-28"
+    },
+    "afterNav": {
+      "y28": {
+        "done": true,
+        "completedAt": 1798500801122,
+        "late": false
+      },
+      "y29": null,
+      "open": true,
+      "state28": true,
+      "state29": false
+    },
+    "writes": [
+      {
+        "m": "PUT",
+        "p": "together_mission_mcheyne/u_f59d189c889ce9c89432/_todayBible/2026-12-28",
+        "body": {
+          "done": true,
+          "completedAt": 1798500801122,
+          "late": false
+        }
+      }
+    ]
+  },
+  "mcheyne": {
+    "mcSt": {
+      "open": true,
+      "hasViewer": true,
+      "hidden": false,
+      "text": "✓ 이 구절 읽음 체크",
+      "disabled": false,
+      "locked": false,
+      "done": false,
+      "pressed": "false",
+      "ariaDisabled": null,
+      "closeHidden": true,
+      "display": "inline-flex",
+      "btnH": 38,
+      "btnBottom": 834,
+      "title": "역대하 33장개역한글 · 2026년 12월 28일 (월)",
+      "mode": "mcheyne",
+      "ymd": "2026-12-28"
+    },
+    "afterMc": {
+      "slot0": true,
+      "state": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "open": false
+    },
+    "writes": [
+      {
+        "m": "PUT",
+        "p": "together_mission_mcheyne/u_f59d189c889ce9c89432/2026-12-28/_meta/0",
+        "body": {
+          "completedAt": 1798500802835,
+          "late": false
+        }
+      },
+      {
+        "m": "PUT",
+        "p": "together_mission_mcheyne/u_f59d189c889ce9c89432/2026-12-28/0",
+        "body": true
+      }
+    ]
+  },
+  "summary": {
+    "passed": 55,
+    "failed": 0,
+    "total": 55
+  }
+}
