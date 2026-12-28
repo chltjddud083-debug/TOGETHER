@@ -17,7 +17,9 @@
     '  "together_mission_prayer": { ".read": true, ".write": true },\n' +
     '  "together_attendance": { ".read": true, ".write": true },\n' +
     '  "together_accounting": { ".read": true, ".write": true },\n' +
-    '  "together_meta": { ".read": true, ".write": true }';
+    '  "together_meta": { ".read": true, ".write": true },\n' +
+    '  "together_edit_locks": { ".read": true, ".write": true },\n' +
+    '  "together_edit_backups": { ".read": true, ".write": true }';
 
   D.setView = function (v) {
     if (v === 'rules' && !C.auth.isAdmin()) {
