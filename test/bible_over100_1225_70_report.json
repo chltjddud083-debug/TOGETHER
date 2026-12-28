@@ -1,0 +1,204 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-70 (1225-70)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘 날짜 = 2026-12-28 (2026-12-28)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기록 없음 — 0.0% · 0 / 1,189장 · 남은 1,189장 · 달성 (두 번째 호 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "390 로컬 목 DB 시나리오 — read = 1,350장 (1221본문 · 306일 체크)"
+    },
+    {
+      "ok": true,
+      "msg": "390 bibleStats — read 1,350 · 113.5% · remain 0 · overflow 161 · lap 1 ({\"read\":1350,\"uniqueRead\":1054,\"total\":1189,\"pct\":113.5,\"pctText\":\"113.5%\",\"remain\":0,\"remaining\":0,\"overflow\":161,\"lap\":1,\"daysDone\":304})"
+    },
+    {
+      "ok": true,
+      "msg": "390 고유 장수(uniqueRead) 별도 계산 · 1,189장 이하 (1054)"
+    },
+    {
+      "ok": true,
+      "msg": "390 도넛 중앙 「113.5%」 + 「초과」 (.mc-donut-center.over)"
+    },
+    {
+      "ok": true,
+      "msg": "390 요약 행 — 1,350 / 1,189장 · +161장 (1독 완료)"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 행 「초과 읽음 +161장 (1독 완료)」 · 「완료 일수 304 / 365일」 (읽은 장수1,350 / 1,189장 / 초과 읽음+161장 (1독 완료) / 완료 일수304 / 365일)"
+    },
+    {
+      "ok": true,
+      "msg": "390 SVG aria-label 에 113.5% (성경 1독 달성률 113.5%)"
+    },
+    {
+      "ok": true,
+      "msg": "390 파란 1바퀴(#2563eb) 꽉 채움 — dasharray 213.63 · dashoffset 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 두 번째 호(#0f766e 틸) 겹침 · dasharray 213.63 · dashoffset 184.79 · stroke-width 4.5px"
+    },
+    {
+      "ok": true,
+      "msg": "390 두 번째 호 각도 = 초과분 13.5% → 48.6° (실측 48.60°)"
+    },
+    {
+      "ok": true,
+      "msg": "390 100% 초과 카드 .over 클래스"
+    },
+    {
+      "ok": true,
+      "msg": "390 중앙 텍스트 「113.5%」 가 도넛 안에 들어감 (pct 35px / wrap 86px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 가로 바 — 파란 #2563eb 100% 채움 (332 / 332px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 가로 바 초과분 틸 #0f766e 13.5% 겹침 · 컨테이너 안 (over right 73.8 ≤ bar right 361.0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 가로 바가 카드 밖으로 넘치지 않음 (overflow hidden · bar 29~361 / card 16~374)"
+    },
+    {
+      "ok": true,
+      "msg": "390 성경읽기 팝업 113.5% 초과 도넛 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 100% 미만 회귀 — 2026-12-28 5본문 = 5 / 1,189장 (0.4%) · 남은 1,184장 · 두 번째 호 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 100% 미만 bibleStats — read 5 · 0.4% · remain 1184 · overflow 0 · lap 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 성경읽기 팝업 0.4% 상태 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/bible_over100_1225_70_390.png"
+  ],
+  "today": "2026-12-28",
+  "zero390": {
+    "pct": "0.0%",
+    "read": "0 / 1,189장",
+    "remain": "1,189장",
+    "span": "달성",
+    "hasOver": false
+  },
+  "seeded390": {
+    "key": "u_f59d189c889ce9c89432",
+    "sum": 1350,
+    "slotCount": 1221,
+    "days": 306
+  },
+  "over390": {
+    "bs": {
+      "read": 1350,
+      "uniqueRead": 1054,
+      "total": 1189,
+      "pct": 113.5,
+      "pctText": "113.5%",
+      "remain": 0,
+      "remaining": 0,
+      "overflow": 161,
+      "lap": 1,
+      "daysDone": 304
+    },
+    "pct": "113.5%",
+    "span": "초과",
+    "read": "1,350 / 1,189장",
+    "remain": "+161장 (1독 완료)",
+    "days": "304 / 365일",
+    "rows": [
+      "읽은 장수1,350 / 1,189장",
+      "초과 읽음+161장 (1독 완료)",
+      "완료 일수304 / 365일"
+    ],
+    "cardOver": true,
+    "centerOver": true,
+    "fillOff": 0,
+    "fillDash": 213.63,
+    "fillStroke": "rgb(37, 99, 235)",
+    "overExists": true,
+    "overDash": 213.63,
+    "overOff": 184.79,
+    "overStroke": "rgb(15, 118, 110)",
+    "overWidth": "4.5px",
+    "overAngle": 48.59991574217105,
+    "aria": "성경 1독 달성률 113.5%",
+    "wrapBox": {
+      "l": 29,
+      "r": 115,
+      "t": 225.390625,
+      "b": 311.390625
+    },
+    "pctBox": {
+      "l": 54.421875,
+      "r": 89.5625,
+      "t": 254.125,
+      "b": 267.875
+    },
+    "cardBox": {
+      "l": 16,
+      "r": 374,
+      "t": 212.390625,
+      "b": 338.390625
+    },
+    "bar": {
+      "exists": true,
+      "w": 332,
+      "left": 29,
+      "right": 361,
+      "h": 7,
+      "fillW": 332,
+      "fillBg": "rgb(37, 99, 235)",
+      "fillRight": 361,
+      "overW": 44.8125,
+      "overBg": "rgb(15, 118, 110)",
+      "overRight": 73.8125,
+      "overflow": "hidden",
+      "barRight": 361,
+      "cardRight": 374
+    }
+  },
+  "five390": {
+    "pct": "0.4%",
+    "read": "5 / 1,189장",
+    "remain": "1,184장",
+    "span": "달성",
+    "hasOver": false,
+    "hasBarOver": false,
+    "bs": {
+      "read": 5,
+      "pct": 0.4,
+      "remain": 1184,
+      "overflow": 0,
+      "lap": 0
+    }
+  },
+  "summary": {
+    "passed": 23,
+    "failed": 0,
+    "total": 23
+  }
+}

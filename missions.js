@@ -285,8 +285,9 @@
   /* ---------------- 1225-68: 광양교회 성경읽기 「오늘의 성경」 (신약 하루 1장씩 · 218일) ---------------- */
   /* 데이터: window.MCHEYNE.todayBible.days (2026-12-28 마가복음 15장 ~ 2027-08-02 요한계시록 22장).
      체크 저장: together_mission_mcheyne/<uid>/_todayBible/<ymd> = true — 맥체인 4본문 슬롯(0~3)·_meta 와 분리 저장되고,
-     1225-69부터 그날 완료 판정(맥체인 4본문 + 오늘의 성경 = 5본문)과 완료 일수에 함께 반영된다. 읽은 장은 M.bibleStats 의 고유 장 집합에
-     「책번호:장」 키로 합쳐져 성경읽기 달성률과 중복 없이 연동된다. */
+     1225-69부터 그날 완료 판정(맥체인 4본문 + 오늘의 성경 = 5본문)과 완료 일수에 함께 반영된다.
+     1225-70부터 읽은 장은 M.bibleStats 의 누적 장수(체크한 본문의 장 수 합계)에 합산되어 1,189장(1독)을 넘어도 계속 증가한다.
+     같은 장을 다시 체크해도 초과분으로 누적되고, 1독 완료 판별에는 고유 장 집합(uniqueRead)을 쓴다. */
   M.TODAY_BIBLE_START = '2026-12-28';
   M.TODAY_BIBLE_END = '2027-08-02';
   M._todayBibleMap = null;
@@ -1632,10 +1633,11 @@
     return '';
   };
 
-  /* ---------------- 성경 1독 달성률 (도넛 그래프 · 고유 장수 기준) ---------------- */
+  /* ---------------- 성경 1독 달성률 (도넛 그래프 · 1225-70: 1독(1,189장) 달성 후에도 초과 누적) ---------------- */
   M.bibleStats = function (ukey) {
     var total = (C.bible && C.bible.TOTAL_CHAPTERS) || 1189;
     var set = {};
+    var read = 0;
     var m = (C.data.together_mission_mcheyne || {})[ukey] || {};
     for (var ymd in m) {
       var refs = M.refsOf(ymd, ukey); if (!refs) continue;
@@ -1643,43 +1645,75 @@
       for (var i = 0; i < 4; i++) {
         if (!s[i]) continue;
         var keys = C.bible ? C.bible.chapterKeysOfRef(refs[i]) : [];
+        /* 1225-70: 체크한 본문의 장 수를 그대로 누적 — 같은 장을 다시 읽어도 +1 (1,189장 상한 없음) */
+        read += keys.length;
         for (var j = 0; j < keys.length; j++) set[keys[j]] = true;
       }
     }
-    /* 1225-68: 「오늘의 성경」에서 체크한 장도 같은 고유 장 집합에 합친다 — 이미 읽은 장이면 Set 중복이라 +0 */
+    /* 1225-68: 「오늘의 성경」에서 체크한 장도 같은 누적 장수·고유 장 집합에 합친다 */
     var tbMap = m._todayBible || {};
     for (var tbd in tbMap) {
       if (!M.todayBibleState(ukey, tbd)) continue;
       var tbi = M.todayBibleOf(tbd); if (!tbi) continue;
-      set[tbi.bookNum + ':' + tbi.chapter] = true;
+      var tbKey = tbi.bookNum + ':' + tbi.chapter;
+      var tbKeys = C.bible ? C.bible.chapterKeysOfRef(tbi.bookName + ' ' + tbi.chapter) : [];
+      if (!tbKeys.length) tbKeys = [tbKey];
+      read += tbKeys.length;
+      for (var tj = 0; tj < tbKeys.length; tj++) set[tbKeys[tj]] = true;
     }
-    var read = Object.keys(set).length;
-    if (read > total) read = total;
+    var uniqueRead = Object.keys(set).length;
     var prog = M.mcProgress(ukey);
-    var pct = total ? (read / total * 100) : 0;
+    /* 1225-70: 퍼센트 상한(Math.min(100, …)) 제거 — 105.1% · 141.1% 처럼 소수 첫째 자리까지 초과 표시 */
+    var pct = total ? Math.round(read / total * 1000) / 10 : 0;
+    var remain = Math.max(0, total - read);
+    var overflow = Math.max(0, read - total);
+    var lap = total ? Math.floor(read / total) : 0;
     return {
-      total: total, read: read, remaining: total - read, pct: pct,
-      pctText: pct >= 100 ? '100%' : pct.toFixed(1) + '%',
+      total: total, read: read, uniqueRead: uniqueRead,
+      remaining: remain, remain: remain, overflow: overflow, lap: lap, pct: pct,
+      pct1: Math.min(100, pct), pct2: pct > 100 ? Math.min(100, pct - 100) : 0,
+      pctText: pct.toFixed(1) + '%',
       daysDone: prog.done, daysTotal: 365
     };
   };
   M.donutHtml = function (ukey) {
     var b = M.bibleStats(ukey);
     var r = 34, c = 2 * Math.PI * r;
-    var off = c * (1 - Math.min(100, b.pct) / 100);
-    return '<div class="card mc-donut-card" id="mcDonutCard">' +
+    var f1 = b.pct1, f2 = b.pct2;
+    var over = b.pct > 100;
+    var off = c * (1 - f1 / 100);
+    var off2 = c * (1 - f2 / 100);
+    var lapTxt = b.lap >= 2 ? b.lap + '독 완료' : '1독 완료';
+    var centerSub = over ? '초과' : (b.pct >= 100 ? '1독 완료' : '달성');
+    var remainLabel = b.read >= b.total ? '초과 읽음' : '남은 장수';
+    var remainText = b.read >= b.total
+      ? (b.overflow > 0 ? '+' + b.overflow.toLocaleString('ko-KR') + '장 (' + lapTxt + ')' : lapTxt)
+      : b.remain.toLocaleString('ko-KR') + '장';
+    /* 1225-70: 100% 초과 시 파란 1바퀴 위에 초과분(f2%)을 틸 #0f766e 호로 겹쳐 시계방향으로 더 채운다 */
+    var overArc = over
+      ? '<circle class="mc-donut-over" id="mcDonutOver" cx="44" cy="44" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + off2.toFixed(2) + '" transform="rotate(-90 44 44)"></circle>'
+      : '';
+    var overBar = over
+      ? '<div class="mc-donut-bar-over" id="mcDonutBarOver" style="width:' + f2.toFixed(1) + '%"></div>'
+      : '';
+    return '<div class="card mc-donut-card' + (over ? ' over' : '') + '" id="mcDonutCard">' +
       '<div class="mc-donut-svg-wrap">' +
         '<svg class="mc-donut" viewBox="0 0 88 88" role="img" aria-label="성경 1독 달성률 ' + C.esc(b.pctText) + '">' +
           '<circle class="mc-donut-track" cx="44" cy="44" r="' + r + '"></circle>' +
           '<circle class="mc-donut-fill" id="mcDonutFill" cx="44" cy="44" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '" transform="rotate(-90 44 44)"></circle>' +
+          overArc +
         '</svg>' +
-        '<div class="mc-donut-center"><b id="mcDonutPct">' + C.esc(b.pctText) + '</b><span>달성</span></div>' +
+        '<div class="mc-donut-center' + (over ? ' over' : '') + '"><b id="mcDonutPct">' + C.esc(b.pctText) + '</b><span>' + centerSub + '</span></div>' +
       '</div>' +
       '<div class="mc-donut-info">' +
         '<div class="mc-donut-title">📖 성경 1독 달성률</div>' +
         '<div class="mc-donut-row"><span>읽은 장수</span><b id="mcDonutRead">' + b.read.toLocaleString('ko-KR') + ' / 1,189장</b></div>' +
-        '<div class="mc-donut-row"><span>남은 장수</span><b id="mcDonutRemain">' + b.remaining.toLocaleString('ko-KR') + '장</b></div>' +
+        '<div class="mc-donut-row"><span>' + remainLabel + '</span><b id="mcDonutRemain">' + remainText + '</b></div>' +
         '<div class="mc-donut-row"><span>완료 일수</span><b id="mcDonutDays">' + b.daysDone + ' / 365일</b></div>' +
+      '</div>' +
+      '<div class="mc-donut-bar" id="mcDonutBar" role="progressbar" aria-label="성경 1독 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.min(100, Math.round(b.pct)) + '">' +
+        '<div class="mc-donut-bar-fill" id="mcDonutBarFill" style="width:' + f1.toFixed(1) + '%"></div>' +
+        overBar +
       '</div>' +
     '</div>';
   };

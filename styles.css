@@ -791,15 +791,24 @@ body.sheet-open { overflow: hidden; }
 
 /* ---------- 1223-08: 개역한글 본문 뷰어 · 자정 마감/지각 · 1독 도넛 · 기도 연간 누적 · 홈 출첵 바로가기 · 회계 엑셀 ---------- */
 /* 성경 1독 달성률 도넛 */
-.mc-donut-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 4px 0 10px; background: #f8fafc; border-color: #dbeafe; }
+.mc-donut-card { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; row-gap: 7px; padding: 10px 12px; margin: 4px 0 10px; background: #f8fafc; border-color: #dbeafe; }
 .mc-donut-svg-wrap { position: relative; width: 86px; height: 86px; flex: none; }
 .mc-donut { width: 86px; height: 86px; display: block; }
 .mc-donut-track { fill: none; stroke: #e2e8f0; stroke-width: 9; }
 .mc-donut-fill { fill: none; stroke: #2563eb; stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .8s cubic-bezier(.22,.8,.32,1); }
+/* 1225-70: 1독(100%) 초과분 — 파란 1바퀴 위에 틸 #0f766e 호를 겹쳐 시계방향으로 다시 채운다 */
+.mc-donut-over { fill: none; stroke: #0f766e; stroke-width: 4.5; stroke-linecap: round; transition: stroke-dashoffset .8s cubic-bezier(.22,.8,.32,1); }
 .mc-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
 .mc-donut-center b { font-size: 15px; font-weight: 800; color: var(--navy); letter-spacing: -0.4px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .mc-donut-center span { font-size: 9.5px; font-weight: 700; color: var(--muted); margin-top: 1px; }
+.mc-donut-center.over b { font-size: 12.5px; letter-spacing: -0.5px; }
+.mc-donut-center.over span { color: #0f766e; }
 .mc-donut-info { min-width: 0; flex: 1; }
+/* 1225-70: 초과분 가로 바 — 100% 파란 바 위에 초과분(pct-100)%를 틸로 겹침 (컨테이너 안에서만) */
+.mc-donut-card.over .mc-donut-info b#mcDonutRemain { color: #0f766e; }
+.mc-donut-bar { flex: 0 0 100%; position: relative; height: 7px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+.mc-donut-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; max-width: 100%; background: #2563eb; border-radius: 99px; transition: width .8s cubic-bezier(.22,.8,.32,1); }
+.mc-donut-bar-over { position: absolute; left: 0; top: 0; bottom: 0; max-width: 100%; background: #0f766e; border-radius: 99px; transition: width .8s cubic-bezier(.22,.8,.32,1); }
 .mc-donut-title { font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
 .mc-donut-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 11.5px; color: #475569; line-height: 1.6; }
 .mc-donut-row b { font-weight: 800; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -880,6 +889,7 @@ body.sheet-open { overflow: hidden; }
   .mc-donut-card { gap: 9px; padding: 9px 10px; }
   .mc-donut-svg-wrap, .mc-donut { width: 78px; height: 78px; }
   .mc-donut-center b { font-size: 13.5px; }
+  .mc-donut-center.over b { font-size: 11.5px; }
 }
 
 /* ---------- 1223-09: 형제(b)/자매(s) · 장기결석 · 순서 드래그 · 출석 초기화 · 주간 현황 · 플로팅 홈 ---------- */
