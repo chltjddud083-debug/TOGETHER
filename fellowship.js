@@ -372,6 +372,12 @@
     return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/</g, '&lt;').replace(/"/g, '&quot;');
   };
 
+  /* 1225-74: 일정.fellowshipId 가 실제로 존재하는 교제록을 가리키는지 — 삭제된 교제록을 가리키는 값은 '연결 없음'으로 본다 */
+  F.fellowshipRefExists = function (fid) {
+    if (!fid) return false;
+    var f = (C.data.together_fellowship || {})[fid];
+    return !!f && typeof f === 'object' && !Array.isArray(f);
+  };
   /* ---------------- 일정 연동 ----------------
      연결은 양방향 중 한쪽만 있어도 인정한다: 교제록.eventId → 일정, 또는 일정.fellowshipId → 교제록 */
   F.linkedEvent = function (entryOrId) {
@@ -399,7 +405,7 @@
       if (!ev || typeof ev !== 'object' || Array.isArray(ev) || typeof ev.title !== 'string' || !C.isYmd(ev.start)) continue;
       var obj = Object.assign({ id: k }, ev);
       var linked = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(obj) : null;
-      if (linked || ev.fellowshipId) continue;
+      if (linked || F.fellowshipRefExists(ev.fellowshipId)) continue;
       out.push(obj);
     }
     out.sort(function (a, b) {
@@ -444,7 +450,7 @@
       var obj = Object.assign({ id: k }, ev);
       var lf = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(obj) : null;
       if (lf && lf.id !== recordId) continue;
-      if (ev.fellowshipId && ev.fellowshipId !== recordId) continue;
+      if (ev.fellowshipId && ev.fellowshipId !== recordId && F.fellowshipRefExists(ev.fellowshipId)) continue;
       var cls = F.classifyEvent(obj);
       if (cls && cls.type === type) same.push(obj); else other.push(obj);
     }
@@ -677,7 +683,7 @@
       if (!e || !ev) throw new Error('연결할 기록을 찾을 수 없습니다.');
       if (F.linkedEvent(Object.assign({ id: fid }, e))) throw new Error('이미 일정과 연결되어 있습니다.');
       var other = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(Object.assign({ id: eid }, ev)) : null;
-      if (other || ev.fellowshipId) throw new Error('이미 다른 교제록과 연결된 일정입니다.');
+      if (other || F.fellowshipRefExists(ev.fellowshipId)) throw new Error('이미 다른 교제록과 연결된 일정입니다.');
       var linkP = {}; linkP[fid + '/eventId'] = eid;
       await C.db.patch('together_fellowship', linkP);
       await F.writeEventFellowship(eid, fid);
@@ -1180,7 +1186,7 @@
     if (!F.eventLinkValid(ev)) { C.toast('선택한 일정을 찾을 수 없습니다.', 'error'); h.render(); return; }
     var evObj = Object.assign({ id: v }, ev);
     var otherF = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(evObj) : null;
-    if ((otherF && otherF.id !== h.recordId) || (ev.fellowshipId && ev.fellowshipId !== h.recordId)) {
+    if ((otherF && otherF.id !== h.recordId) || (ev.fellowshipId && ev.fellowshipId !== h.recordId && F.fellowshipRefExists(ev.fellowshipId))) {
       C.toast('이미 다른 교제록과 연결된 일정입니다.', 'error'); h.render(); return;
     }
     var oldEv = prev ? (C.data.together_events || {})[prev] : null;
@@ -1500,7 +1506,7 @@
           if (newEventId !== origEventId) throw new Error('선택한 일정을 찾을 수 없습니다.');
         } else {
           var otherF = (C.events && C.events.linkedFellowship) ? C.events.linkedFellowship(Object.assign({ id: newEventId }, pickedEv)) : null;
-          if ((otherF && otherF.id !== id) || (pickedEv.fellowshipId && pickedEv.fellowshipId !== id)) throw new Error('이미 다른 교제록과 연결된 일정입니다.');
+          if ((otherF && otherF.id !== id) || (pickedEv.fellowshipId && pickedEv.fellowshipId !== id && F.fellowshipRefExists(pickedEv.fellowshipId))) throw new Error('이미 다른 교제록과 연결된 일정입니다.');
         }
       }
       /* 동시 등록은 새 등록 + 아직 연결 없음일 때만 */
@@ -2384,13 +2390,17 @@
     }
     return rec;
   };
-  /* 새 일정 저장 직후 호출 — 분류에 해당하면 교제록 자동 생성(eventId 연결). 해당 없으면 null */
+  /* 새 일정 저장 직후 호출 — 분류에 해당하면 교제록 자동 생성(eventId 연결) + 일정에 fellowshipId 되연결(양방향 일관). 해당 없으면 null */
   F.createAutoRecordForEvent = async function (ev, cls, me) {
     if (!ev || !ev.id) return null;
     cls = cls || F.classifyEvent(ev);
     if (!cls) return null;
     me = me || C.auth.me() || {};
     var fid = await C.db.post('together_fellowship', F.autoRecordForEvent(ev, cls, me));
+    if (fid) {
+      /* 1225-74: 교제록은 일정이 기준 — 일정.fellowshipId 도 같은 값으로 평탄 PATCH (한쪽만 쓰는 연결 방지) */
+      try { var ep = {}; ep[ev.id + '/fellowshipId'] = fid; await C.db.patch('together_events', ep); } catch (err) {}
+    }
     return fid ? { fid: fid, type: cls.type } : null;
   };
   /* 사용자가 쓴 내용이 하나도 없는 빈 교제록인지 — 다른 분류로 바꿀 때 빈 기록만 허용 */
@@ -2474,6 +2484,22 @@
     if (n) await C.db.patch('together_fellowship', patches);
     return n;
   };
+  /* 1225-74: 교제록 삭제 → 이 교제록을 가리키는 일정의 fellowshipId 만 평탄 PATCH 로 null (일정 본문·제목 등은 유지).
+     일정 삭제 쪽 F.unlinkEventRecords 의 반대 방향 대칭 정리. */
+  F.unlinkFellowshipEvents = async function (fid) {
+    if (!fid) return 0;
+    var events = C.data.together_events || {}, patches = {}, n = 0;
+    for (var k in events) {
+      if (!Object.prototype.hasOwnProperty.call(events, k) || k.charAt(0) === '_') continue;
+      var ev = events[k];
+      if (!ev || typeof ev !== 'object' || Array.isArray(ev)) continue;
+      if (ev.fellowshipId !== fid) continue;
+      patches[k + '/fellowshipId'] = null;
+      n++;
+    }
+    if (n) await C.db.patch('together_events', patches);
+    return n;
+  };
   /* 같은 date+title(또는 일반 이름)로 이미 있는 미연결 교제록 — 달력 일정 불러오기에서 중복 생성 방지 */
   F._sameEventRecord = function (ev, cls, f) {
     if (!f || ['dept', 'officer', 'visit'].indexOf(f.type) < 0) return false;
@@ -2539,7 +2565,7 @@
     var evs = (C.events && C.events.all) ? C.events.all() : [];
     evs = evs.slice().sort(function (a, b) { return String(a.start || '').localeCompare(String(b.start || '')) || (a.createdAt || 0) - (b.createdAt || 0); });
     var created = 0, linked = 0, skipped = 0, failed = 0;
-    var patches = {}, claimed = {};
+    var patches = {}, claimed = {}, evPatches = {};   /* 1225-74: 일정.fellowshipId 도 함께 맞춰 양방향 연결 일관 */
     for (var i = 0; i < evs.length; i++) {
       var ev = evs[i];
       if (only && !only[ev.id]) continue;   /* 1225-59: 선택하지 않은 일정은 전혀 건드리지 않는다 */
@@ -2550,17 +2576,21 @@
       if (already) {
         skipped++;
         if (!already.eventId) patches[already.id + '/eventId'] = ev.id;
+        if (ev.fellowshipId !== already.id) evPatches[ev.id + '/fellowshipId'] = already.id;
         continue;
       }
       var match = F.findUnlinkedRecordForEvent(ev, cls, claimed);
-      if (match) { patches[match.id + '/eventId'] = ev.id; claimed[match.id] = 1; linked++; continue; }
+      if (match) { patches[match.id + '/eventId'] = ev.id; evPatches[ev.id + '/fellowshipId'] = match.id; claimed[match.id] = 1; linked++; continue; }
       try {
         var fid = await C.db.post('together_fellowship', F.autoRecordForEvent(ev, cls, me));
-        if (fid) created++; else failed++;
+        if (fid) { created++; evPatches[ev.id + '/fellowshipId'] = fid; } else failed++;
       } catch (err) { failed++; }
     }
     if (Object.keys(patches).length) {
       try { await C.db.patch('together_fellowship', patches); } catch (err) { failed++; }
+    }
+    if (Object.keys(evPatches).length) {
+      try { await C.db.patch('together_events', evPatches); } catch (err) { failed++; }
     }
     var parts = [];
     if (created) parts.push('새로 등록 ' + created + '건');
@@ -2811,13 +2841,14 @@
       if (!F.isDeptEvent(ev)) return;
       var t = F.eventPrefixTitle(ev);
       var content = String(ev.fellowshipNote == null ? '' : ev.fellowshipNote).replace(/\r\n?/g, '\n').trim();
-      /* 1225-68: 일정 교제 내용(fellowshipNote)이 비어 있으면 eventId 로 연결된 dept 타입 부서교제록의 body 를 폴백으로 쓴다 */
+      /* 1225-68 → 1225-74: 일정 교제 내용(fellowshipNote)이 비어 있으면 eventId 로 연결된 dept 타입 부서교제록의 body 를 폴백으로 쓰되,
+         자동 첫 줄(날짜·요일·제목)은 F.pureRecordContent 로 떼어 내 머리줄이 두 줄로 중복되지 않게 한다 */
       if (!content && ev.id) {
         var felList = (C.data && C.data.together_fellowship) || {};
         for (var fk in felList) {
           var fr = felList[fk];
           if (!fr || typeof fr !== 'object' || fr.type !== 'dept' || fr.eventId !== ev.id) continue;
-          var fbody = String(fr.body == null ? '' : fr.body).replace(/\r\n?/g, '\n').trim();
+          var fbody = F.pureRecordContent(fr, ev);
           if (fbody) { content = fbody; break; }
         }
       }
@@ -3286,7 +3317,15 @@
 
   F.confirmDelete = function (type, id) {
     C.confirmBox('이 교제록을 삭제할까요? 삭제하면 되돌릴 수 없습니다.', async function () {
-      try { await C.db.del('together_fellowship/' + id); if (C.lsDel) C.lsDel(F.draftKeyFor(type, id, null)); C.toast('삭제되었습니다.'); F.renderCurrent(); } catch (e) {}
+      try {
+        await C.db.del('together_fellowship/' + id);
+        /* 1225-74: 이 교제록을 가리키던 일정의 fellowshipId 연결만 평탄 PATCH 로 해제(일정 본문·제목은 유지) */
+        var unlinked = 0;
+        try { unlinked = await F.unlinkFellowshipEvents(id); } catch (e1) {}
+        if (C.lsDel) C.lsDel(F.draftKeyFor(type, id, null));
+        C.toast(unlinked ? '삭제되었습니다. 연결된 일정 ' + unlinked + '건은 연결만 해제했습니다.' : '삭제되었습니다.');
+        F.renderCurrent();
+      } catch (e) {}
     });
   };
   /* 1225-50: 창 크기가 바뀌면 카드 속 정적 포스터 글자 크기를 다시 맞춘다 */

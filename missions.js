@@ -238,10 +238,12 @@
     if (!(s[0] && s[1] && s[2] && s[3])) return false;
     return M.todayBibleOf(ymd) ? M.todayBibleState(ukey, ymd) : true;
   };
-  /* 그날 필수 본문(4 또는 5) 모두 + 맥체인 4본문 전부 제시간(지각 없음) = 벌금 면제 성공 */
+  /* 그날 필수 본문(4 또는 5) 모두 + 맥체인 4본문·오늘의 성경 모두 제시간(지각 없음) = 벌금 면제 성공 */
   M.mcheyneDayOnTime = function (ukey, ymd) {
     if (!M.mcheyneDayDone(ukey, ymd)) return false;
     for (var i = 0; i < 4; i++) if (M.mcheyneSlotInfo(ukey, ymd, i).late) return false;
+    /* 1225-74: 오늘의 성경도 자정 넘겨 체크했으면 지각 — 제시간 성공(벌금 면제)이 아니다 */
+    if (M.todayBibleOf(ymd) && M.todayBibleInfo(ukey, ymd).late) return false;
     return true;
   };
   M.toggleMcheyne = async function (ymd, i) {
@@ -284,7 +286,8 @@
 
   /* ---------------- 1225-68: 광양교회 성경읽기 「오늘의 성경」 (신약 하루 1장씩 · 218일) ---------------- */
   /* 데이터: window.MCHEYNE.todayBible.days (2026-12-28 마가복음 15장 ~ 2027-08-02 요한계시록 22장).
-     체크 저장: together_mission_mcheyne/<uid>/_todayBible/<ymd> = true — 맥체인 4본문 슬롯(0~3)·_meta 와 분리 저장되고,
+     체크 저장: together_mission_mcheyne/<uid>/_todayBible/<ymd> = { done: true, completedAt: ts, late: bool } (1225-74~) — 맥체인 4본문 슬롯(0~3)·_meta 와 분리 저장되고,
+     기존 boolean true 값은 메타 없음(= 정상 완료)으로 호환해 읽는다.
      1225-69부터 그날 완료 판정(맥체인 4본문 + 오늘의 성경 = 5본문)과 완료 일수에 함께 반영된다.
      1225-70부터 읽은 장은 M.bibleStats 의 누적 장수(체크한 본문의 장 수 합계)에 합산되어 1,189장(1독)을 넘어도 계속 증가한다.
      같은 장을 다시 체크해도 초과분으로 누적되고, 1독 완료 판별에는 고유 장 집합(uniqueRead)을 쓴다. */
@@ -301,12 +304,29 @@
     }
     return M._todayBibleMap[ymd] || null;
   };
-  M.todayBibleState = function (ukey, ymd) {
+  /* 1225-74: 오늘의 성경 완료 시각·지각 메타 — 맥체인 슬롯(mcheyneSlotInfo)과 같은 규칙.
+     기존 boolean true(메타 없음)는 정상 완료로 읽고, 새 기록 { done, completedAt, late } 객체도 읽는다. */
+  M.todayBibleInfo = function (ukey, ymd) {
     var tb = ((C.data.together_mission_mcheyne || {})[ukey] || {})._todayBible || {};
     var v = tb[ymd];
-    if (v && typeof v === 'object') return v.done === undefined ? true : !!v.done;
-    return !!v && v !== false;
+    var done = (v && typeof v === 'object') ? (v.done === undefined ? true : !!v.done) : (!!v && v !== false);
+    var meta = (v && typeof v === 'object') ? v : null;
+    var late = false, completedAt = 0;
+    if (meta) {
+      completedAt = meta.completedAt || 0;
+      if (meta.late === true) late = true;
+      else if (meta.late === false) late = false;
+      else if (completedAt) {
+        var ld = M.localYmdOf(completedAt);
+        if (ld && C.isYmd(ymd)) {
+          var freq = (M.cfg().mcheyne || {}).freq || 'daily';
+          late = ld > (freq === 'weekly' ? C.weekEnd(ymd) : ymd);
+        }
+      }
+    }
+    return { done: done, late: done && late, completedAt: completedAt };
   };
+  M.todayBibleState = function (ukey, ymd) { return M.todayBibleInfo(ukey, ymd).done; };
   M.toggleTodayBibleAt = async function (ymd) {
     var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
     if (!validYmd(ymd)) throw new Error('날짜가 올바르지 않습니다.');
@@ -315,7 +335,11 @@
     var cur = M.todayBibleState(me.key, ymd);
     var path = 'together_mission_mcheyne/' + me.key + '/_todayBible/' + ymd;
     if (cur) await C.db.del(path);
-    else await C.db.set(path, true);
+    else {
+      /* 1225-74: 새 체크는 완료 시각·지각 메타를 함께 저장 — 지난 날짜의 뒤늦은 체크는 진도엔 남고 지각·벌금 판정이 붙는다 */
+      var late = M.isLateFor('mcheyne', ymd);
+      await C.db.set(path, { done: true, completedAt: Date.now(), late: late });
+    }
     return !cur;
   };
 
@@ -1885,6 +1909,7 @@
     /* 1225-69: 오늘의 성경이 있는 날은 필수 5본문(맥체인 4 + 오늘의 성경 1), 없는 날은 4본문 */
     var tbItem = M.todayBibleOf(sel);
     var tbDone = tbItem ? M.todayBibleState(me.key, sel) : false;
+    var tbInfo = tbItem ? M.todayBibleInfo(me.key, sel) : null;
     var reqN = tbItem ? 5 : 4;
     var cnt = st.filter(Boolean).length + (tbDone ? 1 : 0);
     var prog = M.mcProgress(me.key);
@@ -1908,10 +1933,10 @@
     if (tbItem) {
       var tbLabel = tbItem.label || (tbItem.bookName + ' ' + tbItem.chapter + '장');
       var tbBadge = (future ? '🔒 ' : (tbDone ? '✓ ' : '')) + '오늘의 성경';
-      tbHtml = '<div class="mc-read mc-today-bible' + (tbDone ? ' done' : '') + (future ? ' mc-tb-locked' : '') + '" id="mcTodayBibleRow" data-ymd="' + sel + '" data-book="' + tbItem.bookNum + '" data-ch="' + tbItem.chapter + '">' +
+      tbHtml = '<div class="mc-read mc-today-bible' + (tbDone ? ' done' : '') + (tbInfo && tbInfo.late ? ' late' : '') + (future ? ' mc-tb-locked' : '') + '" id="mcTodayBibleRow" data-ymd="' + sel + '" data-book="' + tbItem.bookNum + '" data-ch="' + tbItem.chapter + '">' +
         '<button type="button" class="mc-chk-btn mc-tb-toggle' + (future ? ' locked' : '') + '" id="mcTodayBibleChk"' + (future ? ' disabled aria-disabled="true"' : '') + ' onclick="TG.missions.toggleTodayBible(\'' + sel + '\')" aria-label="' + (future ? '미래 날짜 · 체크 잠김' : (tbDone ? '오늘의 성경 읽음 해제' : '오늘의 성경 읽음 체크')) + '">' +
           '<span class="mc-chk mc-tb-badge">' + C.esc(tbBadge) + '</span>' +
-          '<span class="mc-row-txt"><span class="mc-full">' + C.esc(tbLabel) + '</span>' + (future ? '<span class="mc-lock-tag">내일(00:00 이후)부터 체크</span>' : '') + '</span>' +
+          '<span class="mc-row-txt"><span class="mc-full">' + C.esc(tbLabel) + '</span>' + (future ? '<span class="mc-lock-tag">내일(00:00 이후)부터 체크</span>' : (tbInfo && tbInfo.late ? '<span class="late-badge">지각</span>' : '')) + '</span>' +
         '</button>' +
         '<button type="button" class="mc-read-btn mc-open" id="mcTodayBibleOpen" onclick="event.stopPropagation();TG.bible.openTodayBible(\'' + sel + '\')" title="' + C.esc(tbLabel) + ' 개역한글 말씀 보기" aria-label="' + C.esc(tbLabel) + ' 말씀 보기"><span aria-hidden="true">📖</span> 말씀</button></div>';
     }
@@ -2221,7 +2246,10 @@
       var me = C.auth.me(); if (!me) return false;
       ymd = C.isYmd(ymd) ? ymd : (M.mcDate || C.today());
       if (M.isMcFuture(ymd)) { C.toast(M.MC_FUTURE_MSG, 'info'); return false; }
+      var was = M.todayBibleState(me.key, ymd);
       var on = await M.toggleTodayBibleAt(ymd);
+      /* 1225-74: 지난 날짜의 뒤늦은 체크 → 맥체인 토글과 같은 지각 안내(벌금 부과) */
+      if (on && !was && M.isLateFor('mcheyne', ymd)) C.toast(LATE_TOAST, 'info');
       M.refreshViews();
       return on;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', e.future ? 'info' : 'error'); return false; }
@@ -2263,7 +2291,8 @@
         var patchOn = {};
         patchOn[ymd + '/0'] = true; patchOn[ymd + '/1'] = true; patchOn[ymd + '/2'] = true; patchOn[ymd + '/3'] = true;
         patchOn[ymd + '/_meta'] = meta;
-        if (hasTb) patchOn['_todayBible/' + ymd] = true;
+        /* 1225-74: 오늘의 성경도 새 형식 { done, completedAt, late } 로 — 맥체인 메타와 같은 지각 기준 */
+        if (hasTb) patchOn['_todayBible/' + ymd] = { done: true, completedAt: ts, late: late };
         await C.db.patch(base, patchOn);
       } else {
         /* 평탄 multi-path PATCH null — 날짜 노드와 _todayBible/<ymd> 함께 해제 */

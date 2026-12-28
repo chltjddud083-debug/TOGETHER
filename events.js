@@ -1407,10 +1407,12 @@
         if (alsoFellowship) {
           try {
             if (!key) throw new Error('일정 키를 받지 못했습니다.');
-            await C.db.post('together_fellowship', {
+            var alsoFid = await C.db.post('together_fellowship', {
               type: fellowshipType, date: start, title: title, people: [], place: place, body: note,
               author: me.name || me.id, authorKey: me.key, createdAt: Date.now(), eventId: key
             });
+            /* 1225-74: 교제록은 일정이 기준 — 일정.fellowshipId 도 같은 교제록 id 로 평탄 PATCH(양방향 일관) */
+            if (alsoFid) { try { var alsoEp = {}; alsoEp[key + '/fellowshipId'] = alsoFid; await C.db.patch(E.PATH, alsoEp); } catch (err2) {} }
           } catch (err) { alsoErr = err; }
         } else if (key && !fellowshipId && C.fellowship && C.fellowship.classifyEvent) {
           /* 1225-58: 동행부 교제 일정이면 분류에 맞는 교제록에 eventId 연결 기록 자동 생성(본문=제목+교제내용) */

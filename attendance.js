@@ -691,7 +691,7 @@
         (la && m.longAbsentReason ? '<div class="la-reason">사유: ' + C.esc(m.longAbsentReason) + '</div>' : '') +
         '<div class="muted small">' + [m.phone, m.birth ? '🎂 구원생일 ' + A.birthMd(m) : '', m.note ? '📝 ' + m.note : ''].filter(Boolean).map(C.esc).join(' · ') + '</div>' +
         contact + '</div>' +
-        '<div class="entry-acts"><button type="button" class="mini-btn" id="memberInfoBtn_' + C.esc(m.id) + '" onclick="TG.attendance.openMemberDetail(\'' + C.esc(m.id) + '\')">상세</button>' +
+        '<div class="entry-acts"><button type="button" class="mini-btn" id="memberInfoBtn_' + C.esc(m.id) + '" onclick="TG.attendance.openMemberInfo(\'' + C.esc(m.id) + '\')">상세</button>' +
         (can ? '<button type="button" class="mini-btn' + (la ? ' ok' : '') + '" data-la-toggle="' + C.esc(m.id) + '" onclick="TG.attendance.toggleLongAbsent(\'' + C.esc(m.id) + '\')">' + (la ? '장기결석 해제' : '장기결석') + '</button>' : '') +
         '<button type="button" class="mini-btn ' + (m.active ? '' : 'ok') + '" onclick="TG.attendance.toggleMember(\'' + C.esc(m.id) + '\')">' + (m.active ? '⏸ 비활성' : '▶ 활성') + '</button>' +
         '<button type="button" class="mini-btn danger" onclick="TG.attendance.deleteMember(\'' + C.esc(m.id) + '\')">🗑</button></div></div>';
@@ -863,7 +863,8 @@
     if (opts.readOnly) { A._renderMemberReadOnly(id, opts); return; }
     A._renderMemberEditForm(id, opts);
   };
-  A.openMemberDetail = function (id) { A.openMemberForm(id, { readOnly: true }); };
+  /* 1225-74: 부서원 관리 「상세」 → 읽기 전용 부서원 정보 창. (출석 상세 달력용 openMemberDetail 과 이름을 분리해 중복 정의로 덮어쓰이지 않게 한다) */
+  A.openMemberInfo = function (id) { A.openMemberForm(id, { readOnly: true }); };
   A._renderMemberReadOnly = function (id, opts) {
     var m = (C.data.together_members || {})[id]; if (!m) return;
     var can = C.auth.isOfficer();
@@ -923,7 +924,7 @@
     var id = ctx.id, from = ctx.from;
     A._releaseMemberLock(id);
     if (from === 'note') A.openMemberNote(id);
-    else if (from === 'detail') A.openMemberForm(id, { readOnly: true });
+    else if (from === 'detail') A.openMemberInfo(id);
     else A.openMembers();
   };
   A._renderMemberEditForm = function (id, opts) {
@@ -1037,7 +1038,7 @@
               var fromR = ctx ? ctx.from : 'detail';
               A._releaseMemberLock(id); A.memberEditCtx = null;
               try { await C.db.load(); } catch (e0) {}
-              if (fromR === 'note') A.openMemberNote(id); else if (fromR === 'manage') A.openMembers(); else A.openMemberForm(id, { readOnly: true });
+              if (fromR === 'note') A.openMemberNote(id); else if (fromR === 'manage') A.openMembers(); else A.openMemberInfo(id);
               C.toast('최신 내용을 불러왔습니다.', 'info'); return;
             }
             if (cf.remote) prevM = C.clone(cf.remote);
@@ -1077,7 +1078,7 @@
         var from = ctx ? ctx.from : 'detail';
         A._releaseMemberLock(id); A.memberEditCtx = null;
         if (from === 'note') A.openMemberNote(id);
-        else if (from === 'detail') A.openMemberForm(id, { readOnly: true });
+        else if (from === 'detail') A.openMemberInfo(id);
         else A.openMembers();
       } else A.openMembers();
       if (C.ui.tab === 'meeting') A.render(C.$('app'));
