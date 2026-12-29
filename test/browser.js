@@ -943,7 +943,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   check(fsUp === fsBefore + 1 && fsDown === fsBefore, 'A+/A- 글자 크기 조절 (' + fsBefore + '→' + fsUp + '→' + fsDown + ')');
   const chkState0 = await page.evaluate(() => TG.missions.mcheyneState(TG.auth.me().key, TG.today())[0]);
   check((await textOf('#bibleCheckBtn')).indexOf(chkState0 ? '읽음 완료 ✓' : '이 구절 읽음 체크') >= 0, '하단 읽음 체크 버튼 상태 표시');
-  // 1223-10: 구절 탭 → (개역한글) 문구 없이 "책 장:절 본문" 복사 + 하이라이트 + 토스트
+  // 1223-10 → 1225-83: 구절 탭 → (개역한글) 문구 없이 "책장:절\n본문" 복사 + 하이라이트 + 토스트
   const copyProbe = await page.evaluate(async () => {
     window.__copied = null;
     try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } }, configurable: true }); } catch (e) {}
@@ -956,7 +956,7 @@ function check(cond, msg) { results.checks.push({ ok: !!cond, msg }); if (!cond)
   });
   results.copyProbe = { label: copyProbe.label, copiedHead: String(copyProbe.copied || '').slice(0, 40) };
   check(!!copyProbe.copied && copyProbe.copied.indexOf('개역한글') < 0, '구절 탭 복사문에 (개역한글) 문구 없음');
-  check(copyProbe.copied === copyProbe.label + ' ' + copyProbe.vt && /^\S+ \d+:\d+ /.test(copyProbe.copied || ''), '구절 탭 → "책 장:절 본문" 형식으로 복사 (' + String(copyProbe.copied || '').slice(0, 24) + '…)');
+  check(copyProbe.copied === copyProbe.label + '\n' + copyProbe.vt && /^\S+\d+:\d+\n/.test(copyProbe.copied || ''), '구절 탭 → "책장:절\n본문" 형식으로 복사 (' + String(copyProbe.copied || '').slice(0, 24) + '…)');
   check(copyProbe.cls && copyProbe.toast.indexOf('복사했어요: ' + copyProbe.label) >= 0, '구절 탭 → 복사 하이라이트(.copied) + 토스트');
   await overflow('성경 본문 팝업(390)');
   // 1223-10: 읽음 완료(true)로 전환하면 본문 팝업이 자동으로 닫히고 맥체인 팝업으로 복귀

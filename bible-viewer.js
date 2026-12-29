@@ -620,14 +620,14 @@
     try { btn.setAttribute('aria-pressed', done ? 'true' : 'false'); } catch (e) {}
   };
 
-  /* ---------------- 구절 선택 → 여러 개 복사 ("책 장:절 본문" 한 줄에 하나씩) ---------------- */
+  /* ---------------- 구절 선택 → 복사 (1225-83: "책장:절" + 줄바꿈 + 본문, 여러 구절은 빈 줄로 구분) ---------------- */
   B.selKey = function (bi, ch, v) { return Number(bi) + ':' + Number(ch) + ':' + Number(v); };
   B.verseRefLabel = function (ch, v, bookName) {
     var book = bookName || (B.state.parsed ? B.state.parsed.book : '');
-    return book ? (book + ' ' + ch + ':' + v) : (ch + ':' + v);
+    return book ? (book + ch + ':' + v) : (ch + ':' + v);
   };
   B.verseCopyText = function (ch, v, text, bookName) {
-    return B.verseRefLabel(ch, v, bookName) + ' ' + String(text == null ? '' : text).trim();
+    return B.verseRefLabel(ch, v, bookName) + '\n' + String(text == null ? '' : text).trim();
   };
   B.selectedList = function () {
     return Object.keys(B.state.selected).map(function (k) { return B.state.selected[k]; })
@@ -723,7 +723,7 @@
   B.copySelected = function () {
     var list = B.selectedList();
     if (!list.length) { C.toast('복사할 구절을 먼저 선택해 주세요.', 'info'); return Promise.resolve(false); }
-    var text = list.map(function (s) { return B.verseCopyText(s.ch, s.v, s.text, s.book); }).join('\n');
+    var text = list.map(function (s) { return B.verseCopyText(s.ch, s.v, s.text, s.book); }).join('\n\n');
     return B.copyText(text).then(function (ok) {
       if (!ok) {
         C.toast('복사가 안 됐어요. 길게 눌러 직접 복사해 주세요.', 'info');
