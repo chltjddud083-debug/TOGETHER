@@ -1,0 +1,237 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-81 (1225-81)"
+    },
+    {
+      "ok": true,
+      "msg": "390 일반 Chrome — #tgInappBar 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 manifest id·scope·start_url=./ · display=standalone (./ / ./ / ./ / standalone)"
+    },
+    {
+      "ok": true,
+      "msg": "390 manifest launch_handler.client_mode = navigate-existing,auto ({\"client_mode\":[\"navigate-existing\",\"auto\"]})"
+    },
+    {
+      "ok": true,
+      "msg": "390 manifest handle_links = preferred (preferred)"
+    },
+    {
+      "ok": true,
+      "msg": "390 공유(system share) URL = https://chltjddud083-debug.github.io/TOGETHER/?event=ev81_a (https://chltjddud083-debug.github.io/TOGETHER/?event=ev81_a)"
+    },
+    {
+      "ok": true,
+      "msg": "390 공유 페이로드 제목·요약 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 C.link.event · events.shareUrl · shareEvent 결과 모두 통일 URL"
+    },
+    {
+      "ok": true,
+      "msg": "390 C.link.BASE = events.SHARE_BASE = 라이브 루트"
+    },
+    {
+      "ok": true,
+      "msg": "390 클립보드 폴백도 같은 링크 포함"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이: 카톡 Android → intent 자동 이동 1회(쿼리 보존·해시→h=·package 미지정·원주소 폴백)"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이: 배너 + 「앱으로 열기」 버튼 href = intent"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이: 배너가 이미 있으면 중복 자동 이동 없음 (1)"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이: ✕ 닫기 → 배너 제거"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이: 같은 링크 재진입 → 배너는 다시 뜨고 자동 이동은 다시 안 함(루프 방지)"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이: 다른 링크 → 다시 자동 이동 시도"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이(?nointent=1): 배너·자동 이동 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이(standalone): 배너·자동 이동 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이(일반 Chrome): 배너·자동 이동 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이(카톡 iOS): intent 없이 「카톡 밖에서 열기」 안내만"
+    },
+    {
+      "ok": true,
+      "msg": "390 스파이(카톡 iOS): Safari 안내 문구"
+    },
+    {
+      "ok": true,
+      "msg": "390 일반 페이지 mock DB만 사용(together_*) · 운영 Firebase 차단 (3건)"
+    },
+    {
+      "ok": true,
+      "msg": "390 일반 Chrome 페이지 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 Android — #tgInappBar · data-inapp-kind=kakao · 자동 태그"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 Android — 「앱으로 바로 열기」·「앱으로 열기」 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 Android — 버튼 href = intent:// (원래 쿼리 ?event=ev81_a 보존 · 해시 #sec81 → h=sec81)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 Android — intent 형식(host·path·search · package 미지정 · 원래 주소 폴백)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 Android — 자동 이동 시도 안내 줄 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 Android — 부팅 시 자동 이동 1회 시도 (1회)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 Android — 딥링크 처리 후 쿼리 정리() · 해시 유지(#sec81)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 Android — 자동 이동 막혀도 딥링크 ?event=ev81_a 카드 열림 (fallback 동작)"
+    },
+    {
+      "ok": true,
+      "msg": "390 390px 배너가 화면 안 · 가로 넘침 0 (390/390 · doc 390 · body 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 390px 「앱으로 열기」·✕ 버튼이 화면 안"
+    },
+    {
+      "ok": true,
+      "msg": "360 카톡 배너 — 화면 안 · 가로 넘침 0 (doc 360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 카톡 배너 — 「앱으로 열기」 버튼 화면 안 (321 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 페이지 — mock DB together_* 경로만 · 운영 Firebase 차단 (1건: PATCH together_users/u_f59d189c889ce9c89432)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 Android 페이지 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "390 네이버 인앱 — 배너·「앱으로 열기」"
+    },
+    {
+      "ok": true,
+      "msg": "390 네이버 인앱 — intent 자동 이동 1회 · 쿼리·해시 보존"
+    },
+    {
+      "ok": true,
+      "msg": "390 네이버 인앱 페이지 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 iOS — 자동 이동 태그 없음(가벼운 안내 배너)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 iOS — intent 링크·자동 이동 0 (에러 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 iOS — 「카톡 밖에서 열기」 버튼 (Safari 로 열기)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 iOS — Safari 안내 문구 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 iOS 배너 — 화면 안 · 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 카톡 iOS 페이지 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "390 ?nointent=1 — 배너·자동 이동·가드 기록 모두 없음 (0 · null)"
+    },
+    {
+      "ok": true,
+      "msg": "390 ?nointent=1 페이지 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "390 standalone + 카톡 UA — 배너·자동 이동 없음 (isStandalone true · calls 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 standalone 페이지 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "390 일반 Android Chrome — 배너·자동 이동 없음 · ?event 카드 열림"
+    },
+    {
+      "ok": true,
+      "msg": "390 일반 Android Chrome 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/inapp_banner_kakao_1225_81_390.png",
+    "test/shots/inapp_banner_ios_1225_81_390.png"
+  ],
+  "kakao390": {
+    "btnHref": "intent://127.0.0.1:42317/?event=ev81_a&h=sec81#Intent;scheme=http;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=http%3A%2F%2F127.0.0.1%3A42317%2F%3Fevent%3Dev81_a%23sec81;end",
+    "calls": 1,
+    "rect": {
+      "left": 0,
+      "right": 390,
+      "top": 0,
+      "height": 46.625,
+      "width": 390
+    },
+    "docSw": 390
+  },
+  "kakaoWrites": [
+    "PATCH together_users/u_f59d189c889ce9c89432"
+  ],
+  "summary": {
+    "passed": 52,
+    "failed": 0,
+    "total": 52
+  }
+}

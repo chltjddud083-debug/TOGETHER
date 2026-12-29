@@ -843,7 +843,8 @@
   E.pickFellowshipFromDay = function (id) { E.closeDay(); E.pickFellowship(id); };
 
   /* ---------------- 1225-79: 구역모임 일정카드 — 소속 부서원 명단 · 공유 링크 ---------------- */
-  E.SHARE_BASE = 'https://chltjddud083-debug.github.io/TOGETHER/';
+  /* 1225-81: 공유 링크는 C.link(공유·딥링크 공통 규칙) 한 곳에서만 만든다 — 쿼리·해시 보존·인앱 직행과 같은 규칙 */
+  E.SHARE_BASE = C.link.BASE;
   E.districtBoxHtml = function (ev) {
     var d = E.detectDistrict(ev);
     if (!d) return '';
@@ -858,7 +859,7 @@
       '<span class="ev-district-count">동행부 <b>' + mem.length + '명</b></span>' +
       '<span class="ev-district-hint">이름을 누르면 부서원 정보</span></div>' + chips + '</div>';
   };
-  E.shareUrl = function (id) { return E.SHARE_BASE + '?event=' + encodeURIComponent(String(id == null ? '' : id)); };
+  E.shareUrl = function (id) { return C.link.event(id); };
   E.shareSummary = function (ev) {
     var lines = ['[동행부] ' + E.displayTitle(ev)];
     var s = ev.start || '', en = E.endsOn(ev);

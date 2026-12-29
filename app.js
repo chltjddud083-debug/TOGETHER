@@ -7,6 +7,12 @@
   C.home = { attFilter: 'all', upOpen: false };
 
   G.boot = function () {
+    /* 1225-81: 인앱 직행(intent://)이 원래 공유 링크의 쿼리·해시를 그대로 실어 보내도록
+       부팅 직전 진입 URL을 붙잡아 둔다 — 로그인 후 G.deepLink 의 clearQuery 가 주소를 정리하기 전 값 */
+    try {
+      G._entryHref = String((typeof location !== 'undefined' && location.href) || '');
+      G._entrySearch = String((typeof location !== 'undefined' && location.search) || '');
+    } catch (eEnv) {}
     try {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         var sw = navigator.serviceWorker;
@@ -203,33 +209,60 @@
     return G.openEventDeepLink(G.pendingEvent);
   };
 
-  /* 1225-79: 카카오톡 등 인앱 브라우저에서 공유 링크를 열었을 때 — 앱/기본 브라우저로 바로 여는 안내 배너(가벼운 intent 앵커 보조).
-     일반 브라우저·설치된 PWA(standalone)에서는 아무것도 하지 않고, 자동 이동 없이 사용자가 누를 때만 이동한다.
-     ?nointent=1 로 끌 수 있다. */
-  G.inapp = function () {
+  /* 1225-81: 인앱 브라우저(카톡·카카오스토리·네이버·다음·인스타·페북·밴드·라인·텔레그램·틱톡·스냅챗·왓츠앱·X·링크드인·핀터레스트·일반 웹뷰)에서 공유 링크를 열면
+     설치된 웹앱(PWA/WebAPK)으로 최대한 바로 열리게 한다.
+     - Android: 현재 쿼리를 그대로 보존하고 해시는 쿼리(h=…)로 옮긴 intent://(package 미지정 — Android OS 가 설치된 WebAPK 를 먼저 매칭,
+       원래 주소 전체는 S.browser_fallback_url 로 폴백)로 자동 이동을 한 번 시도하고, 자동 이동이 막혀도 바로 누를 수 있는
+       「앱으로 열기」 앵커 버튼을 띄운다. 카톡은 눌러도 안 넘어가면 잠시 뒤 「카톡 밖으로 열기」(kakaotalk://web/openExternal)로 바꿔 준다.
+     - iOS: intent:// 미지원 — 에러 없이 가벼운 안내만(카톡은 「카톡 밖에서 열기」 버튼 1개).
+     - 설치된 앱(standalone) · 일반 브라우저 · iframe · ?nointent=1(또는 ?inapp=off) 에서는 배너도 자동 이동도 없다.
+     같은 링크에서 같은 세션에 자동 이동은 한 번만(무한 루프 방지). */
+  G.INAPP_AUTO_KEY = 'tg_inapp_auto';
+  G.INAPP_AUTO_GUARD_MS = 120000;
+  G.inappInfo = function (env) {
+    env = env || {};
+    var ua = String(env.ua != null ? env.ua : ((typeof navigator !== 'undefined' && navigator.userAgent) || ''));
+    var kind = (C.link && C.link.detectInapp) ? C.link.detectInapp(ua) : '';
+    if (!kind) return { show: false, reason: 'browser', kind: '' };
+    var standalone = env.standalone != null ? !!env.standalone : !!(C.link && C.link.isStandalone && C.link.isStandalone());
+    if (standalone) return { show: false, reason: 'standalone', kind: kind };
+    var embedded = env.embedded != null ? !!env.embedded : (function () { try { return !!(typeof window !== 'undefined' && window.top && window.self && window.top !== window.self); } catch (e) { return true; } })();
+    if (embedded) return { show: false, reason: 'embedded', kind: kind };
+    var search = String(env.search != null ? env.search : (G._entrySearch != null ? G._entrySearch : ((typeof location !== 'undefined' && location.search) || '')));
+    if (C.link && C.link.isDisabled && C.link.isDisabled(search)) return { show: false, reason: 'disabled', kind: kind };
+    var href = String(env.href != null ? env.href : (G._entryHref || ((typeof location !== 'undefined' && location.href) || '')));
+    var android = env.android != null ? !!env.android : !!(C.link && C.link.isAndroid ? C.link.isAndroid(ua) : /Android/i.test(ua));
+    var info = { show: true, kind: kind, android: android, href: href, intentUrl: '', extUrl: '', auto: false };
+    if (android) {
+      info.intentUrl = (C.link && C.link.intentUrl) ? C.link.intentUrl(href) : '';
+      info.auto = !!info.intentUrl;
+    }
+    info.extUrl = (C.link && C.link.extUrl) ? C.link.extUrl(kind, href) : '';
+    return info;
+  };
+  /* 자동 이동은 이 한 곳으로 — 테스트에서는 이 함수를 바꿔 끼운다 */
+  G.inappGo = function (url) {
+    try { window.location.replace(url); return; } catch (e) {}
+    try { window.location.href = url; } catch (e2) {}
+  };
+  G.inappAutoTried = function (href) {
+    var last = null;
+    try { last = C.ssGet(G.INAPP_AUTO_KEY, null); } catch (e) {}
+    if (!last || typeof last !== 'object') return false;
+    if (last.href !== href) return false;
+    return (Date.now() - (Number(last.at) || 0)) < G.INAPP_AUTO_GUARD_MS;
+  };
+  G.inapp = function (env) {
     try {
-      var ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
-      var kind = /KAKAOTALK/i.test(ua) ? 'kakao' : (/NAVER\s*\(inapp/i.test(ua) ? 'naver' : (/Instagram/i.test(ua) ? 'instagram' : (/\bBAND\//i.test(ua) ? 'band' : (/;\s*wv\)/i.test(ua) ? 'webview' : ''))));
-      if (!kind) return;
-      var standalone = false;
-      try {
-        standalone = (!!window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: minimal-ui)').matches)) || navigator.standalone === true;
-      } catch (e0) {}
-      if (standalone) return;
-      if (/(^|[?&])(?:nointent=1|inapp=off)(&|$)/.test(String(location.search || ''))) return;
-      if (document.getElementById('tgInappBar')) return;
-      var android = /Android/i.test(ua), href = String(location.href || '');
-      var intentUrl = '', extUrl = '';
-      try {
-        var u = new URL(href);
-        intentUrl = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=' + String(u.protocol || 'https:').replace(':', '') +
-          ';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=' + encodeURIComponent(u.href) + ';end';
-      } catch (e1) {}
-      if (kind === 'kakao') extUrl = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(href);
+      var info = G.inappInfo(env);
+      if (!info.show) return info;
+      if (document.getElementById('tgInappBar')) return info;
       var bar = document.createElement('div');
       bar.id = 'tgInappBar';
       bar.setAttribute('role', 'region');
       bar.setAttribute('aria-label', '앱에서 열기 안내');
+      bar.setAttribute('data-inapp-kind', info.kind);
+      bar.setAttribute('data-inapp-android', info.android ? '1' : '0');
       bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;box-sizing:border-box;display:flex;align-items:center;gap:8px;' +
         'padding:calc(7px + env(safe-area-inset-top)) 10px 7px;background:#fff;border-bottom:1px solid #dbeafe;box-shadow:0 2px 10px rgba(15,23,42,.14);color:#0f172a;-webkit-text-size-adjust:100%';
       var txt = document.createElement('div');
@@ -239,23 +272,26 @@
       t1.textContent = '📲 앱에서 바로 열기';
       var t2 = document.createElement('div');
       t2.style.cssText = 'font-size:11px;color:#475569;margin-top:1px';
-      t2.textContent = android ? '안 열리면 ⋯ → 다른 브라우저로 열기' : '오른쪽 위 ⋯ → 기본 브라우저로 열기';
+      t2.textContent = info.android
+        ? (info.auto ? '안 열리면 「앱으로 열기」를 눌러 주세요' : '안 열리면 ⋯ → 다른 브라우저로 열기')
+        : (info.kind === 'kakao' ? '카톡 밖으로 열거나 오른쪽 위 ⋯ → Safari' : '오른쪽 위 ⋯ → Safari로 열기');
       txt.appendChild(t1); txt.appendChild(t2); bar.appendChild(txt);
-      if (android || (kind === 'kakao' && !android)) {
+      if (info.android || info.extUrl) {
         var a = document.createElement('a');
+        a.id = 'tgInappOpen';
         a.setAttribute('role', 'button');
         a.setAttribute('data-step', '1');
-        a.href = android ? (intentUrl || href) : (extUrl || href);
-        a.textContent = android ? '앱에서 열기' : '카톡 밖에서 열기';
+        a.href = info.android ? (info.intentUrl || info.href) : info.extUrl;
+        a.textContent = info.android ? '앱으로 열기' : '카톡 밖에서 열기';
         a.style.cssText = 'flex:0 0 auto;display:inline-block;box-sizing:border-box;text-decoration:none;text-align:center;border:0;border-radius:8px;' +
           'background:#1d4ed8;color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:7px 10px;cursor:pointer;white-space:nowrap;line-height:1.2';
         a.addEventListener('click', function () {
-          if (android && kind === 'kakao' && a.getAttribute('data-step') === '1') {
+          if (info.android && info.kind === 'kakao' && info.extUrl && a.getAttribute('data-step') === '1') {
             setTimeout(function () {
               if (document.visibilityState === 'hidden') return;
               a.textContent = '카톡 밖으로 열기';
               a.setAttribute('data-step', '2');
-              a.setAttribute('href', extUrl || href);
+              a.setAttribute('href', info.extUrl);
               t2.textContent = '안 열리면 한 번 더 눌러 주세요';
             }, 1800);
           }
@@ -263,12 +299,25 @@
         bar.appendChild(a);
       }
       var x = document.createElement('button');
-      x.type = 'button'; x.setAttribute('aria-label', '앱에서 열기 안내 닫기'); x.textContent = '✕';
+      x.type = 'button'; x.id = 'tgInappClose'; x.setAttribute('aria-label', '앱에서 열기 안내 닫기'); x.textContent = '✕';
       x.style.cssText = 'flex:0 0 auto;border:0;background:transparent;color:#94a3b8;font-size:17px;line-height:1;padding:4px 2px 4px 6px;cursor:pointer';
-      x.onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); if (bar.parentNode) bar.parentNode.removeChild(bar); };
+      x.onclick = function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        if (bar.parentNode) bar.parentNode.removeChild(bar);
+        try { C.ssSet(G.INAPP_AUTO_KEY, { href: info.href, at: Date.now(), closed: true }); } catch (e1) {}
+      };
       bar.appendChild(x);
       if (document.body) document.body.appendChild(bar);
-    } catch (e) {}
+      /* Android: 자동으로 한 번 intent:// 로 넘겨 본다(같은 링크·같은 세션에서 한 번만) */
+      if (info.android && info.auto && info.intentUrl) {
+        bar.setAttribute('data-inapp-auto', '1');
+        if (!G.inappAutoTried(info.href)) {
+          try { C.ssSet(G.INAPP_AUTO_KEY, { href: info.href, at: Date.now(), closed: false, auto: true }); } catch (e2) {}
+          G.inappGo(info.intentUrl);
+        }
+      }
+      return info;
+    } catch (e) { return null; }
   };
 
   /* 탭 전환 시 콘텐츠 페이드+미세 슬라이드 인 (transform/opacity GPU 가속) */

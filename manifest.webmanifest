@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "동행부 — 광양교회 청년회",
   "short_name": "동행부",
   "description": "동행부 · 창 6:9 — 광양교회 청년회",
@@ -7,6 +8,9 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
+  "handle_links": "preferred",
   "orientation": "portrait",
   "background_color": "#f1f5f9",
   "theme_color": "#1e40af",

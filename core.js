@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-80';
+  C.VERSION = '1225-81';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -32,6 +32,130 @@ window.TG = window.TG || {};
   C.ssGet = function (k, d) { try { var v = sessionStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   C.ssSet = function (k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   C.ssDel = function (k) { try { sessionStorage.removeItem(k); } catch (e) {} };
+
+  /* ---------------- 1225-81: 공유 링크·딥링크 공통 규칙 (모든 공유 링크의 원천) ----------------
+     - 공유 URL은 항상 C.link.build(...) 로 만든다: https://<host>/TOGETHER/?<params>
+       (파라미터 순서 tab → subtab → open → date → session → event 고정)
+     - 인앱 브라우저(카톡·라인·네이버·인스타·페북·밴드·다음·일반 웹뷰)는 Android에서
+       intent:// 로 Chrome/설치된 웹앱을 바로 열기 시도한다 — 현재 쿼리(search)와 해시(hash)를 그대로 보존.
+     - ?nointent=1 · ?inapp=off 로 끌 수 있고, 설치된 앱(standalone)이나 일반 브라우저에서는 쓰지 않는다. */
+  C.LINK_BASE = 'https://chltjddud083-debug.github.io/TOGETHER/';
+  C.link = (function () {
+    var L = {};
+    L.BASE = C.LINK_BASE;
+    L.PARAM_ORDER = ['tab', 'subtab', 'open', 'date', 'session', 'event'];
+    /* 공유/딥링크 URL 하나로 만들기 — 빈 값은 빼고, 알려진 키를 먼저 고정 순서로 붙인다 */
+    L.build = function (params, base) {
+      var b = base || L.BASE, p = params || {}, keys = [], k, i;
+      for (i = 0; i < L.PARAM_ORDER.length; i++) {
+        k = L.PARAM_ORDER[i];
+        if (p[k] !== undefined && p[k] !== null && p[k] !== '') keys.push(k);
+      }
+      for (k in p) {
+        if (!Object.prototype.hasOwnProperty.call(p, k)) continue;
+        if (L.PARAM_ORDER.indexOf(k) >= 0) continue;
+        if (p[k] === undefined || p[k] === null || p[k] === '') continue;
+        keys.push(k);
+      }
+      if (!keys.length) return b;
+      var qs = keys.map(function (kk) { return encodeURIComponent(kk) + '=' + encodeURIComponent(String(p[kk])); }).join('&');
+      return b + '?' + qs;
+    };
+    /* 일정카드 공유 링크: https://…/TOGETHER/?event=<id> */
+    L.event = function (id) { return L.build({ event: String(id == null ? '' : id) }); };
+    /* 인앱 브라우저 판별 — ''이면 일반 브라우저(Chrome·Safari 등)
+       카톡·카카오스토리·네이버·다음·인스타·페북(메신저)·밴드·라인·텔레그램·틱톡·스냅챗·왓츠앱·X·링크드인·핀터레스트·안드로이드 웹뷰('; wv') */
+    L.detectInapp = function (ua) {
+      ua = String(ua == null ? ((typeof navigator !== 'undefined' && navigator.userAgent) || '') : ua);
+      if (/KAKAOTALK/i.test(ua)) return 'kakao';
+      if (/KAKAOSTORY/i.test(ua)) return 'kakaostory';
+      if (/NAVER\s*\(inapp/i.test(ua) || /\bNAVER\b/i.test(ua)) return 'naver';
+      if (/DaumApps|\bDaum\b/i.test(ua)) return 'daum';
+      if (/Instagram/i.test(ua)) return 'instagram';
+      if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger/i.test(ua)) return 'facebook';
+      if (/\bBAND\//i.test(ua)) return 'band';
+      if (/\bLine\//i.test(ua)) return 'line';
+      if (/Telegram/i.test(ua)) return 'telegram';
+      if (/TikTok|musical_ly|BytedanceWebview|trill_/i.test(ua)) return 'tiktok';
+      if (/Snapchat/i.test(ua)) return 'snapchat';
+      if (/WhatsApp/i.test(ua)) return 'whatsapp';
+      if (/\bTwitter\b|TwitterAndroid/i.test(ua)) return 'twitter';
+      if (/LinkedInApp/i.test(ua)) return 'linkedin';
+      if (/Pinterest/i.test(ua)) return 'pinterest';
+      if (/;\s*wv\)/i.test(ua)) return 'webview';
+      return '';
+    };
+    L.isAndroid = function (ua) {
+      ua = String(ua == null ? ((typeof navigator !== 'undefined' && navigator.userAgent) || '') : ua);
+      return /Android/i.test(ua);
+    };
+    /* 설치된 웹앱(PWA/WebAPK standalone)으로 지금 열려 있는지 */
+    L.isStandalone = function () {
+      try {
+        if (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: minimal-ui)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches)) return true;
+      } catch (e) {}
+      try { if (typeof navigator !== 'undefined' && navigator.standalone === true) return true; } catch (e2) {}
+      return false;
+    };
+    /* ?nointent=1 또는 ?inapp=off 이면 인앱 안내·이동을 끈다 */
+    L.isDisabled = function (search) {
+      var s = String(search == null ? ((typeof location !== 'undefined' && location.search) || '') : search);
+      return /(^|[?&])(?:nointent=1|inapp=off)(&|$)/.test(s);
+    };
+    /* 해시(#sec81 또는 #student?div=elem 같은 형태)를 쿼리 파라미터로 옮긴다.
+       intent:// 규격에서 # 뒤는 #Intent; 자리라 해시를 그대로 실을 수 없다.
+       원래 해시까지 포함한 주소 전체는 S.browser_fallback_url 에 그대로 보존한다. */
+    L.hashToQuery = function (u) {
+      var h = String((u && u.hash) || '').replace(/^#/, '');
+      if (!h) return '';
+      var qi = h.indexOf('?');
+      var name = qi >= 0 ? h.slice(0, qi) : h;
+      var search = String((u && u.search) || '');
+      var out = [];
+      function hasKey(k) {
+        try { return new RegExp('[?&]' + String(k).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=').test(search); } catch (e) { return false; }
+      }
+      if (name && !hasKey('h')) out.push('h=' + encodeURIComponent(name));
+      if (qi >= 0) {
+        h.slice(qi + 1).split('&').forEach(function (kv) {
+          if (!kv) return;
+          var eq = kv.indexOf('=');
+          var rawK = eq >= 0 ? kv.slice(0, eq) : kv;
+          var rawV = eq >= 0 ? kv.slice(eq + 1) : '';
+          var k = '', v = '';
+          try { k = decodeURIComponent(rawK); v = decodeURIComponent(rawV); } catch (e) { k = rawK; v = rawV; }
+          if (!k || hasKey(k)) return;
+          if (out.some(function (s) { return s.indexOf(encodeURIComponent(k) + '=') === 0; })) return;
+          out.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+        });
+      }
+      return out.join('&');
+    };
+    /* https URL → Android intent://
+       - host·path·query 보존, 해시(#...)는 #Intent; 와 충돌하므로 hashToQuery 로 쿼리에 옮긴다.
+       - package 를 지정하지 않는다: package=com.android.chrome 을 넣으면 크롬 브라우저 탭이 열려
+         홈 화면의 설치된 앱(WebAPK)이 링크를 가로채지 못한다. package 를 빼면 Android OS 가
+         설치된 앱(WebAPK)을 먼저 매칭하고, 없거나 막히면 S.browser_fallback_url 로 연다. */
+    L.intentUrl = function (href) {
+      try {
+        var u = new URL(String(href));
+        if (!/^https?:$/i.test(u.protocol)) return '';
+        var search = u.search || '';
+        var extra = L.hashToQuery(u);
+        if (extra) search += (search ? '&' : '?') + extra;
+        return 'intent://' + u.host + u.pathname + search +
+          '#Intent;scheme=' + u.protocol.replace(':', '') +
+          ';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;' +
+          'S.browser_fallback_url=' + encodeURIComponent(u.href) + ';end';
+      } catch (e) { return ''; }
+    };
+    /* 카카오톡 인앱 → 카톡 밖 브라우저로 열기 (Android·iOS 모두 지원) */
+    L.extUrl = function (kind, href) {
+      if (kind === 'kakao') return 'kakaotalk://web/openExternal?url=' + encodeURIComponent(String(href || ''));
+      return '';
+    };
+    return L;
+  })();
 
   /* ---------------- 햅틱(진동) 피드백 ---------------- */
   C.HAPTIC = { tap: 8, toggle: 14, check: 14, success: [18, 30, 22], warn: [30, 40, 30], error: [30, 40, 30], alarm: [600, 150, 600, 150, 800, 200, 600, 150, 800] };
@@ -538,7 +662,7 @@ window.TG = window.TG || {};
     try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { I.applyVisibility(); }); else I.applyVisibility(); } catch (e) {}
     I.detect = function (ua) {
       ua = String(ua == null ? ((window.navigator && window.navigator.userAgent) || '') : ua);
-      if (/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps/i.test(ua)) return 'inapp';
+      if (C.link && C.link.detectInapp && C.link.detectInapp(ua)) return 'inapp';
       if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
       if (/SamsungBrowser/i.test(ua)) return 'samsung';
       if (/Android/i.test(ua)) return /Chrome/i.test(ua) ? 'chrome' : 'android';
@@ -557,7 +681,7 @@ window.TG = window.TG || {};
         return '<div class="notice">카카오톡 등 앱 안 브라우저에서는 설치 메뉴가 없을 수 있습니다.</div>' +
           step('1. 크롬으로 열기', '오른쪽 위 메뉴(⋯ 또는 ⋮)에서 <b>다른 브라우저로 열기</b> → <b>Chrome</b>을 선택합니다. (아이폰은 <b>Safari로 열기</b>)') +
           step('2. 크롬에서 설치', '크롬 오른쪽 위 <b>⋮</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누릅니다.') +
-          '<div class="foot-note">주소를 직접 열어도 됩니다: chltjddud083-debug.github.io/TOGETHER/</div>';
+          '<div class="foot-note">주소를 직접 열어도 됩니다: ' + C.link.BASE.replace(/^https?:\/\//, '') + '</div>';
       }
       if (kind === 'samsung') {
         return '<div class="notice">삼성 인터넷에서 설치하는 방법입니다.</div>' +
