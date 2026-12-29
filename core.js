@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-78';
+  C.VERSION = '1225-79';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -1142,7 +1142,7 @@ window.TG = window.TG || {};
         fields: [
           ['title', '일정 제목'], ['typeId', '일정 종류'], ['start', '시작일'], ['end', '종료일'], ['time', '시간'],
           ['place', '장소'], ['note', '메모'], ['fellowshipNote', '교제 내용'], ['fellowshipKind', '교제 분류'],
-          ['checklist', '체크리스트'], ['repeat', '반복'], ['repeatUntil', '반복 종료일']
+          ['district', '구역'], ['checklist', '체크리스트'], ['repeat', '반복'], ['repeatUntil', '반복 종료일']
         ],
         skip: ['id', 'updatedAt', 'updatedBy', 'createdAt', 'author', 'authorKey', 'fellowshipId', 'repeatKey']
       },
@@ -1150,7 +1150,7 @@ window.TG = window.TG || {};
         label: '부서원', base: 'together_members',
         fields: [
           ['name', '이름'], ['role', '역할'], ['gender', '성별'], ['phone', '전화번호'], ['birth', '생일'],
-          ['note', '메모'], ['userKey', '연결 계정'], ['duesType', '회비 유형'], ['duesTypeHistory', '회비 유형 이력'],
+          ['district', '구역'], ['note', '메모'], ['userKey', '연결 계정'], ['duesType', '회비 유형'], ['duesTypeHistory', '회비 유형 이력'],
           ['active', '활성'], ['longAbsent', '장기결석'], ['longAbsentReason', '장기결석 사유']
         ],
         skip: ['id', 'order', 'createdAt', 'updatedAt', 'updatedBy', 'author', 'authorKey']

@@ -80,7 +80,15 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === String(id)) return list[i];
     return null;
   };
-  E.typeOf = function (ev) { return E.typeById(ev && ev.typeId) || E.UNCLASSIFIED; };
+  E.typeOf = function (ev) {
+    /* 1225-79: 구역모임 일정은 종류와 무관하게 「교회」 태그로 일관 표시 */
+    if (E.isDistrictMeeting(ev)) {
+      var ch = E.typeById('church');
+      if (ch) return ch;
+      return { id: 'church', name: '교회', color: '#2563eb', bg: '#dbeafe' };
+    }
+    return E.typeById(ev && ev.typeId) || E.UNCLASSIFIED;
+  };
   E.presetByKey = function (key) {
     for (var i = 0; i < E.PRESETS.length; i++) if (E.PRESETS[i].key === key) return E.PRESETS[i];
     return null;
@@ -241,6 +249,67 @@
     return out;
   };
   E.endsOn = function (ev) { return (ev && C.isYmd(ev.end)) ? ev.end : ((ev && ev.start) || ''); };
+  /* ---------------- 1225-79: 구역(구역모임) — 부서원 구역 · 동적 구역 집합 · 구역모임 필터/교회 태그 ---------------- */
+  E.DISTRICTS = ['11구역', '12구역', '13구역', '21구역', '22구역', '23구역', '31구역', '32구역', '33구역'];
+  E.normDistrict = function (v) {
+    var s = String(v == null ? '' : v).trim().replace(/\s+/g, '');
+    if (!s) return '';
+    var m = /^(\d{1,2})구역$/.exec(s);
+    if (m) return String(Number(m[1])) + '구역';
+    if (/^\d{1,2}$/.test(s)) return String(Number(s)) + '구역';
+    return s;
+  };
+  /* 일정의 구역: district 필드 우선, 없으면 제목·메모의 'N구역' 패턴에서 자동 감지 (순수 헬퍼) */
+  E.detectDistrict = function (ev) {
+    if (!ev || typeof ev !== 'object') return '';
+    var d = E.normDistrict(ev.district);
+    if (d) return d;
+    var txt = String(ev.title || '') + ' ' + String(ev.note || '');
+    var m = /(?:^|[^0-9])(\d{1,2})\s*구역/.exec(txt);
+    return m ? (String(Number(m[1])) + '구역') : '';
+  };
+  E.isDistrictMeeting = function (ev) { return !!E.detectDistrict(ev); };
+  /* 우리 부서원(활성)이 속한 구역 집합 — 하드코딩 금지 · 부서원 district 가 추가/변경되면 자동 반영 */
+  E.ourDistricts = function () {
+    var src = (C.data && C.data.together_members) || {}, set = {}, out = [];
+    for (var k in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, k)) continue;
+      var m = src[k]; if (!m || typeof m !== 'object') continue;
+      if (m.active === false) continue;
+      var d = E.normDistrict(m.district);
+      if (d && !set[d]) { set[d] = 1; out.push(d); }
+    }
+    out.sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0) || a.localeCompare(b, 'ko'); });
+    return out;
+  };
+  /* 우리 부서원이 속하지 않은 구역의 구역모임인가 — 일반 일정은 항상 false · 부서원 구역이 하나도 없으면 방어적으로 false */
+  E.isHiddenEvent = function (ev) {
+    var d = E.detectDistrict(ev);
+    if (!d) return false;
+    var ours = E.ourDistricts();
+    if (!ours.length) return false;
+    return ours.indexOf(d) < 0;
+  };
+  E.visibleEvents = function (list) { return (list || []).filter(function (ev) { return !E.isHiddenEvent(ev); }); };
+  /* 구역 소속 동행부 부서원 (활성 · 장기결석 포함, 앱 순서대로) */
+  E.membersOfDistrict = function (d) {
+    d = E.normDistrict(d); if (!d) return [];
+    var A = C.attendance, list = (A && A.members) ? A.members(false) : [];
+    return list.filter(function (m) { return E.normDistrict(m.district) === d; });
+  };
+  /* 구역모임 일정 목록 — 다가오는 일정 우선(오늘 이후), 지난 일정은 최근 순 */
+  E.districtEvents = function (d) {
+    d = E.normDistrict(d); if (!d) return { upcoming: [], past: [] };
+    var today = C.today(), up = [], past = [];
+    E.all().forEach(function (ev) {
+      if (E.detectDistrict(ev) !== d) return;
+      var dv = E.cardEvent(ev, today);
+      if (E.endsOn(dv) < today) past.push({ ev: ev, dv: dv }); else up.push({ ev: ev, dv: dv });
+    });
+    up.sort(function (a, b) { return String(a.dv.start || '').localeCompare(String(b.dv.start || '')) || (a.ev.createdAt || 0) - (b.ev.createdAt || 0); });
+    past.sort(function (a, b) { return String(b.dv.start || '').localeCompare(String(a.dv.start || '')) || (b.ev.createdAt || 0) - (a.ev.createdAt || 0); });
+    return { upcoming: up, past: past };
+  };
   E.isPast = function (ev, today) { var t = today || C.today(); var en = E.endsOn(ev); return !!en && en < t; };
   E.isOngoing = function (ev, today) { var t = today || C.today(); var st = ev.start || ''; var en = E.endsOn(ev); return !!st && st <= t && t <= en; };
   E.statusBadge = function (ev, today) {
@@ -282,7 +351,7 @@
     if (!isFinite(span) || span < 0) span = E.UPCOMING_DAYS;
     var until = C.addDays(t, span);
     /* 1223-19: 반복 일정은 가상 인스턴스로 전개해 2주 범위에 걸치는 회차를 모두 표시 */
-    var list = E.expand(E.all(), { rangeStart: t, rangeEnd: until }).filter(function (ev) {
+    var list = E.expand(E.visibleEvents(E.all()), { rangeStart: t, rangeEnd: until }).filter(function (ev) {
       var en = E.endsOn(ev);
       return !!ev.start && ev.start <= until && en >= t;
     });
@@ -340,6 +409,7 @@
     var st = E.state;
     var q = String(st.q || '').trim().toLowerCase();
     var list = E.all().filter(function (ev) {
+      if (E.isHiddenEvent(ev)) return false;   /* 1225-79: 우리 부서원이 속한 구역의 구역모임만 표시 */
       var t = E.typeOf(ev);
       if (st.typeIds && st.typeIds.length) { if (st.typeIds.indexOf(t.id || '') < 0) return false; }
       if (q) {
@@ -543,7 +613,7 @@
   /* ---------------- 목록/달력 HTML ---------------- */
   E.chipsHtml = function () {
     var types = E.types();
-    var orphans = E.all().filter(function (ev) { return !E.typeById(ev.typeId); });
+    var orphans = E.all().filter(function (ev) { return !E.typeOf(ev).id; });
     var chips = [{ id: 'all', name: '전체' }].concat(types.map(function (t) { return { id: t.id, name: t.name, color: t.color }; }));
     if (orphans.length) chips.push({ id: '', name: '미분류', color: E.UNCLASSIFIED.color });
     var sel = (E.state.typeIds || []).filter(function (id) { return chips.some(function (c) { return c.id === id; }); });
@@ -769,6 +839,87 @@
   E.deleteFromDay = function (id) { E.closeDay(); E.confirmDelete(id); };
   E.pickFellowshipFromDay = function (id) { E.closeDay(); E.pickFellowship(id); };
 
+  /* ---------------- 1225-79: 구역모임 일정카드 — 소속 부서원 명단 · 공유 링크 ---------------- */
+  E.SHARE_BASE = 'https://chltjddud083-debug.github.io/TOGETHER/';
+  E.districtBoxHtml = function (ev) {
+    var d = E.detectDistrict(ev);
+    if (!d) return '';
+    var mem = E.membersOfDistrict(d);
+    var idAttr = C.esc(ev.id);
+    var chips = mem.length ? '<div class="ev-district-names" id="evDistrictNames_' + idAttr + '">' + mem.map(function (m) {
+      var cls = (C.attendance && C.attendance.nameCls) ? C.attendance.nameCls(m) : '';
+      return '<button type="button" class="ev-district-chip' + cls + '" data-mid="' + C.esc(m.id) + '" onclick="TG.attendance.openMemberInfo(\'' + E.jsq(m.id) + '\')">' + C.esc(m.name || '') + '</button>';
+    }).join('') + '</div>' : '<div class="ev-district-empty">우리 동행부 부서원이 없는 구역입니다.</div>';
+    return '<div class="ev-district-box" id="evDistrictBox_' + idAttr + '" data-district="' + C.esc(d) + '">' +
+      '<div class="ev-district-head"><span class="ev-district-tag">🏘️ ' + C.esc(d) + ' 구역모임</span>' +
+      '<span class="ev-district-count">동행부 <b>' + mem.length + '명</b></span>' +
+      '<span class="ev-district-hint">이름을 누르면 부서원 정보</span></div>' + chips + '</div>';
+  };
+  E.shareUrl = function (id) { return E.SHARE_BASE + '?event=' + encodeURIComponent(String(id == null ? '' : id)); };
+  E.shareSummary = function (ev) {
+    var lines = ['[동행부] ' + E.displayTitle(ev)];
+    var s = ev.start || '', en = E.endsOn(ev);
+    if (C.isYmd(s)) lines.push('📅 ' + C.fmtDay(s) + (en && en !== s ? ' ~ ' + C.fmtDay(en) : '') + (ev.time ? ' ' + ev.time : ''));
+    if (ev.place) lines.push('📍 ' + ev.place);
+    var d = E.detectDistrict(ev);
+    if (d) {
+      var mem = E.membersOfDistrict(d);
+      lines.push('🏘️ ' + d + ' 동행부' + (mem.length ? ' (' + mem.length + '명): ' + mem.map(function (m) { return m.name; }).join('·') : ''));
+    }
+    var note = String(ev.note || '').trim();
+    if (note) lines.push('📝 ' + note.slice(0, 200));
+    return lines.join('\n');
+  };
+  E.shareText = function (ev) { return E.shareSummary(ev) + '\n🔗 ' + E.shareUrl(ev.id); };
+  E.sharePayload = function (ev) { return { title: E.displayTitle(ev), text: E.shareSummary(ev), url: E.shareUrl(ev.id), full: E.shareText(ev) }; };
+  E._lastShare = null;
+  /* 공유: navigator.share 지원 시 시스템 공유 시트(안드로이드 카톡 등) → 취소/미지원/실패 시 클립보드 복사 + 토스트 */
+  E.shareEvent = async function (id) {
+    var raw = (C.data.together_events || {})[id];
+    if (!raw || typeof raw !== 'object') { C.toast('일정을 찾을 수 없습니다.', 'error'); return { ok: false, method: 'missing' }; }
+    var ev = Object.assign({ id: id }, raw);
+    var payload = E.sharePayload(ev);
+    var res = { ok: true, method: 'clipboard', url: payload.url, text: payload.full, title: payload.title, summary: payload.text };
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        try {
+          await navigator.share({ title: payload.title, text: payload.text, url: payload.url });
+          res.method = 'share';
+          E._lastShare = res;
+          return res;
+        } catch (err) {
+          if (err && err.name === 'AbortError') { res.ok = false; res.method = 'cancel'; E._lastShare = res; return res; }
+        }
+      }
+      var copied = false;
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(payload.full); copied = true;
+        }
+      } catch (e1) { copied = false; }
+      if (!copied && C.attendance && C.attendance.copyPhoneFallback) copied = C.attendance.copyPhoneFallback(payload.full);
+      res.method = copied ? 'clipboard' : 'fail';
+      res.ok = !!copied;
+      E._lastShare = res;
+      C.toast(copied ? '일정카드 링크를 복사했어요. 카톡에 붙여넣어 보내 보세요.' : '공유 링크를 복사하지 못했습니다.', copied ? 'success' : 'error');
+      return res;
+    } catch (e) {
+      res.ok = false; res.method = 'fail'; E._lastShare = res;
+      C.toast('공유하지 못했습니다.', 'error');
+      return res;
+    }
+  };
+  /* 1225-79: 부서원 정보 창 등 다른 화면에서 특정 일정 카드로 바로 이동(교제록 › 일정 탭 전환 후 카드 펼침·강조) */
+  E.openCardFromAnywhere = function (id) {
+    var raw = (C.data.together_events || {})[id];
+    if (!raw || typeof raw !== 'object' || typeof raw.title !== 'string') { C.toast('일정을 찾을 수 없습니다.', 'error'); return false; }
+    if (E.isHiddenEvent(Object.assign({ id: id }, raw))) { C.toast('우리 부서원이 속하지 않은 구역의 구역모임이라 표시하지 않습니다.', 'info'); return false; }
+    C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events';
+    if (C.saveRoute) C.saveRoute();
+    if (C.app && C.app.go) C.app.go('fellowship');
+    return E.goToCard(id);
+  };
+
   E.cardHtml = function (ev, today, can) {
     var t = E.typeOf(ev);
     var todayS = today || C.today();
@@ -792,8 +943,9 @@
         '</span>'
       : '';
     var fBtn = E.fellowshipBtnHtml(ev, can);
-    var acts = (fBtn || can)
-      ? '<span class="entry-acts ev-card-acts">' + fBtn +
+    var shareBtn = '<button type="button" class="mini-btn ev-share-btn" id="evShare_' + idAttr + '" onclick="TG.events.shareEvent(\'' + jsId + '\')">📤 공유</button>';
+    var acts = (fBtn || can || shareBtn)
+      ? '<span class="entry-acts ev-card-acts">' + shareBtn + fBtn +
         (can
           ? '<button type="button" class="mini-btn" id="evEdit_' + idAttr + '" data-eg-ref="event:' + idAttr + '" data-eg-label="수정하기" onclick="TG.events.openForm(\'' + jsId + '\')">수정하기</button>' +
             '<button type="button" class="mini-btn" id="evCopy_' + idAttr + '" onclick="TG.events.openForm(null,\'' + jsId + '\')">📄 복사</button>' +
@@ -806,6 +958,7 @@
       '<span class="ev-card-sum-main">' +
       '<span class="ev-card-sumline">' +
       '<span class="ev-type-badge" style="background:' + C.esc(t.bg) + ';color:' + C.esc(t.color) + '"><i class="ev-dot" style="background:' + C.esc(t.color) + '"></i>' + C.esc(t.name) + '</span>' +
+      (E.detectDistrict(ev) ? '<span class="ev-district-badge">🏘️ ' + C.esc(E.detectDistrict(ev)) + '</span>' : '') +
       (badge ? '<span class="ev-badge ' + badge.cls + '">' + C.esc(badge.text) + '</span>' : '') +
       repBadge +
       '<span class="ev-card-date">📅 ' + dateTxt + '</span>' +
@@ -817,6 +970,7 @@
       '<span class="ev-card-chev" aria-hidden="true">' + (open ? '▴' : '▾') + '</span>' +
       '</button>' +
       '<div class="ev-card-detail"' + (open ? '' : ' hidden') + '>' +
+      E.districtBoxHtml(ev) +
       (rep !== 'none' ? '<div class="ev-card-meta ev-rep-meta">🔁 ' + C.esc(E.repeatLabel(rep)) + (repUntil ? ' · ' + C.esc(repUntil) + '까지' : ' · 종료일 없음(1년 전개)') + '</div>' : '') +
       (ev.place ? '<div class="ev-card-meta">📍 ' + C.esc(ev.place) + '</div>' : '') +
       (ev.note ? '<div class="ev-card-note">' + C.esc(ev.note) + '</div>' : '') +
@@ -955,6 +1109,7 @@
         '<button type="button" class="btn small ghost ev-day-go" aria-label="일정 카드로 이동" onclick="TG.events.goToCard(\'' + E.jsq(ev.id) + '\')">카드로 이동 ↓</button>' +
         '</div>' +
         '<div class="ev-day-title">' + C.esc(E.displayTitle(ev)) + '</div>' +
+        E.districtBoxHtml(ev) +
         '<div class="ev-day-line">' + spanTxt + '</div>' +
         (ev.time ? '<div class="ev-day-line">⏰ ' + C.esc(ev.time) + '</div>' : '<div class="ev-day-line ev-all-day">🕐 종일</div>') +
         (ev.place ? '<div class="ev-day-line">📍 ' + C.esc(ev.place) + '</div>' : '') +
@@ -962,7 +1117,8 @@
         chkHtml +
         (function () {
           var fb = E.fellowshipBtnHtml(ev, can, true);
-          var acts = fb + (can
+          var share = '<button type="button" class="mini-btn ev-share-btn" id="evShareDay_' + C.esc(ev.id) + '" onclick="TG.events.shareEvent(\'' + E.jsq(ev.id) + '\')">📤 공유</button>';
+          var acts = share + fb + (can
             ? '<button type="button" class="mini-btn" id="evEditDay_' + C.esc(ev.id) + '" data-eg-ref="event:' + C.esc(ev.id) + '" data-eg-label="수정하기" onclick="TG.events.editFromDay(\'' + E.jsq(ev.id) + '\')">수정하기</button>' +
               '<button type="button" class="mini-btn" id="evCopyDay_' + C.esc(ev.id) + '" onclick="TG.events.copyFromDay(\'' + E.jsq(ev.id) + '\')">📄 복사</button>' +
               '<button type="button" class="mini-btn danger" id="evDelDay_' + C.esc(ev.id) + '" onclick="TG.events.deleteFromDay(\'' + E.jsq(ev.id) + '\')">🗑 삭제</button>'
@@ -1020,6 +1176,12 @@
   E.goToCard = function (id) {
     var exists = E.all().some(function (ev) { return ev.id === id; });
     if (!exists) { E.closeDay(); return false; }
+    var rawCard = (C.data.together_events || {})[id];
+    if (rawCard && E.isHiddenEvent(Object.assign({ id: id }, rawCard))) {
+      E.closeDay();
+      C.toast('우리 부서원이 속하지 않은 구역의 구역모임이라 표시하지 않습니다.', 'info');
+      return false;
+    }
     E.closeDay();
     E.open[id] = true;
     var visible = E.filtered().some(function (ev) { return ev.id === id; });
@@ -1152,6 +1314,7 @@
     E.updatePrefixPreview();
   };
   E.updatePrefixPreview = function () {
+    E.syncAutoDistrict(true);
     var prev = C.$('evPrefixPreview'); if (!prev) return;
     var kind = (E.form && E.form.prefixKind) || '';
     var inp = C.$('evTitle');
@@ -1159,6 +1322,27 @@
     if (!kind) { prev.style.display = 'none'; prev.innerHTML = ''; return; }
     prev.style.display = '';
     prev.innerHTML = '저장 제목: <b>' + C.esc(E.composeTitle(kind, extra)) + '</b>';
+  };
+  /* 1225-79: 구역을 고르면(또는 제목에 'N구역'이 들어오면) 구역 칸 자동 채움 · 일정 종류 기본값을 「교회」로 자동 지정.
+     사용자가 종류를 직접 바꾸면(_typeManual) 덮어쓰지 않는다. */
+  E.onTypeChange = function () { E._typeManual = true; };
+  E.onDistrictChange = function () {
+    var d = E.normDistrict(C.val('evDistrict'));
+    if (d) E._typeManual = false;
+    E.syncAutoDistrict(false);
+  };
+  E.syncAutoDistrict = function (fromTitle) {
+    var sel = C.$('evDistrict'), typ = C.$('evType'), inp = C.$('evTitle');
+    if (!sel) return;
+    var d = E.normDistrict(sel.value);
+    if (!d && fromTitle && inp) {
+      var m = /(?:^|[^0-9])(\d{1,2})\s*구역/.exec(String(inp.value || ''));
+      if (m) {
+        d = String(Number(m[1])) + '구역';
+        for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === d) { sel.value = d; break; }
+      }
+    }
+    if (d && typ && !E._typeManual && E.typeById('church')) { try { typ.value = 'church'; } catch (e) {} }
   };
 
   E.openForm = function (id, copyFrom) {
@@ -1200,6 +1384,8 @@
     var initNote = src ? (src.note || '') : (preset ? (preset.note || '') : '');
     /* 1225-58(추가): 일정 제목+교제내용(fellowshipNote) → 교제록 본문 기본값(일정이 최우선 · 1225-67 양방향 연동 복원) */
     var initFellowshipNote = src ? (src.fellowshipNote || '') : (preset ? (preset.fellowshipNote || '') : '');
+    /* 1225-79: 구역 — 이미 저장된 district, 없으면 제목/메모의 'N구역' 패턴에서 감지해 미리 선택 */
+    var initDistrict = src ? E.detectDistrict(Object.assign({}, src, { title: src.title || '' })) : (preset ? E.normDistrict(preset.district) : '');
     /* 복사본은 원본의 교제록 연결을 물려받지 않는다(preset으로 넘어온 연결만 저장) */
     var linkedF = (!isCopy && id) ? E.linkedFellowship(Object.assign({ id: id }, src || {}))
       : ((preset && preset.fellowshipId) ? E.linkedFellowship({ id: null, fellowshipId: preset.fellowshipId }) : null);
@@ -1209,15 +1395,22 @@
       ref: (!isCopy && id) ? ('event:' + id) : null,
       baseUpdatedAt: (!isCopy && id && src) ? Number(src.updatedAt || 0) : 0
     };
+    E._typeManual = false;
     var typeSel = types.length
-      ? '<label class="cfg-lab">일정 종류<select class="input" id="evType">' + types.map(function (t) {
+      ? '<label class="cfg-lab">일정 종류<select class="input" id="evType" onchange="TG.events.onTypeChange()">' + types.map(function (t) {
         return '<option value="' + C.esc(t.id) + '"' + (t.id === curType ? ' selected' : '') + '>' + C.esc(t.name) + '</option>';
       }).join('') + '</select></label>'
       : '<label class="cfg-lab">일정 종류<span class="muted small ev-no-type">종류 없음 (⚙️ 종류 설정에서 추가)</span></label>';
+    var dOpts = ['<option value="">선택 안 함</option>'].concat(E.DISTRICTS.map(function (d) {
+      return '<option value="' + d + '"' + (d === initDistrict ? ' selected' : '') + '>' + d + '</option>';
+    }));
+    if (initDistrict && E.DISTRICTS.indexOf(initDistrict) < 0) dOpts.push('<option value="' + C.esc(initDistrict) + '" selected>' + C.esc(initDistrict) + '</option>');
+    var districtSel = '<label class="cfg-lab">구역 (선택) <span class="muted small">구역모임은 교회 태그로 표시</span><select class="input" id="evDistrict" onchange="TG.events.onDistrictChange()">' + dOpts.join('') + '</select></label>';
     var html = '' +
       '<div class="form-grid">' +
       typeSel +
       '<label class="cfg-lab">시간 (선택)<input class="input" id="evTime" type="time" value="' + C.esc(initTime) + '"></label>' +
+      districtSel +
       '</div>' +
       '<label class="flabel" for="evTitle">제목 <span class="muted small">머리말을 고르고 뒤에 추가글을 적어 주세요</span></label>' +
       E.prefixSegHtml(initPrefix) +
@@ -1315,6 +1508,13 @@
       var types = E.types();
       var typeId = types.length ? C.val('evType') : '';
       if (typeId && !E.typeById(typeId)) typeId = types.length ? types[0].id : '';
+      /* 1225-79: 구역 — 폼의 구역 칸 우선, 비여 있으면 제목의 'N구역' 패턴에서 추출 · 구역모임 기본 분류는 「교회」 */
+      var district = E.normDistrict(C.val('evDistrict'));
+      if (!district) {
+        var mdEv = /(?:^|[^0-9])(\d{1,2})\s*구역/.exec(String(title || ''));
+        if (mdEv) district = String(Number(mdEv[1])) + '구역';
+      }
+      if (district && !E._typeManual && E.typeById('church')) typeId = 'church';
       var repeat = C.val('evRepeat');
       if (['weekly', 'biweekly', 'monthly', 'yearly'].indexOf(repeat) < 0) repeat = 'none';
       var repeatUntil = C.val('evRepeatUntil');
@@ -1376,13 +1576,14 @@
           updatedAt: Date.now(), updatedBy: me.name || me.id
         };
         if (fellowshipId) patch.fellowshipId = fellowshipId;
+        if (district || (prevEvForBackup && prevEvForBackup.district)) patch.district = district;
         await C.db.patch(E.PATH + '/' + id, patch);
         if (C.history) await C.history.log('event', id, 'update', title, prevEvForBackup || oldEv, Object.assign({}, prevEvForBackup || oldEv || {}, patch));
         /* 1225-58: 연결된 교제록은 날짜·제목·장소(·자동 본문)만 평탄 multi-path PATCH로 동기화(본문·참석자·사진·officerType 보존) */
         var syncKept = false, syncMoved = '', syncFailed = false, syncBodyKept = false;
         if (linkedBefore && C.fellowship && C.fellowship.syncLinkedRecord) {
           try {
-            var probe = { id: id, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind };
+            var probe = { id: id, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind, district: district };
             var sr = await C.fellowship.syncLinkedRecord(linkedBefore, probe, me, oldEv);
             if (sr && sr.kept) syncKept = true;
             if (sr && sr.changedTo) syncMoved = sr.changedTo;
@@ -1401,6 +1602,7 @@
           author: me.name || me.id, authorKey: me.key, createdAt: Date.now()
         };
         if (fellowshipId) rec.fellowshipId = fellowshipId;
+        if (district) rec.district = district;
         var key = await C.db.post(E.PATH, rec);
         savedId = key;
         if (key && C.history) await C.history.log('event', key, 'create', rec.title || title, null, rec);
@@ -1421,7 +1623,7 @@
         } else if (key && !fellowshipId && C.fellowship && C.fellowship.classifyEvent) {
           /* 1225-58: 동행부 교제 일정이면 분류에 맞는 교제록에 eventId 연결 기록 자동 생성(본문=제목+교제내용) */
           try {
-            var autoEv = { id: key, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind };
+            var autoEv = { id: key, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind, district: district };
             autoCls = C.fellowship.classifyEvent(autoEv);
             if (autoCls) autoRes = await C.fellowship.createAutoRecordForEvent(autoEv, autoCls, me);
           } catch (err) { alsoErr = err; }

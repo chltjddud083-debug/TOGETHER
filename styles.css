@@ -2457,3 +2457,35 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
   .fm-toolbar .fm-tools { gap: 4px; }
   .fm-toolbar .fm-tools .btn { padding-inline: 8px; font-size: 11.5px; min-height: 32px; }
 }
+
+/* ---------- 1225-79: 구역(district) · 구역모임 교회 태그 · 일정카드 공유 ---------- */
+.district-badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 800; line-height: 1.5; white-space: nowrap; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+.district-badge:empty { display: none; }
+.att-badge.att-district { background: #eef2ff; color: #3730a3; }
+.member-district-filter { margin: 4px 0 8px; }
+.mdf-n { font-weight: 800; opacity: .72; }
+.ev-district-badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 800; line-height: 1.3; white-space: nowrap; background: #eef2ff; color: #3730a3; }
+.ev-district-box { margin: 6px 0 8px; padding: 8px 10px; border-radius: 10px; background: #f5f7ff; border: 1px solid #dbe3ff; }
+.ev-district-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+.ev-district-tag { font-size: 12.5px; font-weight: 800; color: #1e3a8a; }
+.ev-district-count { font-size: 11.5px; font-weight: 700; color: #475569; }
+.ev-district-count b { color: #1d4ed8; }
+.ev-district-hint { font-size: 10.5px; color: #94a3b8; margin-left: auto; }
+.ev-district-names { display: flex; flex-wrap: wrap; gap: 4px; }
+.ev-district-chip { border: 1px solid #c7d2fe; background: #fff; color: #1e293b; border-radius: 99px; padding: 2px 9px; font: inherit; font-size: 12px; font-weight: 700; line-height: 1.5; cursor: pointer; touch-action: manipulation; }
+.ev-district-chip.person-b { color: #1d4ed8; border-color: #bfdbfe; }
+.ev-district-chip.person-s { color: #be185d; border-color: #fbcfe8; }
+.ev-district-empty { font-size: 12px; color: #64748b; }
+.ev-share-btn { font-weight: 800; }
+.member-district-evs { margin: 8px 0 6px; padding: 8px 10px; border-radius: 10px; background: #f5f7ff; border: 1px solid #dbe3ff; }
+.mdev-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
+.mdev-tag { font-size: 12.5px; font-weight: 800; color: #1e3a8a; }
+.mdev-count { font-size: 11px; color: #64748b; margin-left: auto; }
+.mdev-item { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; width: 100%; text-align: left; border: 1px solid #dbe3ff; background: #fff; border-radius: 9px; padding: 6px 8px; margin-top: 4px; font: inherit; cursor: pointer; }
+.mdev-item.past { opacity: .78; }
+.mdev-date { font-size: 11.5px; font-weight: 700; color: #475569; white-space: nowrap; }
+.mdev-title { font-size: 13px; font-weight: 800; color: #1e293b; overflow-wrap: anywhere; }
+.mdev-badge { font-size: 10.5px; font-weight: 800; border-radius: 99px; padding: 1px 6px; background: #dcfce7; color: #15803d; margin-left: auto; white-space: nowrap; }
+.mdev-badge.past { background: #e2e8f0; color: #475569; }
+.mdev-badge.today { background: #dbeafe; color: #1d4ed8; }
+.mdev-badge.ongoing { background: #dcfce7; color: #15803d; }

@@ -313,6 +313,8 @@
     // 서버에서 받아온 최신 데이터로 현재 화면을 조용히 갱신
     A.recordLastSeen(false);
     if (C.app && C.app.refresh) C.app.refresh();
+    /* 1225-79: 캐시에 없어서 미뤄 둔 공유 딥링크(?event=<id>)는 서버 로드 뒤 다시 연다 */
+    if (C.app && C.app.resumeDeepLink) { try { C.app.resumeDeepLink(); } catch (eDL) {} }
     /* 1223-22: 첫 데이터 렌더까지 끝난 뒤 복원 대기 중이던 스크롤 위치를 한 번 더 보정하고 저장 재개 */
     if (C.finishScrollRestore) { try { C.finishScrollRestore(); } catch (e) {} }
   };

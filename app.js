@@ -42,6 +42,7 @@
     C.auth.boot();
     if (C.install && C.install.applyVisibility) C.install.applyVisibility();
     if (C.initScrollMemory) { try { C.initScrollMemory(); } catch (e) {} }
+    G.inapp();
   };
 
   G.start = function () {
@@ -107,8 +108,9 @@
     return false;
   };
 
-  /* ---------------- 알림 딥링크: ?tab=…&subtab=…&open=…&date=…&session=… ---------------- */
-  G.DEEP_KEYS = ['tab', 'subtab', 'open', 'date', 'session'];
+  /* ---------------- 알림 · 공유 딥링크: ?tab=…&subtab=…&open=…&date=…&session=…&event=… ---------------- */
+  G.DEEP_KEYS = ['tab', 'subtab', 'open', 'date', 'session', 'event'];
+  G.pendingEvent = '';
   G.readQuery = function () {
     try {
       if (!window.URLSearchParams || !location.search) return null;
@@ -134,6 +136,12 @@
     /* 1223-22: 딥링크 쿼리를 먼저 정리 — 이후 pushState로 쌓이는 가드·팝업 히스토리에도 쿼리 URL이 남지 않아
        팝업을 닫고 뒤로가기 했을 때 쿼리 URL로 돌아가 새로고침 시 딥링크가 재적용되는 문제를 막는다 */
     G.clearQuery();
+    /* 1225-79: 일정카드 공유 링크 (?event=<id>) → 교제록 › 일정 탭으로 이동해 해당 일정 카드 펼침 */
+    if (data.event) {
+      G.pendingEvent = String(data.event);
+      G.openEventDeepLink(G.pendingEvent);
+      return true;
+    }
     var tab = data.tab;
     var tabs = ['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'];
     if (tabs.indexOf(tab) < 0) tab = null;
@@ -156,6 +164,100 @@
     }
     if (tab === 'meeting' && data.open === 'members' && C.attendance && C.attendance.openMembers) C.attendance.openMembers();
     return true;
+  };
+
+  /* 1225-79: ?event=<id> — 로그인 후 데이터 로드 완료 시점에 해당 일정 카드를 연다.
+     캐시에 아직 없고 서버 로드 전이면 pendingEvent 로 기다렸다가 db.load 뒤 resumeDeepLink 에서 다시 시도. */
+  G.openEventDeepLink = function (id) {
+    id = String(id || '');
+    if (!id) return false;
+    var raw = (C.data && C.data.together_events) ? C.data.together_events[id] : null;
+    var exists = !!raw && typeof raw === 'object' && !Array.isArray(raw) && typeof raw.title === 'string' && C.isYmd(raw.start);
+    if (!exists) {
+      if (!C.dataLoaded) return false;
+      G.pendingEvent = '';
+      C.ui.tab = 'fellowship'; C.ui.fellowshipType = 'events';
+      if (C.saveRoute) C.saveRoute();
+      G.go('fellowship');
+      C.toast('일정을 찾을 수 없습니다. 삭제되었거나 잘못된 링크입니다.', 'info');
+      return false;
+    }
+    G.pendingEvent = '';
+    var okOpen = (C.events && C.events.openCardFromAnywhere) ? C.events.openCardFromAnywhere(id) : false;
+    return !!okOpen;
+  };
+  G.resumeDeepLink = function () {
+    if (!G.pendingEvent) return false;
+    if (!C.auth || !C.auth.me || !C.auth.me()) return false;
+    return G.openEventDeepLink(G.pendingEvent);
+  };
+
+  /* 1225-79: 카카오톡 등 인앱 브라우저에서 공유 링크를 열었을 때 — 앱/기본 브라우저로 바로 여는 안내 배너(가벼운 intent 앵커 보조).
+     일반 브라우저·설치된 PWA(standalone)에서는 아무것도 하지 않고, 자동 이동 없이 사용자가 누를 때만 이동한다.
+     ?nointent=1 로 끌 수 있다. */
+  G.inapp = function () {
+    try {
+      var ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+      var kind = /KAKAOTALK/i.test(ua) ? 'kakao' : (/NAVER\s*\(inapp/i.test(ua) ? 'naver' : (/Instagram/i.test(ua) ? 'instagram' : (/\bBAND\//i.test(ua) ? 'band' : (/;\s*wv\)/i.test(ua) ? 'webview' : ''))));
+      if (!kind) return;
+      var standalone = false;
+      try {
+        standalone = (!!window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: minimal-ui)').matches)) || navigator.standalone === true;
+      } catch (e0) {}
+      if (standalone) return;
+      if (/(^|[?&])(?:nointent=1|inapp=off)(&|$)/.test(String(location.search || ''))) return;
+      if (document.getElementById('tgInappBar')) return;
+      var android = /Android/i.test(ua), href = String(location.href || '');
+      var intentUrl = '', extUrl = '';
+      try {
+        var u = new URL(href);
+        intentUrl = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=' + String(u.protocol || 'https:').replace(':', '') +
+          ';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=' + encodeURIComponent(u.href) + ';end';
+      } catch (e1) {}
+      if (kind === 'kakao') extUrl = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(href);
+      var bar = document.createElement('div');
+      bar.id = 'tgInappBar';
+      bar.setAttribute('role', 'region');
+      bar.setAttribute('aria-label', '앱에서 열기 안내');
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;box-sizing:border-box;display:flex;align-items:center;gap:8px;' +
+        'padding:calc(7px + env(safe-area-inset-top)) 10px 7px;background:#fff;border-bottom:1px solid #dbeafe;box-shadow:0 2px 10px rgba(15,23,42,.14);color:#0f172a;-webkit-text-size-adjust:100%';
+      var txt = document.createElement('div');
+      txt.style.cssText = 'flex:1 1 auto;min-width:0;line-height:1.25';
+      var t1 = document.createElement('div');
+      t1.style.cssText = 'font-size:13.5px;font-weight:800;color:#1d4ed8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      t1.textContent = '📲 앱에서 바로 열기';
+      var t2 = document.createElement('div');
+      t2.style.cssText = 'font-size:11px;color:#475569;margin-top:1px';
+      t2.textContent = android ? '안 열리면 ⋯ → 다른 브라우저로 열기' : '오른쪽 위 ⋯ → 기본 브라우저로 열기';
+      txt.appendChild(t1); txt.appendChild(t2); bar.appendChild(txt);
+      if (android || (kind === 'kakao' && !android)) {
+        var a = document.createElement('a');
+        a.setAttribute('role', 'button');
+        a.setAttribute('data-step', '1');
+        a.href = android ? (intentUrl || href) : (extUrl || href);
+        a.textContent = android ? '앱에서 열기' : '카톡 밖에서 열기';
+        a.style.cssText = 'flex:0 0 auto;display:inline-block;box-sizing:border-box;text-decoration:none;text-align:center;border:0;border-radius:8px;' +
+          'background:#1d4ed8;color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:7px 10px;cursor:pointer;white-space:nowrap;line-height:1.2';
+        a.addEventListener('click', function () {
+          if (android && kind === 'kakao' && a.getAttribute('data-step') === '1') {
+            setTimeout(function () {
+              if (document.visibilityState === 'hidden') return;
+              a.textContent = '카톡 밖으로 열기';
+              a.setAttribute('data-step', '2');
+              a.setAttribute('href', extUrl || href);
+              t2.textContent = '안 열리면 한 번 더 눌러 주세요';
+            }, 1800);
+          }
+        });
+        bar.appendChild(a);
+      }
+      var x = document.createElement('button');
+      x.type = 'button'; x.setAttribute('aria-label', '앱에서 열기 안내 닫기'); x.textContent = '✕';
+      x.style.cssText = 'flex:0 0 auto;border:0;background:transparent;color:#94a3b8;font-size:17px;line-height:1;padding:4px 2px 4px 6px;cursor:pointer';
+      x.onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); if (bar.parentNode) bar.parentNode.removeChild(bar); };
+      bar.appendChild(x);
+      if (document.body) document.body.appendChild(bar);
+    } catch (e) {}
   };
 
   /* 탭 전환 시 콘텐츠 페이드+미세 슬라이드 인 (transform/opacity GPU 가속) */

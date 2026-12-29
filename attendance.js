@@ -351,9 +351,12 @@
     var birthBadge = bMd ? ' <span class="att-badge att-birth" title="구원생일 ' + C.esc(m.birth) + '" aria-label="구원생일 ' + C.esc(bMd) + '">🎂 ' + C.esc(bMd) + '</span>' : '';
     var vc = A.visitCount(m);
     var visitBadge = vc ? ' <span class="att-badge att-visit" title="심방 ' + vc + '회" aria-label="심방 ' + vc + '회">❤️ ' + vc + '회</span>' : '';
+    /* 1225-79: 구역 배지 */
+    var dNameAtt = (C.events && C.events.normDistrict) ? C.events.normDistrict(m.district) : String(m.district || '').trim();
+    var districtBadge = dNameAtt ? ' <span class="att-badge att-district" title="구역 ' + C.esc(dNameAtt) + '" aria-label="구역 ' + C.esc(dNameAtt) + '">🏘️ ' + C.esc(dNameAtt) + '</span>' : '';
     return '<div class="att-row' + (v ? ' marked' : '') + (isLong ? ' long-absent' : '') + '" data-mid="' + C.esc(m.id) + '">' +
       '<div class="att-name"><button type="button" class="att-name-open' + A.nameCls(m) + '" id="attName_' + C.esc(m.id) + '" data-mid="' + C.esc(m.id) + '" aria-label="' + C.esc(A.displayName(m)) + ' 참고사항 열기" onclick="TG.attendance.openMemberNote(\'' + C.esc(m.id) + '\')"><b>' + C.esc(A.displayName(m)) + '</b></button>' + noteIco +
-      birthBadge + visitBadge +
+      birthBadge + visitBadge + districtBadge +
       (m.role ? ' <span class="muted small">' + C.esc(m.role) + '</span>' : '') +
       (isLong ? ' <span class="pill la-badge">장기결석</span>' : '') +
       (isLong && m.longAbsentReason ? '<div class="la-reason">사유: ' + C.esc(m.longAbsentReason) + '</div>' : '') +
@@ -594,13 +597,40 @@
   A.memberSummaryHtml = function (m) {
     var type = A.duesTypeOf(m);
     var status = A.isLongAbsent(m) ? ('장기결석' + (m.longAbsentReason ? ' · ' + m.longAbsentReason : '')) : (m.active === false ? '비활성' : '활성');
+    /* 1225-79: 구역 */
+    var dName = (C.events && C.events.normDistrict) ? C.events.normDistrict(m.district) : String(m.district || '').trim();
     return '<div class="member-summary" id="memberSummary">' +
       '<div><span class="ms-k">이름</span><span class="ms-v">' + C.esc(A.displayName(m)) + '</span></div>' +
+      '<div><span class="ms-k">구역</span><span class="ms-v" id="memberSummaryDistrict">' + (dName ? C.esc(dName) : '—') + '</span></div>' +
       '<div><span class="ms-k">직분 / 기수</span><span class="ms-v">' + C.esc(m.role || '—') + '</span></div>' +
       '<div><span class="ms-k">연락처</span><span class="ms-v">' + C.esc(m.phone || '—') + '</span></div>' +
       '<div><span class="ms-k">구원생일</span><span class="ms-v">' + C.esc(m.birth ? A.birthMd(m) : '—') + '</span></div>' +
       '<div><span class="ms-k">회비 신분</span><span class="ms-v">' + C.esc(A.duesTypeLabel(type)) + '</span></div>' +
       '<div><span class="ms-k">상태</span><span class="ms-v">' + C.esc(status) + '</span></div>' +
+      '</div>';
+  };
+  /* 1225-79: 부서원 정보 창 — 그 부서원의 구역모임 일정(다가오는 일정 우선 · 최근 지난 일정 포함) · 탭하면 일정 카드로 이동 */
+  A.memberDistrictEventsHtml = function (m) {
+    var E = C.events;
+    if (!E || !E.districtEvents) return '';
+    var d = E.normDistrict(m && m.district);
+    if (!d) return '<div class="member-district-evs" id="memberDistrictEvents" data-district=""><div class="mdev-head"><span class="mdev-tag">🏘️ 구역모임 일정</span></div><div class="foot-note">구역이 지정되지 않아 구역모임 일정이 없습니다. 수정하기에서 구역을 지정해 주세요.</div></div>';
+    var res = E.districtEvents(d);
+    var today = C.today();
+    var up = res.upcoming.slice(0, 5), past = res.past.slice(0, 3);
+    var rows = up.concat(past).map(function (it) {
+      var ev = it.ev, dv = it.dv, sb = E.statusBadge(dv, today);
+      var en = E.endsOn(dv);
+      var dateTxt = C.fmtShort(dv.start) + (en && en !== dv.start ? ' ~ ' + C.fmtShort(en) : '');
+      return '<button type="button" class="mdev-item' + (sb && sb.cls === 'past' ? ' past' : '') + '" id="memberDistrictEv_' + C.esc(ev.id) + '" data-eid="' + C.esc(ev.id) + '" onclick="TG.events.openCardFromAnywhere(\'' + E.jsq(ev.id) + '\')">' +
+        '<span class="mdev-date">📅 ' + C.esc(dateTxt) + (dv.time ? ' · ' + C.esc(dv.time) : '') + '</span>' +
+        '<span class="mdev-title">' + C.esc(E.displayTitle(ev)) + '</span>' +
+        (sb ? '<span class="mdev-badge ' + sb.cls + '">' + C.esc(sb.text) + '</span>' : '') +
+        '</button>';
+    }).join('');
+    return '<div class="member-district-evs" id="memberDistrictEvents" data-district="' + C.esc(d) + '">' +
+      '<div class="mdev-head"><span class="mdev-tag">🏘️ ' + C.esc(d) + ' 구역모임</span><span class="mdev-count">다가오는 ' + res.upcoming.length + '건' + (res.past.length ? ' · 지난 ' + res.past.length + '건' : '') + '</span></div>' +
+      (rows || '<div class="foot-note">등록된 ' + C.esc(d) + ' 구역모임 일정이 아직 없습니다.</div>') +
       '</div>';
   };
   A._memberContactHtml = function (m) {
@@ -622,6 +652,7 @@
       ' <span class="dues-chip dues-' + type + '" id="memberNoteType" data-dues-type="' + type + '">' + C.esc(A.duesTypeLabel(type)) + '</span></div>' +
       A._memberContactHtml(m) +
       A.memberSummaryHtml(m) +
+      A.memberDistrictEventsHtml(m) +
       '<label class="flabel">참고사항 / 메모</label>' +
       '<div class="member-note-ro" id="memberNoteReadonly">' + (note ? C.esc(note) : '') + '</div>' +
       '<div class="member-note-actions">' +
@@ -675,9 +706,31 @@
     var all = A.orderedMembers(true);
     var laN = all.filter(A.isLongAbsent).length;
     var activeN = all.filter(function (m) { return m.active !== false && !A.isLongAbsent(m); }).length;
-    var rows = all.length ? all.map(function (m) {
+    /* 1225-79: 구역 필터 — 전체 + 부서원이 가진 구역(동적) + 미지정 */
+    var normD = function (m) { return (C.events && C.events.normDistrict) ? C.events.normDistrict(m && m.district) : String((m && m.district) || '').trim(); };
+    var distCounts = {}, noDist = 0;
+    all.forEach(function (m) { var d = normD(m); if (d) distCounts[d] = (distCounts[d] || 0) + 1; else noDist++; });
+    var distKeys = Object.keys(distCounts).sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0) || a.localeCompare(b, 'ko'); });
+    var curFilter = A._memberDistrictFilter || 'all';
+    if (curFilter !== 'all' && curFilter !== 'none' && !distCounts[curFilter]) curFilter = 'all';
+    A._memberDistrictFilter = curFilter;
+    var shown = all.filter(function (m) {
+      if (curFilter === 'all') return true;
+      var d = normD(m);
+      if (curFilter === 'none') return !d;
+      return d === curFilter;
+    });
+    var distChips = '<div class="chip-row member-district-filter" id="memberDistrictFilter">' +
+      '<button type="button" class="chip' + (curFilter === 'all' ? ' active' : '') + '" data-district="all" aria-pressed="' + (curFilter === 'all') + '" onclick="TG.attendance.setMemberDistrictFilter(\'all\')">전체 ' + all.length + '</button>' +
+      distKeys.map(function (d) {
+        return '<button type="button" class="chip' + (curFilter === d ? ' active' : '') + '" data-district="' + C.esc(d) + '" aria-pressed="' + (curFilter === d) + '" onclick="TG.attendance.setMemberDistrictFilter(\'' + C.esc(d) + '\')">' + C.esc(d) + ' <span class="mdf-n">' + distCounts[d] + '</span></button>';
+      }).join('') +
+      (noDist ? '<button type="button" class="chip' + (curFilter === 'none' ? ' active' : '') + '" data-district="none" aria-pressed="' + (curFilter === 'none') + '" onclick="TG.attendance.setMemberDistrictFilter(\'none\')">미지정 ' + noDist + '</button>' : '') +
+      '</div>';
+    var rows = shown.length ? shown.map(function (m) {
       var la = A.isLongAbsent(m);
       var pd = A.phoneDigits(m.phone);
+      var dName = normD(m);
       var contact = pd ? '<div class="member-contact" data-mid="' + C.esc(m.id) + '">' +
         '<a class="mini-btn contact-btn contact-call" data-contact="call" href="tel:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 전화 걸기">📞 전화</a>' +
         '<a class="mini-btn contact-btn contact-sms" data-contact="sms" href="sms:' + pd + '" aria-label="' + C.esc(A.displayName(m)) + ' 문자 보내기">💬 문자</a>' +
@@ -686,6 +739,7 @@
         (can ? '<span class="drag-handle" title="끌어서 순서 변경" aria-label="순서 변경 손잡이" data-drag="' + C.esc(m.id) + '">≡</span>' : '') +
         '<div class="member-main"><b>' + C.esc(A.displayName(m)) + '</b> ' + (m.role ? '<span class="muted small">' + C.esc(m.role) + '</span>' : '') +
         ' <span class="dues-chip dues-' + A.duesTypeOf(m) + '" data-dues-type="' + A.duesTypeOf(m) + '">' + A.duesTypeLabel(A.duesTypeOf(m)) + '</span>' +
+        (dName ? ' <span class="district-badge" data-district="' + C.esc(dName) + '" title="구역 ' + C.esc(dName) + '">🏘️ ' + C.esc(dName) + '</span>' : '') +
         (A.duesRecentSince(m) ? ' <span class="muted small dues-since">' + C.esc(A.duesRecentSince(m)) + '부터</span>' : '') +
         (la ? ' <span class="pill la-badge">장기결석</span>' : '') + (m.active ? '' : ' <span class="pill todo">비활성</span>') +
         (la && m.longAbsentReason ? '<div class="la-reason">사유: ' + C.esc(m.longAbsentReason) + '</div>' : '') +
@@ -695,9 +749,10 @@
         (can ? '<button type="button" class="mini-btn' + (la ? ' ok' : '') + '" data-la-toggle="' + C.esc(m.id) + '" onclick="TG.attendance.toggleLongAbsent(\'' + C.esc(m.id) + '\')">' + (la ? '장기결석 해제' : '장기결석') + '</button>' : '') +
         '<button type="button" class="mini-btn ' + (m.active ? '' : 'ok') + '" onclick="TG.attendance.toggleMember(\'' + C.esc(m.id) + '\')">' + (m.active ? '⏸ 비활성' : '▶ 활성') + '</button>' +
         '<button type="button" class="mini-btn danger" onclick="TG.attendance.deleteMember(\'' + C.esc(m.id) + '\')">🗑</button></div></div>';
-    }).join('') : '<div class="empty">등록된 부서원이 없습니다.</div>';
+    }).join('') : ('<div class="empty">' + (all.length ? '이 구역에 해당하는 부서원이 없습니다.' : '등록된 부서원이 없습니다.') + '</div>');
     var html = '<div class="member-tools"><button type="button" class="btn primary small" id="addMemberBtn" onclick="TG.attendance.openMemberForm()">➕ 부서원 추가</button>' +
       '<span class="muted small">총 ' + all.length + '명 · 출석 대상 ' + activeN + '명' + (laN ? ' · 장기결석 ' + laN + '명' : '') + '</span></div>' +
+      distChips +
       /* 1225-53: 순서를 옮기는 동안에는 저장하지 않고, 바뀐 순서가 있을 때만 이 저장 바가 보인다 */
       '<div class="member-order-bar" id="memberOrderBar" role="status"' + (dirty ? '' : ' hidden') + '>' +
         '<span class="mob-msg">↕ 변경된 순서가 있어요</span>' +
@@ -710,6 +765,12 @@
       '<div class="foot-note">≡ 손잡이를 위아래로 끌어 순서를 바꾸고, 다 옮긴 뒤 「순서 저장」을 누르면 한 번에 저장됩니다 · 장기결석은 출석률·통계·개근상에서 제외되고, 해제하면 다시 포함됩니다 · 비활성은 모든 목록에서 제외됩니다(기존 출석 기록은 보존).</div>';
     C.modal('👥 부서원 관리', html, { wide: true });
     A.bindMemberDrag();
+  };
+  /* 1225-79: 부서원 관리 목록 구역 필터 */
+  A._memberDistrictFilter = 'all';
+  A.setMemberDistrictFilter = function (d) {
+    A._memberDistrictFilter = String(d == null || d === '' ? 'all' : d);
+    A.openMembers();
   };
 
   /* ---------------- 1225-53: 부서원 순서 — 드래그 중에는 로컬 임시 순서만, 「순서 저장」 때 한 번에 저장 ---------------- */
@@ -874,6 +935,7 @@
       '<div class="member-note-top"><b class="mn-name" id="memberDetailName">' + C.esc(A.displayName(m)) + '</b>' +
       ' <span class="dues-chip dues-' + type + '" id="memberDetailType" data-dues-type="' + type + '">' + C.esc(A.duesTypeLabel(type)) + '</span></div>' +
       A._memberContactHtml(m) + A.memberSummaryHtml(m) +
+      A.memberDistrictEventsHtml(m) +
       '<label class="flabel">참고사항 / 메모</label>' +
       '<div class="member-note-ro" id="memberDetailNote">' + (note ? C.esc(note) : '') + '</div>' +
       '<div class="member-note-actions">' +
@@ -954,7 +1016,9 @@
       '<label class="cfg-lab">직분 / 기수<input class="input" id="mfRole" type="text" value="' + C.esc(m ? m.role || '' : '') + '" placeholder="예: 임원 / 2기"></label>' +
       '<label class="cfg-lab">연락처<input class="input" id="mfPhone" type="tel" value="' + C.esc(m ? m.phone || '' : '') + '" placeholder="010-0000-0000"></label>' +
       '<label class="cfg-lab">구원생일<input class="input" id="mfBirth" type="date" aria-label="구원생일" value="' + C.esc(m ? m.birth || '' : '') + '"></label>' +
+      '<label class="cfg-lab">구역 (선택)<input class="input" id="mfDistrict" type="text" list="mfDistrictList" autocomplete="off" placeholder="예: 32구역" value="' + C.esc(m ? (m.district || '') : '') + '"></label>' +
       '</div>' +
+      '<datalist id="mfDistrictList">' + ((C.events && C.events.DISTRICTS) ? C.events.DISTRICTS : []).map(function (d) { return '<option value="' + C.esc(d) + '"></option>'; }).join('') + '</datalist>' +
       '<div class="cfg-lab">형제 / 자매 <span class="muted small">이름 뒤에 붙는 표시</span></div>' +
       '<div class="gender-pick" id="mfGenderPick" role="radiogroup" aria-label="형제·자매 구분">' +
       '<label class="gender-opt' + (g === 'b' ? ' on' : '') + '"><input type="radio" name="mfGender" id="mfGenderB" value="b"' + (g === 'b' ? ' checked' : '') + ' onclick="TG.attendance.pickGender(\'b\')"> 형제 <b>b</b></label>' +
@@ -1061,6 +1125,7 @@
       }
       var rec = {
         name: name, role: C.val('mfRole'), phone: C.val('mfPhone'), birth: C.val('mfBirth'),
+        district: (C.events && C.events.normDistrict) ? C.events.normDistrict(C.val('mfDistrict')) : C.val('mfDistrict'),
         note: C.val('mfNote'), userKey: C.val('mfUser'), gender: A.memberGenderValue(),
         duesType: newType, duesTypeHistory: hist,
         longAbsent: la, longAbsentReason: la ? C.val('mfLongAbsentReason').slice(0, 60) : '',
