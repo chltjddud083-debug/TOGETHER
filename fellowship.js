@@ -734,10 +734,16 @@
       var info = F.TYPES[t];
       return '<button class="seg-btn' + (type === t ? ' active' : '') + '" data-ft="' + t + '" onclick="TG.fellowship.setType(\'' + t + '\')"><span class="seg-ico" aria-hidden="true">' + info.icon + '</span><span class="seg-tx">' + info.label + '</span></button>';
     }).join('') + '</div>';
+    /* 1225-82: 월간교제록을 편집 중이면 데이터가 바뀌어 다시 그려질 때도 타이핑 중인 입력값을 지킨다 */
+    var liveM = null;
+    if (type === 'monthly' && F.monthlyEdit && F.monthlyEdit.ym === F.monthlyYmGet()) {
+      if (typeof document !== 'undefined' && C.$('fmSheet') && C.$('fmPrevDept')) { liveM = F._fmSnapshot(); F.monthlyEdit.live = liveM; }
+      else if (F.monthlyEdit.live) liveM = F.monthlyEdit.live;
+    }
     var body = type === 'events' ? ((C.events && C.events.viewHtml) ? C.events.viewHtml() : '<div class="empty">일정 모듈을 불러오지 못했습니다.</div>')
       : (type === 'monthly' ? F.monthlyHtml() : F.sectionHtml(type));
     root.innerHTML = '<div class="page">' + seg + body + '</div>';
-    if (type === 'monthly') F.fmInitSheet();
+    if (type === 'monthly') { F.fmInitSheet(); if (liveM) F._fmRestoreSnapshot(liveM); }
     else if (type === 'dept' && window.TGPoster && TGPoster.fitStatic) TGPoster.fitStatic(root);
     if (C.editGuard) { try { C.editGuard.scan(root); } catch (e0) {} }
   };
@@ -3070,10 +3076,16 @@
     F.FM_FIELDS.forEach(function (f) {
       var el = C.$(f.id); if (!el) return;
       el.value = (snap.vals && snap.vals[f.id] != null) ? snap.vals[f.id] : '';
+      try { el.rows = Math.max(1, String(el.value).split('\n').length); } catch (e) {}
       F.fmGrow(el);
     });
     if (Array.isArray(snap.notes)) F._fmRenderNotes(snap.notes);
     F.fmUpdateCounts();
+  };
+  /* 1225-82: 편집 중 입력값을 monthlyEdit.live 에 기록 — 탭을 잠깐 옮겨도·데이터가 바뀌어도 날아가지 않게 */
+  F._fmLive = function () {
+    if (!F.monthlyEdit) return;
+    try { F.monthlyEdit.live = F._fmSnapshot(); } catch (e) {}
   };
   F.fmCanEdit = function () {
     return !!(C.auth.isOfficer() && F.isMonthlyEditing(F.monthlyYmGet()));
@@ -3092,23 +3104,23 @@
       else C.toast('수정 잠금을 얻지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error');
       return false;
     }
-    F.monthlyEdit = { ym: ym, ref: ref, baseUpdatedAt: base, snapshot: snap, prevRecord: C.clone(meta) };
+    F.monthlyEdit = { ym: ym, ref: ref, baseUpdatedAt: base, snapshot: snap, prevRecord: C.clone(meta), autoSnap: F.fmAutoSnapMap(ym), live: snap };
     F.render(C.$('app'));
     F._fmRestoreSnapshot(snap);
     return true;
   };
   F.cancelMonthlyEdit = async function () {
     var st = F.monthlyEdit; if (!st) return false;
-    var snap = st.snapshot, ref = st.ref;
+    var ref = st.ref;
     F.monthlyEdit = null;
     if (C.editGuard) { try { await C.editGuard.release(ref); } catch (e) {} }
+    /* 1225-82: 취소 후에는 저장된 글에 그 달의 최신 연동 줄을 합친 화면으로 돌아간다(편집 전 스냅샷을 되돌리지 않음 — 그 사이 바뀐 일정도 반영) */
     F.render(C.$('app'));
-    F._fmRestoreSnapshot(snap);
     return true;
   };
   F._fmNoteRowHtml = function (i, val, editable) {
     return '<div class="fm-note-row"><span class="fm-note-no">' + (i + 1) + ')</span>' +
-      '<input class="fm-note-in" id="fmNote' + i + '" type="text" value="' + C.esc(val || '') + '"' + (editable ? '' : ' disabled') + '>' +
+      '<input class="fm-note-in" id="fmNote' + i + '" type="text" value="' + C.esc(val || '') + '"' + (editable ? ' oninput="TG.fellowship._fmLive()"' : ' disabled') + '>' +
       (editable ? '<button type="button" class="fm-noprint fm-note-del" title="줄 삭제" aria-label="줄 삭제" onclick="TG.fellowship.fmDelNote(' + i + ')">×</button>' : '') + '</div>';
   };
   F.fmNotesValues = function () {
@@ -3119,12 +3131,12 @@
     var editable = F.fmCanEdit();
     box.innerHTML = vals.map(function (v, i) { return F._fmNoteRowHtml(i, v, editable); }).join('');
   };
-  F.fmAddNote = function () { if (!F.fmCanEdit()) return; var v = F.fmNotesValues(); v.push(''); F._fmRenderNotes(v); };
+  F.fmAddNote = function () { if (!F.fmCanEdit()) return; var v = F.fmNotesValues(); v.push(''); F._fmRenderNotes(v); F._fmLive(); };
   F.fmDelNote = function (i) {
     if (!F.fmCanEdit()) return;
     var v = F.fmNotesValues();
     if (v.length <= 1) v = ['']; else v.splice(i, 1);
-    F._fmRenderNotes(v);
+    F._fmRenderNotes(v); F._fmLive();
   };
   /* 1225-51: 월간교제 5개 칸 — 저장값이 비어 있으면 달력·교제록에서 끌어온 줄("- M/D (요일) …")로 기본값을 채우고,
      저장된 글이 있으면 그대로 유지한다. 모든 칸은 수정 가능한 textarea 하나로 통일. */
@@ -3138,18 +3150,110 @@
   F.fmAutoText = function (lines) {
     return (lines || []).filter(function (l) { return String(l).trim(); }).map(function (l) { return '- ' + l; }).join('\n');
   };
+  /* ---------- 1225-82: 연동된 일정·교제록 자동 반영 (수기 글 보호 병합) ----------
+     · 월간교제 5개 칸의 저장 글은 「연동 블록」(달력·교제록에서 자동으로 만든 '- M/D (요일) …' 줄 + 그 아랫줄 들여쓰기)과
+       「수기 글」(사용자가 직접 쓴 줄·고친 줄)이 섞여 있다.
+     · 화면을 열 때·일정/교제록 데이터가 바뀔 때마다 그 달의 최신 자동 줄(F.monthlyData)로 연동 블록만 제자리에 바꿔 끼우고
+       수기 글은 그대로 둔다 — ↻ 다시 불러오기를 누르지 않아도 반영된다(이 자동 반영은 DB에 쓰지 않는다).
+     · 저장할 때 그 시점의 자동 줄 목록을 meta.autoSnap 에 함께 저장해 두고, 다음 반영 때 「직전 자동 줄과 똑같은 블록」만
+       연동 블록으로 인식한다 → 사용자가 고친 줄은 연동 블록으로 오인되지 않아 절대 덮어쓰지 않는다.
+     · 예전 문서(autoSnap 없음)는 '- M/D (요일)' 형식의 블록을 연동 블록으로 보고 최신 자동 줄로 바꾼다(수기 줄은 보존).
+     · 저장된 글에 연동 블록이 하나도 없으면(사용자가 전부 수기로 고친 칸) 그 칸은 손대지 않는다.
+     · 편집 중에는 F.render 가 입력 중인 값을 스냅샷으로 지켜 타이핑을 날리지 않는다. */
+  F.FM_AUTO_HEAD_RE = /^- \d{1,2}\/\d{1,2} \([일월화수목금토]\)/;
+  function fmNormBlock(s) {
+    return String(s == null ? '' : s).replace(/\r\n?/g, '\n').split('\n').map(function (l) { return l.replace(/[ \t]+$/, ''); }).join('\n').trim();
+  }
+  F.fmNormBlock = fmNormBlock;
+  F.fmAutoBlocks = function (lines) {
+    return (lines || []).filter(function (l) { return String(l).trim(); }).map(function (l) { return '- ' + String(l).replace(/\r\n?/g, '\n'); });
+  };
+  /* 저장 글을 블록으로 나눈다 — item: '- M/D (요일) …' 줄(+ 아랫줄 들여쓰기) / text·gap: 그 밖의 줄 */
+  F._fmParseBlocks = function (text) {
+    var lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n');
+    var out = [], cur = null;
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (F.FM_AUTO_HEAD_RE.test(ln)) { cur = { kind: 'item', lines: [ln] }; out.push(cur); continue; }
+      if (cur && /^[ \t]+\S/.test(ln)) { cur.lines.push(ln); continue; }
+      cur = null;
+      out.push(ln.trim() ? { kind: 'text', lines: [ln] } : { kind: 'gap', lines: [''] });
+    }
+    return out;
+  };
+  F._fmHeadParts = function (blockText) {
+    var first = String(blockText || '').split('\n')[0];
+    var m = /^- (\d{1,2}\/\d{1,2} \([일월화수목금토]\))\s*(.*)$/.exec(first);
+    if (!m) return null;
+    return { date: m[1], rest: m[2].replace(/\s+/g, ' ').trim() };
+  };
+  /* 수기로 고친 항목 블록이 직전 자동 블록에서 파생된 것인지(같은 날짜·제목 앞부분) — 같은 일정이 두 줄로 겹치지 않게 */
+  F._fmEditedFrom = function (oldBlock, manualBlock) {
+    var ha = F._fmHeadParts(oldBlock), hb = F._fmHeadParts(manualBlock);
+    if (!ha || !hb || ha.date !== hb.date) return false;
+    var a = ha.rest, b = hb.rest;
+    if (!a || !b) return a === b;
+    if (a === b || b.indexOf(a) === 0 || a.indexOf(b) === 0) return true;
+    var aCore = a.split(/\s+[—–-]\s+|:\s*/)[0].trim(), bCore = b.split(/\s+[—–-]\s+|:\s*/)[0].trim();
+    return !!aCore && !!bCore && (aCore === bCore || b.indexOf(aCore) === 0 || a.indexOf(bCore) === 0);
+  };
+  /* 저장 글 + 직전 자동 줄 목록(oldAutoBlocks: 없으면 옛 문서 → null) + 최신 자동 줄(newBlocks) → 화면에 보일 글 */
+  F.fmMergeMonthly = function (savedText, oldAutoBlocks, newBlocks) {
+    var saved = String(savedText == null ? '' : savedText).replace(/\r\n?/g, '\n');
+    var newB = (newBlocks || []).slice();
+    if (!saved.trim()) return newB.join('\n');
+    var blocks = F._fmParseBlocks(saved);
+    var legacy = !Array.isArray(oldAutoBlocks);
+    var oldPool = legacy ? [] : oldAutoBlocks.map(fmNormBlock);
+    var used = {};
+    var info = blocks.map(function (b) {
+      if (b.kind !== 'item') return { linked: false };
+      if (legacy) return { linked: true };
+      var nb = fmNormBlock(b.lines.join('\n'));
+      for (var j = 0; j < oldPool.length; j++) { if (!used[j] && oldPool[j] === nb) { used[j] = 1; return { linked: true }; } }
+      return { linked: false };
+    });
+    var linkedCount = 0;
+    info.forEach(function (x) { if (x.linked) linkedCount++; });
+    if (!linkedCount) return saved;   /* 연동 줄이 하나도 없으면 전부 수기로 쓴 칸 → 그대로 보존 */
+    var manualItems = [];
+    blocks.forEach(function (b, i) { if (b.kind === 'item' && !info[i].linked) manualItems.push(fmNormBlock(b.lines.join('\n'))); });
+    var claimedOld = {};
+    if (!legacy) oldPool.forEach(function (ob, j) {
+      if (used[j]) return;
+      for (var k = 0; k < manualItems.length; k++) { if (F._fmEditedFrom(ob, manualItems[k])) { claimedOld[j] = 1; break; } }
+    });
+    var emitNew = newB.filter(function (s) {
+      var n = fmNormBlock(s);
+      for (var k = 0; k < manualItems.length; k++) if (manualItems[k] === n) return false;
+      if (!legacy) for (var j = 0; j < oldPool.length; j++) if (claimedOld[j] && oldPool[j] === n) return false;
+      return true;
+    });
+    var out = [], inserted = false;
+    blocks.forEach(function (b, i) {
+      if (info[i].linked) {
+        if (!inserted) { emitNew.forEach(function (s) { out.push(s); }); inserted = true; }
+        return;
+      }
+      out.push(b.lines.join('\n'));
+    });
+    return out.join('\n').replace(/^\n+|\n+$/g, '');
+  };
   F.fmLineCount = function (text) {
     return String(text == null ? '' : text).split(/\r?\n/).filter(function (s) { return String(s).trim().length > 0; }).length;
   };
   F.fmFieldText = function (meta, md, f) {
     var saved = (meta && meta[f.key] != null) ? String(meta[f.key]) : '';
-    return saved.trim().length ? saved : F.fmAutoText(md[f.lines]);
+    var newB = F.fmAutoBlocks(md[f.lines]);
+    if (!saved.trim().length) return newB.join('\n');
+    var oldB = (meta && meta.autoSnap && Array.isArray(meta.autoSnap[f.key])) ? meta.autoSnap[f.key] : null;
+    return F.fmMergeMonthly(saved, oldB, newB);
   };
   F.fmGrow = function (el) {
     if (!el || !el.style) return;
     try { el.style.height = 'auto'; if (el.scrollHeight) el.style.height = (el.scrollHeight + 2) + 'px'; } catch (e) {}
   };
-  F.fmInput = function (el) { F.fmGrow(el); F.fmUpdateCounts(); };
+  F.fmInput = function (el) { F.fmGrow(el); F.fmUpdateCounts(); F._fmLive(); };
   /* 회수 표기(2) 부서심방 N회 진행 / N회 계획)를 textarea의 비어 있지 않은 실제 줄 수와 실시간 연동 */
   F.fmUpdateCounts = function () {
     var p = C.$('fmPrevVisit'), c = C.$('fmCurVisit');
@@ -3168,6 +3272,19 @@
     var out = {};
     F.FM_FIELDS.forEach(function (f) { out[f.id] = F.fmAutoText(md[f.lines]); });
     return out;
+  };
+  /* 1225-82: 그 달의 자동 줄 목록 — 저장할 때 meta.autoSnap 에 함께 남겨 다음 자동 반영의 기준이 된다 */
+  F.fmAutoSnapMap = function (ym) {
+    var md = F.monthlyData(fmValidYm(ym) ? ym : F.monthlyYmGet());
+    var out = {};
+    F.FM_FIELDS.forEach(function (f) { out[f.key] = F.fmAutoBlocks(md[f.lines]); });
+    return out;
+  };
+  /* ↻ 다시 불러오기 직후: 지금 칸에 들어간 글은 최신 자동 줄 그대로 → autoSnap·live 도 최신으로 */
+  F._fmAfterReload = function () {
+    if (!F.monthlyEdit) return;
+    F.monthlyEdit.autoSnap = F.fmAutoSnapMap(F.monthlyYmGet());
+    try { F.monthlyEdit.live = F._fmSnapshot(); } catch (e) {}
   };
   F._fmApplyAuto = function (vals) {
     var n = 0;
@@ -3189,11 +3306,13 @@
     if (hasText) {
       C.confirmBox('달력·교제록에서 5개 칸을 다시 불러옵니다. 지금 적어 둔 글이 덮어써집니다.', function () {
         F._fmApplyAuto(vals);
+        F._fmAfterReload();
         C.toast('달력·교제록에서 다시 불러왔습니다.', 'success');
       });
       return 'confirm';
     }
     F._fmApplyAuto(vals);
+    F._fmAfterReload();
     C.toast('달력·교제록에서 다시 불러왔습니다.', 'success');
     return true;
   };
@@ -3232,6 +3351,8 @@
           '<span class="fm-ym" id="fmYm">' + y + '년 ' + mo + '월</span>' +
           '<button type="button" class="mini-btn fm-navb" id="fmNext" aria-label="다음 달" onclick="TG.fellowship.shiftMonthly(1)">▶</button>' +
         '</div>' +
+        /* 1225-82: 일정·교제록 변동이 연동 줄에 자동으로 반영된다는 작은 안내 */
+        '<span class="fm-auto-hint" id="fmAutoHint" title="일정·교제록이 바뀌면 이 화면의 연동 줄이 자동으로 최신 내용으로 반영됩니다(직접 쓴 글은 그대로 유지)">일정·교제록 변동 자동 반영</span>' +
         '<div class="fm-tools">' +
           (editable ? '<button type="button" class="btn small ghost" id="fmReload" title="달력·교제록에서 5개 칸을 다시 불러옵니다" onclick="TG.fellowship.reloadMonthly()">↻ 달력에서 다시 불러오기</button>' : '') +
           '<button type="button" class="btn small ghost" id="fmPrint" onclick="TG.fellowship.printMonthly()">🖨 인쇄 / PDF 저장</button>' +
@@ -3307,9 +3428,12 @@
       }
       if (prevRec && Object.keys(prevRec).length) await C.editGuard.saveBackup(ref, prevRec, me);
       var notes = F.fmNotesValues().filter(function (s) { return !!s; }).join('\n');
+      /* 1225-82: 지금 저장한 글에 들어 있는 연동 줄 목록(autoSnap)을 함께 저장 — 다음 자동 반영에서 수기 글과 연동 글을 구분하는 기준 */
+      var autoSnapMap = (st.autoSnap && typeof st.autoSnap === 'object') ? st.autoSnap : F.fmAutoSnapMap(ym);
       var patch = {
         prevDept: C.val('fmPrevDept'), prevVisit: C.val('fmPrevVisit'),
         curDept: C.val('fmCurDept'), curVisit: C.val('fmCurVisit'), curOfficer: C.val('fmCurOfficer'),
+        autoSnap: autoSnapMap,
         notes: notes, updatedAt: Date.now(), updatedBy: (me && (me.name || me.id)) || ''
       };
       var flatM = {};

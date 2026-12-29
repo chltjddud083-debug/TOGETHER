@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-81';
+  C.VERSION = '1225-82';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -1286,7 +1286,7 @@ window.TG = window.TG || {};
           ['prevDept', '지난달 부서교제'], ['prevVisit', '지난달 부서심방'], ['curDept', '이번달 부서교제'],
           ['curVisit', '이번달 부서심방'], ['curOfficer', '이번달 임원교제'], ['notes', '특이사항 및 건의사항']
         ],
-        skip: ['updatedAt', 'updatedBy', 'createdAt', 'author', 'authorKey']
+        skip: ['updatedAt', 'updatedBy', 'createdAt', 'author', 'authorKey', 'autoSnap']
       },
       event: {
         label: '일정', base: 'together_events',
