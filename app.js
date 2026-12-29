@@ -49,7 +49,18 @@
     if (C.install && C.install.applyVisibility) C.install.applyVisibility();
     var gate = document.getElementById('authGate'); if (gate) gate.style.display = 'none';
     var shell = document.getElementById('appShell'); if (shell) shell.style.display = 'block';
-    C.restoreRoute(); // 새로고침/재접속 시 마지막으로 보던 탭·서브탭 복원 (권한 없으면 안전하게 폴백)
+    /* 1225-80: 콜드 스타트(앱을 완전히 껐다 새로 켬)는 저장해 둔 마지막 화면을 복원하지 않고
+       메인 탭 「홈」 + 각 탭의 첫 번째 서브탭 기본값으로 시작한다. 같은 탭 새로고침만 마지막 화면 복원. */
+    var warm = C.isWarmSession ? C.isWarmSession() : true;
+    if (warm) {
+      C.restoreRoute(); // 새로고침/재접속 시 마지막으로 보던 탭·서브탭 복원 (권한 없으면 안전하게 폴백)
+    } else {
+      if (C.clearRoute) C.clearRoute();
+      if (C.resetTabDefaults) C.resetTabDefaults();
+      else if (C.resetSubtab) ['mission', 'fellowship', 'meeting', 'accounting', 'admin'].forEach(function (t) { C.resetSubtab(t); });
+      C.ui.tab = 'home';
+    }
+    if (C.markSessionAlive) C.markSessionAlive();
     if (!C.ui.tab) C.ui.tab = 'home';
     G.render();
     G.animateView();
@@ -281,6 +292,30 @@
     if (C.cancelScrollRestore) C.cancelScrollRestore();
     try { window.scrollTo(0, 0); } catch (e) {}
     if (C.saveScrollNow) { try { C.saveScrollNow(); } catch (e) {} }
+  };
+
+  /* 1225-80: 하단 고정 탭 클릭 — 다른 탭에서 이동해 오든, 이미 활성 탭에서 같은 아이콘을 다시 누르든
+     항상 그 메인 탭 안의 첫 번째 서브탭으로 이동하고 열려 있던 모달·시트를 닫은 뒤 화면 상단으로 부드럽게 스크롤한다.
+     (딥링크 ?tab=…&subtab=… / ?event=… 는 G.deepLink → G.go 로 직접 이동해 이 초기화를 거치지 않는다) */
+  G.navTab = function (tab) {
+    if (['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].indexOf(tab) < 0) tab = 'home';
+    if (C.resetSubtab) C.resetSubtab(tab);
+    var same = C.ui.tab === tab;
+    if (same) {
+      C.closeModal();
+      if (C.missions && C.missions.closeMission) { try { C.missions.closeMission(true); } catch (e) {} }
+      if (C.events && C.events.closeDay) { try { C.events.closeDay(); } catch (e2) {} }
+      if (C.cancelScrollRestore) C.cancelScrollRestore();
+      C.saveRoute();
+      G.render();
+      G.animateView();
+      if (!C._layers || !C._layers.length) { if (C.ensureGuard) C.ensureGuard(); }
+    } else {
+      G.go(tab);
+    }
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    catch (e3) { try { window.scrollTo(0, 0); } catch (e4) {} }
+    if (C.saveScrollNow) { try { C.saveScrollNow(); } catch (e5) {} }
   };
 
   G.render = function () {

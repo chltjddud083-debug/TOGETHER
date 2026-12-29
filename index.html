@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=1225-79">
+<link rel="stylesheet" href="styles.css?v=1225-80">
 </head>
 <body>
 <div id="banner" class="banner" style="display:none"></div>
@@ -21,12 +21,12 @@
   </header>
   <main id="app" class="app-main"></main>
   <nav class="bnav" id="bnav" aria-label="주요 메뉴">
-    <button class="bnav-btn" data-tab="home" onclick="TG.app.go('home')"><span class="bnav-ico">🏠</span><span>홈</span></button>
-    <button class="bnav-btn" data-tab="mission" onclick="TG.app.go('mission')"><span class="bnav-ico">🎯</span><span>미션</span></button>
-    <button class="bnav-btn" data-tab="fellowship" onclick="TG.app.go('fellowship')"><span class="bnav-ico">📝</span><span>교제록</span></button>
-    <button class="bnav-btn" data-tab="meeting" onclick="TG.app.go('meeting')"><span class="bnav-ico">✅</span><span>출석부</span></button>
-    <button class="bnav-btn" data-tab="accounting" onclick="TG.app.go('accounting')"><span class="bnav-ico">💰</span><span>회계</span></button>
-    <button class="bnav-btn" data-tab="admin" onclick="TG.app.go('admin')"><span class="bnav-ico">⚙️</span><span>관리</span></button>
+    <button class="bnav-btn" data-tab="home" onclick="TG.app.navTab('home')"><span class="bnav-ico">🏠</span><span>홈</span></button>
+    <button class="bnav-btn" data-tab="mission" onclick="TG.app.navTab('mission')"><span class="bnav-ico">🎯</span><span>미션</span></button>
+    <button class="bnav-btn" data-tab="fellowship" onclick="TG.app.navTab('fellowship')"><span class="bnav-ico">📝</span><span>일정·교제</span></button>
+    <button class="bnav-btn" data-tab="meeting" onclick="TG.app.navTab('meeting')"><span class="bnav-ico">✅</span><span>출석부</span></button>
+    <button class="bnav-btn" data-tab="accounting" onclick="TG.app.navTab('accounting')"><span class="bnav-ico">💰</span><span>회계</span></button>
+    <button class="bnav-btn" data-tab="admin" onclick="TG.app.navTab('admin')"><span class="bnav-ico">⚙️</span><span>관리</span></button>
   </nav>
   <button type="button" class="fab-home" id="fabHome" aria-label="홈으로 이동" title="홈으로 이동" onclick="TG.app.fabHome()">🏠</button>
   <button type="button" class="fab-mini" id="fabBottom" aria-label="맨 아래로 이동" title="맨 아래로 이동" onclick="TG.app.fabBottom()">↓</button>
@@ -36,19 +36,19 @@
 <div id="modalRoot"></div>
 <div id="sheetRoot"></div>
 <div id="toastRoot" class="toast-root"></div>
-<script src="mcheyne-data.js?v=1225-79"></script>
-<script src="core.js?v=1225-79"></script>
-<script src="bible-viewer.js?v=1225-79"></script>
-<script src="auth.js?v=1225-79"></script>
-<script src="fellowship-poster.js?v=1225-79"></script>
-<script src="fellowship.js?v=1225-79"></script>
-<script src="events.js?v=1225-79"></script>
-<script src="missions.js?v=1225-79"></script>
-<script src="attendance.js?v=1225-79"></script>
-<script src="accounting.js?v=1225-79"></script>
-<script src="admin.js?v=1225-79"></script>
-<script src="push.js?v=1225-79"></script>
-<script src="app.js?v=1225-79"></script>
+<script src="mcheyne-data.js?v=1225-80"></script>
+<script src="core.js?v=1225-80"></script>
+<script src="bible-viewer.js?v=1225-80"></script>
+<script src="auth.js?v=1225-80"></script>
+<script src="fellowship-poster.js?v=1225-80"></script>
+<script src="fellowship.js?v=1225-80"></script>
+<script src="events.js?v=1225-80"></script>
+<script src="missions.js?v=1225-80"></script>
+<script src="attendance.js?v=1225-80"></script>
+<script src="accounting.js?v=1225-80"></script>
+<script src="admin.js?v=1225-80"></script>
+<script src="push.js?v=1225-80"></script>
+<script src="app.js?v=1225-80"></script>
 <script>
 window.addEventListener('DOMContentLoaded', function () { TG.app.boot(); });
 </script>

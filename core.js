@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-79';
+  C.VERSION = '1225-80';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -117,6 +117,33 @@ window.TG = window.TG || {};
     C.ssDel(C.SHEET_KEY);
     C.ssDel(C.SCROLL_KEY);
     C._scrollPending = false; C._scrollTargetY = 0; C._scrollRestored = true;
+  };
+
+  /* ---------------- 1225-80: 콜드 스타트(앱을 완전히 꺼졌다 새로 켬) 판별 · 첫 서브탭 기본값 ----------------
+     같은 탭 안 새로고침(서비스워커 자동 리로드 포함)은 sessionStorage 가 유지되므로 마지막 화면을 복원하고,
+     새 탭·앱 재실행은 sessionStorage 가 비어 있어(콜드 스타트) 메인 탭 홈 + 모든 탭의 첫 서브탭으로 시작한다. */
+  C.SESSION_KEY = 'tg_session_alive';
+  C.isWarmSession = function () { return !!C.ssGet(C.SESSION_KEY, null); };
+  C.markSessionAlive = function () { C.ssSet(C.SESSION_KEY, { at: Date.now() }); };
+  /* 메인 탭별 첫 번째 서브탭 키 (C.SUBTAB_ORDER 각 탭의 첫 항목과 동일) */
+  C.FIRST_SUBTAB = { mission: 'mine', fellowship: 'events', meeting: 'check', accounting: 'ledger', admin: 'me' };
+  C.resetSubtab = function (tab) {
+    var first = C.FIRST_SUBTAB[tab] || '';
+    if (!C.ui) C.ui = {};
+    if (tab === 'mission') C.ui.mView = first;
+    else if (tab === 'fellowship') C.ui.fellowshipType = first;
+    else if (tab === 'meeting') C.ui.aView = first;
+    else if (tab === 'accounting') C.ui.accView = first;
+    else if (tab === 'admin') C.ui.adView = first;
+    return first;
+  };
+  /* 콜드 스타트 기본값 — 메인 탭 홈 · 모든 탭의 첫 서브탭 · 홈 화면 상태 초기화 */
+  C.resetTabDefaults = function () {
+    if (!C.ui) C.ui = {};
+    C.ui.tab = 'home';
+    ['mission', 'fellowship', 'meeting', 'accounting', 'admin'].forEach(function (t) { C.resetSubtab(t); });
+    try { if (C.home) { C.home.attFilter = 'all'; C.home.upOpen = false; } } catch (e) {}
+    return C.ui;
   };
 
   /* ---------------- 1223-22: 스크롤 위치 저장/복원 (sessionStorage · 새로고침 한정) ---------------- */

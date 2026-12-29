@@ -736,15 +736,18 @@
   };
   /* 카드 상세 버튼: 연결 있으면 누구나 바로 보기(열람 전용 포함), 없으면 임원 이상만 등록/교제록 선택.
      fromDay=true면 달력 날짜 팝업용 — 누르면 팝업을 먼저 닫고 이동/등록/선택한다 */
-  E.fellowshipBtnHtml = function (ev, can, fromDay) {
+  E.fellowshipBtnHtml = function (ev, can, fromDay, compact) {
     var linked = E.linkedFellowship(ev);
     if (!linked && !can) return '';
     var openFn = fromDay ? 'openFellowshipFromDay' : 'openFellowship';
     var pickFn = fromDay ? 'pickFellowshipFromDay' : 'pickFellowship';
     var idSuffix = (fromDay ? 'Day_' : '_') + C.esc(ev.id);
+    /* 1225-80: 일정카드 하단 한 줄 컴팩트 라벨(compact=true) — 날짜 팝업·기본 호출은 기존 라벨 유지 */
+    var openLabel = compact ? (linked ? '📝 교제록' : '📖 교제록') : (linked ? '📝 교제록 열기' : '📖 교제록 등록');
+    var pickLabel = compact ? '🔗 선택' : '📖 교제록 선택';
     var btn = '<button type="button" class="mini-btn" id="evFellowshipBtn' + idSuffix + '" onclick="TG.events.' + openFn + '(\'' + E.jsq(ev.id) + '\')">' +
-      (linked ? '📝 교제록 열기' : '📖 교제록 등록') + '</button>';
-    if (!linked) btn += '<button type="button" class="mini-btn" id="evFellowshipPick' + idSuffix + '" onclick="TG.events.' + pickFn + '(\'' + E.jsq(ev.id) + '\')">📖 교제록 선택</button>';
+      openLabel + '</button>';
+    if (!linked) btn += '<button type="button" class="mini-btn" id="evFellowshipPick' + idSuffix + '" onclick="TG.events.' + pickFn + '(\'' + E.jsq(ev.id) + '\')">' + pickLabel + '</button>';
     return btn;
   };
   /* 일정 상세(달력 팝업 포함)에서 등록된 교제록을 골라 연결 — 종류별 칩 + 검색으로 좁혀 본다 */
@@ -942,14 +945,14 @@
           chk.map(function (x) { return '<span class="ev-card-sum-chk-item' + (x.done ? ' done' : '') + '">' + (x.done ? '☑' : '☐') + ' ' + C.esc(x.text) + '</span>'; }).join('') +
         '</span>'
       : '';
-    var fBtn = E.fellowshipBtnHtml(ev, can);
+    var fBtn = E.fellowshipBtnHtml(ev, can, false, true);
     var shareBtn = '<button type="button" class="mini-btn ev-share-btn" id="evShare_' + idAttr + '" onclick="TG.events.shareEvent(\'' + jsId + '\')">📤 공유</button>';
     var acts = (fBtn || can || shareBtn)
       ? '<span class="entry-acts ev-card-acts">' + shareBtn + fBtn +
         (can
-          ? '<button type="button" class="mini-btn" id="evEdit_' + idAttr + '" data-eg-ref="event:' + idAttr + '" data-eg-label="수정하기" onclick="TG.events.openForm(\'' + jsId + '\')">수정하기</button>' +
+          ? '<button type="button" class="mini-btn" id="evEdit_' + idAttr + '" data-eg-ref="event:' + idAttr + '" data-eg-label="수정하기" onclick="TG.events.openForm(\'' + jsId + '\')">✏️ 수정</button>' +
             '<button type="button" class="mini-btn" id="evCopy_' + idAttr + '" onclick="TG.events.openForm(null,\'' + jsId + '\')">📄 복사</button>' +
-            '<button type="button" class="mini-btn danger" id="evDel_' + idAttr + '" onclick="TG.events.confirmDelete(\'' + jsId + '\')">🗑</button>'
+            '<button type="button" class="mini-btn danger ev-del-btn" id="evDel_' + idAttr + '" aria-label="일정 삭제" title="삭제" onclick="TG.events.confirmDelete(\'' + jsId + '\')">🗑</button>'
           : '') +
         '</span>'
       : '';
@@ -975,7 +978,7 @@
       (ev.place ? '<div class="ev-card-meta">📍 ' + C.esc(ev.place) + '</div>' : '') +
       (ev.note ? '<div class="ev-card-note">' + C.esc(ev.note) + '</div>' : '') +
       E._chkHtml(ev, can) +
-      '<div class="ev-card-foot-row"><span class="ev-card-foot">' + C.esc(ev.author || '') +
+      '<div class="ev-card-foot-row ev-card-foot-row-line"><span class="ev-card-foot">' + C.esc(ev.author || '') +
       (ev.updatedAt ? ' · 수정 ' + C.tsFmt(ev.updatedAt) : (ev.createdAt ? ' · ' + C.tsFmt(ev.createdAt) : '')) +
       '</span>' + acts + '</div>' +
       '</div>' +

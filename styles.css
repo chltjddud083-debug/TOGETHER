@@ -2489,3 +2489,26 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .mdev-badge.past { background: #e2e8f0; color: #475569; }
 .mdev-badge.today { background: #dbeafe; color: #1d4ed8; }
 .mdev-badge.ongoing { background: #dcfce7; color: #15803d; }
+
+/* ===== 1225-80: 하단 탭 「일정·교제」 한 줄 라벨 · 펼친 일정카드 하단 액션 1줄 꽉 채우기 ===== */
+.bnav-btn[data-tab="fellowship"] > span:last-child { letter-spacing: -0.45px; }
+@media (max-width: 380px) {
+  .bnav-btn[data-tab="fellowship"] { letter-spacing: -0.4px; }
+  .bnav-btn[data-tab="fellowship"] > span:last-child { letter-spacing: -0.6px; }
+}
+.ev-card-foot-row-line { flex-wrap: wrap; row-gap: 5px; }
+.ev-card-foot-row-line .ev-card-foot { flex: 1 1 100%; min-width: 0; }
+.ev-card-foot-row-line .ev-card-acts {
+  flex: 1 1 100%; display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: space-between;
+  gap: 3px; margin-left: 0; min-width: 0; max-width: 100%;
+}
+.ev-card-foot-row-line .ev-card-acts .mini-btn {
+  flex: 1 1 auto; min-width: 0; padding: 4px 3px; font-size: 11px; line-height: 1.25;
+  letter-spacing: -0.3px; white-space: nowrap; text-align: center;
+}
+.ev-card-foot-row-line .ev-card-acts .mini-btn.ev-del-btn { flex: 0 0 auto; padding: 4px 7px; }
+@media (max-width: 380px) {
+  .ev-card-foot-row-line .ev-card-acts { gap: 2px; }
+  .ev-card-foot-row-line .ev-card-acts .mini-btn { padding: 4px 2px; font-size: 10px; letter-spacing: -0.4px; }
+  .ev-card-foot-row-line .ev-card-acts .mini-btn.ev-del-btn { padding: 4px 6px; }
+}

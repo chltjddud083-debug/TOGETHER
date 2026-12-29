@@ -1,0 +1,262 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-80 (1225-80)"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 탭 라벨: 홈·미션·일정·교제·출석부·회계·관리 (홈,미션,일정·교제,출석부,회계,관리)"
+    },
+    {
+      "ok": true,
+      "msg": "390 「일정·교제」 1줄 표시 (rects 1 · 높이 12.1px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 탭 가로 넘침 없음 (버튼 64≤64 · 라벨 41.0≤64.0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 탭 mission 진입 → 첫 서브탭 mine (mine · seg mine)"
+    },
+    {
+      "ok": true,
+      "msg": "390 mission 2번째 서브탭 all 이동 확인 (all)"
+    },
+    {
+      "ok": true,
+      "msg": "390 mission 같은 아이콘 재클릭 → 첫 서브탭 mine 복귀 (mine · seg mine)"
+    },
+    {
+      "ok": true,
+      "msg": "390 mission 재클릭 → 화면 상단 스크롤 (scrollY 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 mission 다른 탭에서 하단 아이콘으로 이동 → 첫 서브탭 mine (mine)"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 탭 fellowship 진입 → 첫 서브탭 events (events · seg events)"
+    },
+    {
+      "ok": true,
+      "msg": "390 fellowship 2번째 서브탭 dept 이동 확인 (dept)"
+    },
+    {
+      "ok": true,
+      "msg": "390 fellowship 같은 아이콘 재클릭 → 첫 서브탭 events 복귀 (events · seg events)"
+    },
+    {
+      "ok": true,
+      "msg": "390 fellowship 재클릭 → 화면 상단 스크롤 (scrollY 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 fellowship 다른 탭에서 하단 아이콘으로 이동 → 첫 서브탭 events (events)"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 탭 meeting 진입 → 첫 서브탭 check (check · seg check)"
+    },
+    {
+      "ok": true,
+      "msg": "390 meeting 2번째 서브탭 stats 이동 확인 (stats)"
+    },
+    {
+      "ok": true,
+      "msg": "390 meeting 같은 아이콘 재클릭 → 첫 서브탭 check 복귀 (check · seg check)"
+    },
+    {
+      "ok": true,
+      "msg": "390 meeting 재클릭 → 화면 상단 스크롤 (scrollY 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 meeting 다른 탭에서 하단 아이콘으로 이동 → 첫 서브탭 check (check)"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 탭 accounting 진입 → 첫 서브탭 ledger (ledger · seg ledger)"
+    },
+    {
+      "ok": true,
+      "msg": "390 accounting 2번째 서브탭 dues 이동 확인 (dues)"
+    },
+    {
+      "ok": true,
+      "msg": "390 accounting 같은 아이콘 재클릭 → 첫 서브탭 ledger 복귀 (ledger · seg ledger)"
+    },
+    {
+      "ok": true,
+      "msg": "390 accounting 재클릭 → 화면 상단 스크롤 (scrollY 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 accounting 다른 탭에서 하단 아이콘으로 이동 → 첫 서브탭 ledger (ledger)"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 탭 admin 진입 → 첫 서브탭 me (me · seg me)"
+    },
+    {
+      "ok": true,
+      "msg": "390 admin 2번째 서브탭 users 이동 확인 (users)"
+    },
+    {
+      "ok": true,
+      "msg": "390 admin 같은 아이콘 재클릭 → 첫 서브탭 me 복귀 (me · seg me)"
+    },
+    {
+      "ok": true,
+      "msg": "390 admin 재클릭 → 화면 상단 스크롤 (scrollY 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 admin 다른 탭에서 하단 아이콘으로 이동 → 첫 서브탭 me (me)"
+    },
+    {
+      "ok": true,
+      "msg": "390 준비 — 모달 열림"
+    },
+    {
+      "ok": true,
+      "msg": "390 같은 탭 재클릭 → 열린 모달 닫고 첫 서브탭 복귀"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 → 메인 탭 홈 (home · nav home)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 후 세션 생존 표시 기록"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 → 모든 탭 첫 서브탭 기본값 (mine,events,check,ledger,me)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 후 mission 진입 → 첫 서브탭 mine (mine)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 후 fellowship 진입 → 첫 서브탭 events (events)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 후 meeting 진입 → 첫 서브탭 check (check)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 후 accounting 진입 → 첫 서브탭 ledger (ledger)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 후 admin 진입 → 첫 서브탭 me (me)"
+    },
+    {
+      "ok": true,
+      "msg": "390 같은 탭 새로고침(세션 유지) → 마지막 화면(일정·교제 › 부서 교제록) 복원 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 스크린샷 상태 — 일정·교제 › 첫 서브탭 일정"
+    },
+    {
+      "ok": true,
+      "msg": "390 펼친 일정카드 액션 버튼 6개 (open true · 6)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드 액션 버튼 순서·id 유지 (evShare_ev80_a,evFellowshipBtn_ev80_a,evFellowshipPick_ev80_a,evEdit_ev80_a,evCopy_ev80_a,evDel_ev80_a)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드 액션 간결 라벨 (📤 공유 | 📖 교제록 | 🔗 선택 | ✏️ 수정 | 📄 복사 | 🗑)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드 액션 전부 같은 줄 (top 차이 0.00px · bottom 차이 0.00px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드 액션 행 flex-wrap nowrap (nowrap)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드 액션 버튼이 카드 안쪽을 벗어나지 않음 (maxRight 358.0 ≤ innerR 358.0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드 액션 줄이 카드 안쪽 가로 꽉 채움 (100% · 323.0/323.0px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정카드·문서 가로 넘침 없음 (card 343≤343 · doc 390≤390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 작성자 줄 아래에 액션 1줄 배치 (작성자 bottom 578.8 ≤ 액션 top 583.8)"
+    },
+    {
+      "ok": true,
+      "msg": "360 「일정·교제」 1줄 표시 (rects 1 · 높이 11.0px)"
+    },
+    {
+      "ok": true,
+      "msg": "360 하단 탭 가로 넘침 없음 (버튼 60≤60 · 라벨 36.3≤59.7)"
+    },
+    {
+      "ok": true,
+      "msg": "360 카드 액션 6개 같은 줄 (top 차이 0.00px)"
+    },
+    {
+      "ok": true,
+      "msg": "360 카드 액션 버튼 카드 안쪽 안 넘침 (maxRight 328.0 ≤ innerR 328.0)"
+    },
+    {
+      "ok": true,
+      "msg": "360 카드 액션 줄 가로 꽉 채움 (100% · 293.0/293.0px)"
+    },
+    {
+      "ok": true,
+      "msg": "360 일정카드·문서 가로 넘침 없음 (card 313≤313 · doc 360≤360)"
+    },
+    {
+      "ok": true,
+      "msg": "390 mock DB만 사용(together_* 경로) · 운영 Firebase 네트워크 차단 (0건)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/bottom_nav_label_1225_80_390.png",
+    "test/shots/event_card_actions_1line_1225_80_390.png"
+  ],
+  "card390": {
+    "topDiff": 0,
+    "botDiff": 0,
+    "fillRatio": 1,
+    "rowH": 51.671875,
+    "detailH": 188,
+    "innerW": 323,
+    "actsW": 323
+  },
+  "card360": {
+    "topDiff": 0,
+    "fillRatio": 1,
+    "innerW": 293,
+    "actsW": 293
+  },
+  "mockWrites": [],
+  "summary": {
+    "passed": 58,
+    "failed": 0,
+    "total": 58
+  }
+}
