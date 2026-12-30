@@ -195,9 +195,14 @@
       var cp = trim(entry.cap);
       if (cp) innP.appendChild(el('p', 'fp-cap', cp));
     }
-    /* 4) 교제 내용 */
+    /* 4) 교제 내용 — 1225-92: 리치 HTML(굵게·형광·목록·체크박스)도 안전하게 그대로 그린다 */
     var ct = trim(entry.content);
-    if (ct) { var innC = mkCard(); innC.appendChild(el('span', 'fp-pill', '교제 내용')); innC.appendChild(el('p', 'fp-bd', ct)); }
+    if (ct) {
+      var innC = mkCard(); innC.appendChild(el('span', 'fp-pill', '교제 내용'));
+      var bdC = el('div', 'fp-bd' + (C.rich.isRich(ct) ? ' rt-rich' : ''));
+      bdC.innerHTML = C.rich.html(ct);
+      innC.appendChild(bdC);
+    }
     /* 5) 기도 부탁 */
     var items = (Array.isArray(entry.pray) ? entry.pray : []).filter(function (p) { return Array.isArray(p) && (trim(p[0]) || trim(p[1])); });
     if (items.length) {
@@ -562,10 +567,20 @@
     s5.box.appendChild(el('p', 'fp-hint', '사진은 작게 압축해 함께 저장돼요 (최대 4장)')).id = 'fpPhotoHint';
 
     /* ---------- 6) 교제 내용 (기존 교제록 body 와 같은 칸 · 1225-88: 날짜·제목 첫 줄 자동 삽입 제거, 일정 교제내용과 동일)
-       1225-91: 본문 칸 확대(rows 4→10 · CSS min-height) + 입력에 따라 자동 확장 */
+       1225-91: 본문 칸 확대(rows 4→10 · CSS min-height) + 입력에 따라 자동 확장
+       1225-92: 삼성 노트 스타일 리치 텍스트 툴바 + contenteditable 편집기(서식 없으면 평문 그대로 저장) */
     var s6 = fs('교제 내용', '포스터 교제 내용'); grpPoster.appendChild(s6.box);
-    var contentInp = area('fpContent', e0.content || '', '예: 말씀 후 부서별로 나눠 한 주간 은혜를 나눴어요.', 10);
+    s6.box.insertAdjacentHTML('beforeend', C.rich.toolbarHtml('fpContentToolbar'));
+    var contentTools = s6.box.querySelector('#fpContentToolbar');
+    var contentInp = el('div', 'input fp-ta rt-editor', undefined, 'fpContent');
+    contentInp.setAttribute('contenteditable', 'true');
+    contentInp.setAttribute('role', 'textbox');
+    contentInp.setAttribute('aria-multiline', 'true');
+    contentInp.setAttribute('aria-label', '교제 내용');
+    contentInp.setAttribute('data-placeholder', '예: 말씀 후 부서별로 나눠 한 주간 은혜를 나눴어요.');
+    contentInp.innerHTML = C.rich.editorHtml(e0.content || '');
     s6.box.appendChild(contentInp);
+    if (C.rich && C.rich.attach) C.rich.attach(contentInp, contentTools);
     if (unified) {
       var contentHint = el('p', 'fp-hint fp-content-hint', '일정 「교제 내용」과 양방향 연동돼요. 여기서 고치면 일정에도 그대로 들어가요.', 'fpContentHint');
       s6.box.appendChild(contentHint);
@@ -642,6 +657,9 @@
     } else {
       formCol.appendChild(el('p', 'fp-rohint', '보기 전용 — 저장은 이 교제록을 작성한 사람이나 임원만 할 수 있어요. 포스터 이미지는 자유롭게 저장할 수 있어요.'));
       Array.prototype.forEach.call(formCol.querySelectorAll('input, textarea, select, button'), function (el) { el.disabled = true; });
+      /* 1225-92: 보기 전용이면 교제 내용 편집기도 읽기 전용 + 툴바 숨김 */
+      contentInp.setAttribute('contenteditable', 'false'); contentInp.classList.add('rt-readonly');
+      if (contentTools) contentTools.style.display = 'none';
       formCol.classList.add('fp-readonly');
     }
 
@@ -691,10 +709,10 @@
     cP.in.appendChild(pPics); cP.in.appendChild(pCap);
     pv.appendChild(cP.cd);
 
-    /* 4) 교제 내용 */
+    /* 4) 교제 내용 — 1225-92: div(fp-bd)로 바꿔 리치 HTML(목록·구분선·체크박스)을 그대로 그린다 */
     var cC = card('fpPContent'); cC.cd.hidden = true;
     cC.pill.textContent = '교제 내용';
-    var pContent = el('p', 'fp-bd', '', 'fpPContentText');
+    var pContent = el('div', 'fp-bd', '', 'fpPContentText');
     cC.in.appendChild(pContent);
     pv.appendChild(cC.cd);
 
@@ -775,8 +793,13 @@
       pTopic.hidden = !tp; pTopic.textContent = tp;
       pSpk.hidden = !sp; pSpk.textContent = sp ? '강사 ' + sp : '';
 
-      var ct = trim(contentInp.value);
-      cC.cd.hidden = !ct; pContent.textContent = ct;
+      var ctRaw = C.rich.fromEditor(contentInp);
+      var ct = trim(C.rich.toText(ctRaw));
+      cC.cd.hidden = !ct;
+      if (ct) {
+        pContent.innerHTML = C.rich.html(ctRaw);
+        if (C.rich.isRich(ctRaw)) pContent.classList.add('rt-rich'); else pContent.classList.remove('rt-rich');
+      } else pContent.textContent = '';
 
       cP.cd.hidden = !photos.length;
       pPics.textContent = '';
@@ -824,7 +847,7 @@
         names: ns.b.join(', '),
         names2: ns.s.join(', '),
         cap: trim(capInp.value),
-        content: trim(contentInp.value),
+        content: String(C.rich.fromEditor(contentInp) || '').trim(),
         pray: getPray(),
         photos: photos.slice()
       };

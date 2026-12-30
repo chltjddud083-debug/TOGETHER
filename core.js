@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-91';
+  C.VERSION = '1225-92';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -32,6 +32,400 @@ window.TG = window.TG || {};
   C.ssGet = function (k, d) { try { var v = sessionStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   C.ssSet = function (k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   C.ssDel = function (k) { try { sessionStorage.removeItem(k); } catch (e) {} };
+
+  /* ---------------- 1225-92: 교제록 본문 리치 텍스트(삼성 노트 스타일) ----------------
+     · 저장은 기존 body / content 문자열 필드 그대로 — 서식이 없으면 평문 그대로 저장해 100% 호환,
+       서식이 있으면 화이트리스트 HTML(<b><i><u><span style><div><br><ul><ol><li><hr> 등)만 저장한다.
+     · sanitize: 허용 태그·허용 style 속성만 남기고 script·on* 속성·iframe·img 등 위험 요소는 제거.
+     · toText: 저장된 HTML → 카톡 공유·일정 교제내용·월간교제록용 깔끔한 평문(☐/☑, • , 1. , ────────). */
+  C.rich = (function () {
+    var R = {};
+    var COLORS = [
+      ['#1e293b', '검정'], ['#dc2626', '빨강'], ['#2563eb', '파랑'],
+      ['#16a34a', '초록'], ['#7c3aed', '보라'], ['#ea580c', '주황']
+    ];
+    var HILITES = [
+      ['#fef08a', '노랑'], ['#bbf7d0', '연두'], ['#bae6fd', '하늘'], ['#fbcfe8', '분홍'], ['#fed7aa', '주황']
+    ];
+    var SIZES = [['small', '작게'], ['normal', '보통'], ['large', '크게']];
+    var EMOJIS = ['🙏', '📖', '❤️', '😊', '👏', '✨', '📌', '📅', '🔥', '🎵', '🎉', '☕', '🌿', '⛪', '👍'];
+    R.COLORS = COLORS; R.HILITES = HILITES; R.SIZES = SIZES; R.EMOJIS = EMOJIS;
+    R.CHECK_OFF = '☐'; R.CHECK_ON = '☑'; R.HR_TEXT = '────────';
+
+    var ALLOW_TAG = { b: 1, i: 1, u: 1, s: 1, mark: 1, span: 1, div: 1, p: 1, br: 1, ul: 1, ol: 1, li: 1, hr: 1, sub: 1, sup: 1, blockquote: 1 };
+    var RENAME = { strong: 'b', em: 'i', strike: 's', del: 's' };
+    var DROP_TAG = { script: 1, style: 1, iframe: 1, frame: 1, frameset: 1, object: 1, embed: 1, applet: 1, noscript: 1, template: 1, svg: 1, math: 1, link: 1, meta: 1, base: 1, title: 1, head: 1, audio: 1, video: 1, canvas: 1, form: 1, input: 1, button: 1, select: 1, option: 1, textarea: 1, img: 1, picture: 1, source: 1, track: 1 };
+    var FONT_SIZE = { '1': '10px', '2': '13px', '3': '16px', '4': '18px', '5': '24px', '6': '32px', '7': '48px' };
+    var COLOR_RE = /^#[0-9a-f]{3}$|^#[0-9a-f]{6}$|^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(\s*,\s*(?:0|1|0?\.\d+))?\s*\)$|^(?:black|white|red|green|blue|yellow|orange|purple|pink|brown|gray|grey|navy|teal|maroon|indigo|violet|darkred|darkblue|darkgreen|darkorange)$/;
+    function isColor(v) { return COLOR_RE.test(String(v == null ? '' : v).trim().toLowerCase()); }
+    function okFontSize(v) {
+      var m = /^(\d{1,2}(?:\.\d+)?)(px|em|rem)$/.exec(v);
+      if (m) { var n = parseFloat(m[1]); return m[2] === 'px' ? (n >= 8 && n <= 48) : (n >= 0.5 && n <= 3); }
+      return /^(?:xx-small|x-small|small|medium|large|x-large|xx-large|smaller|larger)$/.test(v);
+    }
+    function cleanStyle(css) {
+      var out = [];
+      String(css == null ? '' : css).split(';').forEach(function (part) {
+        var i = part.indexOf(':'); if (i < 0) return;
+        var k = part.slice(0, i).trim().toLowerCase(), v = part.slice(i + 1).trim().replace(/\s+/g, ' ');
+        var lv = v.toLowerCase(), ok = false;
+        if (k === 'color' || k === 'background-color') ok = isColor(lv);
+        else if (k === 'font-size') ok = okFontSize(lv);
+        else if (k === 'font-weight') ok = /^(?:normal|bold|[1-9]00)$/.test(lv);
+        else if (k === 'font-style') ok = /^(?:normal|italic)$/.test(lv);
+        else if (k === 'text-decoration' || k === 'text-decoration-line') { k = 'text-decoration'; ok = /^(?:none|underline|line-through)$/.test(lv); }
+        if (ok) out.push(k + ': ' + lv);
+      });
+      return out.join('; ');
+    }
+    function inertDoc() {
+      try { if (document.implementation && document.implementation.createHTMLDocument) return document.implementation.createHTMLDocument('rt'); } catch (e) {}
+      return document;
+    }
+    function parseHtml(html) {
+      var d = inertDoc(); var box = d.createElement('div');
+      box.innerHTML = String(html == null ? '' : html);
+      return box;
+    }
+    function wrapEl(doc, out, tag, style, frag) {
+      if (!style) { out.appendChild(frag); return; }
+      var e = doc.createElement(tag);
+      e.setAttribute('style', style);
+      e.appendChild(frag);
+      out.appendChild(e);
+    }
+    function build(src, out, doc) {
+      for (var i = 0; i < src.childNodes.length; i++) {
+        var ch = src.childNodes[i];
+        if (ch.nodeType === 3) { out.appendChild(doc.createTextNode(ch.nodeValue)); continue; }
+        if (ch.nodeType !== 1) continue;
+        var tag = String(ch.nodeName || '').toLowerCase();
+        if (DROP_TAG[tag]) continue;
+        var frag = doc.createDocumentFragment();
+        build(ch, frag, doc);
+        if (tag === 'font') {
+          var st = [];
+          var col = String(ch.getAttribute('color') || '').trim();
+          if (col && isColor(col)) st.push('color: ' + col.toLowerCase());
+          var sz = String(ch.getAttribute('size') || '').trim();
+          if (FONT_SIZE[sz]) st.push('font-size: ' + FONT_SIZE[sz]);
+          var fs = cleanStyle(ch.getAttribute('style') || '');
+          if (fs) st.push(fs);
+          wrapEl(doc, out, 'span', st.join('; '), frag);
+          continue;
+        }
+        var nt = RENAME[tag] || tag;
+        if (ALLOW_TAG[nt]) {
+          if (nt === 'span') wrapEl(doc, out, 'span', cleanStyle(ch.getAttribute('style') || ''), frag);
+          else { var e = doc.createElement(nt); e.appendChild(frag); out.appendChild(e); }
+          continue;
+        }
+        out.appendChild(frag); /* 허용하지 않은 태그는 안쪽 글자만 남긴다(a·img 등) */
+      }
+    }
+    R.sanitize = function (html) {
+      var s = String(html == null ? '' : html);
+      if (!s) return '';
+      if (s.indexOf('<') < 0) return C.esc(s);
+      var src = parseHtml(s);
+      var doc = src.ownerDocument || document;
+      var out = doc.createElement('div');
+      build(src, out, doc);
+      return out.innerHTML;
+    };
+    var RICH_RE = /<\s*\/?\s*(?:b|strong|i|em|u|s|strike|del|mark|span|font|ul|ol|li|hr|div|p|br|blockquote|sub|sup)\b[^>]*>/i;
+    R.isRich = function (s) { var str = String(s == null ? '' : s); return str.indexOf('<') >= 0 && RICH_RE.test(str); };
+    function hasFormat(clean) { return /<\s*(?:b|i|u|s|mark|span|ul|ol|li|hr|blockquote|sub|sup)\b/i.test(clean); }
+    function textOf(node) {
+      var s = '', ch = node.childNodes;
+      for (var i = 0; i < ch.length; i++) {
+        var c = ch[i];
+        if (c.nodeType === 3) { s += c.nodeValue; continue; }
+        if (c.nodeType !== 1) continue;
+        var tg = c.nodeName.toLowerCase();
+        if (tg === 'br') { s += '\n'; continue; }
+        if (tg === 'hr') { if (s && s.charAt(s.length - 1) !== '\n') s += '\n'; s += R.HR_TEXT + '\n'; continue; }
+        if (tg === 'div' || tg === 'p' || tg === 'blockquote') {
+          var onlyBr = c.childNodes.length === 1 && c.childNodes[0].nodeType === 1 && c.childNodes[0].nodeName.toLowerCase() === 'br';
+          var inner = onlyBr ? '' : textOf(c).replace(/\n$/, '');
+          if (s && s.charAt(s.length - 1) !== '\n') s += '\n';
+          s += inner + '\n';
+          continue;
+        }
+        if (tg === 'ul' || tg === 'ol') {
+          if (s && s.charAt(s.length - 1) !== '\n') s += '\n';
+          var k = 0;
+          for (var j = 0; j < c.childNodes.length; j++) {
+            var li = c.childNodes[j];
+            if (li.nodeType !== 1 || li.nodeName.toLowerCase() !== 'li') continue;
+            k++;
+            var lt = textOf(li).replace(/\n$/, '');
+            s += (tg === 'ol' ? (k + '. ') : '• ') + lt + '\n';
+          }
+          continue;
+        }
+        s += textOf(c);
+      }
+      return s;
+    }
+    /* HTML(또는 평문) → 깔끔한 평문: 체크박스 ☐/☑ 유지 · 글머리 '• ' · 번호 '1. ' · 구분선 ──────── */
+    R.toText = function (v) {
+      var s = String(v == null ? '' : v);
+      if (!R.isRich(s)) return s.replace(/\r\n?/g, '\n');
+      return textOf(parseHtml(R.sanitize(s))).replace(/\n+$/, '');
+    };
+    /* 화면 표시용 안전 HTML: 평문은 이스케이프해 그대로(줄바꿈은 CSS pre-wrap), 리치 HTML 은 sanitize */
+    R.html = function (v) {
+      var s = String(v == null ? '' : v);
+      if (!R.isRich(s)) return C.esc(s.replace(/\r\n?/g, '\n'));
+      return R.sanitize(s);
+    };
+    /* 편집기(contenteditable) 초기 HTML — 평문은 이스케이프 후 줄바꿈을 <br> 로 */
+    R.editorHtml = function (v) {
+      var s = String(v == null ? '' : v);
+      if (R.isRich(s)) return R.sanitize(s);
+      return C.esc(s.replace(/\r\n?/g, '\n')).replace(/\n/g, '<br>');
+    };
+    /* 편집기 → 저장 문자열: 서식이 하나도 없으면 평문(기존과 100% 같은 형식), 있으면 sanitize 된 HTML */
+    R.fromEditor = function (el) {
+      if (!el) return '';
+      var clean = R.sanitize(String(el.innerHTML == null ? '' : el.innerHTML));
+      if (!clean) return '';
+      var plain = textOf(parseHtml(clean)).replace(/\n+$/, '');
+      if (plain.trim() === '') return '';
+      if (!hasFormat(clean)) return plain.replace(/^\s+|\s+$/g, '');
+      return clean.replace(/^\s+|\s+$/g, '');
+    };
+    R.setValue = function (el, v) { if (el) el.innerHTML = R.editorHtml(v); return el; };
+
+    /* ---------- 툴바(삼성 노트 스타일): 글자 꾸미기 · 목록/체크 · 구분선 · 실행 취소/다시 실행 · 이모티콘 ---------- */
+    R.toolbarHtml = function (id) {
+      var h = '<div class="rt-toolbar"' + (id ? ' id="' + C.esc(id) + '"' : '') + ' role="toolbar" aria-label="본문 꾸미기">';
+      h += '<div class="rt-row">';
+      h += '<button type="button" class="rt-btn" data-rt="bold" title="굵게 (B)" aria-label="굵게"><b>B</b></button>';
+      h += '<button type="button" class="rt-btn" data-rt="italic" title="기울임 (I)" aria-label="기울임"><i>I</i></button>';
+      h += '<button type="button" class="rt-btn" data-rt="underline" title="밑줄 (U)" aria-label="밑줄"><u>U</u></button>';
+      h += '<span class="rt-sep" aria-hidden="true"></span><span class="rt-lab">글자</span>';
+      COLORS.forEach(function (c) {
+        h += '<button type="button" class="rt-swatch" data-rt="color" data-val="' + c[0] + '" style="--sw:' + c[0] + '" title="글자색 ' + c[1] + '" aria-label="글자색 ' + c[1] + '"></button>';
+      });
+      h += '<span class="rt-sep" aria-hidden="true"></span><span class="rt-lab">형광</span>';
+      HILITES.forEach(function (c) {
+        h += '<button type="button" class="rt-swatch rt-hl" data-rt="hilite" data-val="' + c[0] + '" style="--sw:' + c[0] + '" title="형광펜 ' + c[1] + '" aria-label="형광펜 ' + c[1] + '"></button>';
+      });
+      h += '<span class="rt-sep" aria-hidden="true"></span>';
+      SIZES.forEach(function (s) {
+        h += '<button type="button" class="rt-btn rt-txt" data-rt="size" data-val="' + s[0] + '" title="글자 크기 ' + s[1] + '" aria-label="글자 크기 ' + s[1] + '">' + s[1] + '</button>';
+      });
+      h += '<span class="rt-sep" aria-hidden="true"></span>';
+      h += '<button type="button" class="rt-btn" data-rt="undo" title="실행 취소" aria-label="실행 취소">↩</button>';
+      h += '<button type="button" class="rt-btn" data-rt="redo" title="다시 실행" aria-label="다시 실행">↪</button>';
+      h += '</div><div class="rt-row">';
+      h += '<button type="button" class="rt-btn rt-txt" data-rt="ul" title="글머리 기호" aria-label="글머리 기호">• 목록</button>';
+      h += '<button type="button" class="rt-btn rt-txt" data-rt="ol" title="번호 목록" aria-label="번호 목록">1. 목록</button>';
+      h += '<button type="button" class="rt-btn rt-txt" data-rt="check" title="체크박스" aria-label="체크박스">☐ 체크</button>';
+      h += '<button type="button" class="rt-btn rt-txt" data-rt="hr" title="구분선" aria-label="구분선">— 구분선</button>';
+      h += '<span class="rt-sep" aria-hidden="true"></span>';
+      EMOJIS.forEach(function (em) {
+        h += '<button type="button" class="rt-btn rt-emoji" data-rt="emoji" data-val="' + em + '" title="' + em + ' 넣기" aria-label="' + em + ' 넣기">' + em + '</button>';
+      });
+      h += '</div></div>';
+      return h;
+    };
+
+    /* ---------- 선택 영역·실행 ---------- */
+    function notify(editor) { try { editor.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }
+    function saveSel(editor) {
+      try {
+        var sel = window.getSelection && window.getSelection();
+        if (!sel || !sel.rangeCount) return;
+        var r = sel.getRangeAt(0);
+        if (editor.contains(r.commonAncestorContainer)) editor._rtRange = r.cloneRange();
+      } catch (e) {}
+    }
+    function restoreSel(editor) {
+      try {
+        var sel = window.getSelection && window.getSelection();
+        var inEditor = false;
+        if (sel && sel.rangeCount) { try { inEditor = editor.contains(sel.getRangeAt(0).commonAncestorContainer); } catch (e1) {} }
+        if (inEditor) return; /* 이미 편집기 안에 선택·캐럿이 있으면 그대로 쓴다 */
+        editor.focus();
+        sel = window.getSelection && window.getSelection();
+        if (!sel) return;
+        if (editor._rtRange && editor.contains(editor._rtRange.commonAncestorContainer)) {
+          sel.removeAllRanges(); sel.addRange(editor._rtRange);
+        }
+      } catch (e) {}
+    }
+    function selRange(editor) {
+      try {
+        var sel = window.getSelection && window.getSelection();
+        if (sel && sel.rangeCount) {
+          var r = sel.getRangeAt(0);
+          if (editor.contains(r.commonAncestorContainer)) return r;
+        }
+        if (editor._rtRange && editor.contains(editor._rtRange.commonAncestorContainer)) return editor._rtRange;
+      } catch (e) {}
+      return null;
+    }
+    function exec(editor, cmd, val) {
+      if (typeof document.execCommand !== 'function') return false;
+      try {
+        var r = document.execCommand(cmd, false, val == null ? null : val);
+        if (r) notify(editor);
+        return !!r;
+      } catch (e) { return false; }
+    }
+    function wrapSel(editor, tag, style) {
+      var r = selRange(editor);
+      if (!r || r.collapsed) return false;
+      var el = document.createElement(tag);
+      var st = cleanStyle(style || '');
+      if (tag === 'span' && st) el.setAttribute('style', st);
+      try { el.appendChild(r.extractContents()); r.insertNode(el); } catch (e) { return false; }
+      try {
+        var nr = document.createRange(); nr.selectNodeContents(el);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(nr);
+        saveSel(editor);
+      } catch (e2) {}
+      notify(editor);
+      return true;
+    }
+    function insertText(editor, text) {
+      if (exec(editor, 'insertText', text)) return true;
+      var r = selRange(editor);
+      if (!r) { editor.appendChild(document.createTextNode(text)); notify(editor); return true; }
+      try {
+        r.deleteContents();
+        var tn = document.createTextNode(text);
+        r.insertNode(tn);
+        var nr = document.createRange(); nr.setStartAfter(tn); nr.collapse(true);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(nr);
+        saveSel(editor);
+        notify(editor);
+        return true;
+      } catch (e) { return false; }
+    }
+    function insertHr(editor) {
+      if (exec(editor, 'insertHorizontalRule')) return true;
+      var r = selRange(editor);
+      if (!r) { editor.appendChild(document.createElement('hr')); notify(editor); return true; }
+      try {
+        r.deleteContents();
+        var hr = document.createElement('hr');
+        r.insertNode(hr);
+        var br = document.createElement('br');
+        if (hr.parentNode) hr.parentNode.insertBefore(br, hr.nextSibling);
+        var nr = document.createRange(); nr.setStartAfter(br); nr.collapse(true);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(nr);
+        saveSel(editor);
+        notify(editor);
+        return true;
+      } catch (e) { return false; }
+    }
+    R.exec = function (editor, cmd, val) {
+      if (!editor || editor.getAttribute('contenteditable') === 'false') return false;
+      restoreSel(editor);
+      if (cmd === 'bold' || cmd === 'italic' || cmd === 'underline') {
+        if (exec(editor, cmd)) return true;
+        return wrapSel(editor, cmd === 'bold' ? 'b' : (cmd === 'italic' ? 'i' : 'u'), '');
+      }
+      if (cmd === 'color') {
+        if (exec(editor, 'foreColor', val)) return true;
+        return wrapSel(editor, 'span', 'color: ' + val);
+      }
+      if (cmd === 'hilite') {
+        if (exec(editor, 'hiliteColor', val)) return true;
+        return wrapSel(editor, 'span', 'background-color: ' + val);
+      }
+      if (cmd === 'size') {
+        var em = val === 'small' ? '0.85em' : (val === 'large' ? '1.25em' : '1em');
+        return wrapSel(editor, 'span', 'font-size: ' + em);
+      }
+      if (cmd === 'ul') return exec(editor, 'insertUnorderedList');
+      if (cmd === 'ol') return exec(editor, 'insertOrderedList');
+      if (cmd === 'undo') return exec(editor, 'undo');
+      if (cmd === 'redo') return exec(editor, 'redo');
+      if (cmd === 'hr') return insertHr(editor);
+      if (cmd === 'check') return insertText(editor, R.CHECK_OFF + ' ');
+      if (cmd === 'emoji') return insertText(editor, val || '');
+      return false;
+    };
+
+    /* 체크박스 클릭 토글: ☐ ↔ ☑ (편집기에서 글자를 클릭하면 바로 바뀐다) */
+    function toggleCheckNode(editor, node, off) {
+      if (!node || node.nodeType !== 3) return false;
+      var s = String(node.nodeValue || ''), i = -1;
+      if (s.charAt(off) === R.CHECK_OFF || s.charAt(off) === R.CHECK_ON) i = off;
+      else if (off > 0 && (s.charAt(off - 1) === R.CHECK_OFF || s.charAt(off - 1) === R.CHECK_ON)) i = off - 1;
+      if (i < 0) return false;
+      var ch = s.charAt(i) === R.CHECK_OFF ? R.CHECK_ON : R.CHECK_OFF;
+      node.nodeValue = s.slice(0, i) + ch + s.slice(i + 1);
+      try {
+        var r = document.createRange(); r.setStart(node, i + 1); r.collapse(true);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        saveSel(editor);
+      } catch (e) {}
+      notify(editor);
+      return true;
+    }
+    R._toggleCheckNode = toggleCheckNode;
+    R.toggleCheckAt = function (editor, x, y) {
+      var p = null;
+      try {
+        if (document.caretRangeFromPoint) { var cr = document.caretRangeFromPoint(x, y); if (cr) p = { node: cr.startContainer, off: cr.startOffset }; }
+        else if (document.caretPositionFromPoint) { var cp = document.caretPositionFromPoint(x, y); if (cp) p = { node: cp.offsetNode, off: cp.offset }; }
+      } catch (e) {}
+      if (!p || !editor.contains(p.node)) return false;
+      return toggleCheckNode(editor, p.node, p.off);
+    };
+
+    /* 편집기 + 툴바 연결 — 툴바 mousedown preventDefault 로 편집기 선택/캐럿 유지 */
+    R.attach = function (editor, toolbar) {
+      if (!editor) return;
+      /* .value 편의 접근 — 평문이면 평문, 서식이 있으면 HTML (기존 textarea 코드·테스트와 호환) */
+      try {
+        if (editor.tagName !== 'TEXTAREA' && !('value' in editor)) {
+          Object.defineProperty(editor, 'value', {
+            configurable: true,
+            get: function () { return R.fromEditor(editor); },
+            set: function (v) { R.setValue(editor, v); notify(editor); }
+          });
+        }
+      } catch (e) {}
+      if (!editor._rtBound) {
+        editor._rtBound = true;
+        editor.addEventListener('keyup', function () { saveSel(editor); });
+        editor.addEventListener('mouseup', function () { saveSel(editor); });
+        editor.addEventListener('touchend', function () { saveSel(editor); });
+        editor.addEventListener('input', function () {
+          saveSel(editor);
+          if (C.fellowship && C.fellowship.autoGrow) { try { C.fellowship.autoGrow(editor); } catch (e) {} }
+        });
+        editor.addEventListener('click', function (ev) {
+          if (!ev || typeof ev.clientX !== 'number') return;
+          if (editor.getAttribute('contenteditable') === 'false') return;
+          var x = ev.clientX, y = ev.clientY;
+          setTimeout(function () { R.toggleCheckAt(editor, x, y); }, 0);
+        });
+      }
+      if (toolbar && !toolbar._rtBound) {
+        toolbar._rtBound = true;
+        toolbar.addEventListener('mousedown', function (ev) {
+          var b = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+          if (b) ev.preventDefault();
+        });
+        toolbar.addEventListener('click', function (ev) {
+          var b = ev.target && ev.target.closest ? ev.target.closest('button[data-rt]') : null;
+          if (!b || b.disabled) return;
+          if (editor.isConnected === false) return;
+          ev.preventDefault();
+          R.exec(editor, b.getAttribute('data-rt'), b.getAttribute('data-val'));
+        });
+      }
+    };
+    return R;
+  })();
 
   /* ---------------- 1225-81: 공유 링크·딥링크 공통 규칙 (모든 공유 링크의 원천) ----------------
      - 공유 URL은 항상 C.link.build(...) 로 만든다: https://<host>/TOGETHER/?<params>

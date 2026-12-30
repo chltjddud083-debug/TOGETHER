@@ -492,7 +492,7 @@
     /* 1225-91: 날짜 잠금 배너 — 미래 날짜(자정 지나면 자동 해제) · 오래된 날짜(잠금 풀기 버튼) · 풀린 상태 */
     var lockBanner = '';
     if (lockKind === 'future') {
-      lockBanner = '<div class="att-lock-banner future" id="attLockBanner" role="status">🔒 <b>아직 오지 않은 날짜</b>입니다 — ' + C.esc(st.checkDate) + '가 되면 자정이 지나면 자동으로 체크할 수 있어요.</div>';
+      lockBanner = '<div class="att-lock-banner future" id="attLockBanner" role="status"><span class="att-lock-tx">🔒 <b>아직 오지 않은 날짜</b>입니다 — ' + C.esc(st.checkDate) + '가 되면 자정이 지나면 자동으로 체크할 수 있어요.</span></div>';
     } else if (lockKind === 'old') {
       lockBanner = '<div class="att-lock-banner old" id="attLockBanner" role="status"><span class="att-lock-tx">🔒 <b>오래된 날짜</b>라 잠겨 있습니다 (오늘부터 ' + A.LOCK_FREE_DAYS + '일 지남) — 수정하려면 잠금을 풀어 주세요.</span>' +
         (can ? '<button type="button" class="btn primary small att-unlock-btn" id="attUnlockBtn" onclick="TG.attendance.unlockDate()">🔒 잠금 풀기</button>' : '<span class="muted small">임원 이상만 풀 수 있습니다</span>') + '</div>';

@@ -142,6 +142,16 @@ Firebase 콘솔 → Realtime Database → **규칙**에서 기존 `rules { ... }
 
 **홈 다가오는 일정 고정**: 홈 최상단 `#homeUpcomingEvents` 카드 안 맨 위에 **`📌 가장 가까운 일정`** 고정 블록(`#homeUpPin` · `#homeUpPinBtn`)을 두었습니다. 오늘·내일 일정을 포함해 가장 가까운 일정의 종류 색 점·D-day 배지(`오늘`/`진행 중`/`D-N`)·제목·날짜(`MM/DD (요)`)·시간·장소를 카드가 접혀 있어도 항상 보여 주고, 탭하면 교제록 › 일정 탭의 해당 카드로 이동해 펼칩니다.
 
+## 교제록 본문 삼성 노트 스타일 편집 툴바(1225-92)
+
+교제록 본문 입력칸 — 임원·심방 교제록 폼의 `본문`(`#fBody`)과 부서교제록 포스터 통합 화면의 `교제 내용`(`#fpContent`) — 을 **삼성 노트(갤럭시 노트) 스타일 리치 텍스트 편집기**로 바꿨습니다. `C.rich`(core.js) 공통 모듈이 편집기·툴바·안전 정리·평문 변환을 모두 맡습니다.
+
+- **툴바**(입력칸 바로 위, 2줄 가로 스크롤 · 페이지 가로 넘침 0): **굵게(B) · 기울임(I) · 밑줄(U) · 글자 색 6색**(검정·빨강·파랑·초록·보라·주황) · **형광펜 5색**(노랑·연두·하늘·분홍·주황) · **글자 크기**(작게 `0.85em` / 보통 `1em` / 크게 `1.25em`) · **↩ 실행 취소 · ↪ 다시 실행** · **• 글머리 기호 · 1. 번호 목록 · ☐ 체크박스 · — 구분선** · **이모티콘 15개**(🙏 📖 ❤️ 😊 👏 ✨ 📌 📅 🔥 🎵 🎉 ☕ 🌿 ⛪ 👍). 툴바 버튼은 `mousedown` `preventDefault` 로 편집기의 선택·캐럿을 유지한 채 실행합니다. 체크박스는 편집기에서 `☐`/`☑` 글자를 누르면 바로 토글됩니다(`C.rich.toggleCheckAt`).
+- **저장 형식은 기존 `body`·`content` 문자열 그대로**: 서식이 하나도 없으면 **평문으로 저장**(기존과 100% 같은 형식 — 옛 평문 교제록을 열어 수정 저장해도 줄바꿈·내용 손실 0, 태그 0), 서식이 있으면 화이트리스트 HTML(`<b><i><u><s><mark><span style><div><br><ul><ol><li><hr>` 등)만 저장합니다. `C.rich.sanitize` 가 `script`·`iframe`·`img`·`svg`·`on*` 속성·`href`·허용 외 style 을 모두 제거합니다(XSS 차단).
+- **화면 표시**: 임원·심방 교제록 카드(`.fcard-body.rt-rich`)와 부서교제록 포스터 미리보기·카드 포스터(`.fp-bd.rt-rich`)가 안전한 sanitize 를 거쳐 굵게·형광펜·글자색·글자크기·목록·체크박스·구분선을 그대로 보여 줍니다. 평문은 기존처럼 `white-space: pre-wrap` 으로 그대로 보입니다.
+- **공유·연동은 항상 깔끔한 평문**: `C.rich.toText` 가 카톡 공유 문구(`F.shareSummary`/`F.shareText`), 부서교제록 → 일정 「교제 내용」(`ev.fellowshipNote`, `F.syncRecordContentToEvent`), 월간교제록(`F.pureRecordText`/`F.deptBodyText`/`F.recNoteText`), 심방 복사(`F.visitCopyText`), 변경 이력 표시(`C.admin._historyValueText`)에서 HTML 태그를 벗겨 **체크박스 `☐`/`☑` · 글머리 `• ` · 번호 `1. ` · 구분선 `────────`** 로 보냅니다.
+- **출석 잠금 배너 정렬(같은 버전)**: 미래 날짜 잠금 배너 문장을 `.att-lock-tx` 한 span 으로 묶고 `.att-lock-banner` 를 `justify-content: flex-start` 로 바꿔 `🔒` 아이콘·제목·문장이 좌우로 벌어지지 않고 한 줄로 자연스럽게 붙습니다.
+
 ## 앱 설치 (PWA)
 
 `beforeinstallprompt`를 `TG.install`에서 캡처해 상단 헤더 오른쪽의 **작은 📲 아이콘(`#installBtnTop`)**으로 한 번에 설치합니다(로그인 화면에는 작은 텍스트 링크). 프롬프트가 없는 환경(iOS Safari·삼성 인터넷·카카오톡 인앱)에서는 브라우저별 설치 안내 모달을 띄웁니다. **설치된 앱(standalone·`navigator.standalone`·`appinstalled` 후)에서는 헤더·로그인·모든 설치 버튼을 완전히 숨깁니다(`display:none`).** 일반 브라우저에서만 보입니다.

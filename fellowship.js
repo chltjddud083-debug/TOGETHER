@@ -61,7 +61,7 @@
       /* 1225-53: 임원교제 제목 = 선택한 임원교제 종류(3종) */
       title: isOff53 ? (F.form.officerType || '') : C.val('fTitle'),
       officerType: isOff53 ? (F.form.officerType || '') : '',
-      place: C.val('fPlace'), body: C.val('fBody'),
+      place: C.val('fPlace'), body: F.bodyVal(),
       people: (F.form.people || []).slice(),
       peopleAdd: C.val('fPeopleAdd'),
       existingEventId: F.form.eventId || '',
@@ -261,7 +261,7 @@
   F._matchQuery = function (e, q) {
     if (!q) return true;
     var prayTxt = (Array.isArray(e.pray) ? e.pray : []).map(function (p) { return Array.isArray(p) ? p.join(' ') : ''; }).join(' ');
-    var hay = [e.title, e.place, e.body, e.author, (e.people || []).join(' '), e.date,
+    var hay = [e.title, e.place, C.rich.toText(e.body || ''), e.author, (e.people || []).join(' '), e.date,
       e.org, e.topic, e.speaker, e.deptName, e.names, e.names2, e.cap, e.meetType, e.officerType, prayTxt].join(' ').toLowerCase();
     return hay.indexOf(q) >= 0;
   };
@@ -312,7 +312,7 @@
     var when = (dv ? C.fmtDay(dv) : String(e.date || '').trim()) + (String(e.time || '').trim() ? ' ' + String(e.time).trim() : '');
     var place = String(e.place || '').trim();
     var names = F.visitPersonNames(e);
-    var body = String(e.body || '').replace(/\r\n?/g, '\n').trim();
+    var body = C.rich.toText(e.body || '').replace(/\r\n?/g, '\n').trim();
     var lines = [head, '일시 : ' + (when || '-'), '장소 : ' + (place || '-'), '참석자 : ' + (names.length ? names.join(', ') : '-')];
     if (body) { lines.push('교제내용 :'); lines.push(body); } else lines.push('교제내용 : -');
     return lines.join('\n');
@@ -350,10 +350,19 @@
       return false;
     });
   };
+  /* 1225-92: 편집기(`#fBody`)의 값을 저장 문자열로 — 서식 없으면 평문, 있으면 sanitize 된 HTML */
+  F.bodyVal = function () {
+    var el = C.$('fBody');
+    if (!el) return '';
+    return String(C.rich.fromEditor(el) || '').replace(/^\s+|\s+$/g, '');
+  };
   /* 1225-91: 교제록 본문 입력칸 자동 확장 — 내용이 길어지면 CSS max-height 까지 늘고 그 뒤로는 내부 스크롤.
      레이아웃이 없는 환경(jsdom)에서는 scrollHeight 가 0 이라 아무것도 하지 않는다. */
+  /* 1225-92: 본문 편집기가 contenteditable 리치 텍스트 편집기로 바뀌어도 같은 자동 확장을 쓴다 */
   F.autoGrow = function (el) {
-    if (!el || el.tagName !== 'TEXTAREA') return;
+    if (!el) return;
+    var ce = (el.getAttribute && el.getAttribute('contenteditable') === 'true') || !!el.isContentEditable;
+    if (el.tagName !== 'TEXTAREA' && !ce) return;
     try {
       el.style.height = 'auto';
       var sh = Number(el.scrollHeight) || 0;
@@ -384,9 +393,10 @@
     if (e.type === 'visit') return F.visitPersonNames(e);
     return F.dedupePeople(e.people || []);
   };
+  /* 1225-92: 공유 문구는 항상 깔끔한 평문 — 리치 HTML 은 C.rich.toText(☐/☑ · • · 1. · ────────)로 벗긴다 */
   F.shareContent = function (e) {
     if (!e) return '';
-    var body = (e.type === 'dept') ? F.pureRecordContent(e) : String(e.body || e.content || '');
+    var body = (e.type === 'dept') ? F.pureRecordText(e) : C.rich.toText(e.body || e.content || '');
     return String(body || '').replace(/\r\n?/g, '\n').trim();
   };
   F.shareTitle = function (e) {
@@ -819,7 +829,7 @@
     }
     if (!C.auth.isOfficer()) { C.toast('일정 등록은 임원 이상만 할 수 있습니다.', 'info'); return; }
     if (!C.events || !C.events.openForm) { C.toast('일정 모듈을 불러오지 못했습니다.', 'error'); return; }
-    C.events.openForm(null, { title: e.title || '', start: e.date || '', end: '', place: e.place || '', note: e.body || '', fellowshipId: id });
+    C.events.openForm(null, { title: e.title || '', start: e.date || '', end: '', place: e.place || '', note: C.rich.toText(e.body || ''), fellowshipId: id });
   };
   /* 일정 카드에서 연결 교제록으로 이동: 해당 종류 탭 + 카드 펼침 (필터에 가려지면 필터 초기화) */
   F.goToCard = function (id) {
@@ -1121,7 +1131,12 @@
         /* 1225-48/49: 포스터에서 적은 교제 유형·강사·말씀 주제·사진 설명·기도 부탁 (제목과 같은 문구는 빼서 중복 없이) */
         (xmeta ? '<div class="fp-xmeta">' + C.esc(xmeta) + '</div>' : '') +
         (cap ? '<div class="fp-xcap">📷 ' + C.esc(cap) + '</div>' : '') +
-        (e.body ? '<div class="fcard-body">' + C.esc(e.body) + '</div>' : '') +
+        /* 1225-92: 본문에 서식(굵게·형광·글자색·목록·체크박스)이 있으면 안전한 HTML 로, 평문이면 그대로(pre-wrap) */
+        (function () {
+          var raw = String(e.body || ''), rich = C.rich.isRich(raw);
+          if (!raw || (!rich && !raw.trim())) return '';
+          return '<div class="fcard-body' + (rich ? ' rt-rich' : '') + '">' + C.rich.html(raw) + '</div>';
+        })() +
         F.entryPrayHtml(e) +
         F.cardPhotosHtml(e) +
         '<div class="fcard-foot-row"><span class="fcard-foot">' + C.esc(e.author || '') + '</span>' +
@@ -1348,8 +1363,8 @@
         var autoBody = F.autoBodyForEvent(evObj, type);
         var bodyEl = C.$('fBody');
         if (bodyEl) {
-          var cur = String(bodyEl.value || '').trim(), prevAuto = String(F.form.eventAutoBody || '').trim();
-          if (!cur || cur === prevAuto) bodyEl.value = autoBody;
+          var cur = String(F.bodyVal() || '').trim(), prevAuto = String(F.form.eventAutoBody || '').trim();
+          if (!cur || cur === prevAuto) C.rich.setValue(bodyEl, autoBody);
         }
         F.form.eventAutoBody = autoBody;
         if (type !== 'officer') { var tEl = C.$('fTitle'); if (tEl && !String(tEl.value || '').trim()) tEl.value = ev.title || ''; }
@@ -1390,7 +1405,7 @@
     F.saveDraft();
     var curOff = F.form.type === 'officer';
     F.openForm(type, null, {
-      date: C.val('fDate'), title: curOff ? (F.form.officerType || '') : C.val('fTitle'), place: C.val('fPlace'), body: C.val('fBody'),
+      date: C.val('fDate'), title: curOff ? (F.form.officerType || '') : C.val('fTitle'), place: C.val('fPlace'), body: F.bodyVal(),
       people: (F.form.people || []).slice(), eventId: F.form.eventId || null, _draftTypeSwitch: true,
       officerType: curOff ? (F.form.officerType || '') : ''
     });
@@ -1496,8 +1511,10 @@
       '<div id="fPeopleBox" class="people-box">' + F.peopleBoxHtml() + '</div>' +
       '<div class="field-with-btn"><input class="input" id="fPeopleAdd" type="text" placeholder="이름 직접 입력" value="' + C.esc(draft ? draft.peopleAdd : '') + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();TG.fellowship.addPerson()}">' +
       '<button type="button" class="btn ghost" onclick="TG.fellowship.addPerson()">추가</button></div>' +
-      '<label class="flabel" for="fBody">본문 (교제 내용·기도제목)</label>' +
-      '<textarea class="input textarea" id="fBody" rows="10" placeholder="나눈 이야기, 기도제목, 은혜를 적어 주세요">' + C.esc(initBody) + '</textarea>' +
+      '<label class="flabel" for="fBody">본문 (교제 내용·기도제목) <span class="muted small">글자 꾸미기 · 체크박스 · 이모티콘</span></label>' +
+      /* 1225-92: 삼성 노트(갤럭시 노트) 스타일 편집 툴바 + 리치 텍스트 편집기(contenteditable) — 저장 필드는 기존 body 그대로 */
+      C.rich.toolbarHtml('fBodyToolbar') +
+      '<div class="input textarea rt-editor" id="fBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="본문 (교제 내용·기도제목)" data-placeholder="나눈 이야기, 기도제목, 은혜를 적어 주세요">' + C.rich.editorHtml(initBody) + '</div>' +
       photoSectionHtml +
       /* 1225-61: 연결된 일정 표시(📅 M/D (요일) 제목) + 교체·연동 해제 버튼 + 미연결/교체 시 선택 드롭다운 */
       '<div class="f-evlink-wrap" id="fEventLinkBox">' + F.formLinkBoxHtml() + '</div>' +
@@ -1507,10 +1524,10 @@
       '<button type="button" class="btn primary" id="fSaveBtn" onclick="TG.fellowship.saveForm()">' + (id ? '수정 완료' : '저장') + '</button></div>';
     C.modal((id ? '✏️ ' : '➕ ') + t.label, html, { wide: true, id: 'fFormModal', onClose: function () { F.saveDraft(); F._releaseFormLock(); } });
     F.bindDraftAutosave();
-    /* 1225-91: 본문 입력칸 자동 확장 — 짧을 때도 넉넉히 보이고, 길어지면 max-height 까지 늘어난다 */
+    /* 1225-91 → 1225-92: 본문 편집기 자동 확장 + 툴바 연결 (툴바 클릭 시 편집기 선택 유지) */
     var bodyTa = C.$('fBody');
     if (bodyTa) {
-      if (bodyTa.addEventListener) bodyTa.addEventListener('input', function () { F.autoGrow(bodyTa); });
+      C.rich.attach(bodyTa, C.$('fBodyToolbar'));
       if (typeof window !== 'undefined' && window.requestAnimationFrame) window.requestAnimationFrame(function () { F.autoGrow(bodyTa); });
       else F.autoGrow(bodyTa);
     }
@@ -1541,6 +1558,10 @@
     Array.prototype.forEach.call(box.querySelectorAll('input, textarea, select, button'), function (el) {
       if (el.classList.contains('modal-x') || el.id === 'fCancelBtn') return;
       el.disabled = true;
+    });
+    /* 1225-92: 잠긴 폼에서는 리치 텍스트 편집기도 읽기 전용 */
+    Array.prototype.forEach.call(box.querySelectorAll('[contenteditable="true"]'), function (el) {
+      el.setAttribute('contenteditable', 'false'); el.classList.add('rt-readonly');
     });
     var sb = C.$('fSaveBtn'); if (sb) sb.disabled = true;
   };
@@ -1639,7 +1660,7 @@
     try {
       if (!F.form) return;
       var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
-      var date = C.val('fDate'), place = C.val('fPlace'), body = C.val('fBody');
+      var date = C.val('fDate'), place = C.val('fPlace'), body = F.bodyVal();
       var type = F.form.type, id = F.form.id;
       var ref = id ? ('fellowship:' + id) : null;
       var prevRec = id ? C.clone((C.data.together_fellowship || {})[id] || null) : null;
@@ -2181,7 +2202,7 @@
           var etid = String(fields.eventTypeId || '');
           if (etid && !evTypes.some(function (t) { return t.id === etid; })) etid = evTypes.length ? evTypes[0].id : '';
           await C.db.post('together_events', {
-            title: rec.title, typeId: etid, start: dv, end: '', time: '', place: rec.place, note: rec.body,
+            title: rec.title, typeId: etid, start: dv, end: '', time: '', place: rec.place, note: C.rich.toText(rec.body || ''),
             checklist: [], repeat: '', repeatUntil: '',
             author: me.name || me.id, authorKey: me.key, createdAt: Date.now(), fellowshipId: key
           });
@@ -2203,7 +2224,7 @@
     /* 부서교제록 통합 화면에서만 쓰며, 폼 모달 경로(officer/visit)에서는 아무것도 하지 않는다 */
     if (!F.form || F.form.type !== 'dept') return;
     var seed = {
-      date: C.val('fDate'), title: C.val('fTitle'), place: C.val('fPlace'), body: C.val('fBody'),
+      date: C.val('fDate'), title: C.val('fTitle'), place: C.val('fPlace'), body: F.bodyVal(),
       people: (F.form.people || []).slice(), eventId: F.form.eventId || null
     };
     F.saveDraft();
@@ -2254,7 +2275,13 @@
      일정 fellowshipNote ↔ 교제록 body 양방향 연동·월간교제록 표시가 같은 기준을 쓴다. */
   F.pureRecordContent = function (e, ev) {
     if (!e) return '';
-    var body = String(e.body || e.content || '').replace(/\r\n?/g, '\n');
+    var raw = e.body || e.content || '';
+    /* 1225-92: 리치 HTML 본문은 서식을 유지한 채 sanitize 해서 그대로 돌려준다(옛 자동 첫 줄은 평문에만 있다) */
+    if (C.rich.isRich(raw)) {
+      var rh = C.rich.sanitize(raw);
+      return C.rich.toText(rh).trim() ? rh : '';
+    }
+    var body = String(raw).replace(/\r\n?/g, '\n');
     if (!body.trim()) return '';
     var lines = body.split('\n');
     while (lines.length && !lines[0].trim()) lines.shift();
@@ -2271,6 +2298,10 @@
     }
     while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
     return lines.join('\n').trim();
+  };
+  /* 1225-92: 순수 교제내용의 깔끔한 평문 — 일정 fellowshipNote·월간교제록·공유 문구용 */
+  F.pureRecordText = function (e, ev) {
+    return C.rich.toText(F.pureRecordContent(e, ev)).replace(/\r\n?/g, '\n').trim();
   };
   F.oneLineContent = function (s, max) {
     var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
@@ -2306,7 +2337,7 @@
     if (!F.eventLinkValid(ev)) return false;
     /* 1225-88: 교제록 body ↔ 일정 fellowshipNote 는 항상 같은 값 — 비우면 일정 교제내용도 비운다.
        기존 기록에 남은 옛 자동 첫 줄(날짜·요일·제목)은 pureRecordContent 로 안전하게 떼어 낸다. */
-    var pure = F.pureRecordContent(rec, ev);
+    var pure = F.pureRecordText(rec, ev);
     var cur = String(ev.fellowshipNote || '').replace(/\r\n?/g, '\n').trim();
     if (cur === pure) return false;
     var p = {}; p[eventId + '/fellowshipNote'] = pure;
@@ -2316,7 +2347,7 @@
   F.deptBodyText = function (e, max) {
     var topic = String((e && e.topic) || '').trim();
     if (topic) return topic;
-    var body = String((e && (e.body || e.content)) || '').replace(/\r\n?/g, '\n');
+    var body = C.rich.toText(String((e && (e.body || e.content)) || '')).replace(/\r\n?/g, '\n');
     if (!body.trim()) return '';
     var lines = body.split('\n').map(function (s) { return s.trim(); });
     while (lines.length && !lines[0]) lines.shift();
@@ -2893,7 +2924,7 @@
   /* 연결된 교제록 본문에서 자동 첫 줄(날짜·제목 또는 제목)을 떼고 사람이 적은 내용만 — 심방·임원 월간 표시용 */
   F.recNoteText = function (e) {
     if (!e) return '';
-    var body = String(e.body || '').replace(/\r\n?/g, '\n').trim();
+    var body = C.rich.toText(String(e.body || '')).replace(/\r\n?/g, '\n').trim();
     if (!body) return '';
     var lines = body.split('\n').map(function (s) { return s.trim(); });
     while (lines.length && !lines[0]) lines.shift();
@@ -3004,7 +3035,7 @@
         for (var fk in felList) {
           var fr = felList[fk];
           if (!fr || typeof fr !== 'object' || fr.type !== 'dept' || fr.eventId !== ev.id) continue;
-          var fbody = F.pureRecordContent(fr, ev);
+          var fbody = F.pureRecordText(fr, ev);
           if (fbody) { content = fbody; break; }
         }
       }
