@@ -1357,6 +1357,14 @@
     if (h.kind === 'form') {
       var box = C.$('fAlsoEvent'); if (box) box.checked = false;
       var s = C.$('fEventType'); if (s) s.disabled = true;
+      /* 1225-94: 심방교제록에서 심방일정을 고르면 그 일정에 체크된 부서원을 「심방 대상자」에 자동 체크 */
+      if (F.form && F.form.type === 'visit') {
+        var pickedNames = F.visitMemberNamesOf(evObj);
+        if (pickedNames.length) {
+          F.form.people = F.dedupePeople((F.form.people || []).concat(pickedNames));
+          F.renderPeopleBox();
+        }
+      }
       if (F.form && !F.form.id) {
         /* 1225-58(추가): 새 교제록에서 일정을 고르면 그 일정의 제목+교제내용을 기본값으로 채운다(비어 있거나 직전 자동값일 때만) */
         var type = F.form.type;
@@ -1462,6 +1470,14 @@
     F.form.eventId = linkedEv ? linkedEv.id : rawEventId;
     F.form.eventOrigId = id ? (linkedEv ? linkedEv.id : rawEventId) : '';
     F.form.linkPicking = false;
+    /* 1225-94: 연결된 심방일정에 체크된 부서원은 심방교제록 「심방 대상자」에 자동 체크 */
+    if (type === 'visit' && linkedEv) {
+      var evVisitNames = F.visitMemberNamesOf(linkedEv);
+      if (evVisitNames.length) {
+        initPeople = F.dedupePeople((initPeople || []).concat(evVisitNames));
+        F.form.people = F.dedupePeople((F.form.people || []).concat(evVisitNames));
+      }
+    }
     var baseDate = e && C.isYmd(e.date) ? e.date : (preset && C.isYmd(preset.date) ? preset.date : C.today());
     var basePlace = e ? (e.place || '') : (preset ? (preset.place || '') : '');
     var baseTitle = isOff53 ? baseOfficerType : (e ? (e.title || '') : (preset ? (preset.title || '') : ''));
@@ -1475,6 +1491,8 @@
       people: basePeople.slice(), peopleAdd: '', existingEventId: F.form.eventId || '', alsoEvent: false, eventTypeId: ''
     };
     F.form.snapshot = draft ? Object.assign({}, draft, { type: type, date: initDate, title: initTitle, officerType: initOfficerType, people: initPeople.slice(), existingEventId: F.form.eventId || '' }) : Object.assign({}, F.form.baseSnapshot);
+    /* 1225-94: 심방일정에서 자동 체크된 대상자는 저장 전까지 변경으로 치지 않는다(임시저장 오작동 방지) */
+    if (type === 'visit' && linkedEv && !draft) F.form.snapshot.people = initPeople.slice();
     /* 일정 카드에서 등록할 때만 종류 선택(부서/임원/심방) — 탭에서 직접 열면 그 탭 종류 그대로 */
     var typeSel = (!id && F.form.eventId)
       ? '<div class="form-grid"><label class="cfg-lab">교제록 종류<select class="input" id="fTypeSel" onchange="TG.fellowship.setFormType(this.value)">' +
@@ -2370,6 +2388,49 @@
     var body = F.deptBodyText(e);
     return body ? t + ' — ' + body : t;
   };
+  /* ---------------- 1225-94: 심방일정 ↔ 부서원 체크 연동 헬퍼 ----------------
+     · F.visitRoster(): 활성 부서원 [{ id, name: '이름b'|'이름s', plain: '이름' }] (출석부 순서 · b/s 표시명은 A.displayName 재사용)
+     · F.visitMemberIdsOf(ev): 일정에 체크된 부서원 id 배열 — ev.visitMemberIds 우선, 없으면(기존 데이터 호환) 제목의 부서원 이름에서 역추적
+     · F.visitMemberNamesOf(ev): 체크된 부서원 표시명 배열 ['박인혜s', '손탁안b'] (로스터 순서) */
+  F.visitRoster = function () {
+    var mem = (C.data && C.data.together_members) || {}, list = [];
+    for (var k in mem) {
+      if (!Object.prototype.hasOwnProperty.call(mem, k)) continue;
+      var m = mem[k]; if (!m || typeof m !== 'object' || m.active === false || !m.name) continue;
+      list.push(Object.assign({ id: k }, m));
+    }
+    if (C.attendance && C.attendance.sortByOrder) list = C.attendance.sortByOrder(list);
+    return list.map(function (m) {
+      var dn = (C.attendance && C.attendance.displayName) ? C.attendance.displayName(m) : String(m.name || '');
+      return { id: m.id, name: String(dn || '').trim(), plain: String(m.name || '').trim() };
+    }).filter(function (r) { return !!r.name; });
+  };
+  F.visitRosterIndex = function (roster) {
+    var byId = {}, byName = {};
+    (roster || F.visitRoster()).forEach(function (r) { byId[r.id] = r; byName[r.name] = r; if (r.plain) byName[r.plain] = r; });
+    return { byId: byId, byName: byName };
+  };
+  F.visitMemberIdsOf = function (ev) {
+    if (!ev || typeof ev !== 'object') return [];
+    var roster = F.visitRoster(), out = [];
+    if (Array.isArray(ev.visitMemberIds)) {
+      roster.forEach(function (r) { if (ev.visitMemberIds.indexOf(r.id) >= 0) out.push(r.id); });
+      return out;
+    }
+    /* 기존 데이터 호환: visitMemberIds 가 없는 심방일정은 제목의 부서원 이름 토큰에서 추정 */
+    var toks = String(ev.title || '').split(/[\s()（）\[\]{}·,，、/]+/);
+    roster.forEach(function (r) {
+      if (toks.indexOf(r.name) >= 0 || (r.plain && toks.indexOf(r.plain) >= 0)) out.push(r.id);
+    });
+    return out;
+  };
+  F.visitMemberNamesOf = function (ev) {
+    var ids = F.visitMemberIdsOf(ev);
+    if (!ids.length) return [];
+    var idx = F.visitRosterIndex(), out = [];
+    ids.forEach(function (id) { if (idx.byId[id] && out.indexOf(idx.byId[id].name) < 0) out.push(idx.byId[id].name); });
+    return out;
+  };
   F.visitPersonNames = function (e) {
     var out = [];
     if (e && Array.isArray(e.people)) e.people.forEach(function (p) {
@@ -2378,6 +2439,11 @@
     });
     if (!out.length && e && (typeof e.names === 'string' || typeof e.names2 === 'string')) {
       var ns = F.nameState(e.names, e.names2); out = ns.b.concat(ns.s);
+    }
+    /* 1225-94: 대상자가 비어 있으면 연결된 심방일정에 체크된 부서원을 대상자로 (일정이 최우선 · DB 무수정) */
+    if (!out.length && e && e.eventId) {
+      var lev = (C.data.together_events || {})[e.eventId];
+      if (lev && typeof lev === 'object') out = F.visitMemberNamesOf(lev);
     }
     return out;
   };
@@ -2561,9 +2627,11 @@
     return title ? (title + '\n' + fn) : fn;
   };
   F.autoRecordForEvent = function (ev, cls, me) {
+    /* 1225-94: 심방일정이면 체크된 부서원을 심방교제록 「심방 대상자(people)」로 자동 채운다 */
+    var visitNames = (cls && cls.type === 'visit' && ev) ? F.visitMemberNamesOf(ev) : [];
     var rec = {
       type: cls.type, date: ev.start, title: String(ev.title || ''), place: String(ev.place || ''),
-      body: F.autoBodyForEvent(ev, cls.type), people: [], photos: [],
+      body: F.autoBodyForEvent(ev, cls.type), people: visitNames, photos: [],
       author: (me && (me.name || me.id)) || '', authorKey: (me && me.key) || '',
       createdAt: Date.now(), eventId: ev.id || ''
     };
@@ -2632,7 +2700,14 @@
     var cls = F.classifyEvent(ev);
     var changedTo = '', kept = false, targetType = linked.type;
     if (cls && cls.type && cls.type !== linked.type) {
-      if (isAutoBody && !F.hasExtraContent(linked)) {
+      /* 1225-94: 심방일정 자동 채움(people)은 사용자가 쓴 내용으로 치지 않는다 — 종류 전환이 막히지 않게 */
+      var extraContent = F.hasExtraContent(linked);
+      if (extraContent && linked.type === 'visit' && prevEv) {
+        var pvNames = F.visitMemberNamesOf(prevEv);
+        var lpCur = F.dedupePeople(linked.people || []);
+        if (lpCur.length && lpCur.every(function (p) { return pvNames.indexOf(F.canonName(p)) >= 0; })) extraContent = false;
+      }
+      if (isAutoBody && !extraContent) {
         patches[fid + '/type'] = cls.type;
         if (cls.type === 'officer') {
           patches[fid + '/officerTypeId'] = cls.officerTypeId;
@@ -2653,6 +2728,19 @@
         if (normB(nextAuto) !== curBody) patches[fid + '/body'] = nextAuto;
       } else bodyKept = true;
     } else bodyKept = true;
+    /* 1225-94: 심방일정의 체크 부서원 → 연결된 심방교제록 「심방 대상자(people)」 동기화
+       · 일정이 최우선: 직전 일정이 넣은 이름은 걷어내고 새 체크 이름을 넣는다(직접 추가한 이름은 보존 · 중복 0) */
+    if (targetType === 'visit') {
+      var vNewNames = F.visitMemberNamesOf(ev);
+      var vPrevNames = prevEv ? F.visitMemberNamesOf(prevEv) : [];
+      var vHad = !!ev && (Array.isArray(ev.visitMemberIds) || vNewNames.length || vPrevNames.length);
+      if (vHad) {
+        var vCur = F.dedupePeople(linked.people || []);
+        var vKeep = vCur.filter(function (p) { return vPrevNames.indexOf(F.canonName(p)) < 0; });
+        var vMerged = F.dedupePeople(vKeep.concat(vNewNames));
+        if (JSON.stringify(vMerged) !== JSON.stringify(vCur)) patches[fid + '/people'] = vMerged;
+      }
+    }
     await C.db.patch('together_fellowship', patches);
     return { fid: fid, changedTo: changedTo, kept: kept, bodyKept: bodyKept };
   };

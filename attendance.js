@@ -383,14 +383,34 @@
     var target = A.displayName(m), plain = String(m.name || '').trim();
     var fel = (C.data && C.data.together_fellowship) || {};
     function hitName(s) { s = String(s || '').trim(); return !!s && (s === target || s === plain); }
-    var n = 0;
+    var n = 0, hitRec = {}, recByEvent = {};
     for (var k in fel) {
       var e = fel[k]; if (!e || e.type !== 'visit') continue;
+      if (e.eventId) { if (!recByEvent[e.eventId]) recByEvent[e.eventId] = []; recByEvent[e.eventId].push(k); }
       var hit = (Array.isArray(e.people) ? e.people : []).some(hitName);
       if (!hit && (typeof e.names === 'string' || typeof e.names2 === 'string')) {
         hit = (String(e.names || '') + ' ' + String(e.names2 || '')).split(/[\s,，、;]+/).some(hitName);
       }
-      if (hit) n++;
+      if (hit) { n++; hitRec[k] = true; }
+    }
+    /* 1225-94: 심방일정에서 체크한 부서원도 심방 간 것으로 집계
+       — 같은 일정에 연결된 심방교제록이 이미 셈했으면 중복 카운트 0 (연결은 eventId·fellowshipId 어느 쪽이든 인정) */
+    var F = C.fellowship, events = (C.data && C.data.together_events) || {};
+    if (F && F.visitMemberNamesOf && F.classifyEvent) {
+      for (var id in events) {
+        if (!Object.prototype.hasOwnProperty.call(events, id) || id.charAt(0) === '_') continue;
+        var ev = events[id];
+        if (!ev || typeof ev !== 'object' || Array.isArray(ev)) continue;
+        if (typeof ev.title !== 'string' || !C.isYmd(ev.start)) continue;
+        var cls = F.classifyEvent(ev);
+        if (!cls || cls.type !== 'visit') continue;
+        var names = F.visitMemberNamesOf(ev);
+        if (!names.length || !names.some(hitName)) continue;
+        var linkedRecs = recByEvent[id] ? recByEvent[id].slice() : [];
+        if (ev.fellowshipId && linkedRecs.indexOf(ev.fellowshipId) < 0) linkedRecs.push(ev.fellowshipId);
+        if (linkedRecs.some(function (rid) { return !!hitRec[rid]; })) continue;
+        n++;
+      }
     }
     return n;
   };

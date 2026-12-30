@@ -2396,6 +2396,14 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .ev-prefix-seg .seg-btn { padding: 7px 2px; font-size: 12.5px; }
 .ev-prefix-preview { margin: -2px 0 8px; font-size: 12px; color: #475569; line-height: 1.45; }
 .ev-prefix-preview b { color: #1d4ed8; font-weight: 700; }
+/* 1225-94: 일정 폼 심방 부서원 체크 영역 — 체크하면 제목 괄호에 (이름b, 이름s) 자동 반영 */
+.ev-visit-wrap { margin: 0 0 8px; padding: 8px 10px; border: 1.5px solid #fbcfe8; border-left: 4px solid #db2777; border-radius: 10px; background: #fdf2f8; }
+.ev-visit-wrap .flabel { margin-top: 0; font-size: 12.5px; font-weight: 700; color: #9d174d; }
+.ev-visit-box { margin: 4px 0; }
+.ev-visit-chips { gap: 5px; }
+.ev-visit-chip { font-size: 12.5px; padding: 4px 9px; min-height: 30px; }
+.ev-visit-count { margin-top: 4px; }
+.ev-visit-hint { margin-top: 2px; }
 /* 1225-61: 교제록 일정 연동 — 현재 연결 표시(📅 M/D (요일) 제목) · 교체·연동 해제 버튼 */
 .f-evlink-wrap { margin-top: 8px; }
 .f-evlink { border: 1.5px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 10px; background: #fff; padding: 8px 10px; min-width: 0; box-sizing: border-box; }

@@ -1289,8 +1289,104 @@
     return ({ dept: '부서교제', officer: '임원교제', visit: '부서심방' })[kind] || '';
   };
   E.prefixPlaceholder = function (kind) {
-    var ex = kind === 'visit' ? '김OO' : '동계준비';
-    return '추가글 (예: ' + ex + ') — 비워도 「' + E.prefixWord(kind) + '」로 저장';
+    if (kind === 'visit') return '추가 내용 (예: 김OO 가정) — 비워도 「부서심방」로 저장 · 체크한 부서원은 괄호로 자동 입력';
+    return '추가글 (예: 동계준비) — 비워도 「' + E.prefixWord(kind) + '」로 저장';
+  };
+  /* ---------------- 1225-94: 심방일정 ↔ 부서원 체크 연동 ----------------
+     · 머리말 「부서심방」 또는 일정 종류·제목이 심방 계열이면 부서원 체크 영역(#evVisitWrap) 표시
+     · 부서원을 체크하면 #evTitle(추가 내용)에 '(이름b, 이름s)' 로 자동 반영 — 기존 글은 보존, 괄호만 갱신(중복 괄호 0)
+     · 체크한 부서원 id 는 일정.visitMemberIds 로 저장 → 심방교제록 대상자·부서원 현황(심방 횟수)에 자동 반영 */
+  E.TITLE_HINT_DEFAULT = '머리말을 고르고 뒤에 추가글을 적어 주세요';
+  E.TITLE_HINT_VISIT = '추가 내용을 적거나 아래에서 심방한 부서원을 체크하세요 (체크한 이름은 괄호에 자동 반영)';
+  E.visitRoster = function () {
+    if (C.fellowship && C.fellowship.visitRoster) return C.fellowship.visitRoster();
+    return [];
+  };
+  E.isVisitForm = function () {
+    if (!E.form) return false;
+    if (E.form.prefixKind === 'visit') return true;
+    var sel = C.$('evType');
+    if (sel) {
+      var t = E.typeById(sel.value);
+      if (t && /심방/.test(t.name || '')) return true;
+    }
+    if (E.form.prefixKind === '') {
+      var inp = C.$('evTitle');
+      if (inp && /심방/.test(String(inp.value || ''))) return true;
+      if (E.form.id) {
+        var orig = (C.data.together_events || {})[E.form.id];
+        if (orig && /심방/.test(String(orig.title || ''))) return true;
+      }
+    }
+    return false;
+  };
+  E.visitBoxHtml = function () {
+    var roster = E.visitRoster();
+    var sel = (E.form && Array.isArray(E.form.visitMembers)) ? E.form.visitMembers : [];
+    if (!roster.length) return '<div class="muted small">등록된 부서원이 없습니다. 출석부 › 부서원 관리에서 추가해 주세요.</div>';
+    var F = C.fellowship;
+    return '<div class="people-chips ev-visit-chips">' + roster.map(function (r) {
+      var on = sel.indexOf(r.id) >= 0;
+      var cls = (F && F.personCls) ? F.personCls(r.name) : '';
+      return '<button type="button" class="person-toggle ev-visit-chip' + (on ? ' on' : '') + cls + '" data-vmid="' + C.esc(r.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="TG.events.toggleVisitMember(\'' + C.esc(r.id) + '\')">' + (on ? '✓ ' : '') + C.esc(r.name) + '</button>';
+    }).join('') + '</div><div class="muted small ev-visit-count">' + sel.length + '명 선택</div>';
+  };
+  E.renderVisitBox = function () {
+    var box = C.$('evVisitBox'); if (box) box.innerHTML = E.visitBoxHtml();
+  };
+  E.syncVisitWrap = function () {
+    if (typeof document === 'undefined') return;
+    var wrap = C.$('evVisitWrap'); if (!wrap) return;
+    var on = E.isVisitForm();
+    var hint = C.$('evTitleHint');
+    if (hint) hint.textContent = on ? E.TITLE_HINT_VISIT : E.TITLE_HINT_DEFAULT;
+    var was = wrap.style.display !== 'none';
+    wrap.style.display = on ? '' : 'none';
+    if (!on) return;
+    if (!was) E.renderVisitBox();
+    else { var cnt = wrap.querySelector('.ev-visit-count'); if (cnt) cnt.textContent = ((E.form && E.form.visitMembers) || []).length + '명 선택'; }
+  };
+  E.visitCheckedNames = function () {
+    var roster = E.visitRoster(), sel = (E.form && Array.isArray(E.form.visitMembers)) ? E.form.visitMembers : [], out = [];
+    roster.forEach(function (r) { if (sel.indexOf(r.id) >= 0 && out.indexOf(r.name) < 0) out.push(r.name); });
+    return out;
+  };
+  E.applyVisitMembersToTitle = function () {
+    var inp = C.$('evTitle'); if (!inp || !E.form) return;
+    var roster = E.visitRoster(), byName = {};
+    roster.forEach(function (r) { byName[r.name] = r.id; if (r.plain) byName[r.plain] = r.id; });
+    var checked = E.visitCheckedNames();
+    var raw = String(inp.value || '');
+    /* 1) 끝 괄호 '(…)' 안이 전부 부서원 이름이면 자동 영역 — 걷어내고 새로 붙인다(중복 괄호 방지) */
+    var manual = raw;
+    var m = /^(.*?)\s*[\(（]([^()（）]*)[\)）]\s*$/.exec(raw);
+    if (m) {
+      var inner = m[2].split(/\s*[,，、]\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
+      if (!inner.length || inner.every(function (t) { return !!byName[t.replace(/^[\(（\s]+|[\)）\s]+$/g, '')]; })) manual = m[1];
+    }
+    /* 2) 쉼표로 나눈 토큰 중 부서원 이름 토큰은 자동 영역으로 제거 */
+    var manualToks = manual.split(/\s*[,，、]\s*/).map(function (s) { return s.trim(); }).filter(function (t) {
+      if (!t) return false;
+      var clean = t.replace(/^[\(（\s]+|[\)）\s]+$/g, '');
+      return !byName[t] && !byName[clean];
+    });
+    var kind = E.form.prefixKind || '';
+    if (kind === 'visit') {
+      inp.value = manualToks.concat(checked).join(', ');
+    } else {
+      var base = manualToks.join(', ');
+      inp.value = checked.length ? ((base ? base + ' ' : '') + '(' + checked.join(', ') + ')') : base;
+    }
+    E.updatePrefixPreview();
+  };
+  E.toggleVisitMember = function (id) {
+    if (!E.form) return;
+    var list = Array.isArray(E.form.visitMembers) ? E.form.visitMembers.slice() : [];
+    var i = list.indexOf(id);
+    if (i >= 0) list.splice(i, 1); else list.push(id);
+    E.form.visitMembers = list;
+    E.applyVisitMembersToTitle();
+    E.renderVisitBox();
   };
   E.prefixSegHtml = function (kind) {
     kind = kind || '';
@@ -1327,6 +1423,7 @@
   };
   E.updatePrefixPreview = function () {
     E.syncAutoDistrict(true);
+    E.syncVisitWrap();
     var prev = C.$('evPrefixPreview'); if (!prev) return;
     var kind = (E.form && E.form.prefixKind) || '';
     var inp = C.$('evTitle');
@@ -1337,7 +1434,7 @@
   };
   /* 1225-79: 구역을 고르면(또는 제목에 'N구역'이 들어오면) 구역 칸 자동 채움 · 일정 종류 기본값을 「교회」로 자동 지정.
      사용자가 종류를 직접 바꾸면(_typeManual) 덮어쓰지 않는다. */
-  E.onTypeChange = function () { E._typeManual = true; };
+  E.onTypeChange = function () { E._typeManual = true; E.syncVisitWrap(); };
   E.onDistrictChange = function () {
     var d = E.normDistrict(C.val('evDistrict'));
     if (d) E._typeManual = false;
@@ -1401,9 +1498,13 @@
     /* 복사본은 원본의 교제록 연결을 물려받지 않는다(preset으로 넘어온 연결만 저장) */
     var linkedF = (!isCopy && id) ? E.linkedFellowship(Object.assign({ id: id }, src || {}))
       : ((preset && preset.fellowshipId) ? E.linkedFellowship({ id: null, fellowshipId: preset.fellowshipId }) : null);
+    /* 1225-94: 심방 부서원 체크 초기값 — 저장된 visitMemberIds 우선, 없으면(기존 데이터) 제목의 부서원 이름에서 추정 */
+    var initVisitIds = src ? ((C.fellowship && C.fellowship.visitMemberIdsOf) ? C.fellowship.visitMemberIdsOf(src) : [])
+      : ((preset && Array.isArray(preset.visitMemberIds)) ? preset.visitMemberIds.slice() : []);
     E.form = {
       id: isCopy ? null : (id || null), copyFrom: copyFrom || null, checklist: checklist,
       fellowshipId: linkedF ? linkedF.id : ((preset && preset.fellowshipId) || null), prefixKind: initPrefix,
+      visitMembers: initVisitIds.slice(),
       ref: (!isCopy && id) ? ('event:' + id) : null,
       baseUpdatedAt: (!isCopy && id && src) ? Number(src.updatedAt || 0) : 0
     };
@@ -1424,10 +1525,16 @@
       '<label class="cfg-lab">시간 (선택)<input class="input" id="evTime" type="time" value="' + C.esc(initTime) + '"></label>' +
       districtSel +
       '</div>' +
-      '<label class="flabel" for="evTitle">제목 <span class="muted small">머리말을 고르고 뒤에 추가글을 적어 주세요</span></label>' +
+      '<label class="flabel" for="evTitle">제목 <span class="muted small" id="evTitleHint">머리말을 고르고 뒤에 추가글을 적어 주세요</span></label>' +
       E.prefixSegHtml(initPrefix) +
       '<input class="input" id="evTitle" type="text" placeholder="' + C.esc(initPrefix ? E.prefixPlaceholder(initPrefix) : '예: 청년회 겨울 수련회') + '" value="' + C.esc(title) + '" oninput="TG.events.updatePrefixPreview()">' +
       '<div class="ev-prefix-preview" id="evPrefixPreview"' + (initPrefix ? '' : ' style="display:none"') + '>' + (initPrefix ? ('저장 제목: <b>' + C.esc(E.composeTitle(initPrefix, title)) + '</b>') : '') + '</div>' +
+      /* 1225-94: 심방일정 — 부서원 체크 영역 (체크하면 위 추가 내용 괄호에 (이름b, 이름s) 자동 반영) */
+      '<div class="ev-visit-wrap" id="evVisitWrap"' + (initPrefix === 'visit' ? '' : ' style="display:none"') + '>' +
+      '<div class="flabel">❤️ 심방 부서원 <span class="muted small">체크하면 제목 괄호에 (이름b, 이름s)로 자동 반영</span></div>' +
+      '<div id="evVisitBox" class="ev-visit-box">' + E.visitBoxHtml() + '</div>' +
+      '<div class="foot-note ev-visit-hint">체크한 부서원은 심방교제록 「심방 대상자」에 자동으로 체크되고, 출석부 부서원 현황의 심방 횟수에도 반영됩니다.</div>' +
+      '</div>' +
       /* 1225-58(추가) → 1225-67: 제목 바로 아래 교제 내용(fellowshipNote) — 머리말이 「부서교제」일 때만 표시(나머지는 숨김)
          부서교제록 「교제 내용」(#fpContent)과 양방향 연동 — 달력·일정 카드·월간교제록에는 표시하지 않는다 */
       '<div id="evFellowshipNoteWrap" class="ev-fnote-wrap"' + (initPrefix === 'dept' ? '' : ' style="display:none"') + '>' +
@@ -1511,6 +1618,17 @@
       /* 1225-60 → 1225-64: 머리말 칩 + 추가글 → 저장 제목 '<머리말> (<추가글>)' 괄호 형식 (없음이면 입력 제목 그대로) */
       var prefixKind = (E.form && E.form.prefixKind) || '';
       if (['dept', 'officer', 'visit'].indexOf(prefixKind) < 0) prefixKind = '';
+      /* 1225-94: 심방일정 — 체크한 부서원이 있으면 저장 직전 제목 괄호에 (이름b, 이름s) 를 한 번 더 맞춰 둔다 */
+      if (E.isVisitForm() && E.form && Array.isArray(E.form.visitMembers)) { E.applyVisitMembersToTitle(); rawTitle = C.val('evTitle'); }
+      var visitMode = E.isVisitForm();
+      var origVisitEv = (E.form && E.form.id) ? ((C.data.together_events || {})[E.form.id] || null) : null;
+      var visitMemberIds = null;
+      if (visitMode) {
+        var vSel = ((E.form && E.form.visitMembers) || []).slice();
+        visitMemberIds = E.visitRoster().filter(function (r) { return vSel.indexOf(r.id) >= 0; }).map(function (r) { return r.id; });
+      } else if (origVisitEv && Array.isArray(origVisitEv.visitMemberIds)) {
+        visitMemberIds = origVisitEv.visitMemberIds.slice();
+      }
       var title = prefixKind ? E.composeTitle(prefixKind, rawTitle) : rawTitle;
       var time = C.val('evTime'), place = C.val('evPlace'), note = C.val('evNote');
       /* 1225-62 → 1225-67: 교제 내용(fellowshipNote)은 부서교제(dept)일 때만 입력·저장 — 다른 머리말은 기존 DB 값 보존(숨김만) */
@@ -1589,13 +1707,16 @@
         };
         if (fellowshipId) patch.fellowshipId = fellowshipId;
         if (district || (prevEvForBackup && prevEvForBackup.district)) patch.district = district;
+        /* 1225-94: 체크한 심방 부서원 id 저장 (심방 계열이 아니면 기존값 보존) */
+        if (Array.isArray(visitMemberIds)) patch.visitMemberIds = visitMemberIds;
         await C.db.patch(E.PATH + '/' + id, patch);
         if (C.history) await C.history.log('event', id, 'update', title, prevEvForBackup || oldEv, Object.assign({}, prevEvForBackup || oldEv || {}, patch));
         /* 1225-58: 연결된 교제록은 날짜·제목·장소(·자동 본문)만 평탄 multi-path PATCH로 동기화(본문·참석자·사진·officerType 보존) */
         var syncKept = false, syncMoved = '', syncFailed = false, syncBodyKept = false;
         if (linkedBefore && C.fellowship && C.fellowship.syncLinkedRecord) {
           try {
-            var probe = { id: id, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind, district: district };
+            var probe = { id: id, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind, district: district,
+              visitMemberIds: Array.isArray(visitMemberIds) ? visitMemberIds : undefined };
             var sr = await C.fellowship.syncLinkedRecord(linkedBefore, probe, me, oldEv);
             if (sr && sr.kept) syncKept = true;
             if (sr && sr.changedTo) syncMoved = sr.changedTo;
@@ -1615,6 +1736,7 @@
         };
         if (fellowshipId) rec.fellowshipId = fellowshipId;
         if (district) rec.district = district;
+        if (Array.isArray(visitMemberIds)) rec.visitMemberIds = visitMemberIds;
         var key = await C.db.post(E.PATH, rec);
         savedId = key;
         if (key && C.history) await C.history.log('event', key, 'create', rec.title || title, null, rec);
@@ -1625,8 +1747,12 @@
             if (!key) throw new Error('일정 키를 받지 못했습니다.');
             /* 1225-88: 부서교제록 교제 내용(body)은 일정 교제내용(fellowshipNote)과 동일 — 함께 등록에서도 바로 같은 값으로 */
             var alsoBody = (fellowshipType === 'dept') ? fellowshipNote : note;
+            var alsoPeople = [];
+            if (fellowshipType === 'visit' && C.fellowship && C.fellowship.visitMemberNamesOf) {
+              alsoPeople = C.fellowship.visitMemberNamesOf({ title: title, visitMemberIds: Array.isArray(visitMemberIds) ? visitMemberIds : undefined });
+            }
             var alsoRec = {
-              type: fellowshipType, date: start, title: title, people: [], place: place, body: alsoBody,
+              type: fellowshipType, date: start, title: title, people: alsoPeople, place: place, body: alsoBody,
               author: me.name || me.id, authorKey: me.key, createdAt: Date.now(), eventId: key
             };
             var alsoFid = await C.db.post('together_fellowship', alsoRec);
@@ -1637,7 +1763,8 @@
         } else if (key && !fellowshipId && C.fellowship && C.fellowship.classifyEvent) {
           /* 1225-58: 동행부 교제 일정이면 분류에 맞는 교제록에 eventId 연결 기록 자동 생성(본문=제목+교제내용) */
           try {
-            var autoEv = { id: key, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind, district: district };
+            var autoEv = { id: key, title: title, typeId: typeId, start: start, end: (end && end !== start) ? end : '', time: time, place: place, note: note, fellowshipNote: fellowshipNote, fellowshipKind: prefixKind, district: district,
+              visitMemberIds: Array.isArray(visitMemberIds) ? visitMemberIds : undefined };
             autoCls = C.fellowship.classifyEvent(autoEv);
             if (autoCls) autoRes = await C.fellowship.createAutoRecordForEvent(autoEv, autoCls, me);
           } catch (err) { alsoErr = err; }
