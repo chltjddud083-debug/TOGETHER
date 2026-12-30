@@ -2738,11 +2738,11 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 }
 
 /* ===== 1225-91: 출석체크 날짜 잠금(미래 날짜 · 오래된 날짜 🔒 잠금 풀기) ===== */
-.att-lock-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; margin: 6px 0 4px; padding: 8px 10px; border-radius: 10px; font-size: 12.5px; line-height: 1.45; }
+.att-lock-banner { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 6px 8px; margin: 6px 0 4px; padding: 8px 10px; border-radius: 10px; font-size: 12.5px; line-height: 1.45; }
 .att-lock-banner.future { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
 .att-lock-banner.old { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; }
 .att-lock-banner.unlocked { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
-.att-lock-banner .att-lock-tx { flex: 1 1 180px; min-width: 0; }
+.att-lock-banner .att-lock-tx { flex: 1 1 180px; min-width: 0; display: inline; }
 .att-lock-banner .btn { flex: none; min-height: 32px; padding: 5px 10px; font-size: 12.5px; }
 .att-btn[disabled], .att-date-locked .att-btn[disabled] { opacity: .45; cursor: not-allowed; filter: grayscale(.4); background: #f1f5f9; color: #94a3b8; }
 .att-btn[disabled].on { opacity: .6; }
@@ -2761,4 +2761,37 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
   .up-pin { padding: 10px 12px 2px; }
   .up-pin-title { font-size: 16.5px; }
   .up-pin-meta { font-size: 12.5px; }
+}
+
+/* ===== 1225-92: 교제록 본문 삼성 노트 스타일 편집 툴바(굵게·기울임·밑줄·글자색·형광펜·크기·목록·체크박스·구분선·실행 취소/다시 실행·이모티콘) ===== */
+.rt-toolbar { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; padding: 5px 6px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; max-width: 100%; overflow: hidden; }
+.rt-row { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 1px; min-width: 0; }
+.rt-row::-webkit-scrollbar { display: none; }
+.rt-btn { flex: 0 0 auto; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid #dbe2ea; border-radius: 8px; background: #fff; color: #334155; font-size: 13px; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.rt-btn:active { background: #e0edff; border-color: #93c5fd; }
+.rt-btn.rt-txt { font-size: 12px; font-weight: 600; padding: 0 9px; }
+.rt-btn.rt-emoji { font-size: 16px; font-weight: 400; padding: 0 4px; min-width: 32px; }
+.rt-sep { flex: 0 0 auto; width: 1px; height: 20px; margin: 0 2px; background: #e2e8f0; }
+.rt-lab { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: #64748b; padding: 0 1px; letter-spacing: -.2px; }
+.rt-swatch { flex: 0 0 auto; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid #cbd5e1; background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.rt-swatch::after { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--sw, #1e293b); }
+.rt-swatch.rt-hl::after { border-radius: 5px; border: 1px solid rgba(15,23,42,.12); }
+.rt-swatch:active { transform: scale(.94); }
+.rt-editor { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; cursor: text; }
+.rt-editor[contenteditable="false"], .rt-readonly { cursor: default; }
+.rt-editor:empty::before { content: attr(data-placeholder); color: #94a3b8; pointer-events: none; }
+.rt-rich { white-space: normal; }
+.rt-editor ul, .rt-rich ul { list-style: disc; margin: 4px 0; padding-left: 1.35em; }
+.rt-editor ol, .rt-rich ol { list-style: decimal; margin: 4px 0; padding-left: 1.55em; }
+.rt-editor li, .rt-rich li { margin: 1px 0; }
+.rt-editor hr, .rt-rich hr { border: none; border-top: 1px solid currentColor; opacity: .35; margin: 8px 0; }
+.rt-editor blockquote, .rt-rich blockquote { margin: 4px 0; padding-left: 8px; border-left: 3px solid #cbd5e1; }
+.rt-editor b, .rt-editor strong, .rt-rich b, .rt-rich strong { font-weight: 800; }
+.fcard-body.rt-rich { white-space: normal; }
+.fp-bd.rt-rich { white-space: normal; }
+#fBody.rt-editor { overflow-y: auto; }
+#fpContent.rt-editor { overflow-y: auto; }
+@media screen and (min-width: 768px) {
+  .rt-btn { min-width: 34px; height: 34px; }
+  .rt-swatch { width: 32px; height: 32px; }
 }

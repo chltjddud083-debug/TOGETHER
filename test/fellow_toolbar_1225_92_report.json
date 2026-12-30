@@ -1,0 +1,331 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-92 (1225-92)"
+    },
+    {
+      "ok": true,
+      "msg": "390 #fBody — contenteditable 리치 편집기(DIV.rt-editor)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기존 평문 교제록 → 줄바꿈 그대로 편집기 표시(서식 태그 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 버튼 38개 — 글자색 6·형광펜 5·크기 3·이모티콘 15"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 — B·I·U·목록·번호·체크박스·구분선·↩·↪"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바가 본문 입력칸 바로 위 (559 ≤ 565)"
+    },
+    {
+      "ok": true,
+      "msg": "390 모바일 #fBody 높이 280px · 폭 358px (1225-91 최소 280px 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "390 교제록 폼(툴바 포함) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 선택: «첫 줄»"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 B 클릭 → 굵게 <b>첫 줄</b>"
+    },
+    {
+      "ok": true,
+      "msg": "390 굵게 표시 fontWeight 800"
+    },
+    {
+      "ok": true,
+      "msg": "390 선택: «나눔»"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 형광펜 → background-color 적용"
+    },
+    {
+      "ok": true,
+      "msg": "390 형광펜 배경색 rgb(254, 240, 138)"
+    },
+    {
+      "ok": true,
+      "msg": "390 선택: «둘째»"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 글자색 빨강 → dc2626 적용"
+    },
+    {
+      "ok": true,
+      "msg": "390 글자색 표시 rgb(220, 38, 38)"
+    },
+    {
+      "ok": true,
+      "msg": "390 선택(재): «둘째»"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 글자 크기 «크게» → font-size 1.25em"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 이모티콘 🙏 삽입"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 ☐ 체크박스 삽입"
+    },
+    {
+      "ok": true,
+      "msg": "390 ☐ 글자 클릭 → ☑ 토글"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 구분선 → <hr> 삽입"
+    },
+    {
+      "ok": true,
+      "msg": "390 편집기 안 구분선 요소 1개"
+    },
+    {
+      "ok": true,
+      "msg": "390 ↩ 실행 취소 → 편집 내용 되돌림"
+    },
+    {
+      "ok": true,
+      "msg": "390 ↪ 다시 실행 → 되돌린 내용 복구"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장 → rec92_v.body 에 굵게 <b> 포함"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장 body — 형광펜·글자색·글자크기 서식 HTML"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장 body — 구분선 <hr>·☑·🙏 포함"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장 body — 위험 태그·속성 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장 시 DB 쓰기 발생(교제록 패치)"
+    },
+    {
+      "ok": true,
+      "msg": "390 펼침 카드 본문 .fcard-body.rt-rich (white-space normal)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드에 굵게 표시 (fontWeight 800)"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드에 형광펜 표시 (rgb(254, 240, 138))"
+    },
+    {
+      "ok": true,
+      "msg": "390 카드에 구분선·☑·🙏 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 리치 카드 펼침 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장된 리치 교제록(rec92_vr) 카드 — 굵게·☐ 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 공유 문구 — HTML 태그 0 (평문)"
+    },
+    {
+      "ok": true,
+      "msg": "390 공유 문구 — 본문 글자·이모티콘 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 공유 문구 — 구분선 ──────── · 체크박스 ☑"
+    },
+    {
+      "ok": true,
+      "msg": "390 공유 문구 — 딥링크 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 공유 클릭 DB 쓰기 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 평문 임원교제록 → 편집기 줄바꿈 그대로(태그 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 평문 교제록 수정 저장 — body 평문 그대로(태그·손실 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 • 글머리 기호 → <ul><li>"
+    },
+    {
+      "ok": true,
+      "msg": "390 툴바 1. 번호 목록 → <ol><li>"
+    },
+    {
+      "ok": true,
+      "msg": "390 #fpContent — contenteditable 리치 편집기"
+    },
+    {
+      "ok": true,
+      "msg": "390 #fpContentToolbar 38버튼 · 편집기 바로 위"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장된 리치 부서교제록 → 편집기에 서식 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 모바일 #fpContent 높이 280px (최소 280px 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "390 포스터 미리보기 — 리치 서식(굵게·목록) 그대로 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제록 포스터(툴바 포함) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 선택: «형광»"
+    },
+    {
+      "ok": true,
+      "msg": "390 포스터 미리보기 실시간 갱신 — 하늘색 형광펜"
+    },
+    {
+      "ok": true,
+      "msg": "390 포스터 저장 → body 에 서식 HTML(굵게·형광펜·목록)"
+    },
+    {
+      "ok": true,
+      "msg": "390 포스터 저장 body — 위험 태그 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 「교제 내용」 동기화 — 태그 없는 평문(«• 첫째 나눔» · ☐)"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제록 카드 포스터 — 리치 서식 그대로 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 부서교제록 카드(리치 포스터) 가로 넘침 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 평문 부서교제록 — 편집기에 본문만(옛 자동 헤더 줄 제거)"
+    },
+    {
+      "ok": true,
+      "msg": "390 평문 부서교제록 — 서식 태그 0 · 미리보기 평문 그대로"
+    },
+    {
+      "ok": true,
+      "msg": "360 #fBody 높이 280px · 폭 328px"
+    },
+    {
+      "ok": true,
+      "msg": "360 교제록 폼(툴바) 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 툴바는 칸 안에서 가로 스크롤(페이지 넘침 0 · rows [{\"sw\":774,\"cw\":314},{\"sw\":788,\"cw\":314}])"
+    },
+    {
+      "ok": true,
+      "msg": "360 부서교제록 포스터 — 편집기 280px · 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 PC 교제록 폼 모달 폭 920px (≥860)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 PC #fBody 높이 380px · 폭 876px (최소 380px · min-height 380px)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 PC 교제록 폼(툴바) 가로 넘침 없음 (1280 ≤ 1280)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 PC 툴바 2줄 모두 가로 스크롤 없이 한 줄에 표시"
+    },
+    {
+      "ok": true,
+      "msg": "1280 PC 포스터 패널 1240px (≥1200)"
+    },
+    {
+      "ok": true,
+      "msg": "1280 PC #fpContent 높이 380px · 폭 599px"
+    },
+    {
+      "ok": true,
+      "msg": "1280 PC 포스터 가로 넘침 없음 · 미리보기 리치 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 미래 날짜 잠금 배너 — 문장이 span.att-lock-tx 하나로 묶임"
+    },
+    {
+      "ok": true,
+      "msg": "390 잠금 배너 justify-content flex-start · 문장 한 흐름 (jc flow-start)"
+    },
+    {
+      "ok": true,
+      "msg": "390 잠금 배너 높이 54px · 2줄 (좌우로 벌어지지 않음)"
+    },
+    {
+      "ok": true,
+      "msg": "390 출석체크(미래 날짜 잠금 배너) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "390 실제 Firebase 요청 0건 (0)"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/fellow_toolbar_1225_92_390.png",
+    "test/shots/fellow_rich_card_1225_92_390.png",
+    "test/shots/fellow_poster_toolbar_1225_92_390.png",
+    "test/shots/fellow_toolbar_pc_1225_92_1280.png",
+    "test/shots/fellow_poster_pc_1225_92_1280.png",
+    "test/shots/att_lock_future_1225_92_390.png"
+  ],
+  "realFb": [],
+  "summary": {
+    "passed": 78,
+    "failed": 0,
+    "total": 78
+  }
+}

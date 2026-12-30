@@ -253,6 +253,8 @@
     if (field === 'gender') return v === 'b' ? '형제' : (v === 's' ? '자매' : String(v));
     if (field === 'type' && scope === 'accounting') return v === 'expense' ? '지출' : '수입';
     if (field === 'active') return v ? '활성' : '비활성';
+    /* 1225-92: 교제록 본문이 리치 HTML 이면 변경 이력에는 태그 없이 깔끔한 평문으로 보여 준다 */
+    if (scope === 'fellowship' && field === 'body' && C.rich && C.rich.isRich(v)) return C.rich.toText(v);
     return String(v);
   };
   D._historyEntries = function () {
