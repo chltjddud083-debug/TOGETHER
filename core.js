@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-90';
+  C.VERSION = '1225-91';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -43,7 +43,7 @@ window.TG = window.TG || {};
   C.link = (function () {
     var L = {};
     L.BASE = C.LINK_BASE;
-    L.PARAM_ORDER = ['tab', 'subtab', 'open', 'date', 'session', 'event'];
+    L.PARAM_ORDER = ['tab', 'subtab', 'open', 'date', 'session', 'event', 'fellow'];
     /* 공유/딥링크 URL 하나로 만들기 — 빈 값은 빼고, 알려진 키를 먼저 고정 순서로 붙인다 */
     L.build = function (params, base) {
       var b = base || L.BASE, p = params || {}, keys = [], k, i;
@@ -63,6 +63,12 @@ window.TG = window.TG || {};
     };
     /* 일정카드 공유 링크: https://…/TOGETHER/?event=<id> */
     L.event = function (id) { return L.build({ event: String(id == null ? '' : id) }); };
+    /* 1225-91: 교제록 카드 공유 링크: https://…/TOGETHER/?tab=fellowship&subtab=<dept|officer|visit>&fellow=<id>
+       열면 교제록 해당 서브탭으로 이동해 그 카드를 자동 펼침·스크롤한다. */
+    L.fellowship = function (id, type) {
+      var t = ['dept', 'officer', 'visit'].indexOf(type) >= 0 ? type : '';
+      return L.build({ tab: 'fellowship', subtab: t, fellow: String(id == null ? '' : id) });
+    };
     /* 인앱 브라우저 판별 — ''이면 일반 브라우저(Chrome·Safari 등)
        카톡·카카오스토리·네이버·다음·인스타·페북(메신저)·밴드·라인·텔레그램·틱톡·스냅챗·왓츠앱·X·링크드인·핀터레스트·안드로이드 웹뷰('; wv') */
     L.detectInapp = function (ua) {

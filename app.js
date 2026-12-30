@@ -125,9 +125,10 @@
     return false;
   };
 
-  /* ---------------- 알림 · 공유 딥링크: ?tab=…&subtab=…&open=…&date=…&session=…&event=… ---------------- */
-  G.DEEP_KEYS = ['tab', 'subtab', 'open', 'date', 'session', 'event'];
+  /* ---------------- 알림 · 공유 딥링크: ?tab=…&subtab=…&open=…&date=…&session=…&event=…&fellow=… ---------------- */
+  G.DEEP_KEYS = ['tab', 'subtab', 'open', 'date', 'session', 'event', 'fellow'];
   G.pendingEvent = '';
+  G.pendingFellow = '';
   G.readQuery = function () {
     try {
       if (!window.URLSearchParams || !location.search) return null;
@@ -155,8 +156,16 @@
     G.clearQuery();
     /* 1225-79: 일정카드 공유 링크 (?event=<id>) → 교제록 › 일정 탭으로 이동해 해당 일정 카드 펼침 */
     if (data.event) {
+      G.pendingFellow = '';
       G.pendingEvent = String(data.event);
       G.openEventDeepLink(G.pendingEvent);
+      return true;
+    }
+    /* 1225-91: 교제록 카드 공유 링크 (?tab=fellowship&subtab=<type>&fellow=<id>) → 해당 교제록 서브탭·카드 펼침·스크롤 */
+    if (data.fellow) {
+      G.pendingEvent = '';
+      G.pendingFellow = String(data.fellow);
+      G.openFellowDeepLink(G.pendingFellow, data.subtab || '');
       return true;
     }
     var tab = data.tab;
@@ -203,10 +212,32 @@
     var okOpen = (C.events && C.events.openCardFromAnywhere) ? C.events.openCardFromAnywhere(id) : false;
     return !!okOpen;
   };
+  /* 1225-91: ?fellow=<id> — 로그인·데이터 로드 완료 후 해당 교제록 카드(dept/officer/visit)를 펼쳐 스크롤한다.
+     캐시에 없고 서버 로드 전이면 pendingFellow 로 기다렸다가 db.load 뒤 resumeDeepLink 에서 다시 시도. */
+  G.openFellowDeepLink = function (id, subtab) {
+    id = String(id || '');
+    if (!id) return false;
+    var raw = (C.data && C.data.together_fellowship) ? C.data.together_fellowship[id] : null;
+    var exists = !!raw && typeof raw === 'object' && !Array.isArray(raw) && ['dept', 'officer', 'visit'].indexOf(raw.type) >= 0;
+    if (!exists) {
+      if (!C.dataLoaded) return false;
+      G.pendingFellow = '';
+      C.ui.tab = 'fellowship';
+      if (['dept', 'officer', 'visit'].indexOf(subtab) >= 0) C.ui.fellowshipType = subtab;
+      if (C.saveRoute) C.saveRoute();
+      G.go('fellowship');
+      C.toast('교제록을 찾을 수 없습니다. 삭제되었거나 잘못된 링크입니다.', 'info');
+      return false;
+    }
+    G.pendingFellow = '';
+    var okOpen = (C.fellowship && C.fellowship.goToCard) ? C.fellowship.goToCard(id) : false;
+    return !!okOpen;
+  };
   G.resumeDeepLink = function () {
-    if (!G.pendingEvent) return false;
     if (!C.auth || !C.auth.me || !C.auth.me()) return false;
-    return G.openEventDeepLink(G.pendingEvent);
+    if (G.pendingEvent) return G.openEventDeepLink(G.pendingEvent);
+    if (G.pendingFellow) return G.openFellowDeepLink(G.pendingFellow);
+    return false;
   };
 
   /* 1225-81: 인앱 브라우저(카톡·카카오스토리·네이버·다음·인스타·페북·밴드·라인·텔레그램·틱톡·스냅챗·왓츠앱·X·링크드인·핀터레스트·일반 웹뷰)에서 공유 링크를 열면
@@ -330,6 +361,7 @@
 
   G.go = function (tab) {
     var changed = C.ui.tab !== tab;
+    if (changed && C.attendance && C.attendance.relockDates) { try { C.attendance.relockDates(); } catch (eRL) {} }
     C.ui.tab = tab;
     C.saveRoute();
     C.closeModal();
@@ -348,6 +380,7 @@
      (딥링크 ?tab=…&subtab=… / ?event=… 는 G.deepLink → G.go 로 직접 이동해 이 초기화를 거치지 않는다) */
   G.navTab = function (tab) {
     if (['home', 'mission', 'fellowship', 'meeting', 'accounting', 'admin'].indexOf(tab) < 0) tab = 'home';
+    if (tab === 'meeting' && C.attendance && C.attendance.relockDates) { try { C.attendance.relockDates(); } catch (eRL2) {} }
     if (C.resetSubtab) C.resetSubtab(tab);
     var same = C.ui.tab === tab;
     if (same) {
@@ -560,7 +593,21 @@
       var nearEn = Ev.endsOn(near);
       var nearDt = (+near.start.slice(5, 7)) + '/' + (+near.start.slice(8, 10)) + '(' + C.DOW[C.dow(near.start)] + ')' +
         ((nearEn && nearEn !== near.start) ? '~' + (+nearEn.slice(5, 7)) + '/' + (+nearEn.slice(8, 10)) : '');
+      /* 1225-91: 홈 상단 고정 카드 — 가장 가까운 다가오는 일정(오늘·내일 포함)은 접혀 있어도 항상 보인다 */
+      var nearTy = Ev.typeOf(near);
+      var nearPlace = String(near.place || '').trim();
+      var pinHtml = '<div class="up-pin" id="homeUpPin" data-eid="' + C.esc(near.id) + '">' +
+        '<button type="button" class="up-pin-main" id="homeUpPinBtn" aria-label="가장 가까운 일정 열기: ' + C.esc(Ev.displayTitle ? Ev.displayTitle(near) : (near.title || '')) + '" onclick="TG.events.openFromHome(\'' + Ev.jsq(near.id) + '\')">' +
+          '<span class="up-pin-top"><span class="up-pin-badge">📌 가장 가까운 일정</span>' +
+            '<span class="up-pin-type"><i class="up-dot" style="background:' + C.esc(nearTy.color) + '"></i>' + C.esc(nearTy.name) + '</span>' +
+            (nearSb ? '<span class="up-dd up-' + nearSb.cls + '">' + C.esc(nearSb.text) + '</span>' : '') +
+          '</span>' +
+          '<span class="up-pin-title">' + C.esc(Ev.displayTitle ? Ev.displayTitle(near) : (near.title || '(제목 없음)')) + '</span>' +
+          '<span class="up-pin-meta">📅 ' + C.fmtShort(near.start) + (nearEn && nearEn !== near.start ? ' ~ ' + C.fmtShort(nearEn) : '') + (near.time ? ' · ⏰ ' + C.esc(near.time) : '') + (nearPlace ? ' · 📍 ' + C.esc(nearPlace) : '') + '</span>' +
+        '</button>' +
+        '</div>';
       upCard = '<div class="card home-upcoming" id="homeUpcomingEvents" data-open="' + (upOpen ? '1' : '0') + '">' +
+        pinHtml +
         '<button type="button" class="up-sum" id="homeUpSum" aria-expanded="' + (upOpen ? 'true' : 'false') + '" aria-controls="homeUpBody" onclick="TG.home.toggleUpcoming()">' +
           '<span class="up-sum-main">' +
             '<span class="up-sum-title">📅 다가오는 일정 <span class="up-range">2주</span> · ' + upList.length + '건</span>' +

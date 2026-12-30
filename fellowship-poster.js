@@ -561,9 +561,10 @@
     s5.box.appendChild(lab('사진 설명 (선택)', capInp, '', '포스터 사진 아래 설명'));
     s5.box.appendChild(el('p', 'fp-hint', '사진은 작게 압축해 함께 저장돼요 (최대 4장)')).id = 'fpPhotoHint';
 
-    /* ---------- 6) 교제 내용 (기존 교제록 body 와 같은 칸 · 1225-88: 날짜·제목 첫 줄 자동 삽입 제거, 일정 교제내용과 동일) ---------- */
+    /* ---------- 6) 교제 내용 (기존 교제록 body 와 같은 칸 · 1225-88: 날짜·제목 첫 줄 자동 삽입 제거, 일정 교제내용과 동일)
+       1225-91: 본문 칸 확대(rows 4→10 · CSS min-height) + 입력에 따라 자동 확장 */
     var s6 = fs('교제 내용', '포스터 교제 내용'); grpPoster.appendChild(s6.box);
-    var contentInp = area('fpContent', e0.content || '', '예: 말씀 후 부서별로 나눠 한 주간 은혜를 나눴어요.', 4);
+    var contentInp = area('fpContent', e0.content || '', '예: 말씀 후 부서별로 나눠 한 주간 은혜를 나눴어요.', 10);
     s6.box.appendChild(contentInp);
     if (unified) {
       var contentHint = el('p', 'fp-hint fp-content-hint', '일정 「교제 내용」과 양방향 연동돼요. 여기서 고치면 일정에도 그대로 들어가요.', 'fpContentHint');
@@ -911,6 +912,11 @@
 
     formCol.addEventListener('input', render);
     formCol.addEventListener('change', render);
+    /* 1225-91: 교제 내용 칸 자동 확장 (입력할 때마다 F.autoGrow) */
+    if (contentInp.addEventListener) contentInp.addEventListener('input', function () {
+      if (C.fellowship && C.fellowship.autoGrow) C.fellowship.autoGrow(contentInp);
+    });
+    function growContent() { if (C.fellowship && C.fellowship.autoGrow) C.fellowship.autoGrow(contentInp); }
 
     /* 닫기 — TG.pushLayer 등록: 뒤로가기(popstate)면 포스터만 닫힌다 */
     var closed = false, savedOk = false;
@@ -943,6 +949,8 @@
 
     render();
     syncPhotos();
+    growContent();
+    if (typeof window !== 'undefined' && window.requestAnimationFrame) window.requestAnimationFrame(growContent);
     /* 1225-50: 새 기록은 기본 날짜 출석부 참석자를 처음부터 자동 등록, 기존 글은 열자마자 덮어쓰지 않고 날짜 변경·출석부 불러오기 때만 연동 */
     if (unified && opt.attendanceFor) {
       dateInp.addEventListener('change', syncAttOnDate);
