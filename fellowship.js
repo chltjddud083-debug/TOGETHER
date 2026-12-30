@@ -692,13 +692,34 @@
       F.renderCurrent();
     } catch (err) { if (!err.code) C.toast(err.message || '오류', 'error'); }
   };
+  /* 1225-88: 연결된 일정카드로 바로 넘기지 않고 한 번 더 확인한다 — 취소하면 현재 교제록 화면 그대로, 이동하면 해당 일정 카드로 */
+  F._goLinkedEvent = function (eventId) {
+    if (!eventId) return;
+    if (C.events && C.events.openFromHome) C.events.openFromHome(eventId);
+    else { C.ui.fellowshipType = 'events'; if (C.saveRoute) C.saveRoute(); F.render(C.$('app')); }
+  };
   F.openEvent = function (id) {
     var e = (C.data.together_fellowship || {})[id];
     if (!e) { C.toast('교제록을 찾을 수 없습니다.', 'error'); return; }
     var linked = F.linkedEvent(Object.assign({ id: id }, e));
     if (linked) {
-      if (C.events && C.events.openFromHome) C.events.openFromHome(linked.id);
-      else { C.ui.fellowshipType = 'events'; if (C.saveRoute) C.saveRoute(); F.render(C.$('app')); }
+      F._pendingOpenEventId = linked.id;
+      var evTitle = F.eventDisplayTitle ? F.eventDisplayTitle(linked) : (linked.title || '');
+      var evDate = C.isYmd(linked.start) ? C.fmtDay(linked.start) : (linked.start || '');
+      C.modal('📅 일정카드로 이동',
+        '<p class="confirm-msg">연결된 일정카드로 이동할까요?</p>' +
+        '<div class="f-open-ev-info"><div class="f-open-ev-title" id="fOpenEvTitle">' + C.esc(evTitle) + '</div>' +
+        '<div class="f-open-ev-date" id="fOpenEvDate">' + C.esc(evDate) + '</div></div>' +
+        '<div class="modal-actions"><button type="button" class="btn ghost" id="fOpenEventCancel" onclick="TG.closeModal()">취소</button>' +
+        '<button type="button" class="btn primary" id="fOpenEventGo">이동</button></div>');
+      var goBtn = C.$('fOpenEventGo');
+      if (goBtn) goBtn.onclick = function () {
+        var eid = F._pendingOpenEventId; F._pendingOpenEventId = '';
+        C.closeModal();
+        F._goLinkedEvent(eid);
+      };
+      var cancelBtn = C.$('fOpenEventCancel');
+      if (cancelBtn) cancelBtn.onclick = function () { F._pendingOpenEventId = ''; C.closeModal(); };
       return;
     }
     if (!C.auth.isOfficer()) { C.toast('일정 등록은 임원 이상만 할 수 있습니다.', 'info'); return; }
@@ -1811,7 +1832,8 @@
       theme: src.theme || '',
       names: nm.names, names2: nm.names2,
       cap: src.cap || '',
-      content: src.body || src.content || '',
+      /* 1225-88: 옛 기록에 남은 자동 첫 줄(날짜·요일·제목)은 표시하지 않고 교제 내용만 보여 준다(DB 원본은 저장 전까지 그대로) */
+      content: isDept ? F.pureRecordContent({ body: src.body || src.content || '', title: src.title || '' }) : (src.body || src.content || ''),
       pray: Array.isArray(src.pray) ? src.pray : [],
       /* 1225-50: 단체사진(작게 압축한 data URL 배열 · 최대 4장)은 함께 저장·복원한다(옛 기록은 빈 배열) */
       photos: Array.isArray(src.photos) ? src.photos.filter(function (u) { return typeof u === 'string' && u; }).slice(0, 4) : []
@@ -2166,8 +2188,8 @@
     if (tp !== 'dept') return false;
     var ev = (C.data.together_events || {})[eventId];
     if (!F.eventLinkValid(ev)) return false;
-    var bodyRaw = String(rec.body || rec.content || '');
-    if (!bodyRaw.trim()) return false;   /* 교제록에 적은 내용이 없으면 일정 교제내용을 지우지 않는다 */
+    /* 1225-88: 교제록 body ↔ 일정 fellowshipNote 는 항상 같은 값 — 비우면 일정 교제내용도 비운다.
+       기존 기록에 남은 옛 자동 첫 줄(날짜·요일·제목)은 pureRecordContent 로 안전하게 떼어 낸다. */
     var pure = F.pureRecordContent(rec, ev);
     var cur = String(ev.fellowshipNote || '').replace(/\r\n?/g, '\n').trim();
     if (cur === pure) return false;
@@ -2379,22 +2401,14 @@
        (body·people·photos·officerType 등 사용자가 쓴 내용은 절대 덮어쓰지 않는다)
      · 기존 미연결 일정은 「📅 달력 일정 불러오기」로 중복 없이 1회 동기화 — 같은 date+title 기록이 있으면 새로 만들지 않고 eventId 만 연결
      · 일정 삭제 → 교제록은 지우지 않는다(eventId 연결만 안전하게 해제) */
-  /* 1225-58(추가): 일정 제목+교제내용(fellowshipNote)을 교제록 본문 기본값으로 — 일정이 최우선
-     · 부서교제(dept): 포스터 기존 자동 첫 줄 형식 `YYYY년 M월 D일 (요일) 제목` + (교제내용 있으면) `\n교제내용`
+  /* 1225-58(추가) → 1225-88: 일정 교제내용(fellowshipNote)을 교제록 본문 기본값으로 — 일정이 최우선
+     · 부서교제(dept): 일정 교제내용 원문 그대로 (날짜·요일·제목 첫 줄을 자동으로 붙이지 않는다 · 1225-88)
      · 임원·심방(officer/visit): `제목` + (교제내용 있으면) `\n교제내용` — 교제내용이 비면 제목만 */
   F.autoBodyForEvent = function (ev, type) {
     if (!ev) return '';
     var title = String(ev.title || '').trim();
-    var fn = String(ev.fellowshipNote || '').trim();
-    if (type === 'dept') {
-      var head = title;
-      if (C.isYmd(ev.start)) {
-        var y = +ev.start.slice(0, 4), m = +ev.start.slice(5, 7), d = +ev.start.slice(8, 10);
-        var dow = ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d).getDay()];
-        head = y + '년 ' + m + '월 ' + d + '일 (' + dow + ') ' + title;
-      }
-      return fn ? (head + '\n' + fn) : head;
-    }
+    var fn = String(ev.fellowshipNote || '').replace(/\r\n?/g, '\n').trim();
+    if (type === 'dept') return fn;
     if (!title && !fn) return '';
     if (!fn) return title;
     return title ? (title + '\n' + fn) : fn;
@@ -2460,7 +2474,9 @@
     function normB(s) { return String(s == null ? '' : s).replace(/\r\n?/g, '\n').trim(); }
     var prevAuto = prevEv ? F.autoBodyForEvent(prevEv, linked.type) : '';
     var curBody = normB(linked.body);
-    var isAutoBody = !curBody || (!!prevAuto && curBody === normB(prevAuto));
+    /* 1225-88: 옛 자동 본문(「YYYY년 … (요일) 제목」 첫 줄이 붙은 body)도 자동 본문으로 보고 일정을 저장할 때 교제내용 원문으로 맞춘다 */
+    var isLegacyAuto = !!prevEv && !!curBody && F.deptAutoHeaderRe.test(curBody) && normB(F.pureRecordContent(linked, prevEv)) === normB(prevAuto);
+    var isAutoBody = !curBody || (!!prevAuto && curBody === normB(prevAuto)) || isLegacyAuto;
     patches[fid + '/date'] = ev.start || '';
     patches[fid + '/title'] = String(ev.title || '');
     patches[fid + '/place'] = String(ev.place || '');

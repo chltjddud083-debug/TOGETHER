@@ -1623,8 +1623,10 @@
         if (alsoFellowship) {
           try {
             if (!key) throw new Error('일정 키를 받지 못했습니다.');
+            /* 1225-88: 부서교제록 교제 내용(body)은 일정 교제내용(fellowshipNote)과 동일 — 함께 등록에서도 바로 같은 값으로 */
+            var alsoBody = (fellowshipType === 'dept') ? fellowshipNote : note;
             var alsoRec = {
-              type: fellowshipType, date: start, title: title, people: [], place: place, body: note,
+              type: fellowshipType, date: start, title: title, people: [], place: place, body: alsoBody,
               author: me.name || me.id, authorKey: me.key, createdAt: Date.now(), eventId: key
             };
             var alsoFid = await C.db.post('together_fellowship', alsoRec);

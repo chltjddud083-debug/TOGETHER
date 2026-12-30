@@ -561,75 +561,14 @@
     s5.box.appendChild(lab('사진 설명 (선택)', capInp, '', '포스터 사진 아래 설명'));
     s5.box.appendChild(el('p', 'fp-hint', '사진은 작게 압축해 함께 저장돼요 (최대 4장)')).id = 'fpPhotoHint';
 
-    /* ---------- 6) 교제 내용 (기존 교제록 body 와 같은 칸) ---------- */
+    /* ---------- 6) 교제 내용 (기존 교제록 body 와 같은 칸 · 1225-88: 날짜·제목 첫 줄 자동 삽입 제거, 일정 교제내용과 동일) ---------- */
     var s6 = fs('교제 내용', '포스터 교제 내용'); grpPoster.appendChild(s6.box);
-    /* 1225-54: 첫 줄에 날짜·요일·제목 자동 연동 — 직접 고친 첫 줄·본문은 절대 덮어쓰지 않는다 */
-    var contentAutoBtn = null;
-    if (unified) {
-      contentAutoBtn = el('button', 'mini-btn fp-content-auto', '↻ 날짜·제목 넣기', 'fpContentAutoBtn'); contentAutoBtn.type = 'button';
-      s6.head.appendChild(contentAutoBtn);
-    }
     var contentInp = area('fpContent', e0.content || '', '예: 말씀 후 부서별로 나눠 한 주간 은혜를 나눴어요.', 4);
     s6.box.appendChild(contentInp);
     if (unified) {
-      s6.box.appendChild(el('p', 'fp-hint fp-content-hint', '첫 줄에 날짜·요일·제목이 자동으로 들어가요. 그 아래에 교제 나눔을 적어 주세요.'));
-      var contentHint = s6.box.lastChild;
-
-      function contentAutoTitle() {
-        /* 1225-62: 제목 입력칸 제거 — 연결된 일정 제목을 자동 사용, 미연결이면 부서 이름 + 부서별교제 */
-        var eid = (typeof opt.getEventId === 'function') ? (opt.getEventId() || '') : (opt.linkedEventId || '');
-        var ev = eid ? ((C.data && C.data.together_events) || {})[eid] : null;
-        var et = ev && typeof ev.title === 'string' ? trim(ev.title) : '';
-        /* 1225-64: 머리말 뒤 추가글은 괄호 형식으로 — '부서교제 동계준비' → '부서교제 (동계준비)' (원본 ev.title 불변) */
-        if (et && C.fellowship && C.fellowship.eventPrefixTitle) et = C.fellowship.eventPrefixTitle(ev) || et;
-        if (et) return et;
-        var o = trim(orgInp.value) || opt.defaultOrg || '동행부';
-        return o + ' 부서별교제';
-      }
-      var contentAutoLine = function () {
-        var dv = validDate(dateInp.value);
-        if (!dv) return '';
-        var y = +dv.slice(0, 4), m = +dv.slice(5, 7), d = +dv.slice(8, 10);
-        return y + '년 ' + m + '월 ' + d + '일 (' + DOW[new Date(y, m - 1, d).getDay()] + ') ' + contentAutoTitle();
-      };
-      function contentLines(v) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').split('\n'); }
-      var lastAutoLine = '';
-      /* 날짜·제목이 바뀌면: 교제 내용이 비어 있거나 첫 줄이 직전 자동 줄과 같을 때만 첫 줄을 갱신(아래 본문 보존) */
-      var syncContentAutoLine = function () {
-        var line = contentAutoLine(); if (!line) return;
-        var cur = String(contentInp.value || '');
-        if (!cur.trim()) { contentInp.value = line; lastAutoLine = line; lastAutoLine = line; return; }
-        var lines = contentLines(cur);
-        if (lastAutoLine && trim(lines[0]) === lastAutoLine && line !== lastAutoLine) {
-          lines[0] = line;
-          contentInp.value = lines.join('\n');
-          lastAutoLine = line;
-        }
-      };
-      /* ↻ 날짜·제목 넣기: 비어 있으면 첫 줄로, 자동 줄이면 새 줄로 바꾸고, 직접 쓴 본문이 있으면 지우지 않고 맨 위에 붙인다 */
-      var applyContentAutoLine = function () {
-        var line = contentAutoLine(); if (!line) return;
-        var cur = String(contentInp.value || '');
-        if (!cur.trim()) contentInp.value = line;
-        else {
-          var lines = contentLines(cur);
-          if (trim(lines[0]) === line) { /* 이미 최신 자동 줄 */ }
-          else if (lastAutoLine && trim(lines[0]) === lastAutoLine) { lines[0] = line; contentInp.value = lines.join('\n'); }
-          else contentInp.value = line + '\n' + cur;
-        }
-        lastAutoLine = line;
-        render();
-      };
-      /* 초기값: 새 기록은 첫 줄 자동, 기존 글은 저장된 본문 그대로 두고 첫 줄이 자동 줄과 같을 때만 추적한다 */
-      lastAutoLine = contentAutoLine();
-      if (!trim(contentInp.value)) contentInp.value = lastAutoLine;
-      [dateInp, titleInp, orgInp].forEach(function (inx) {
-        if (!inx) return;
-        inx.addEventListener('input', syncContentAutoLine);
-        inx.addEventListener('change', syncContentAutoLine);
-      });
-      if (contentAutoBtn) contentAutoBtn.onclick = applyContentAutoLine;
-      if (contentHint) contentHint.id = 'fpContentHint';
+      var contentHint = el('p', 'fp-hint fp-content-hint', '일정 「교제 내용」과 양방향 연동돼요. 여기서 고치면 일정에도 그대로 들어가요.', 'fpContentHint');
+      s6.box.appendChild(contentHint);
+      contentHint.id = 'fpContentHint';
     }
 
     /* ---------- 7) 기도 부탁 (행 추가/삭제, 부서원 이름 자동완성) ---------- */
