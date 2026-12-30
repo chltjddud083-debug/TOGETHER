@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-85';
+  C.VERSION = '1225-86';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -261,12 +261,13 @@ window.TG = window.TG || {};
     else if (tab === 'admin') C.ui.adView = first;
     return first;
   };
-  /* 콜드 스타트 기본값 — 메인 탭 홈 · 모든 탭의 첫 서브탭 · 홈 화면 상태 초기화 */
+  /* 콜드 스타트 기본값 — 메인 탭 홈 · 모든 탭의 첫 서브탭 · 홈 화면 상태 초기화 · 일정 달력 기본 펼침(1225-86) */
   C.resetTabDefaults = function () {
     if (!C.ui) C.ui = {};
     C.ui.tab = 'home';
     ['mission', 'fellowship', 'meeting', 'accounting', 'admin'].forEach(function (t) { C.resetSubtab(t); });
     try { if (C.home) { C.home.attFilter = 'all'; C.home.upOpen = false; } } catch (e) {}
+    try { if (C.events && C.events.resetViewDefaults) C.events.resetViewDefaults(); } catch (e) {}
     return C.ui;
   };
 

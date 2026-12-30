@@ -30,7 +30,8 @@
   ];
   E.UNCLASSIFIED = { id: '', name: '미분류', color: '#64748b', bg: '#e2e8f0' };
 
-  E.state = { q: '', typeId: 'all', typeIds: [], cal: false, ym: '' }; /* typeIds: 눌러서 고른 분류들(빈 배열=전체 표시) */
+  /* 1225-86: 일정·교제 › 일정 달력은 기본 펼침(cal: true). 접기는 사용자가 📆 달력 버튼을 눌렀을 때만(같은 세션 새로고침 복원은 그대로) */
+  E.state = { q: '', typeId: 'all', typeIds: [], cal: true, ym: '' }; /* typeIds: 눌러서 고른 분류들(빈 배열=전체 표시) */
   E.form = null;
   E.open = {};      /* 펼침 상태(기본 접힘) 카드 id별 기억 */
   E.day = null;     /* { day, focusId } — 날짜 팝업 */
@@ -1063,15 +1064,22 @@
       q: String(E.state.q || '')
     };
   };
+  /* 1225-86: 저장된 보기가 'list'(사용자가 직접 접음)일 때만 접힘, 'cal'·알 수 없는 값은 기본값(펼침) */
   E.restoreViewState = function (s) {
     if (!s || typeof s !== 'object') return false;
-    E.state.cal = s.view === 'cal';
+    E.state.cal = s.view !== 'list';
     E.state.ym = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(s.calYm || '')) ? String(s.calYm) : '';
     E.state.typeIds = (typeof s.typeFilter === 'string' && s.typeFilter && s.typeFilter !== 'all')
       ? s.typeFilter.split(',').filter(function (id) { return id === '' || !!E.typeById(id); }) : [];
     E.state.typeId = E.state.typeIds.length === 1 ? E.state.typeIds[0] : 'all';
     E.state.q = typeof s.q === 'string' ? s.q.slice(0, 120) : '';
     return true;
+  };
+
+  /* 1225-86: 일정 화면 상태를 기본값(달력 펼침)으로 되돌림 — 콜드 스타트·로그아웃 초기화 경로에서 사용 */
+  E.resetViewDefaults = function () {
+    E.state = { q: '', typeId: 'all', typeIds: [], cal: true, ym: '' };
+    E._calAnim = '';
   };
 
   /* ---------------- 날짜 팝업 (#evDaySheet) ---------------- */

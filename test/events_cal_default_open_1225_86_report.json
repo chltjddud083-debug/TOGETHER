@@ -1,0 +1,306 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-86 (1225-86)"
+    },
+    {
+      "ok": true,
+      "msg": "390 mock DB에 일정 2건 시드 (2026-12-30 · 2026-12-31)"
+    },
+    {
+      "ok": true,
+      "msg": "390 하단 탭 일정·교제 → 첫 서브탭 events (fellowship/events)"
+    },
+    {
+      "ok": true,
+      "msg": "390 첫 진입에서 #evCal 달력 기본 펼침 (state.cal=true)"
+    },
+    {
+      "ok": true,
+      "msg": "390 달력 주·날짜 칸 렌더 (주 5 · 칸 35)"
+    },
+    {
+      "ok": true,
+      "msg": "390 달력 라벨 = 이번 달 (2026년 12월 / 2026-12)"
+    },
+    {
+      "ok": true,
+      "msg": "390 시드 일정이 달력 막대로 표시 ([\"송년 감사 예배\",\"동행부 송년 교제\"])"
+    },
+    {
+      "ok": true,
+      "msg": "390 📆 달력 버튼 aria-pressed=true · primary (true)"
+    },
+    {
+      "ok": true,
+      "msg": "390 📆 달력 버튼 라벨 유지 (📆 달력)"
+    },
+    {
+      "ok": true,
+      "msg": "390 달력이 목록 위에 펼쳐짐 (301 < 722)"
+    },
+    {
+      "ok": true,
+      "msg": "390 달력 아래 일정 목록 카드 유지 (2장)"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 달력 기본 펼침 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 버튼 클릭 → 달력 접힘 (#evCal 제거 · state.cal=false)"
+    },
+    {
+      "ok": true,
+      "msg": "390 접힘 상태 버튼 aria-pressed=false · ghost"
+    },
+    {
+      "ok": true,
+      "msg": "390 접어도 일정 목록 카드 표시 유지 (2장)"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 달력 접힘 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 다시 클릭 → 달력 펼침 복귀"
+    },
+    {
+      "ok": true,
+      "msg": "390 다시 펼친 달력에 일정 막대 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 일정 달력 다시 펼침 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 사용자가 접으면 tg_last_route.view.events.view=list 저장 (list)"
+    },
+    {
+      "ok": true,
+      "msg": "390 새로고침은 같은 세션(tg_session_alive 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "390 새로고침 → 탭·서브탭 복원(fellowship/events)"
+    },
+    {
+      "ok": true,
+      "msg": "390 새로고침 복원 — 사용자가 접은 list 상태 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 새로고침 복원 — 펼침(cal) 상태는 펼침 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 준비 — 새 탭 열기 전 접힘(list) 저장"
+    },
+    {
+      "ok": true,
+      "msg": "390 새 탭 = 콜드 스타트(sessionStorage 비어 홈 시작 · tab=home)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 → 메인 탭 홈 · 일정 첫 서브탭 (tab=home)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 직후 events.state.cal = true (펼침 기본값)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 → 일정 탭 진입 시 달력 기본 펼침 (저장된 접힘 무시)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 달력 렌더 정상 (주 5 · 버튼 true)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콜드 스타트 일정 달력 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "360 일정 달력 기본 펼침 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 일정 달력 펼침 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 미션 › 성경읽기 팝업 열림"
+    },
+    {
+      "ok": true,
+      "msg": "390 성경읽기 팝업 mcCalOpen === false (기본 접힘 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "390 성경읽기 달력 버튼 「월별 달력 보기」 (📅 월별 달력 보기)"
+    },
+    {
+      "ok": true,
+      "msg": "390 성경읽기 달력 칸 미생성 (기본 접힘 · 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 성경읽기 팝업(달력 접힘) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 성경읽기 달력 버튼을 눌렀을 때만 펼쳐짐 (33칸 · 📅 월별 달력 접기)"
+    },
+    {
+      "ok": true,
+      "msg": "390 성경읽기 팝업(달력 펼침) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "360 성경읽기 팝업(달력 펼침) 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "390 mock DB만 사용(together_*) · 운영 Firebase 차단 (1건)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/events_cal_default_open_1225_86_390.png",
+    "test/shots/events_cal_collapsed_1225_86_390.png",
+    "test/shots/events_cal_warm_restore_list_1225_86_390.png",
+    "test/shots/events_cal_coldstart_open_1225_86_390.png",
+    "test/shots/events_cal_default_open_1225_86_360.png",
+    "test/shots/mission_mc_cal_collapsed_1225_86_390.png",
+    "test/shots/mission_mc_cal_opened_1225_86_390.png"
+  ],
+  "seed": {
+    "today": "2026-12-30",
+    "t": "2026-12-30",
+    "t2": "2026-12-31"
+  },
+  "firstEntry": {
+    "tab": "fellowship",
+    "ft": "events",
+    "stateCal": true,
+    "ym": "2026-12",
+    "hasCal": true,
+    "calVisible": true,
+    "calTop": 301,
+    "listTop": 722,
+    "weeks": 5,
+    "cells": 35,
+    "bars": [
+      "송년 감사 예배",
+      "동행부 송년 교제"
+    ],
+    "label": "2026년 12월",
+    "btnPressed": "true",
+    "btnClass": "btn small primary ev-cal-btn",
+    "btnText": "📆 달력",
+    "listCards": 2,
+    "wrapHtmlLen": 7574,
+    "routeView": "cal",
+    "sessAlive": true
+  },
+  "collapsed": {
+    "tab": "fellowship",
+    "ft": "events",
+    "stateCal": false,
+    "ym": "2026-12",
+    "hasCal": false,
+    "calVisible": false,
+    "calTop": null,
+    "listTop": 301,
+    "weeks": 0,
+    "cells": 0,
+    "bars": [],
+    "label": "",
+    "btnPressed": "false",
+    "btnClass": "btn small ev-cal-btn ghost",
+    "btnText": "📆 달력",
+    "listCards": 2,
+    "wrapHtmlLen": 0,
+    "routeView": "list",
+    "sessAlive": true
+  },
+  "warmList": {
+    "tab": "fellowship",
+    "ft": "events",
+    "stateCal": false,
+    "ym": "2026-12",
+    "hasCal": false,
+    "calVisible": false,
+    "calTop": null,
+    "listTop": 301,
+    "weeks": 0,
+    "cells": 0,
+    "bars": [],
+    "label": "",
+    "btnPressed": "false",
+    "btnClass": "btn small ghost ev-cal-btn",
+    "btnText": "📆 달력",
+    "listCards": 2,
+    "wrapHtmlLen": 0,
+    "routeView": "list",
+    "sessAlive": true
+  },
+  "writesP1": [],
+  "coldStart": {
+    "tab": "home",
+    "ft": "events",
+    "cal": true,
+    "route": null,
+    "sess": true,
+    "home": true
+  },
+  "coldEntry": {
+    "tab": "fellowship",
+    "ft": "events",
+    "stateCal": true,
+    "ym": "2026-12",
+    "hasCal": true,
+    "calVisible": true,
+    "calTop": 301,
+    "listTop": 722,
+    "weeks": 5,
+    "cells": 35,
+    "bars": [
+      "송년 감사 예배",
+      "동행부 송년 교제"
+    ],
+    "label": "2026년 12월",
+    "btnPressed": "true",
+    "btnClass": "btn small primary ev-cal-btn",
+    "btnText": "📆 달력",
+    "listCards": 2,
+    "wrapHtmlLen": 7574,
+    "routeView": "cal",
+    "sessAlive": true
+  },
+  "missionCal": {
+    "key": "mcheyne",
+    "open": false,
+    "btnText": "📅 월별 달력 보기",
+    "wrapExists": false,
+    "cells": 0,
+    "sheetVisible": true
+  },
+  "summaryDb": {
+    "writes": 1
+  },
+  "summary": {
+    "passed": 43,
+    "failed": 0,
+    "total": 43
+  }
+}

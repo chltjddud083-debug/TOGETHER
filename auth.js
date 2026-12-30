@@ -254,6 +254,8 @@
     A._seenSaveMeta(null);
     /* 1223-15: 회계 장부 편집 모드는 로그아웃 시 해제 */
     if (C.accounting && C.accounting.state) { C.accounting.state.ledgerEdit = false; C.accounting.state.ledgerEditBy = ''; }
+    /* 1225-86: 다음 로그인은 일정 달력 기본 펼침 상태로 시작 */
+    try { if (C.events && C.events.resetViewDefaults) C.events.resetViewDefaults(); } catch (e) {}
     C.closeModal();
     C.ui = { tab: 'home', fellowshipType: 'events', mView: 'mine', aView: 'check' };
     if (C.clearRoute) C.clearRoute();
