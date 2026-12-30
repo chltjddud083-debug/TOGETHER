@@ -1843,24 +1843,97 @@
     var cls = 'wk-rank r' + (it.rank <= 4 ? it.rank : 4);
     return '<span class="' + cls + '" data-rank="' + it.rank + '">' + it.rank + '위</span>';
   };
+  /* 1225-90: 주간 레이스 인라인 SVG 스프린터·트랙 — 상태(출발 전·질주·완주)와 순위별 배색 */
+  M.raceState = function (it) {
+    if (it.finished || it.pct >= 100) return 'finish';
+    return it.pct > 0 ? 'run' : 'idle';
+  };
+  M.RACE_PALETTES = [
+    { kit: '#f5b31c', kitD: '#b45309', acc: '#d97706' }, /* 1위 골드 */
+    { kit: '#4f8ff7', kitD: '#1e3a8a', acc: '#2563eb' }, /* 2위 블루·실버 */
+    { kit: '#f47c6b', kitD: '#9a3412', acc: '#ea580c' }, /* 3위 코랄·브론즈 */
+    { kit: '#2ba89b', kitD: '#334155', acc: '#0f766e' }  /* 4위~ 틸·슬레이트 */
+  ];
+  M.RACE_PALETTE_IDLE = { kit: '#a9b7c8', kitD: '#64748b', acc: '#94a3b8' };
+  M.racePalette = function (it) {
+    if (!it.showRank || it.pct <= 0) return M.RACE_PALETTE_IDLE;
+    return M.RACE_PALETTES[Math.min(it.rank, 4) - 1];
+  };
+  /* 관절(팔·다리·상체·머리·머리띠)이 분리된 스프린터 SVG — 배색은 .wk-lane 의 --kit/--kit-d/--acc 상속 */
+  M.raceRunnerSvg = function (it) {
+    var st = M.raceState(it);
+    var rank = it.showRank && it.pct > 0 ? Math.min(it.rank, 4) : 0;
+    var label = st === 'finish' ? '결승선을 통과해 두 팔을 번쩍 든 달리기 선수' : (st === 'idle' ? '출발선에서 웅크린 달리기 선수' : '전력으로 달리는 선수');
+    var crown = rank === 1 ? '<path class="wk-crown" d="M22.8 8 L24.2 3.6 L27 5.8 L29.1 1.9 L31.2 5.8 L34 3.6 L35.4 8 Z"/>' : '';
+    var num = rank ? '<text class="wk-num" x="27.8" y="28.2" text-anchor="middle">' + rank + '</text>' : '';
+    return '<span class="wk-speed" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<svg class="wk-svg" viewBox="0 0 48 48" role="img" aria-label="' + label + '">' +
+        '<ellipse class="wk-shadow" cx="26.5" cy="45" rx="11.5" ry="2.5"/>' +
+        '<g class="wk-sprinter">' +
+          '<g class="wk-arm wk-arm-b">' +
+            '<path class="wk-limb wk-skin-b" d="M29.4 22.4 L27.6 28.6"/>' +
+            '<g class="wk-fore"><path class="wk-limb wk-skin-b" d="M27.6 28.6 L33.2 29.4"/></g>' +
+            '<circle class="wk-sleeve wk-sleeve-b" cx="29.4" cy="22.4" r="2.6"/>' +
+          '</g>' +
+          '<g class="wk-leg wk-leg-b">' +
+            '<path class="wk-limb wk-skin-b" d="M26.8 31.6 L27.9 37.6"/>' +
+            '<g class="wk-shin">' +
+              '<path class="wk-limb wk-skin-b" d="M27.9 37.6 L27.2 42.6"/>' +
+              '<path class="wk-shoe wk-shoe-b" d="M23.4 42.2 h7 q3.2 0 3.2 2.2 v1 h-10.2 z"/>' +
+              '<path class="wk-sole" d="M23.4 45.4 h10.2 v.7 h-10.2 z"/>' +
+            '</g>' +
+          '</g>' +
+          '<g class="wk-leg wk-leg-a">' +
+            '<path class="wk-limb" d="M26.8 31.6 L27.9 37.6"/>' +
+            '<g class="wk-shin">' +
+              '<path class="wk-limb" d="M27.9 37.6 L27.2 42.6"/>' +
+              '<path class="wk-shoe" d="M23.4 42.2 h7 q3.6 0 3.6 2.4 v1 h-10.6 z"/>' +
+              '<path class="wk-sole" d="M23.4 45.6 h10.6 v.6 h-10.6 z"/>' +
+            '</g>' +
+          '</g>' +
+          '<path class="wk-shorts" d="M22.6 30.2 Q27.2 32.6 32 31 L31.2 35.5 Q28.2 36.3 26.2 35 L25 33.8 L23.8 35.2 Q22.4 35 21.6 34.2 Z"/>' +
+          '<path class="wk-jersey" d="M23.6 20.6 Q28 18.2 33.2 21 L31.6 32.4 Q26.8 34.4 22.8 31.4 Z"/>' +
+          '<path class="wk-collar" d="M25.4 20.7 Q28.6 22.3 32 21.3"/>' +
+          num +
+          '<circle class="wk-face" cx="28.6" cy="14.4" r="6.7"/>' +
+          '<path class="wk-hair" d="M21.8 13.6 Q21.6 6.6 28.6 6.2 Q34.6 6.2 35.3 11.6 Q31 9.8 26.6 10.8 Q23.6 11.6 21.8 14.4 Z"/>' +
+          '<circle class="wk-eye" cx="32" cy="15" r="1.05"/>' +
+          '<path class="wk-smile" d="M30.8 17.4 Q32.4 18.9 33.9 17.2"/>' +
+          '<path class="wk-band" d="M21.6 12.8 Q28.2 9 35.3 12.2 L35.1 14.8 Q28.5 11.8 21.9 15.4 Z"/>' +
+          crown +
+          '<path class="wk-ribbon wk-rb1" d="M21.8 13.4 L11.6 9.2 L12.6 12.2 L21.8 15.6 Z"/>' +
+          '<path class="wk-ribbon wk-rb2" d="M21.8 15 L12.2 16.6 L13.2 19.2 L22 17.2 Z"/>' +
+          '<g class="wk-arm wk-arm-a">' +
+            '<path class="wk-limb" d="M29.4 22.4 L27.6 28.6"/>' +
+            '<g class="wk-fore"><path class="wk-limb" d="M27.6 28.6 L33.2 29.4"/></g>' +
+            '<circle class="wk-sleeve" cx="29.4" cy="22.4" r="2.6"/>' +
+          '</g>' +
+        '</g>' +
+      '</svg>' +
+      (st === 'finish' ? '<span class="wk-spark" aria-hidden="true"><i></i><i></i><i></i></span>' : '');
+  };
   M.weekRaceHtml = function (ws) {
     var race = M.weekRace(ws);
     var start = race.weekStart, end = race.weekEnd;
     var title = race.isThis ? '이번 주 레이스' : (C.fmtShort(start) + '~' + C.fmtShort(end) + ' 주간 레이스');
-    var accents = ['#2563eb', '#0f766e', '#d97706', '#64748b'];
     var list = race.users;
     var more = list.length > M.RACE_LANES;
     var shown = (M.raceOpen || !more) ? list : list.slice(0, M.RACE_LANES);
     var lanes = shown.length ? shown.map(function (it, i) {
       var p = Math.max(0, Math.min(100, it.pct)) / 100;
-      return '<div class="wk-lane" data-user="' + C.esc(it.key) + '" data-rank="' + it.rank + '" data-pct="' + it.pct + '" data-finished="' + (it.finished ? '1' : '0') + '" style="--acc:' + accents[i % 4] + '">' +
+      var st = M.raceState(it);
+      var pal = M.racePalette(it);
+      return '<div class="wk-lane wk-st-' + st + '" data-user="' + C.esc(it.key) + '" data-rank="' + it.rank + '" data-pct="' + it.pct + '" data-finished="' + (it.finished ? '1' : '0') + '" data-state="' + st + '" style="--acc:' + pal.acc + ';--kit:' + pal.kit + ';--kit-d:' + pal.kitD + ';--p:' + p.toFixed(4) + '">' +
         M.raceRankHtml(it) +
         '<div class="wk-track">' +
-          '<span class="wk-flag" aria-hidden="true">🏁</span>' +
-          '<div class="wk-runner" style="--p:' + p.toFixed(4) + '">' +
+          '<span class="wk-tick" style="--x:.25" aria-hidden="true"></span>' +
+          '<span class="wk-tick" style="--x:.5" aria-hidden="true"></span>' +
+          '<span class="wk-tick" style="--x:.75" aria-hidden="true"></span>' +
+          '<span class="wk-finish" aria-hidden="true"></span>' +
+          (it.finished ? '<span class="wk-tape" aria-hidden="true"></span>' : '') +
+          '<div class="wk-runner" data-state="' + st + '" style="--p:' + p.toFixed(4) + '">' +
             '<span class="wk-tag">' + C.esc(it.shortName) + '</span>' +
-            '<span class="wk-emoji" role="img" aria-label="달리기">🏃</span>' +
-            '<span class="wk-dust" aria-hidden="true">💨</span>' +
+            M.raceRunnerSvg(it) +
           '</div>' +
         '</div>' +
         '<span class="wk-pct' + (it.finished ? ' full' : '') + '">' + it.pct + '%</span>' +
