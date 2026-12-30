@@ -1,0 +1,1678 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-90 (1225-90)"
+    },
+    {
+      "ok": true,
+      "msg": "390 주간 레이스 6명 순위 1~6위 (1:최성영 · 2:김수요 · 3:박칠오 · 4:강오 · 5:이동사 · 6:윤육)"
+    },
+    {
+      "ok": true,
+      "msg": "390 달성률 100·100·75·25·50·0 순 (100,100,75,50,25,0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 상위 4레인 표시 (4)"
+    },
+    {
+      "ok": true,
+      "msg": "390 상위 4레인 상태 클래스 data-state (finish,finish,run,run)"
+    },
+    {
+      "ok": true,
+      "msg": "390 레인마다 인라인 SVG 러너 4개 · viewBox 0 0 48 48"
+    },
+    {
+      "ok": true,
+      "msg": "390 SVG 구성 — 다리 2·팔 2·머리·머리띠·리본 2·그림자·상의·하의·신발 2"
+    },
+    {
+      "ok": true,
+      "msg": "390 등번호 1·2·3·4 (1,2,3,4)"
+    },
+    {
+      "ok": true,
+      "msg": "390 1위만 왕관 (1,0,0,0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 레인 안 💨 방구·🏃 이모지 캐릭터 완전 제거"
+    },
+    {
+      "ok": true,
+      "msg": "390 제목 「🏃 이번 주 레이스」·안내 문구 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 순위 메달 배지 1~4위 · r1~r4 클래스"
+    },
+    {
+      "ok": true,
+      "msg": "390 달성률 표시 (100% 100% 75% 50%)"
+    },
+    {
+      "ok": true,
+      "msg": "390 위치 --p (1.0000 1.0000 0.7500 0.5000)"
+    },
+    {
+      "ok": true,
+      "msg": "390 이름표 (최성영 김수요 박칠오 강오)"
+    },
+    {
+      "ok": true,
+      "msg": "390 구간 눈금 25%·50%·75% ×3"
+    },
+    {
+      "ok": true,
+      "msg": "390 체커보드 결승선 .wk-finish (12px)"
+    },
+    {
+      "ok": true,
+      "msg": "390 결승 테이프 .wk-tape 는 완주(finish) 레인에만 (1,1,0,0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 반짝임 .wk-spark 는 완주 레인에만 (3,3,0,0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 스피드 라인 3줄 — 진행 중 레인만 보임 (0,0,1,1)"
+    },
+    {
+      "ok": true,
+      "msg": "390 진행 중(run) 관절 스윙·바운스·그림자·리본·스피드라인 애니메이션"
+    },
+    {
+      "ok": true,
+      "msg": "390 완주(finish) — 양팔 번쩍(회전 행렬) · wkHop · 결승 테이프"
+    },
+    {
+      "ok": true,
+      "msg": "390 트랙 높이 64px · 우레탄 그라데이션 배경"
+    },
+    {
+      "ok": true,
+      "msg": "390 나머지 보기 토글 「전체 6명 보기」"
+    },
+    {
+      "ok": true,
+      "msg": "390 레이아웃 — 순위·트랙·러너·이름표·달성률 겹침/넘침 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 완주 러너는 결승선 앞에서 멈춤(간격 12.0px) · 이름표 겹침 없음 · 순위 순 위치"
+    },
+    {
+      "ok": true,
+      "msg": "390 전체 현황 주간 레이스 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 진행 중 레인 관절·바운스 애니메이션 시간 진행 (running,running,running,running,running,running)"
+    },
+    {
+      "ok": true,
+      "msg": "390 전체 보기 펼침 → 6레인 · 「접기」"
+    },
+    {
+      "ok": true,
+      "msg": "390 6명 모두 SVG 러너 · rank 배지 (1위,2위,3위,4위,5위,–)"
+    },
+    {
+      "ok": true,
+      "msg": "390 0% 참여자(F) — 출발 전 idle 자세 · 스피드 라인 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 3~5위 진행 중 run(스피드 라인) · 100%만 테이프·반짝임·금빛 왕관"
+    },
+    {
+      "ok": true,
+      "msg": "390 전체 6명 펼침 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 지난주(0%) 전원 idle 자세 · wkIdle (6레인)"
+    },
+    {
+      "ok": true,
+      "msg": "390 0% — 순위 «–» · 0% · 출발선 --p 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 0% — 스피드 라인·테이프·반짝임·왕관·등번호 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 0% 레인도 SVG 러너 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 지난주 0% 레이스 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 홈 → 주간 현황 팝업(시트)에도 SVG 레이스 카드"
+    },
+    {
+      "ok": true,
+      "msg": "390 prefers-reduced-motion: reduce → 모든 레이스 애니메이션 정지"
+    },
+    {
+      "ok": true,
+      "msg": "390 reduced-motion — 정지해도 자세(팔·다리 회전)는 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 최종 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "360 앱 버전 1225-90 (1225-90)"
+    },
+    {
+      "ok": true,
+      "msg": "360 주간 레이스 6명 순위 1~6위 (1:최성영 · 2:김수요 · 3:박칠오 · 4:강오 · 5:이동사 · 6:윤육)"
+    },
+    {
+      "ok": true,
+      "msg": "360 달성률 100·100·75·25·50·0 순 (100,100,75,50,25,0)"
+    },
+    {
+      "ok": true,
+      "msg": "360 상위 4레인 표시 (4)"
+    },
+    {
+      "ok": true,
+      "msg": "360 상위 4레인 상태 클래스 data-state (finish,finish,run,run)"
+    },
+    {
+      "ok": true,
+      "msg": "360 레인마다 인라인 SVG 러너 4개 · viewBox 0 0 48 48"
+    },
+    {
+      "ok": true,
+      "msg": "360 SVG 구성 — 다리 2·팔 2·머리·머리띠·리본 2·그림자·상의·하의·신발 2"
+    },
+    {
+      "ok": true,
+      "msg": "360 등번호 1·2·3·4 (1,2,3,4)"
+    },
+    {
+      "ok": true,
+      "msg": "360 1위만 왕관 (1,0,0,0)"
+    },
+    {
+      "ok": true,
+      "msg": "360 레인 안 💨 방구·🏃 이모지 캐릭터 완전 제거"
+    },
+    {
+      "ok": true,
+      "msg": "360 제목 「🏃 이번 주 레이스」·안내 문구 유지"
+    },
+    {
+      "ok": true,
+      "msg": "360 순위 메달 배지 1~4위 · r1~r4 클래스"
+    },
+    {
+      "ok": true,
+      "msg": "360 달성률 표시 (100% 100% 75% 50%)"
+    },
+    {
+      "ok": true,
+      "msg": "360 위치 --p (1.0000 1.0000 0.7500 0.5000)"
+    },
+    {
+      "ok": true,
+      "msg": "360 이름표 (최성영 김수요 박칠오 강오)"
+    },
+    {
+      "ok": true,
+      "msg": "360 구간 눈금 25%·50%·75% ×3"
+    },
+    {
+      "ok": true,
+      "msg": "360 체커보드 결승선 .wk-finish (12px)"
+    },
+    {
+      "ok": true,
+      "msg": "360 결승 테이프 .wk-tape 는 완주(finish) 레인에만 (1,1,0,0)"
+    },
+    {
+      "ok": true,
+      "msg": "360 반짝임 .wk-spark 는 완주 레인에만 (3,3,0,0)"
+    },
+    {
+      "ok": true,
+      "msg": "360 스피드 라인 3줄 — 진행 중 레인만 보임 (0,0,1,1)"
+    },
+    {
+      "ok": true,
+      "msg": "360 진행 중(run) 관절 스윙·바운스·그림자·리본·스피드라인 애니메이션"
+    },
+    {
+      "ok": true,
+      "msg": "360 완주(finish) — 양팔 번쩍(회전 행렬) · wkHop · 결승 테이프"
+    },
+    {
+      "ok": true,
+      "msg": "360 트랙 높이 64px · 우레탄 그라데이션 배경"
+    },
+    {
+      "ok": true,
+      "msg": "360 나머지 보기 토글 「전체 6명 보기」"
+    },
+    {
+      "ok": true,
+      "msg": "360 레이아웃 — 순위·트랙·러너·이름표·달성률 겹침/넘침 없음"
+    },
+    {
+      "ok": true,
+      "msg": "360 완주 러너는 결승선 앞에서 멈춤(간격 12.0px) · 이름표 겹침 없음 · 순위 순 위치"
+    },
+    {
+      "ok": true,
+      "msg": "360 전체 현황 주간 레이스 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 진행 중 레인 관절·바운스 애니메이션 시간 진행 (running,running,running,running,running,running)"
+    },
+    {
+      "ok": true,
+      "msg": "360 전체 보기 펼침 → 6레인 · 「접기」"
+    },
+    {
+      "ok": true,
+      "msg": "360 6명 모두 SVG 러너 · rank 배지 (1위,2위,3위,4위,5위,–)"
+    },
+    {
+      "ok": true,
+      "msg": "360 0% 참여자(F) — 출발 전 idle 자세 · 스피드 라인 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "360 3~5위 진행 중 run(스피드 라인) · 100%만 테이프·반짝임·금빛 왕관"
+    },
+    {
+      "ok": true,
+      "msg": "360 전체 6명 펼침 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 지난주(0%) 전원 idle 자세 · wkIdle (6레인)"
+    },
+    {
+      "ok": true,
+      "msg": "360 0% — 순위 «–» · 0% · 출발선 --p 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 0% — 스피드 라인·테이프·반짝임·왕관·등번호 없음"
+    },
+    {
+      "ok": true,
+      "msg": "360 0% 레인도 SVG 러너 표시"
+    },
+    {
+      "ok": true,
+      "msg": "360 지난주 0% 레이스 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 홈 → 주간 현황 팝업(시트)에도 SVG 레이스 카드"
+    },
+    {
+      "ok": true,
+      "msg": "360 최종 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/weekly_race_hq_1225_90_390.png",
+    "test/shots/weekly_race_hq_1225_90_all_390.png",
+    "test/shots/weekly_race_hq_1225_90_idle_390.png",
+    "test/shots/weekly_race_hq_1225_90_360.png"
+  ],
+  "externalRequests": [],
+  "seeded_390": {
+    "keys": {
+      "A": "u_f59d189c889ce9c89432",
+      "B": "u_race_b",
+      "C": "u_race_c",
+      "D": "u_race_d",
+      "E": "u_race_e",
+      "F": "u_race_f"
+    },
+    "ws": "2026-12-28",
+    "today": "2026-12-30"
+  },
+  "race_390": [
+    {
+      "key": "u_f59d189c889ce9c89432",
+      "name": "최성영",
+      "short": "최성영",
+      "rank": 1,
+      "pct": 100,
+      "finished": true
+    },
+    {
+      "key": "u_race_b",
+      "name": "김수요",
+      "short": "김수요",
+      "rank": 2,
+      "pct": 100,
+      "finished": true
+    },
+    {
+      "key": "u_race_c",
+      "name": "박칠오",
+      "short": "박칠오",
+      "rank": 3,
+      "pct": 75,
+      "finished": false
+    },
+    {
+      "key": "u_race_e",
+      "name": "강오",
+      "short": "강오",
+      "rank": 4,
+      "pct": 50,
+      "finished": false
+    },
+    {
+      "key": "u_race_d",
+      "name": "이동사",
+      "short": "이동사",
+      "rank": 5,
+      "pct": 25,
+      "finished": false
+    },
+    {
+      "key": "u_race_f",
+      "name": "윤육",
+      "short": "윤육",
+      "rank": 6,
+      "pct": 0,
+      "finished": false
+    }
+  ],
+  "dom_390": {
+    "laneCount": 4,
+    "states": [
+      "finish",
+      "finish",
+      "run",
+      "run"
+    ],
+    "laneCls": [
+      "wk-lane wk-st-finish",
+      "wk-lane wk-st-finish",
+      "wk-lane wk-st-run",
+      "wk-lane wk-st-run"
+    ],
+    "svgCount": 4,
+    "viewBoxes": [
+      "0 0 48 48",
+      "0 0 48 48",
+      "0 0 48 48",
+      "0 0 48 48"
+    ],
+    "svgParts": [
+      {
+        "legs": 2,
+        "arms": 2,
+        "head": true,
+        "band": true,
+        "ribbons": 2,
+        "crown": 1,
+        "num": "1",
+        "shadow": true,
+        "jerseys": 1,
+        "shorts": 1,
+        "shoes": 2,
+        "limbs": 8,
+        "crownFill": "rgb(251, 191, 36)",
+        "jerseyFill": "rgb(245, 179, 28)"
+      },
+      {
+        "legs": 2,
+        "arms": 2,
+        "head": true,
+        "band": true,
+        "ribbons": 2,
+        "crown": 0,
+        "num": "2",
+        "shadow": true,
+        "jerseys": 1,
+        "shorts": 1,
+        "shoes": 2,
+        "limbs": 8,
+        "crownFill": "",
+        "jerseyFill": "rgb(79, 143, 247)"
+      },
+      {
+        "legs": 2,
+        "arms": 2,
+        "head": true,
+        "band": true,
+        "ribbons": 2,
+        "crown": 0,
+        "num": "3",
+        "shadow": true,
+        "jerseys": 1,
+        "shorts": 1,
+        "shoes": 2,
+        "limbs": 8,
+        "crownFill": "",
+        "jerseyFill": "rgb(244, 124, 107)"
+      },
+      {
+        "legs": 2,
+        "arms": 2,
+        "head": true,
+        "band": true,
+        "ribbons": 2,
+        "crown": 0,
+        "num": "4",
+        "shadow": true,
+        "jerseys": 1,
+        "shorts": 1,
+        "shoes": 2,
+        "limbs": 8,
+        "crownFill": "",
+        "jerseyFill": "rgb(43, 168, 155)"
+      }
+    ],
+    "emojiCount": 0,
+    "dustCount": 0,
+    "laneText": [
+      "1위최성영1100%",
+      "2위김수요2100%",
+      "3위박칠오375%",
+      "4위강오450%"
+    ],
+    "title": "🏃 이번 주 레이스",
+    "ranks": [
+      "1위",
+      "2위",
+      "3위",
+      "4위"
+    ],
+    "rankCls": [
+      "wk-rank r1",
+      "wk-rank r2",
+      "wk-rank r3",
+      "wk-rank r4"
+    ],
+    "pcts": [
+      "100%",
+      "100%",
+      "75%",
+      "50%"
+    ],
+    "tags": [
+      "최성영",
+      "김수요",
+      "박칠오",
+      "강오"
+    ],
+    "p": [
+      "1.0000",
+      "1.0000",
+      "0.7500",
+      "0.5000"
+    ],
+    "ticks": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "tickXs": [
+      [
+        ".25",
+        ".5",
+        ".75"
+      ],
+      [
+        ".25",
+        ".5",
+        ".75"
+      ],
+      [
+        ".25",
+        ".5",
+        ".75"
+      ],
+      [
+        ".25",
+        ".5",
+        ".75"
+      ]
+    ],
+    "finishes": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "tapes": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "sparks": [
+      3,
+      3,
+      0,
+      0
+    ],
+    "speeds": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "speedOpacity": [
+      "0",
+      "0",
+      "1",
+      "1"
+    ],
+    "speedAnim": [
+      "none",
+      "none",
+      "wkSpeed",
+      "wkSpeed"
+    ],
+    "armAnim": [
+      "none",
+      "none",
+      "wkArmA",
+      "wkArmA"
+    ],
+    "legAnim": [
+      "none",
+      "none",
+      "wkLegA",
+      "wkLegA"
+    ],
+    "shinAnim": [
+      "none",
+      "none",
+      "wkShinA",
+      "wkShinA"
+    ],
+    "foreAnim": [
+      "none",
+      "none",
+      "wkForeA",
+      "wkForeA"
+    ],
+    "sprinterAnim": [
+      "wkHop",
+      "wkHop",
+      "wkBounce",
+      "wkBounce"
+    ],
+    "shadowAnim": [
+      "wkShadow",
+      "wkShadow",
+      "wkShadow",
+      "wkShadow"
+    ],
+    "ribbonAnim": [
+      "none",
+      "none",
+      "wkRibbon",
+      "wkRibbon"
+    ],
+    "tapeAnim": [
+      "wkTape",
+      "wkTape",
+      "none",
+      "none"
+    ],
+    "armTransform": [
+      "matrix(-0.838671, -0.544639, 0.544639, -0.838671, 0, 0)",
+      "matrix(-0.838671, -0.544639, 0.544639, -0.838671, 0, 0)",
+      "matrix(0.91105, -0.412297, 0.412297, 0.91105, 0, 0)",
+      "matrix(0.91105, -0.412297, 0.412297, 0.91105, 0, 0)"
+    ],
+    "legTransform": [
+      "matrix(0.970296, -0.241922, 0.241922, 0.970296, 0, 0)",
+      "matrix(0.970296, -0.241922, 0.241922, 0.970296, 0, 0)",
+      "matrix(0.954322, -0.298779, 0.298779, 0.954322, 0, 0)",
+      "matrix(0.954322, -0.298779, 0.298779, 0.954322, 0, 0)"
+    ],
+    "sprinterTransform": [
+      "matrix(0.999102, -0.042375, 0.042375, 0.999102, 0, -1.48555)",
+      "matrix(0.999102, -0.042375, 0.042375, 0.999102, 0, -1.48555)",
+      "matrix(0.984808, 0.173648, -0.173648, 0.984808, 0, -1.44533)",
+      "matrix(0.984808, 0.173648, -0.173648, 0.984808, 0, -1.44533)"
+    ],
+    "trackH": 64,
+    "trackBg": "radial-gradient(120% 95% at 12% 0%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 58%), linear-gradient(rgb(250, 244, 236) 0%, rgb(245, 234, 222) 55%, rgb(239, 225, 210) 100%)",
+    "finishBg": "linear-gradient(90deg, rgba(15, 23, 42, 0.2), rgba(15, 23, 42, 0) 60%), repeating-conic-gradient(rgb(51, 65, 85) 0deg, rgb(51, 65, 85) 25%, rgb(248, 250, 252) 0deg, rgb(248, 250, 252) 50%)",
+    "finishW": 12,
+    "moreText": "전체 6명 보기",
+    "sub": "매주 월요일 리셋 · 100% 먼저 도달한 순서 · 미도달 시 달성률 순",
+    "rects": [
+      {
+        "l": 21,
+        "r": 369,
+        "rankR": 59,
+        "trackL": 65,
+        "trackR": 329,
+        "pctL": 335,
+        "pctR": 369,
+        "rnL": 265,
+        "rnR": 305,
+        "rnT": 1198.828125,
+        "rnB": 1262.828125,
+        "tgL": 269.328125,
+        "tgR": 300.65625,
+        "tgT": 1206.4375,
+        "tgB": 1217.828125,
+        "svL": 264,
+        "svR": 306,
+        "svT": 1217.828125,
+        "svB": 1259.828125,
+        "finL": 317,
+        "trackT": 1198.828125,
+        "trackB": 1262.828125
+      },
+      {
+        "l": 21,
+        "r": 369,
+        "rankR": 59,
+        "trackL": 65,
+        "trackR": 329,
+        "pctL": 335,
+        "pctR": 369,
+        "rnL": 265,
+        "rnR": 305,
+        "rnT": 1270.828125,
+        "rnB": 1334.828125,
+        "tgL": 269.328125,
+        "tgR": 300.65625,
+        "tgT": 1278.4375,
+        "tgB": 1289.828125,
+        "svL": 264,
+        "svR": 306,
+        "svT": 1289.828125,
+        "svB": 1331.828125,
+        "finL": 317,
+        "trackT": 1270.828125,
+        "trackB": 1334.828125
+      },
+      {
+        "l": 21,
+        "r": 369,
+        "rankR": 59,
+        "trackL": 65,
+        "trackR": 329,
+        "pctL": 335,
+        "pctR": 369,
+        "rnL": 216,
+        "rnR": 256,
+        "rnT": 1342.828125,
+        "rnB": 1406.828125,
+        "tgL": 220.328125,
+        "tgR": 251.65625,
+        "tgT": 1350.4375,
+        "tgB": 1361.828125,
+        "svL": 215,
+        "svR": 257,
+        "svT": 1361.828125,
+        "svB": 1403.828125,
+        "finL": 317,
+        "trackT": 1342.828125,
+        "trackB": 1406.828125
+      },
+      {
+        "l": 21,
+        "r": 369,
+        "rankR": 59,
+        "trackL": 65,
+        "trackR": 329,
+        "pctL": 335,
+        "pctR": 369,
+        "rnL": 167,
+        "rnR": 207,
+        "rnT": 1414.828125,
+        "rnB": 1478.828125,
+        "tgL": 175.546875,
+        "tgR": 198.4375,
+        "tgT": 1422.4375,
+        "tgB": 1433.828125,
+        "svL": 166,
+        "svR": 208,
+        "svT": 1433.828125,
+        "svB": 1475.828125,
+        "finL": 317,
+        "trackT": 1414.828125,
+        "trackB": 1478.828125
+      }
+    ]
+  },
+  "animRun_390": {
+    "t0": [
+      716.7099999997921,
+      716.7099999997921,
+      716.7099999997921,
+      716.7099999997921,
+      716.7099999997921,
+      716.7099999997921
+    ],
+    "t1": [
+      883.3699999997924,
+      883.3699999997924,
+      883.3699999997924,
+      883.3699999997924,
+      883.3699999997924,
+      883.3699999997924
+    ],
+    "st": [
+      "running",
+      "running",
+      "running",
+      "running",
+      "running",
+      "running"
+    ],
+    "moved": true,
+    "allRunning": true
+  },
+  "all_390": {
+    "n": 6,
+    "more": "접기",
+    "states": [
+      "finish",
+      "finish",
+      "run",
+      "run",
+      "run",
+      "idle"
+    ],
+    "ranks": [
+      "1위",
+      "2위",
+      "3위",
+      "4위",
+      "5위",
+      "–"
+    ],
+    "pcts": [
+      "100%",
+      "100%",
+      "75%",
+      "50%",
+      "25%",
+      "0%"
+    ],
+    "speeds": [
+      "0",
+      "0",
+      "1",
+      "1",
+      "1",
+      "0"
+    ],
+    "tapes": [
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "sparks": [
+      3,
+      3,
+      0,
+      0,
+      0,
+      0
+    ],
+    "sprinterAnim": [
+      "wkHop",
+      "wkHop",
+      "wkBounce",
+      "wkBounce",
+      "wkBounce",
+      "wkIdle"
+    ],
+    "legAnim": [
+      "none",
+      "none",
+      "wkLegA",
+      "wkLegA",
+      "wkLegA",
+      "none"
+    ],
+    "svgs": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "crowns": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "idleOpacity": [
+      "0"
+    ]
+  },
+  "idle_390": {
+    "week": "2026-12-21",
+    "title": "🏃 12/21 (월)~12/27 (일) 주간 레이스",
+    "n": 6,
+    "states": [
+      "idle",
+      "idle",
+      "idle",
+      "idle",
+      "idle",
+      "idle"
+    ],
+    "ranks": [
+      "–",
+      "–",
+      "–",
+      "–",
+      "–",
+      "–"
+    ],
+    "pcts": [
+      "0%",
+      "0%",
+      "0%",
+      "0%",
+      "0%",
+      "0%"
+    ],
+    "p": [
+      "0.0000",
+      "0.0000",
+      "0.0000",
+      "0.0000",
+      "0.0000",
+      "0.0000"
+    ],
+    "sprinterAnim": [
+      "wkIdle",
+      "wkIdle",
+      "wkIdle",
+      "wkIdle",
+      "wkIdle",
+      "wkIdle"
+    ],
+    "speedOp": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "tapes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "sparks": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "nums": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "crowns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "svgs": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "reducedMotion": [
+    {
+      "st": "finish",
+      "sprinter": "none",
+      "leg": "none",
+      "arm": "none",
+      "speed": "none",
+      "spark": "none",
+      "legTf": "matrix(0.970296, -0.241922, 0.241922, 0.970296, 0, 0)",
+      "armTf": "matrix(-0.838671, -0.544639, 0.544639, -0.838671, 0, 0)"
+    },
+    {
+      "st": "finish",
+      "sprinter": "none",
+      "leg": "none",
+      "arm": "none",
+      "speed": "none",
+      "spark": "none",
+      "legTf": "matrix(0.970296, -0.241922, 0.241922, 0.970296, 0, 0)",
+      "armTf": "matrix(-0.838671, -0.544639, 0.544639, -0.838671, 0, 0)"
+    },
+    {
+      "st": "run",
+      "sprinter": "none",
+      "leg": "none",
+      "arm": "none",
+      "speed": "none",
+      "spark": "none",
+      "legTf": "matrix(0.898794, -0.438371, 0.438371, 0.898794, 0, 0)",
+      "armTf": "matrix(0.829038, -0.559193, 0.559193, 0.829038, 0, 0)"
+    },
+    {
+      "st": "run",
+      "sprinter": "none",
+      "leg": "none",
+      "arm": "none",
+      "speed": "none",
+      "spark": "none",
+      "legTf": "matrix(0.898794, -0.438371, 0.438371, 0.898794, 0, 0)",
+      "armTf": "matrix(0.829038, -0.559193, 0.559193, 0.829038, 0, 0)"
+    },
+    {
+      "st": "run",
+      "sprinter": "none",
+      "leg": "none",
+      "arm": "none",
+      "speed": "none",
+      "spark": "none",
+      "legTf": "matrix(0.898794, -0.438371, 0.438371, 0.898794, 0, 0)",
+      "armTf": "matrix(0.829038, -0.559193, 0.559193, 0.829038, 0, 0)"
+    },
+    {
+      "st": "idle",
+      "sprinter": "none",
+      "leg": "none",
+      "arm": "none",
+      "speed": "none",
+      "spark": "none",
+      "legTf": "matrix(0.939693, -0.34202, 0.34202, 0.939693, 0, 0)",
+      "armTf": "matrix(0.898794, -0.438371, 0.438371, 0.898794, 0, 0)"
+    }
+  ],
+  "seeded_360": {
+    "keys": {
+      "A": "u_f59d189c889ce9c89432",
+      "B": "u_race_b",
+      "C": "u_race_c",
+      "D": "u_race_d",
+      "E": "u_race_e",
+      "F": "u_race_f"
+    },
+    "ws": "2026-12-28",
+    "today": "2026-12-30"
+  },
+  "race_360": [
+    {
+      "key": "u_f59d189c889ce9c89432",
+      "name": "최성영",
+      "short": "최성영",
+      "rank": 1,
+      "pct": 100,
+      "finished": true
+    },
+    {
+      "key": "u_race_b",
+      "name": "김수요",
+      "short": "김수요",
+      "rank": 2,
+      "pct": 100,
+      "finished": true
+    },
+    {
+      "key": "u_race_c",
+      "name": "박칠오",
+      "short": "박칠오",
+      "rank": 3,
+      "pct": 75,
+      "finished": false
+    },
+    {
+      "key": "u_race_e",
+      "name": "강오",
+      "short": "강오",
+      "rank": 4,
+      "pct": 50,
+      "finished": false
+    },
+    {
+      "key": "u_race_d",
+      "name": "이동사",
+      "short": "이동사",
+      "rank": 5,
+      "pct": 25,
+      "finished": false
+    },
+    {
+      "key": "u_race_f",
+      "name": "윤육",
+      "short": "윤육",
+      "rank": 6,
+      "pct": 0,
+      "finished": false
+    }
+  ],
+  "dom_360": {
+    "laneCount": 4,
+    "states": [
+      "finish",
+      "finish",
+      "run",
+      "run"
+    ],
+    "laneCls": [
+      "wk-lane wk-st-finish",
+      "wk-lane wk-st-finish",
+      "wk-lane wk-st-run",
+      "wk-lane wk-st-run"
+    ],
+    "svgCount": 4,
+    "viewBoxes": [
+      "0 0 48 48",
+      "0 0 48 48",
+      "0 0 48 48",
+      "0 0 48 48"
+    ],
+    "svgParts": [
+      {
+        "legs": 2,
+        "arms": 2,
+        "head": true,
+        "band": true,
+        "ribbons": 2,
+        "crown": 1,
+        "num": "1",
+        "shadow": true,
+        "jerseys": 1,
+        "shorts": 1,
+        "shoes": 2,
+        "limbs": 8,
+        "crownFill": "rgb(251, 191, 36)",
+        "jerseyFill": "rgb(245, 179, 28)"
+      },
+      {
+        "legs": 2,
+        "arms": 2,
+        "head": true,
+        "band": true,
+        "ribbons": 2,
+        "crown": 0,
+        "num": "2",
+        "shadow": true,
+        "jerseys": 1,
+        "shorts": 1,
+        "shoes": 2,
+        "limbs": 8,
+        "crownFill": "",
+        "jerseyFill": "rgb(79, 143, 247)"
+      },
+      {
+        "legs": 2,
+        "arms": 2,
+        "head": true,
+        "band": true,
+        "ribbons": 2,
+        "crown": 0,
+        "num": "3",
+        "shadow": true,
+        "jerseys": 1,
+        "shorts": 1,
+        "shoes": 2,
+        "limbs": 8,
+        "crownFill": "",
+        "jerseyFill": "rgb(244, 124, 107)"
+      },
+      {
+        "legs": 2,
+        "arms": 2,
+        "head": true,
+        "band": true,
+        "ribbons": 2,
+        "crown": 0,
+        "num": "4",
+        "shadow": true,
+        "jerseys": 1,
+        "shorts": 1,
+        "shoes": 2,
+        "limbs": 8,
+        "crownFill": "",
+        "jerseyFill": "rgb(43, 168, 155)"
+      }
+    ],
+    "emojiCount": 0,
+    "dustCount": 0,
+    "laneText": [
+      "1위최성영1100%",
+      "2위김수요2100%",
+      "3위박칠오375%",
+      "4위강오450%"
+    ],
+    "title": "🏃 이번 주 레이스",
+    "ranks": [
+      "1위",
+      "2위",
+      "3위",
+      "4위"
+    ],
+    "rankCls": [
+      "wk-rank r1",
+      "wk-rank r2",
+      "wk-rank r3",
+      "wk-rank r4"
+    ],
+    "pcts": [
+      "100%",
+      "100%",
+      "75%",
+      "50%"
+    ],
+    "tags": [
+      "최성영",
+      "김수요",
+      "박칠오",
+      "강오"
+    ],
+    "p": [
+      "1.0000",
+      "1.0000",
+      "0.7500",
+      "0.5000"
+    ],
+    "ticks": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "tickXs": [
+      [
+        ".25",
+        ".5",
+        ".75"
+      ],
+      [
+        ".25",
+        ".5",
+        ".75"
+      ],
+      [
+        ".25",
+        ".5",
+        ".75"
+      ],
+      [
+        ".25",
+        ".5",
+        ".75"
+      ]
+    ],
+    "finishes": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "tapes": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "sparks": [
+      3,
+      3,
+      0,
+      0
+    ],
+    "speeds": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "speedOpacity": [
+      "0",
+      "0",
+      "1",
+      "1"
+    ],
+    "speedAnim": [
+      "none",
+      "none",
+      "wkSpeed",
+      "wkSpeed"
+    ],
+    "armAnim": [
+      "none",
+      "none",
+      "wkArmA",
+      "wkArmA"
+    ],
+    "legAnim": [
+      "none",
+      "none",
+      "wkLegA",
+      "wkLegA"
+    ],
+    "shinAnim": [
+      "none",
+      "none",
+      "wkShinA",
+      "wkShinA"
+    ],
+    "foreAnim": [
+      "none",
+      "none",
+      "wkForeA",
+      "wkForeA"
+    ],
+    "sprinterAnim": [
+      "wkHop",
+      "wkHop",
+      "wkBounce",
+      "wkBounce"
+    ],
+    "shadowAnim": [
+      "wkShadow",
+      "wkShadow",
+      "wkShadow",
+      "wkShadow"
+    ],
+    "ribbonAnim": [
+      "none",
+      "none",
+      "wkRibbon",
+      "wkRibbon"
+    ],
+    "tapeAnim": [
+      "wkTape",
+      "wkTape",
+      "none",
+      "none"
+    ],
+    "armTransform": [
+      "matrix(-0.838671, -0.544639, 0.544639, -0.838671, 0, 0)",
+      "matrix(-0.838671, -0.544639, 0.544639, -0.838671, 0, 0)",
+      "matrix(0.911078, -0.412234, 0.412234, 0.911078, 0, 0)",
+      "matrix(0.911078, -0.412234, 0.412234, 0.911078, 0, 0)"
+    ],
+    "legTransform": [
+      "matrix(0.970296, -0.241922, 0.241922, 0.970296, 0, 0)",
+      "matrix(0.970296, -0.241922, 0.241922, 0.970296, 0, 0)",
+      "matrix(0.954338, -0.298728, 0.298728, 0.954338, 0, 0)",
+      "matrix(0.954338, -0.298728, 0.298728, 0.954338, 0, 0)"
+    ],
+    "sprinterTransform": [
+      "matrix(0.999102, -0.042376, 0.042376, 0.999102, 0, -1.4854)",
+      "matrix(0.999102, -0.042376, 0.042376, 0.999102, 0, -1.4854)",
+      "matrix(0.984808, 0.173648, -0.173648, 0.984808, 0, -1.44548)",
+      "matrix(0.984808, 0.173648, -0.173648, 0.984808, 0, -1.44548)"
+    ],
+    "trackH": 64,
+    "trackBg": "radial-gradient(120% 95% at 12% 0%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 58%), linear-gradient(rgb(250, 244, 236) 0%, rgb(245, 234, 222) 55%, rgb(239, 225, 210) 100%)",
+    "finishBg": "linear-gradient(90deg, rgba(15, 23, 42, 0.2), rgba(15, 23, 42, 0) 60%), repeating-conic-gradient(rgb(51, 65, 85) 0deg, rgb(51, 65, 85) 25%, rgb(248, 250, 252) 0deg, rgb(248, 250, 252) 50%)",
+    "finishW": 12,
+    "moreText": "전체 6명 보기",
+    "sub": "매주 월요일 리셋 · 100% 먼저 도달한 순서 · 미도달 시 달성률 순",
+    "rects": [
+      {
+        "l": 21,
+        "r": 339,
+        "rankR": 59,
+        "trackL": 65,
+        "trackR": 299,
+        "pctL": 305,
+        "pctR": 339,
+        "rnL": 235,
+        "rnR": 275,
+        "rnT": 1252.265625,
+        "rnB": 1316.265625,
+        "tgL": 239.328125,
+        "tgR": 270.65625,
+        "tgT": 1259.875,
+        "tgB": 1271.265625,
+        "svL": 234,
+        "svR": 276,
+        "svT": 1271.265625,
+        "svB": 1313.265625,
+        "finL": 287,
+        "trackT": 1252.265625,
+        "trackB": 1316.265625
+      },
+      {
+        "l": 21,
+        "r": 339,
+        "rankR": 59,
+        "trackL": 65,
+        "trackR": 299,
+        "pctL": 305,
+        "pctR": 339,
+        "rnL": 235,
+        "rnR": 275,
+        "rnT": 1324.265625,
+        "rnB": 1388.265625,
+        "tgL": 239.328125,
+        "tgR": 270.65625,
+        "tgT": 1331.875,
+        "tgB": 1343.265625,
+        "svL": 234,
+        "svR": 276,
+        "svT": 1343.265625,
+        "svB": 1385.265625,
+        "finL": 287,
+        "trackT": 1324.265625,
+        "trackB": 1388.265625
+      },
+      {
+        "l": 21,
+        "r": 339,
+        "rankR": 59,
+        "trackL": 65,
+        "trackR": 299,
+        "pctL": 305,
+        "pctR": 339,
+        "rnL": 193.5,
+        "rnR": 233.5,
+        "rnT": 1396.265625,
+        "rnB": 1460.265625,
+        "tgL": 197.828125,
+        "tgR": 229.15625,
+        "tgT": 1403.875,
+        "tgB": 1415.265625,
+        "svL": 192.5,
+        "svR": 234.5,
+        "svT": 1415.265625,
+        "svB": 1457.265625,
+        "finL": 287,
+        "trackT": 1396.265625,
+        "trackB": 1460.265625
+      },
+      {
+        "l": 21,
+        "r": 339,
+        "rankR": 59,
+        "trackL": 65,
+        "trackR": 299,
+        "pctL": 305,
+        "pctR": 339,
+        "rnL": 152,
+        "rnR": 192,
+        "rnT": 1468.265625,
+        "rnB": 1532.265625,
+        "tgL": 160.546875,
+        "tgR": 183.4375,
+        "tgT": 1475.875,
+        "tgB": 1487.265625,
+        "svL": 151,
+        "svR": 193,
+        "svT": 1487.265625,
+        "svB": 1529.265625,
+        "finL": 287,
+        "trackT": 1468.265625,
+        "trackB": 1532.265625
+      }
+    ]
+  },
+  "animRun_360": {
+    "t0": [
+      700.0609999999534,
+      700.0609999999534,
+      700.0609999999534,
+      700.0609999999534,
+      700.0609999999534,
+      700.0609999999534
+    ],
+    "t1": [
+      866.7209999999534,
+      866.7209999999534,
+      866.7209999999534,
+      866.7209999999534,
+      866.7209999999534,
+      866.7209999999534
+    ],
+    "st": [
+      "running",
+      "running",
+      "running",
+      "running",
+      "running",
+      "running"
+    ],
+    "moved": true,
+    "allRunning": true
+  },
+  "all_360": {
+    "n": 6,
+    "more": "접기",
+    "states": [
+      "finish",
+      "finish",
+      "run",
+      "run",
+      "run",
+      "idle"
+    ],
+    "ranks": [
+      "1위",
+      "2위",
+      "3위",
+      "4위",
+      "5위",
+      "–"
+    ],
+    "pcts": [
+      "100%",
+      "100%",
+      "75%",
+      "50%",
+      "25%",
+      "0%"
+    ],
+    "speeds": [
+      "0",
+      "0",
+      "1",
+      "1",
+      "1",
+      "0"
+    ],
+    "tapes": [
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "sparks": [
+      3,
+      3,
+      0,
+      0,
+      0,
+      0
+    ],
+    "sprinterAnim": [
+      "wkHop",
+      "wkHop",
+      "wkBounce",
+      "wkBounce",
+      "wkBounce",
+      "wkIdle"
+    ],
+    "legAnim": [
+      "none",
+      "none",
+      "wkLegA",
+      "wkLegA",
+      "wkLegA",
+      "none"
+    ],
+    "svgs": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "crowns": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "idleOpacity": [
+      "0"
+    ]
+  },
+  "idle_360": {
+    "week": "2026-12-21",
+    "title": "🏃 12/21 (월)~12/27 (일) 주간 레이스",
+    "n": 6,
+    "states": [
+      "idle",
+      "idle",
+      "idle",
+      "idle",
+      "idle",
+      "idle"
+    ],
+    "ranks": [
+      "–",
+      "–",
+      "–",
+      "–",
+      "–",
+      "–"
+    ],
+    "pcts": [
+      "0%",
+      "0%",
+      "0%",
+      "0%",
+      "0%",
+      "0%"
+    ],
+    "p": [
+      "0.0000",
+      "0.0000",
+      "0.0000",
+      "0.0000",
+      "0.0000",
+      "0.0000"
+    ],
+    "sprinterAnim": [
+      "wkIdle",
+      "wkIdle",
+      "wkIdle",
+      "wkIdle",
+      "wkIdle",
+      "wkIdle"
+    ],
+    "speedOp": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "tapes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "sparks": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "nums": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "crowns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "svgs": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "summary": {
+    "passed": 84,
+    "failed": 0,
+    "total": 84
+  },
+  "firebaseRequests": []
+}
