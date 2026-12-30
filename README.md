@@ -77,6 +77,16 @@ Firebase 콘솔 → Realtime Database → **규칙**에서 기존 `rules { ... }
 
 계좌 기본값은 `M.DEFAULT_SETTLE_ACCOUNT = { bank: '카카오뱅크', number: '79797600111' }`이고, `M.getSettleAccount()`는 `together_mission_config/settleAccount`에 유효한 `{ bank, number }`가 있으면 그 값을, 없으면 기본값을 돌려줍니다(배포만으로는 운영 DB에 아무것도 쓰지 않음). **관리 › 미션 설정** 탭의 **`💳 정산 입금 계좌`** 카드(`#settleAccountCard` · 오너·관리자 편집, `#settleBankInput`·`#settleNumberInput`·`#settleAccountSaveBtn`)에서 은행명·계좌번호를 바꿔 저장하면 **`together_mission_config/settleAccount = { bank, number, updatedAt }` 하위 경로만 단독 PUT**하며 미션 규칙·참여자·벌금·정산 기록은 그대로 둡니다. 이 계좌는 정산 시 모든 참여자에게 보이는 입금 계좌입니다.
 
+## 성경 1독 매년 자동 초기화(1225-85)
+
+성경읽기 **1독 달성률 그래프·요약(도넛의 읽은 장수·달성률·완료 일수·전체 진도)은 매년 1월 1일 자동으로 0부터 새로 시작**합니다. `mcheynePeriod`를 설정하지 않은 기본 모드에서는 활성 기간(`M.activeRange`)이 **올해 1월 1일 ~ 12월 31일**이고, `M.bibleStats(ukey)`·`M.mcProgress(ukey)`가 그 기간 안의 날짜 기록만 합산합니다. 그래서 12월 31일까지는 2026년 기록이 그대로 보이고, **2027-01-01이 되면 도넛이 0.0%(0 / 1,189장)로 자동 초기화**됩니다. 관리자가 `미션 설정 → 🗓️ 1독 기간 설정`에서 기간을 직접 저장한 경우에만 그 `start ~ end` 365일 범위로 집계하며, `초기화 (매년 1월 1일 자동)`을 누르면 다시 매년 자동 시작 모드로 돌아갑니다(`together_mission_config/mcheynePeriod` 삭제).
+
+**기존 읽기 기록(`together_mission_mcheyne`)·일별 미션 완료 판정·벌금 계산·누적 정산에는 아무 영향이 없습니다** — 오직 그래프·요약의 표시 집계 범위만 해(또는 직접 설정 기간)로 거릅니다. 해가 바뀌어도 작년 데이터는 지워지지 않으며, 주간 미션·벌금 정산 결과도 그대로입니다.
+
+## 출석 통계 미체크 확인·이동(1225-85)
+
+`출석부 › 📊 출석 통계`에서 선택한 기간 안에 **미체크(출석·지각·결석 어느 값도 없는 부서원)가 있는 모임**을 찾아 줍니다. 미체크가 1건 이상이면 상단 요약 카드 바로 아래에 **`⚠️ 미체크 확인` 카드(`#statUncheckedCard`)**가 나타나 날짜·모임·`미체크 N명`·이름 미리보기를 보여 주고, 행(또는 `체크하러 가기 →`)을 누르면 `A.goToCheck(date, session)`이 **그 날짜·모임의 `출석체크` 화면으로 바로 이동**합니다(상단으로 스크롤). `📈 모임별 출석 인원 추이` 표(`.att-meet-tbl`)의 미체크 모임 행에도 작은 `미체크 N` 배지가 붙고 행을 누르면 같은 출석체크 화면으로 이동합니다. 미체크가 0건이면 경고 카드는 표시되지 않습니다. `A.compute()` 결과에는 `meetings[].unchecked`·`meetings[].uncheckedNames`, `uncheckedMeetings`(날짜·모임·인원수·이름 목록), `uncheckedTotal`·`unchecked.total`이 추가되며 **기존 출석률·출석/지각/결석 계산식은 그대로**입니다(미체크는 여전히 개인별 결석으로 계산).
+
 ## 앱 설치 (PWA)
 
 `beforeinstallprompt`를 `TG.install`에서 캡처해 상단 헤더 오른쪽의 **작은 📲 아이콘(`#installBtnTop`)**으로 한 번에 설치합니다(로그인 화면에는 작은 텍스트 링크). 프롬프트가 없는 환경(iOS Safari·삼성 인터넷·카카오톡 인앱)에서는 브라우저별 설치 안내 모달을 띄웁니다. **설치된 앱(standalone·`navigator.standalone`·`appinstalled` 후)에서는 헤더·로그인·모든 설치 버튼을 완전히 숨깁니다(`display:none`).** 일반 브라우저에서만 보입니다.

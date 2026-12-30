@@ -173,6 +173,23 @@
     if (validYmd(raw.end)) return { start: C.addDays(raw.end, -364), end: raw.end };
     return null;
   };
+  /* 1225-85: 해가 바뀌면 그래프·요약이 자동으로 새로 시작한다.
+     - mcheynePeriod 미설정(기본): 올해 1월 1일 ~ 12월 31일 (매년 1월 1일 자동 초기화)
+     - 관리자가 기간을 직접 설정한 경우: 그 start ~ end (365일)
+     activeRange 는 그래프/요약(bibleStats·mcProgress)의 표시 집계 범위로만 쓴다.
+     DB(together_mission_mcheyne)·일별 미션 완료 판정·벌금 계산에는 아무 영향 없음. */
+  M.activeRange = function (ukey) {
+    var period = M.mcPeriod(ukey);
+    if (period) return { start: period.start, end: period.end, custom: true, year: period.start.slice(0, 4) };
+    var t = String(C.today() || '');
+    var y = validYmd(t) ? t.slice(0, 4) : String(new Date().getFullYear());
+    return { start: y + '-01-01', end: y + '-12-31', custom: false, year: y };
+  };
+  M.inActiveRange = function (ymd, ukey) {
+    if (!validYmd(ymd)) return false;
+    var r = M.activeRange(ukey);
+    return ymd >= r.start && ymd <= r.end;
+  };
   M.dayIndex = function (ymd, ukey) {
     if (!validYmd(ymd)) return undefined;
     var period = M.mcPeriod(ukey);
@@ -276,6 +293,8 @@
     var done = 0, read = 0;
     for (var k in m) {
       if (k === '_period') continue;
+      /* 1225-85: 그래프·요약 집계는 활성 기간(기본 올해 1/1~12/31) 안의 날짜만 합산 — 작년 기록은 남겨 두되 새해 그래프엔 안 나온다 */
+      if (!M.inActiveRange(k, ukey)) continue;
       if (!M.refsOf(k, ukey)) continue;
       var day = m[k] || {}; var c = 0;
       for (var i = 0; i < 4; i++) if (day[i]) c++;
@@ -1803,6 +1822,8 @@
     var read = 0;
     var m = (C.data.together_mission_mcheyne || {})[ukey] || {};
     for (var ymd in m) {
+      /* 1225-85: 1독 달성률은 활성 기간(기본 올해 1/1~12/31 · 직접 설정 시 그 365일)만 집계 — 매년 1월 1일 자동 초기화 */
+      if (!M.inActiveRange(ymd, ukey)) continue;
       var refs = M.refsOf(ymd, ukey); if (!refs) continue;
       var s = M.mcheyneState(ukey, ymd);
       for (var i = 0; i < 4; i++) {
@@ -1816,6 +1837,7 @@
     /* 1225-68: 「오늘의 성경」에서 체크한 장도 같은 누적 장수·고유 장 집합에 합친다 */
     var tbMap = m._todayBible || {};
     for (var tbd in tbMap) {
+      if (!M.inActiveRange(tbd, ukey)) continue;
       if (!M.todayBibleState(ukey, tbd)) continue;
       var tbi = M.todayBibleOf(tbd); if (!tbi) continue;
       var tbKey = tbi.bookNum + ':' + tbi.chapter;
@@ -1884,12 +1906,16 @@
   /* 1독 기간 설정 UI (미션 설정 · 관리자) — 기간은 365일, 시작일이 Day1 */
   M.mcPeriodHtml = function () {
     var period = M.mcPeriod();
+    var auto = M.activeRange();
     var nowTxt = period
-      ? '현재 1독 기간: <b>' + C.fmtDay(period.start) + ' ~ ' + C.fmtDay(period.end) + '</b> (365일 · 시작일이 Day 1)'
-      : '현재: <b>1월 1일 기준</b> (매년 1월 1일이 Day 1)';
+      ? '현재: 직접 설정 <b>' + C.fmtDay(period.start) + ' ~ ' + C.fmtDay(period.end) + '</b> (365일 · 시작일이 Day 1)'
+      : '현재: <b>매년 1월 1일 ~ 12월 31일 자동</b> (매년 그래프 초기화 · 올해 ' + C.fmtDay(auto.start) + ' ~ ' + C.fmtDay(auto.end) + ')';
     return '<div class="card" id="mcPeriodCard">' +
       '<div class="card-head"><div><div class="card-title">🗓️ 1독 기간 설정</div><div class="card-sub">관리자 설정 · 모든 참여자에게 동일하게 적용됩니다</div></div></div>' +
       '<div class="muted small" id="mcPeriodNow">' + nowTxt + '</div>' +
+      '<div class="foot-note" id="mcPeriodAutoNote">' + (period
+        ? '기간을 직접 정해 두었습니다. <b>초기화</b>를 누르면 매년 1월 1일 자동 시작으로 돌아갑니다.'
+        : '기간을 직접 정하고 싶을 때만 아래에서 설정하세요 · 기존 읽기 기록·미션·벌금에는 영향 없음') + '</div>' +
       '<div class="form-grid">' +
         '<label class="cfg-lab">시작일<input class="input" id="mcPeriodStart" type="date" value="' + (period ? period.start : '') + '" onchange="TG.missions.mcPeriodInput(\'start\')"></label>' +
         '<label class="cfg-lab">종료일<input class="input" id="mcPeriodEnd" type="date" value="' + (period ? period.end : '') + '" onchange="TG.missions.mcPeriodInput(\'end\')"></label>' +
@@ -1897,7 +1923,7 @@
       '<div class="foot-note">맥체인 분량은 365일이라 기간도 365일로 맞춰집니다. 시작일을 바꾸면 종료일이 시작+364일로, 종료일만 바꾸면 시작일이 종료-364일로 맞춰지고, 둘 다 입력한 상태에서는 시작일 기준으로 저장됩니다.</div>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn primary small" id="mcPeriodSaveBtn" onclick="TG.missions.saveMcPeriod()">기간 저장</button>' +
-        '<button type="button" class="btn ghost small" id="mcPeriodResetBtn" onclick="TG.missions.resetMcPeriod()">초기화 (1월 1일 기준)</button>' +
+        '<button type="button" class="btn ghost small" id="mcPeriodResetBtn" onclick="TG.missions.resetMcPeriod()">초기화 (매년 1월 1일 자동)</button>' +
       '</div></div>';
   };
 
@@ -2343,7 +2369,7 @@
     try {
       if (!M.canOpenConfig()) throw new Error('1독 기간은 오너·관리자만 설정할 수 있습니다.');
       await C.db.del('together_mission_config/mcheynePeriod');
-      C.toast('1독 기간을 초기화했습니다. (1월 1일 기준)', 'success');
+      C.toast('1독 기간을 초기화했습니다. (매년 1월 1일 자동 시작)', 'success');
       if (M.refreshViews) M.refreshViews(); else M.renderSheetBody();
       return true;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }

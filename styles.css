@@ -2528,3 +2528,21 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
   .ev-card-foot-row-line .ev-card-acts .mini-btn { padding: 4px 2px; font-size: 10px; letter-spacing: -0.4px; }
   .ev-card-foot-row-line .ev-card-acts .mini-btn.ev-del-btn { padding: 4px 6px; }
 }
+
+/* ===== 1225-85: 출석 통계 미체크 확인 카드 · 미체크 모임 배지 → 출석체크 바로 이동 ===== */
+.stat-unchecked-card { border-color: #fde68a; background: #fffbeb; }
+.stat-unchecked-card .card-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.su-total { font-size: 11px; font-weight: 800; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; border-radius: 99px; padding: 1px 7px; white-space: nowrap; }
+.stat-unchecked-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.stat-unchecked-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head go" "names names"; gap: 2px 8px; width: 100%; text-align: left; border: 1px solid #fde68a; background: #fff; border-radius: 10px; padding: 7px 9px; font: inherit; color: #1e293b; cursor: pointer; touch-action: manipulation; }
+.stat-unchecked-row:active { transform: scale(.99); }
+.su-head { grid-area: head; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; font-size: 12.5px; }
+.su-date { font-size: 12.5px; font-weight: 800; color: #1e293b; white-space: nowrap; }
+.su-sess { font-size: 11.5px; font-weight: 700; color: #475569; white-space: nowrap; }
+.su-cnt { font-size: 11px; font-weight: 800; color: #92400e; background: #fef3c7; border-radius: 99px; padding: 1px 7px; white-space: nowrap; }
+.su-names { grid-area: names; font-size: 11.5px; color: #64748b; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.su-go { grid-area: go; align-self: center; font-size: 11.5px; font-weight: 800; color: #1d4ed8; white-space: nowrap; }
+.att-meet-tbl tr.meet-row.clickable { cursor: pointer; }
+.att-meet-tbl tr.meet-row.clickable td { background: #fffbeb; }
+.att-meet-tbl tr.meet-row.clickable:active td { background: #fef3c7; }
+.unchk-badge { display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 800; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; border-radius: 99px; padding: 0 6px; line-height: 1.5; margin-left: 3px; white-space: nowrap; }

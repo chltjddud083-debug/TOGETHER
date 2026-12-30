@@ -488,6 +488,19 @@
     if (C.app && C.app.go) C.app.go('meeting');
     else A.render(C.$('app'));
   };
+  /* 1225-85: 출석 통계의 미체크 행에서 해당 날짜·모임 출석체크 화면으로 바로 이동 */
+  A.goToCheck = function (date, session) {
+    A.initState();
+    if (C.isYmd(date)) A.state.checkDate = date;
+    var k = (session === 'wed' || session === 'sat' || session === 'sun') ? session : A.defaultSessionFor(A.state.checkDate);
+    if (k) A.state.checkSession = k;
+    C.ui.aView = 'check';
+    if (C.saveRoute) C.saveRoute();
+    A.render(C.$('app'));
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    catch (e) { try { window.scrollTo(0, 0); } catch (e2) {} }
+    return true;
+  };
 
   A.mark = async function (memberId, status) {
     if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
@@ -1230,18 +1243,30 @@
           else if (v === 'late') c.late++;
           else if (v === 'absent') c.absent++;
         }
-        meetings.push({ date: date, session: s.k, counts: c, total: c.present + c.late + c.absent, attend: c.present + c.late, rate: c.present + c.late + c.absent ? Math.round((c.present + c.late) / (c.present + c.late + c.absent) * 100) : 0 });
+        /* 1225-85: 미체크(none) 인원 — 출석·지각·결석 어느 값도 없는 통계 대상 부서원. 기존 rate·present·late·absent 계산식은 그대로 둔다. */
+        var unchkNames = [];
+        for (var mi = 0; mi < members.length; mi++) {
+          if (!A.attVal(date, s.k, members[mi].id)) unchkNames.push(A.displayName(members[mi]));
+        }
+        meetings.push({ date: date, session: s.k, counts: c, total: c.present + c.late + c.absent, attend: c.present + c.late, rate: c.present + c.late + c.absent ? Math.round((c.present + c.late) / (c.present + c.late + c.absent) * 100) : 0, unchecked: unchkNames.length, uncheckedNames: unchkNames });
       });
     });
     var tot = { present: 0, late: 0, absent: 0 };
     meetings.forEach(function (m) { tot.present += m.counts.present; tot.late += m.counts.late; tot.absent += m.counts.absent; });
     var totAll = tot.present + tot.late + tot.absent;
+    /* 1225-85: 모임별 미체크 목록(날짜·모임·미체크 인원수·이름 목록) — 미체크가 있는 모임만 */
+    var unchkMeetings = meetings.filter(function (m) { return m.unchecked > 0; }).map(function (m) {
+      return { date: m.date, session: m.session, count: m.unchecked, names: m.uncheckedNames.slice() };
+    });
+    var unchkTotal = unchkMeetings.reduce(function (a, m) { return a + m.count; }, 0);
     var overall = {
       meetings: meetings.length,
       present: tot.present, late: tot.late, absent: tot.absent,
       rate: totAll ? Math.round((tot.present + tot.late) / totAll * 100) : null,
       avg: meetings.length ? Math.round((tot.present + tot.late) / meetings.length * 10) / 10 : null,
-      maxAttend: meetings.reduce(function (mx, m) { return Math.max(mx, m.attend); }, 0)
+      maxAttend: meetings.reduce(function (mx, m) { return Math.max(mx, m.attend); }, 0),
+      unchecked: unchkTotal,
+      uncheckedMeetings: unchkMeetings.length
     };
     var per = members.map(function (mem) {
       var row = { id: mem.id, name: mem.name, displayName: A.displayName(mem), gender: mem.gender || '', order: mem.order == null ? null : Number(mem.order), role: mem.role || '', sessions: {}, total: { present: 0, late: 0, absent: 0, total: 0, rate: null } };
@@ -1266,7 +1291,7 @@
       var ra = a.total.rate == null ? -1 : a.total.rate, rb = b.total.rate == null ? -1 : b.total.rate;
       return (rb - ra) || String(a.name).localeCompare(String(b.name), 'ko');
     });
-    return { range: range, sessionFilter: sessionFilter, sessions: sessions, members: per, meetings: meetings, overall: overall };
+    return { range: range, sessionFilter: sessionFilter, sessions: sessions, members: per, meetings: meetings, overall: overall, uncheckedTotal: unchkTotal, uncheckedMeetings: unchkMeetings, unchecked: { total: unchkTotal, meetings: unchkMeetings } };
   };
 
   /* 기간(from~to)의 개근상 계산 — 분기별/연별 공통 (장기결석자는 rosterMembers에서 제외) */
@@ -1415,6 +1440,26 @@
       '<div class="foot-note">출석률 = (출석+지각) ÷ (출석+지각+결석) · 지각은 출석에 포함 · 미체크는 결석으로 계산</div>' +
       '</div>';
 
+    /* 1225-85: 미체크 확인 카드 — 기간 안에 미체크가 1건 이상일 때만 요약 카드 바로 아래에 표시. 행/버튼을 누르면 그 날짜·모임 출석체크로 바로 이동 */
+    var unchkHtml = '';
+    var unList = (res.uncheckedMeetings || []).slice().reverse();
+    if (unList.length) {
+      var unRows = unList.map(function (u, i) {
+        var names = u.names || [];
+        var prev = names.length > 6 ? names.slice(0, 6).join(' · ') + ' · 외 ' + (names.length - 6) + '명' : names.join(' · ');
+        return '<button type="button" class="stat-unchecked-row" id="statUncheckedRow' + i + '" data-date="' + u.date + '" data-sess="' + u.session + '" onclick="TG.attendance.goToCheck(\'' + u.date + '\',\'' + u.session + '\')" aria-label="' + C.fmtShort(u.date) + ' ' + A.session(u.session).label + ' 미체크 ' + u.count + '명 — 출석체크로 이동">' +
+          '<span class="su-head"><b class="su-date">' + C.fmtShort(u.date) + '</b><span class="su-sess">' + A.session(u.session).label + '</span><span class="su-cnt">미체크 ' + u.count + '명</span></span>' +
+          '<span class="su-names">' + C.esc(prev) + '</span>' +
+          '<span class="su-go">체크하러 가기 →</span>' +
+        '</button>';
+      }).join('');
+      unchkHtml = '<div class="card stat-unchecked-card" id="statUncheckedCard" role="region" aria-label="미체크 확인">' +
+        '<div class="card-head"><div><div class="card-title">⚠️ 미체크 확인 <span class="su-total">' + unList.length + '개 모임 · ' + res.uncheckedTotal + '명</span></div>' +
+        '<div class="card-sub">누르면 해당 날짜·모임의 출석체크 화면으로 바로 이동합니다</div></div></div>' +
+        '<div class="stat-unchecked-list">' + unRows + '</div>' +
+        '</div>';
+    }
+
     // 모임별 추이 차트
     var chartHtml = '';
     if (res.meetings.length) {
@@ -1429,7 +1474,12 @@
         }).join('') + '</div>' +
         '<div class="table-wrap mt8"><table class="tbl att-meet-tbl"><thead><tr><th>날짜</th><th>모임</th><th>출석</th><th>지각</th><th>결석</th><th>출석률</th></tr></thead><tbody>' +
         res.meetings.slice().reverse().map(function (m) {
-          return '<tr><td>' + C.fmtShort(m.date) + '</td><td>' + A.session(m.session).short + '</td><td>' + m.counts.present + '</td><td>' + m.counts.late + '</td><td>' + m.counts.absent + '</td><td>' + m.rate + '%</td></tr>';
+          var un = m.unchecked || 0;
+          if (un) {
+            /* 1225-85: 미체크가 있는 모임은 배지를 붙이고 행을 누르면 그 날짜·모임 출석체크로 바로 이동 */
+            return '<tr class="meet-row clickable has-unchecked" data-date="' + m.date + '" data-sess="' + m.session + '" onclick="TG.attendance.goToCheck(\'' + m.date + '\',\'' + m.session + '\')" title="눌러서 출석체크로 이동"><td>' + C.fmtShort(m.date) + '</td><td>' + A.session(m.session).short + ' <span class="unchk-badge">미체크 ' + un + '</span></td><td>' + m.counts.present + '</td><td>' + m.counts.late + '</td><td>' + m.counts.absent + '</td><td>' + m.rate + '%</td></tr>';
+          }
+          return '<tr class="meet-row"><td>' + C.fmtShort(m.date) + '</td><td>' + A.session(m.session).short + '</td><td>' + m.counts.present + '</td><td>' + m.counts.late + '</td><td>' + m.counts.absent + '</td><td>' + m.rate + '%</td></tr>';
         }).join('') + '</tbody></table></div></div>';
     } else {
       chartHtml = '<div class="card"><div class="card-title" style="margin-bottom:6px">📈 모임별 출석 인원 추이</div><div class="empty">이 기간에는 기록된 출석이 없습니다.</div></div>';
@@ -1473,7 +1523,7 @@
     /* 1223-18: 연도/기간 선택과 모임 필터를 한 줄로 병합 */
     return '<div class="stat-controls card">' + pTypeSeg +
       '<div class="stat-picker-row" id="statPickerRow"><div class="stat-picker">' + yearSel + periodSel + '</div>' + sFilter + '</div></div>' +
-      summary + A.longAbsentNoteHtml() + chartHtml +
+      summary + unchkHtml + A.longAbsentNoteHtml() + chartHtml +
       '<div class="card"><div class="card-head"><div><div class="card-title">👤 개인별 출석 통계</div><div class="card-sub">부서원 순서 · 이름을 누르면 날짜별 상세 이력</div></div>' +
       '<input class="input sm" id="statSearch" type="search" placeholder="🔍 이름 검색" value="' + C.esc(st.search) + '" oninput="TG.attendance.setMemberSearch(this.value)"></div>' +
       '<div id="statMembersWrap">' + A.membersTableHtml() + '</div></div>' +
