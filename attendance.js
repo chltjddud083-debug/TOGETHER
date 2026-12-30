@@ -31,11 +31,11 @@
     };
   };
 
-  /* ---------------- 1225-91: 출석체크 날짜 잠금 ----------------
+  /* ---------------- 1225-91: 출석체크 날짜 잠금 · 1225-93: 당일만 열림 ----------------
      · 미래 날짜(오늘 이후): 잠김 — 그 날짜가 되면(자정이 지나면) 자동으로 풀린다 (C.today() 기준으로 매번 계산)
-     · 오늘부터 지난 10일까지: 잠금 없이 바로 체크
-     · 그보다 오래된 날짜: 잠김 — 🔒 잠금 풀기 버튼을 누르면 그 날짜 편집 가능 (화면을 새로 들어오면 다시 잠김) */
-  A.LOCK_FREE_DAYS = 10;
+     · 오늘(당일)만 잠금 없이 바로 체크
+     · 하루 지난 날짜(어제 이전): 잠김 — 🔒 잠금 풀기 버튼을 누르면 그 날짜 편집 가능 (화면을 새로 들어오면 다시 잠김) */
+  A.LOCK_FREE_DAYS = 0;
   A.dateLockReason = function (date, today) {
     var dv = C.isYmd(date) ? date : '';
     if (!dv) return '';
@@ -68,7 +68,7 @@
   A.lockToastText = function () {
     var k = A.checkLockKind();
     if (k === 'future') return '아직 오지 않은 날짜라 출석을 체크할 수 없습니다. 그 날짜가 되면 자동으로 열립니다.';
-    if (k === 'old') return '오래된 날짜는 잠겨 있습니다. 🔒 잠금 풀기를 눌러 주세요.';
+    if (k === 'old') return '하루 지난 날짜는 잠겨 있습니다. 🔒 잠금 풀기를 눌러 주세요.';
     return '이 날짜는 잠겨 있습니다.';
   };
   A.relockDates = function () { if (A.state) A.state.unlocked = {}; };
@@ -494,7 +494,7 @@
     if (lockKind === 'future') {
       lockBanner = '<div class="att-lock-banner future" id="attLockBanner" role="status"><span class="att-lock-tx">🔒 <b>아직 오지 않은 날짜</b>입니다 — ' + C.esc(st.checkDate) + '가 되면 자정이 지나면 자동으로 체크할 수 있어요.</span></div>';
     } else if (lockKind === 'old') {
-      lockBanner = '<div class="att-lock-banner old" id="attLockBanner" role="status"><span class="att-lock-tx">🔒 <b>오래된 날짜</b>라 잠겨 있습니다 (오늘부터 ' + A.LOCK_FREE_DAYS + '일 지남) — 수정하려면 잠금을 풀어 주세요.</span>' +
+      lockBanner = '<div class="att-lock-banner old" id="attLockBanner" role="status"><span class="att-lock-tx">🔒 <b>하루 지난 날짜</b>라 잠겨 있습니다 — 수정하려면 잠금을 풀어 주세요.</span>' +
         (can ? '<button type="button" class="btn primary small att-unlock-btn" id="attUnlockBtn" onclick="TG.attendance.unlockDate()">🔒 잠금 풀기</button>' : '<span class="muted small">임원 이상만 풀 수 있습니다</span>') + '</div>';
     } else if (lockKind === 'unlocked') {
       lockBanner = '<div class="att-lock-banner unlocked" id="attLockBanner" role="status"><span class="att-lock-tx">🔓 잠금을 풀었습니다 — 이 날짜의 출석을 지금 수정할 수 있어요.</span>' +
@@ -516,7 +516,7 @@
       '</div></div>' +
       '</div>' +
       '<div class="card att-list" id="attMainList">' + rows + '</div>' + longHtml +
-      '<div class="foot-note">이름을 누르면 <b>부서원 정보·참고사항(메모)</b> 팝업이 열립니다 · 수정은 <b>수정하기</b>를 눌러 한 번에 저장합니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다 · 임원 이상은 <b>🚫 출석일 제외</b>로 수련회·연휴 등을 출석률 계산에서 뺄 수 있습니다 · <b>날짜 잠금</b>: 오늘부터 ' + A.LOCK_FREE_DAYS + '일 전까지는 바로 체크, 아직 오지 않은 날짜는 그 날이 되면 자동으로 열리고, 그보다 오래된 날짜는 <b>🔒 잠금 풀기</b> 후 수정합니다</div>';
+      '<div class="foot-note">이름을 누르면 <b>부서원 정보·참고사항(메모)</b> 팝업이 열립니다 · 수정은 <b>수정하기</b>를 눌러 한 번에 저장합니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다 · 임원 이상은 <b>🚫 출석일 제외</b>로 수련회·연휴 등을 출석률 계산에서 뺄 수 있습니다 · <b>날짜 잠금</b>: 오늘(당일)만 바로 체크, 아직 오지 않은 날짜는 자정이 지나면 열리고, 하루 지난 날짜는 <b>🔒 잠금 풀기</b> 후 수정합니다</div>';
   };
 
   /* 1223-16: 날짜 ↔ 모임 버튼 양방향 호환
