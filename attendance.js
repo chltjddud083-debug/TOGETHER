@@ -26,8 +26,70 @@
       stats: { periodType: 'month', year: d.getFullYear(), month: d.getMonth() + 1, quarter: Math.floor(d.getMonth() / 3) + 1, half: d.getMonth() < 6 ? 1 : 2, session: 'all', search: '' },
       award: { year: d.getFullYear(), quarter: Math.floor(d.getMonth() / 3) + 1, mode: 'quarter' },
       exclPanel: false,
+      unlocked: {},
       exp: null
     };
+  };
+
+  /* ---------------- 1225-91: 출석체크 날짜 잠금 ----------------
+     · 미래 날짜(오늘 이후): 잠김 — 그 날짜가 되면(자정이 지나면) 자동으로 풀린다 (C.today() 기준으로 매번 계산)
+     · 오늘부터 지난 10일까지: 잠금 없이 바로 체크
+     · 그보다 오래된 날짜: 잠김 — 🔒 잠금 풀기 버튼을 누르면 그 날짜 편집 가능 (화면을 새로 들어오면 다시 잠김) */
+  A.LOCK_FREE_DAYS = 10;
+  A.dateLockReason = function (date, today) {
+    var dv = C.isYmd(date) ? date : '';
+    if (!dv) return '';
+    var t = C.isYmd(today) ? today : C.today();
+    var diff = C.diffDays(t, dv);   /* >0 미래 · 0 오늘 · <0 과거 */
+    if (diff > 0) return 'future';
+    if (diff < -A.LOCK_FREE_DAYS) return 'old';
+    return '';
+  };
+  A.isDateUnlocked = function (date) { return !!(A.state && A.state.unlocked && A.state.unlocked[date]); };
+  A.isDateLocked = function (date) {
+    var dv = C.isYmd(date) ? date : (A.state ? A.state.checkDate : C.today());
+    var reason = A.dateLockReason(dv);
+    if (!reason) return false;
+    if (reason === 'old' && A.isDateUnlocked(dv)) return false;
+    return true;
+  };
+  A.isCheckLocked = function () {
+    if (!A.state) return false;
+    return A.isDateLocked(A.state.checkDate);
+  };
+  /* 현재 날짜의 잠금 상태: ''(자유) · 'future' · 'old' · 'unlocked'(오래된 날짜지만 잠금을 품) */
+  A.checkLockKind = function () {
+    if (!A.state) return '';
+    var r = A.dateLockReason(A.state.checkDate);
+    if (!r) return '';
+    if (r === 'old' && A.isDateUnlocked(A.state.checkDate)) return 'unlocked';
+    return r;
+  };
+  A.lockToastText = function () {
+    var k = A.checkLockKind();
+    if (k === 'future') return '아직 오지 않은 날짜라 출석을 체크할 수 없습니다. 그 날짜가 되면 자동으로 열립니다.';
+    if (k === 'old') return '오래된 날짜는 잠겨 있습니다. 🔒 잠금 풀기를 눌러 주세요.';
+    return '이 날짜는 잠겨 있습니다.';
+  };
+  A.relockDates = function () { if (A.state) A.state.unlocked = {}; };
+  A.unlockDate = function (date) {
+    if (!C.auth.isOfficer()) { C.toast('잠금 풀기는 임원 이상만 할 수 있습니다.', 'info'); return false; }
+    A.initState();
+    var dv = C.isYmd(date) ? date : A.state.checkDate;
+    if (A.dateLockReason(dv) !== 'old') { C.toast('이 날짜는 잠금 풀기가 필요하지 않습니다.', 'info'); return false; }
+    if (!A.state.unlocked) A.state.unlocked = {};
+    A.state.unlocked[dv] = true;
+    C.toast('잠금을 풀었어요. 이 날짜의 출석을 수정할 수 있습니다.', 'success');
+    if (C.$ && C.$('app')) A.render(C.$('app'));
+    return true;
+  };
+  A.relockDate = function (date) {
+    A.initState();
+    var dv = C.isYmd(date) ? date : A.state.checkDate;
+    if (A.state.unlocked) delete A.state.unlocked[dv];
+    C.toast('날짜를 다시 잠갔습니다.', 'info');
+    if (C.$ && C.$('app')) A.render(C.$('app'));
+    return true;
   };
 
   A.defaultSessionFor = function (date) {
@@ -295,7 +357,7 @@
   };
 
   /* ---------------- 화면 (출석부: 출석체크 / 출석 통계 · 개근상) ---------------- */
-  A.setView = function (v) { C.ui.aView = v === 'stats' ? 'stats' : 'check'; C.saveRoute(); A.render(C.$('app')); };
+  A.setView = function (v) { C.ui.aView = v === 'stats' ? 'stats' : 'check'; if (C.ui.aView === 'check') A.relockDates(); C.saveRoute(); A.render(C.$('app')); };
   A.render = function (root) {
     if (!root) return;
     A.initState();
@@ -336,8 +398,10 @@
   A.attRowHtml = function (m, isLong) {
     var st = A.state;
     var v = A.attVal(st.checkDate, st.checkSession, m.id);
+    var locked = A.isCheckLocked();
+    var dis = locked ? ' disabled aria-disabled="true"' : '';
     var btn = function (status, label, cls) {
-      return '<button type="button" class="att-btn ' + cls + (v === status ? ' on' : '') + '" data-m="' + C.esc(m.id) + '" data-s="' + status + '" onclick="TG.attendance.mark(this.getAttribute(\'data-m\'),this.getAttribute(\'data-s\'))">' + label + '</button>';
+      return '<button type="button" class="att-btn ' + cls + (v === status ? ' on' : '') + '" data-m="' + C.esc(m.id) + '" data-s="' + status + '"' + dis + ' onclick="TG.attendance.mark(this.getAttribute(\'data-m\'),this.getAttribute(\'data-s\'))">' + label + '</button>';
     };
     var reason = (v === 'late' || v === 'absent') ? A.attReason(st.checkDate, st.checkSession, m.id) : '';
     var reasonRow = (v === 'late' || v === 'absent') ? '<div class="att-reason-row" data-mid="' + C.esc(m.id) + '">' +
@@ -368,6 +432,8 @@
   A.renderCheck = function () {
     var st = A.state;
     var can = C.auth.isOfficer();
+    var lockKind = A.checkLockKind();
+    var lockedNow = A.isCheckLocked();
     var members = A.rosterMembers();
     var longList = A.longAbsentMembers();
     var inactive = A.members(true).filter(function (m) { return m.active === false && !A.isLongAbsent(m); }).length;
@@ -423,22 +489,34 @@
       exclRow +
       '</div>';
 
-    return '<div class="card att-top">' +
-      '<div class="card-head"><div><div class="card-title">✅ 출석체크</div><div class="card-sub">' + C.fmtDay(st.checkDate) + ' · ' + A.session(st.checkSession).label + '</div></div>' +
+    /* 1225-91: 날짜 잠금 배너 — 미래 날짜(자정 지나면 자동 해제) · 오래된 날짜(잠금 풀기 버튼) · 풀린 상태 */
+    var lockBanner = '';
+    if (lockKind === 'future') {
+      lockBanner = '<div class="att-lock-banner future" id="attLockBanner" role="status">🔒 <b>아직 오지 않은 날짜</b>입니다 — ' + C.esc(st.checkDate) + '가 되면 자정이 지나면 자동으로 체크할 수 있어요.</div>';
+    } else if (lockKind === 'old') {
+      lockBanner = '<div class="att-lock-banner old" id="attLockBanner" role="status"><span class="att-lock-tx">🔒 <b>오래된 날짜</b>라 잠겨 있습니다 (오늘부터 ' + A.LOCK_FREE_DAYS + '일 지남) — 수정하려면 잠금을 풀어 주세요.</span>' +
+        (can ? '<button type="button" class="btn primary small att-unlock-btn" id="attUnlockBtn" onclick="TG.attendance.unlockDate()">🔒 잠금 풀기</button>' : '<span class="muted small">임원 이상만 풀 수 있습니다</span>') + '</div>';
+    } else if (lockKind === 'unlocked') {
+      lockBanner = '<div class="att-lock-banner unlocked" id="attLockBanner" role="status"><span class="att-lock-tx">🔓 잠금을 풀었습니다 — 이 날짜의 출석을 지금 수정할 수 있어요.</span>' +
+        '<button type="button" class="btn ghost small att-relock-btn" id="attRelockBtn" onclick="TG.attendance.relockDate()">🔒 다시 잠그기</button></div>';
+    }
+
+    return '<div class="card att-top' + (lockedNow ? ' att-date-locked' : '') + '">' +
+      '<div class="card-head"><div><div class="card-title">✅ 출석체크</div><div class="card-sub">' + C.fmtDay(st.checkDate) + ' · ' + A.session(st.checkSession).label + (lockedNow ? ' · 🔒 잠김' : '') + '</div></div>' +
       '<button type="button" class="btn ghost small" id="openMembersBtn" onclick="TG.attendance.openMembers()">👥 부서원 관리' + (inactive ? ' (' + inactive + ' 비활성)' : '') + '</button></div>' +
       '<div class="att-controls">' +
       dateRow +
       '</div>' +
       '<div class="seg sess-seg">' + sessBtns + '</div>' +
-      exclPanel + exclBanner +
+      lockBanner + exclPanel + exclBanner +
       '<div class="att-summary"><span class="pill ok">출석 ' + counts.present + '</span><span class="pill late">지각 ' + counts.late + '</span><span class="pill absent">결석 ' + counts.absent + '</span><span class="pill todo">미체크 ' + counts.none + '</span>' +
       '<div class="att-summary-acts"><button type="button" class="btn ghost small" id="copyAttBtn" onclick="TG.attendance.copyAttendanceStatus()">📋 카톡 복사</button>' +
-      (can ? '<button type="button" class="btn ghost small" id="allPresentBtn" onclick="TG.attendance.allPresent()">전체 출석</button>' +
-        '<button type="button" class="btn ghost small" id="resetAttBtn" onclick="TG.attendance.resetSession()">초기화</button>' : '<span class="muted small">🔒 임원 이상 체크 가능</span>') +
+      (can ? '<button type="button" class="btn ghost small" id="allPresentBtn"' + (lockedNow ? ' disabled' : '') + ' onclick="TG.attendance.allPresent()">전체 출석</button>' +
+        '<button type="button" class="btn ghost small" id="resetAttBtn"' + (lockedNow ? ' disabled' : '') + ' onclick="TG.attendance.resetSession()">초기화</button>' : '<span class="muted small">🔒 임원 이상 체크 가능</span>') +
       '</div></div>' +
       '</div>' +
       '<div class="card att-list" id="attMainList">' + rows + '</div>' + longHtml +
-      '<div class="foot-note">이름을 누르면 <b>부서원 정보·참고사항(메모)</b> 팝업이 열립니다 · 수정은 <b>수정하기</b>를 눌러 한 번에 저장합니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다 · 임원 이상은 <b>🚫 출석일 제외</b>로 수련회·연휴 등을 출석률 계산에서 뺄 수 있습니다</div>';
+      '<div class="foot-note">이름을 누르면 <b>부서원 정보·참고사항(메모)</b> 팝업이 열립니다 · 수정은 <b>수정하기</b>를 눌러 한 번에 저장합니다 · 이름 옆 버튼을 한 번 누르면 바로 저장됩니다 · 지각·결석을 누르면 사유 입력칸이 열리고 자동 저장됩니다 · 날짜를 바꾸면 요일에 맞는 모임(수·토·일)이 자동 선택됩니다 · 임원 이상은 <b>🚫 출석일 제외</b>로 수련회·연휴 등을 출석률 계산에서 뺄 수 있습니다 · <b>날짜 잠금</b>: 오늘부터 ' + A.LOCK_FREE_DAYS + '일 전까지는 바로 체크, 아직 오지 않은 날짜는 그 날이 되면 자동으로 열리고, 그보다 오래된 날짜는 <b>🔒 잠금 풀기</b> 후 수정합니다</div>';
   };
 
   /* 1223-16: 날짜 ↔ 모임 버튼 양방향 호환
@@ -447,6 +525,7 @@
   A.setCheckDate = function (v) {
     if (!C.isYmd(v)) return;
     A.state.checkDate = v;
+    A.relockDates();
     var def = A.defaultSessionFor(v); if (def) A.state.checkSession = def;
     if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
@@ -462,6 +541,7 @@
     var target = A.sessionDateInWeek(A.state.checkDate, k);
     if (target) A.state.checkDate = target;
     A.state.checkSession = k;
+    A.relockDates();
     if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
@@ -475,11 +555,13 @@
       if (k) { A.state.checkDate = d; A.state.checkSession = k; break; }
     }
     if (C.saveRoute) C.saveRoute();
+    A.relockDates();
     A.render(C.$('app'));
   };
   /* 홈 등 외부에서 특정 날짜·모임(수/토/일) 출석체크로 바로 이동 */
   A.openDate = function (dateStr, session) {
     A.initState();
+    A.relockDates();
     if (C.isYmd(dateStr)) A.state.checkDate = dateStr;
     var k = (session === 'wed' || session === 'sat' || session === 'sun') ? session : A.defaultSessionFor(A.state.checkDate);
     if (k) A.state.checkSession = k;
@@ -491,6 +573,7 @@
   /* 1225-85: 출석 통계의 미체크 행에서 해당 날짜·모임 출석체크 화면으로 바로 이동 */
   A.goToCheck = function (date, session) {
     A.initState();
+    A.relockDates();
     if (C.isYmd(date)) A.state.checkDate = date;
     var k = (session === 'wed' || session === 'sat' || session === 'sun') ? session : A.defaultSessionFor(A.state.checkDate);
     if (k) A.state.checkSession = k;
@@ -504,6 +587,7 @@
 
   A.mark = async function (memberId, status) {
     if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    if (A.isCheckLocked()) { C.toast(A.lockToastText(), 'info'); return; }
     try {
       var st = A.state; var cur = A.attVal(st.checkDate, st.checkSession, memberId);
       var base = 'together_attendance/' + st.checkDate + '/' + st.checkSession;
@@ -518,6 +602,7 @@
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
   };
   A.saveReason = async function (memberId, value) {
+    if (A.isCheckLocked()) return false;
     try {
       var st = A.state; var v = A.attVal(st.checkDate, st.checkSession, memberId);
       if (v !== 'late' && v !== 'absent') return false;
@@ -536,6 +621,7 @@
   };
   A.allPresent = async function () {
     if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    if (A.isCheckLocked()) { C.toast(A.lockToastText(), 'info'); return; }
     try {
       var st = A.state; var map = {};
       A.rosterMembers().forEach(function (m) { map[m.id] = true; });
@@ -548,6 +634,7 @@
   /* 출석 전체 해제(초기화) — 그 날짜·모임의 체크 상태와 사유(_reasons)를 모두 비운다 */
   A.resetSession = function () {
     if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    if (A.isCheckLocked()) { C.toast(A.lockToastText(), 'info'); return; }
     var st = A.state;
     C.confirmBox('이 날짜·모임의 출석 기록과 사유를 모두 초기화할까요? (' + C.fmtDay(st.checkDate) + ' · ' + A.session(st.checkSession).label + ')', async function () {
       try {

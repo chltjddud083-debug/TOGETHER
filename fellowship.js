@@ -350,6 +350,101 @@
       return false;
     });
   };
+  /* 1225-91: 교제록 본문 입력칸 자동 확장 — 내용이 길어지면 CSS max-height 까지 늘고 그 뒤로는 내부 스크롤.
+     레이아웃이 없는 환경(jsdom)에서는 scrollHeight 가 0 이라 아무것도 하지 않는다. */
+  F.autoGrow = function (el) {
+    if (!el || el.tagName !== 'TEXTAREA') return;
+    try {
+      el.style.height = 'auto';
+      var sh = Number(el.scrollHeight) || 0;
+      if (!sh) return;
+      var max = 0;
+      if (typeof window !== 'undefined' && window.getComputedStyle) {
+        var mh = window.getComputedStyle(el).maxHeight;
+        if (mh && /px$/.test(mh)) max = parseFloat(mh);
+      }
+      var h = sh + 2;
+      if (max && h > max) h = max;
+      el.style.height = h + 'px';
+    } catch (e) {}
+  };
+  /* ---------------- 1225-91: 교제록 카드 공유 (부서·임원·심방) ----------------
+     · 공유 버튼은 열람 가능한 사람이면 누구나 (수정 권한 없어도 표시 · DB 쓰기 0건)
+     · 링크: C.link.fellowship(id, type) = https://…/TOGETHER/?tab=fellowship&subtab=<type>&fellow=<id>
+       → 열면 해당 교제록 서브탭으로 이동해 그 카드를 자동 펼침·스크롤
+     · navigator.share 우선 → 미지원·취소·실패 시 클립보드 복사 + 토스트 */
+  F.SHARE_TYPE_LABEL = { dept: '부서교제록', officer: '임원교제록', visit: '심방교제록' };
+  F.shareUrl = function (eOrId, type) {
+    var id = (eOrId && typeof eOrId === 'object') ? eOrId.id : eOrId;
+    var tp = (eOrId && typeof eOrId === 'object') ? eOrId.type : type;
+    return C.link.fellowship(id, tp);
+  };
+  F.sharePeople = function (e) {
+    if (!e) return [];
+    if (e.type === 'visit') return F.visitPersonNames(e);
+    return F.dedupePeople(e.people || []);
+  };
+  F.shareContent = function (e) {
+    if (!e) return '';
+    var body = (e.type === 'dept') ? F.pureRecordContent(e) : String(e.body || e.content || '');
+    return String(body || '').replace(/\r\n?/g, '\n').trim();
+  };
+  F.shareTitle = function (e) {
+    e = e || {};
+    var tp = F.SHARE_TYPE_LABEL[e.type] || '교제록';
+    return '동행부 ' + tp + ' · ' + F.recordDisplayTitle(e);
+  };
+  F.shareSummary = function (e) {
+    e = e || {};
+    var tp = F.SHARE_TYPE_LABEL[e.type] || '교제록';
+    var lines = ['📖 동행부 ' + tp];
+    var dv = C.isYmd(e.date) ? C.fmtDay(e.date) : String(e.date || '').trim();
+    if (dv) lines.push('📅 ' + dv + (String(e.time || '').trim() ? ' ' + String(e.time).trim() : ''));
+    lines.push('📌 ' + F.recordDisplayTitle(e));
+    var people = F.sharePeople(e);
+    lines.push('👥 ' + (people.length ? '참석 ' + people.length + '명 — ' + people.join(', ') : '참석자 기록 없음'));
+    if (String(e.place || '').trim()) lines.push('📍 ' + String(e.place).trim());
+    var content = F.shareContent(e);
+    if (content) { lines.push(''); lines.push('💬 ' + content); }
+    if (String(e.author || '').trim()) { lines.push(''); lines.push('✍️ 작성자 ' + String(e.author).trim()); }
+    return lines.join('\n');
+  };
+  F.shareText = function (e) { return F.shareSummary(e) + '\n\n🔗 앱에서 보기\n' + F.shareUrl(e); };
+  F.sharePayload = function (e) { return { title: F.shareTitle(e), text: F.shareSummary(e), url: F.shareUrl(e), full: F.shareText(e) }; };
+  F._lastShare = null;
+  F.shareRecord = async function (id) {
+    var raw = (C.data.together_fellowship || {})[id];
+    if (!raw || typeof raw !== 'object' || ['dept', 'officer', 'visit'].indexOf(raw.type) < 0) {
+      C.toast('교제록을 찾을 수 없습니다.', 'error');
+      return { ok: false, method: 'missing' };
+    }
+    var rec = Object.assign({ id: id }, raw);
+    var payload = F.sharePayload(rec);
+    var res = { ok: true, method: 'clipboard', url: payload.url, text: payload.full, title: payload.title, summary: payload.text, cancelled: false };
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        try {
+          await navigator.share({ title: payload.title, text: payload.text, url: payload.url });
+          res.method = 'share';
+          F._lastShare = res;
+          return res;
+        } catch (err) {
+          if (err && err.name === 'AbortError') res.cancelled = true;
+        }
+      }
+      var copied = false;
+      try { copied = await F._copyText(payload.full); } catch (e1) { copied = false; }
+      res.method = copied ? 'clipboard' : 'fail';
+      res.ok = !!copied;
+      F._lastShare = res;
+      C.toast(copied ? '교제록 링크를 복사했어요. 카톡에 붙여넣어 보내 보세요.' : '공유 링크를 복사하지 못했습니다.', copied ? 'success' : 'error');
+      return res;
+    } catch (e) {
+      res.ok = false; res.method = 'fail'; F._lastShare = res;
+      C.toast('공유하지 못했습니다.', 'error');
+      return res;
+    }
+  };
   /* 이름의 b(형제)/s(자매) 구분 — 부서원 명단 우선, 없으면 이름 끝 b/s 표시로 판정 */
   function memberGender(name) {
     var mem = C.data.together_members || {};
@@ -742,6 +837,11 @@
       var card = (typeof document !== 'undefined' && document.querySelector)
         ? document.querySelector('.fcard[data-id="' + String(id).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]') : null;
       if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      /* 1225-91: 공유 딥링크로 들어온 카드를 잠깐 강조 (일정카드 ev-flash 와 같은 톤) */
+      if (card && card.classList) {
+        card.classList.remove('fcard-flash'); void card.offsetWidth; card.classList.add('fcard-flash');
+        setTimeout(function () { try { card.classList.remove('fcard-flash'); } catch (e) {} }, 1900);
+      }
     } catch (err) {}
     return true;
   };
@@ -949,6 +1049,11 @@
     var txt = (edited ? '최종 수정: ' : '작성: ') + String(who || '') + (ts ? (who ? ' · ' : '') + C.tsFmt(ts) : '');
     return '<div class="fcard-last-edit" id="fLastEdit_' + C.esc(e.id || '') + '">' + C.esc(txt) + '</div>';
   };
+  /* 1225-91: 교제록 카드 공유 버튼 HTML */
+  F.shareBtnHtml = function (e) {
+    if (!e || !e.id) return '';
+    return '<button type="button" class="mini-btn f-share-btn" id="fShare_' + C.esc(e.id) + '" aria-label="교제록 공유" onclick="event.stopPropagation();TG.fellowship.shareRecord(\'' + F.jsq(e.id) + '\')">🔗 공유</button>';
+  };
   /* 1225-50: 펼친 부서 교제록 카드 — 중복 텍스트 대신 완성된 포스터 미리보기만 + 한 줄 아이콘(일정·이미지 저장·수정·삭제) */
   F.deptCardDetailHtml = function (e, opt) {
     var poster = (window.TGPoster && TGPoster.staticPvHtml) ? TGPoster.staticPvHtml(F.posterEntry('dept', e, null)) : '';
@@ -958,8 +1063,10 @@
       ? '<button type="button" class="mini-btn" id="fEditDept_' + C.esc(e.id) + '" data-eg-ref="fellowship:' + C.esc(e.id) + '" data-eg-label="수정하기" onclick="TG.fellowship.startEdit(\'dept\',\'' + F.jsq(e.id) + '\')">수정하기</button>' +
         '<button type="button" class="mini-btn danger" title="삭제" aria-label="삭제" onclick="TG.fellowship.confirmDelete(\'dept\',\'' + C.esc(e.id) + '\')">🗑</button>'
       : '';
+    /* 1225-91: 🔗 공유 — 열람 가능한 사람이면 누구나 (수정 권한 없어도 사용 · DB 쓰기 0건) */
+    var shareBtn = F.shareBtnHtml(e);
     return '<div class="fcard-poster" id="fCardPoster_' + C.esc(e.id) + '">' + poster + '</div>' +
-      '<div class="fcard-acts-single"><span class="entry-acts">' + evBtn + imgBtn + editBtn + '</span></div>' +
+      '<div class="fcard-acts-single"><span class="entry-acts">' + shareBtn + evBtn + imgBtn + editBtn + '</span></div>' +
       F.lastEditHtml(e);
   };
   /* 카드 포스터 이미지로 저장 — html2canvas 는 TGPoster.saveImage 가 필요할 때 동적으로 불러온다 */
@@ -1022,6 +1129,8 @@
         '<span class="entry-acts">' +
         /* 1225-54: 심방교제 — 밴드 붙여넣기용으로 정리한 글을 한 번에 복사 */
         (type === 'visit' ? '<button type="button" class="mini-btn f-visit-copy" id="fVisitCopy_' + C.esc(e.id) + '" title="밴드에 붙여넣을 심방 기록 복사" onclick="TG.fellowship.copyVisit(\'' + C.esc(e.id) + '\')">📋 복사</button>' : '') +
+        /* 1225-91: 🔗 공유 — 열람 가능한 사람이면 누구나 (수정 권한 없어도 사용 · DB 쓰기 0건) */
+        F.shareBtnHtml(e) +
         evBtn + (canEdit ? '<button type="button" class="mini-btn" id="fEdit_' + C.esc(e.id) + '" data-eg-ref="fellowship:' + C.esc(e.id) + '" data-eg-label="수정하기" onclick="TG.fellowship.startEdit(\'' + type + '\',\'' + F.jsq(e.id) + '\')">수정하기</button><button type="button" class="mini-btn danger" onclick="TG.fellowship.confirmDelete(\'' + type + '\',\'' + C.esc(e.id) + '\')">🗑</button>' : '') +
         '</span>' +
         '</div>' +
@@ -1388,7 +1497,7 @@
       '<div class="field-with-btn"><input class="input" id="fPeopleAdd" type="text" placeholder="이름 직접 입력" value="' + C.esc(draft ? draft.peopleAdd : '') + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();TG.fellowship.addPerson()}">' +
       '<button type="button" class="btn ghost" onclick="TG.fellowship.addPerson()">추가</button></div>' +
       '<label class="flabel" for="fBody">본문 (교제 내용·기도제목)</label>' +
-      '<textarea class="input textarea" id="fBody" rows="5" placeholder="나눈 이야기, 기도제목, 은혜를 적어 주세요">' + C.esc(initBody) + '</textarea>' +
+      '<textarea class="input textarea" id="fBody" rows="10" placeholder="나눈 이야기, 기도제목, 은혜를 적어 주세요">' + C.esc(initBody) + '</textarea>' +
       photoSectionHtml +
       /* 1225-61: 연결된 일정 표시(📅 M/D (요일) 제목) + 교체·연동 해제 버튼 + 미연결/교체 시 선택 드롭다운 */
       '<div class="f-evlink-wrap" id="fEventLinkBox">' + F.formLinkBoxHtml() + '</div>' +
@@ -1396,8 +1505,15 @@
       '<div class="modal-actions"><button type="button" class="btn ghost" id="fCancelBtn" onclick="' + (id ? 'TG.fellowship.cancelEdit()' : 'TG.closeModal()') + '">취소</button>' +
       /* 1225-53: 포스터 기능은 부서교제록에만 — 임원교제·심방교제 폼에는 포스터 버튼 없음 */
       '<button type="button" class="btn primary" id="fSaveBtn" onclick="TG.fellowship.saveForm()">' + (id ? '수정 완료' : '저장') + '</button></div>';
-    C.modal((id ? '✏️ ' : '➕ ') + t.label, html, { wide: true, onClose: function () { F.saveDraft(); F._releaseFormLock(); } });
+    C.modal((id ? '✏️ ' : '➕ ') + t.label, html, { wide: true, id: 'fFormModal', onClose: function () { F.saveDraft(); F._releaseFormLock(); } });
     F.bindDraftAutosave();
+    /* 1225-91: 본문 입력칸 자동 확장 — 짧을 때도 넉넉히 보이고, 길어지면 max-height 까지 늘어난다 */
+    var bodyTa = C.$('fBody');
+    if (bodyTa) {
+      if (bodyTa.addEventListener) bodyTa.addEventListener('input', function () { F.autoGrow(bodyTa); });
+      if (typeof window !== 'undefined' && window.requestAnimationFrame) window.requestAnimationFrame(function () { F.autoGrow(bodyTa); });
+      else F.autoGrow(bodyTa);
+    }
     if (id && C.editGuard) {
       F._formRef = F.form.ref;
       F._formBase = F.form.baseUpdatedAt;
