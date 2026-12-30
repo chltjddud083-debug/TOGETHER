@@ -152,6 +152,14 @@ Firebase 콘솔 → Realtime Database → **규칙**에서 기존 `rules { ... }
 - **공유·연동은 항상 깔끔한 평문**: `C.rich.toText` 가 카톡 공유 문구(`F.shareSummary`/`F.shareText`), 부서교제록 → 일정 「교제 내용」(`ev.fellowshipNote`, `F.syncRecordContentToEvent`), 월간교제록(`F.pureRecordText`/`F.deptBodyText`/`F.recNoteText`), 심방 복사(`F.visitCopyText`), 변경 이력 표시(`C.admin._historyValueText`)에서 HTML 태그를 벗겨 **체크박스 `☐`/`☑` · 글머리 `• ` · 번호 `1. ` · 구분선 `────────`** 로 보냅니다.
 - **출석 잠금 배너 정렬(같은 버전)**: 미래 날짜 잠금 배너 문장을 `.att-lock-tx` 한 span 으로 묶고 `.att-lock-banner` 를 `justify-content: flex-start` 로 바꿔 `🔒` 아이콘·제목·문장이 좌우로 벌어지지 않고 한 줄로 자연스럽게 붙습니다.
 
+## 출석체크 날짜 잠금 — 당일만 열림(1225-93)
+
+출석체크 날짜 잠금 기준을 **오늘(당일)만 열림**으로 바꿨습니다. `A.LOCK_FREE_DAYS = 0`.
+- **오늘(당일)**: 잠금 없이 바로 체크·수정할 수 있습니다.
+- **미래 날짜**(아직 오지 않은 날)는 🔒 잠김 — 그 날짜가 되어 자정이 지나면 자동으로 풀립니다(`C.today()` 기준 계산, 출석 버튼·전체 출석·초기화 비활성 + 안내 배너).
+- **하루 지난 날짜**(어제 이전)는 🔒 잠김으로 열리고, 임원 이상은 **`🔒 잠금 풀기`** 버튼(`attUnlockBtn` → `A.unlockDate()`)으로 그 날짜를 수정할 수 있습니다(`🔒 다시 잠그기` 로 되돌리기 가능). 날짜 이동·다른 탭 이동·화면 재진입(`openDate`·`goToCheck`·`setView`·`go`) 시 기본 잠김으로 돌아갑니다. 잠긴 날짜는 `A.mark`·`allPresent`·`resetSession`·`saveReason` 도 차단합니다.
+- 배너·하단 안내 문구를 새 규칙에 맞게 바꿨습니다(`하루 지난 날짜라 잠겨 있습니다 — 수정하려면 잠금을 풀어 주세요.` / `날짜 잠금: 오늘(당일)만 바로 체크, 아직 오지 않은 날짜는 자정이 지나면 열리고, 하루 지난 날짜는 🔒 잠금 풀기 후 수정합니다`). `1225-92`의 배너 한 줄 정렬(`.att-lock-tx`)은 그대로입니다.
+
 ## 앱 설치 (PWA)
 
 `beforeinstallprompt`를 `TG.install`에서 캡처해 상단 헤더 오른쪽의 **작은 📲 아이콘(`#installBtnTop`)**으로 한 번에 설치합니다(로그인 화면에는 작은 텍스트 링크). 프롬프트가 없는 환경(iOS Safari·삼성 인터넷·카카오톡 인앱)에서는 브라우저별 설치 안내 모달을 띄웁니다. **설치된 앱(standalone·`navigator.standalone`·`appinstalled` 후)에서는 헤더·로그인·모든 설치 버튼을 완전히 숨깁니다(`display:none`).** 일반 브라우저에서만 보입니다.
