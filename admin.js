@@ -508,7 +508,7 @@
       '<pre class="rules-pre" id="rulesPre">' + C.esc(D.RULES_SNIPPET) + '</pre>' +
       '<div class="btn-row"><button type="button" class="btn primary small" id="copyRulesBtn" onclick="TG.admin.copyRules()">📋 규칙 복사</button></div>' +
       '<details class="rules-example"><summary>전체 예시 (기존 규칙에 붙이는 모양)</summary><pre class="rules-pre">' + C.esc('{\n  "rules": {\n    ".read": false,\n    ".write": false,\n    // ... 기존 church_* 규칙 그대로 ...\n' + D.RULES_SNIPPET + '\n  }\n}') + '</pre></details>' +
-      '<div class="foot-note">앱 로그인은 아이디+비밀번호(솔트+SHA-256)로 관리하지만, Firebase 규칙상 <code>together_*</code> 경로는 링크를 아는 사람이 접근할 수 있습니다. 주민번호·계좌번호 같은 민감정보는 저장하지 마세요.</div>' +
+      '<div class="foot-note">앱 로그인은 아이디+비밀번호(솔트+SHA-256)로 관리하지만, Firebase 규칙상 <code>together_*</code> 경로는 링크를 아는 사람이 접근할 수 있습니다. 주민번호·비밀번호·카드번호 같은 민감정보는 저장하지 마세요(정산 입금 계좌는 미션 설정에서 관리하며 모든 참여자에게 표시됩니다).</div>' +
       '</div>' +
       '<div class="card"><div class="card-title" style="margin-bottom:6px">🧪 연결 확인</div>' +
       '<div class="kv"><span>데이터베이스</span><b class="small2">' + C.esc(C.FB.replace('https://', '')) + '</b></div>' +

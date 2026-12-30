@@ -1259,6 +1259,19 @@ body.modal-open #fabTop, body.modal-open #fabBottom, body.sheet-open #fabTop, bo
 .fine-settle-row b.rem { color: #b45309; }
 .fine-settle-row .muted.small { font-size: 10px; }
 
+/* ===== 1225-84: ＋ 정산 입력 상단 입금 계좌 박스 · 미션 설정 정산 계좌 카드 ===== */
+.fine-bank-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; margin-bottom: 8px; border: 1px solid #bfdbfe; border-radius: 12px; background: #eff6ff; }
+.fine-bank-info { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 7px; flex: 1; min-width: 0; }
+.fine-bank-label { font-size: 10.5px; font-weight: 800; color: #64748b; white-space: nowrap; }
+.fine-bank-name { font-size: 12.5px; font-weight: 800; color: var(--navy); white-space: nowrap; }
+.fine-bank-acct { font-size: 15.5px; font-weight: 800; color: var(--navy); letter-spacing: 0.2px; font-variant-numeric: tabular-nums; white-space: nowrap; user-select: all; -webkit-user-select: all; }
+.fine-bank-copy { flex: none; border: 1px solid #93c5fd; background: #fff; color: var(--blue-d); border-radius: 9px; padding: 5px 10px; min-height: 32px; font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.fine-bank-copy:active { transform: scale(.985); }
+.fine-bank-copy.copied { background: #dcfce7; border-color: #86efac; color: #15803d; }
+.settle-acct-num { font-variant-numeric: tabular-nums; letter-spacing: 0.2px; font-weight: 700; }
+.settle-acct-view { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #f8fafc; font-size: 13px; color: var(--ink); }
+.settle-acct-view b { color: var(--navy); font-size: 14px; }
+
 /* ===== 1223-15: 출석일 제외 ===== */
 .att-excl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .att-excl-toggle.on { background: #f1f5f9; border-color: #94a3b8; color: #334155; }

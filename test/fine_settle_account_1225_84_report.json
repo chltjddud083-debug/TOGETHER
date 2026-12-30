@@ -1,0 +1,182 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-84 (1225-84)"
+    },
+    {
+      "ok": true,
+      "msg": "390 초기 mock DB에 settleAccount 없음(기본값만 표시 — 배포 시 쓰기 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 ＋ 정산 입력 → #fineSettleModal 열림"
+    },
+    {
+      "ok": true,
+      "msg": "390 계좌 박스가 모달 맨 위(첫 요소 · card-sub 위)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기본 계좌 표시 = 카카오뱅크 79797600111 (카카오뱅크 / 79797600111)"
+    },
+    {
+      "ok": true,
+      "msg": "390 계좌 박스 글자에 카카오뱅크·79797600111 (하이픈 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "390 복사 버튼(type=button · 「복사」)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기존 정산 입력 필드(금액·날짜·저장) 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 계좌 박스 1줄 컴팩트 (높이 50px · 너비 358 ≤ 358)"
+    },
+    {
+      "ok": true,
+      "msg": "390 정산 입력 모달(계좌 박스) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 복사 → 클립보드에 79797600111 ([\"79797600111\"])"
+    },
+    {
+      "ok": true,
+      "msg": "390 토스트 = 계좌번호를 복사했습니다 (79797600111) («계좌번호를 복사했습니다 (79797600111)»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 버튼 「복사됨 ✓」 피드백 (복사됨 ✓)"
+    },
+    {
+      "ok": true,
+      "msg": "390 복사는 DB 쓰기 0건 ()"
+    },
+    {
+      "ok": true,
+      "msg": "390 clipboard 거부 → textarea(79797600111) + execCommand(copy) ( [{\"cmd\":\"copy\",\"val\":\"79797600111\",\"tag\":\"TEXTAREA\"}])"
+    },
+    {
+      "ok": true,
+      "msg": "390 폴백 성공 토스트 동일 («계좌번호를 복사했습니다 (79797600111)»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 폴백 성공 후 버튼 「복사됨 ✓」"
+    },
+    {
+      "ok": true,
+      "msg": "390 폴백 textarea 복사 후 제거 (0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 미션 설정에 💳 정산 입금 계좌 카드 + 저장 버튼(규칙 저장 버튼과 별도)"
+    },
+    {
+      "ok": true,
+      "msg": "390 정산 계좌 카드는 미션 규칙 저장 버튼과 분리된 별도 카드"
+    },
+    {
+      "ok": true,
+      "msg": "390 안내 문구 — 정산 시 모든 참여자에게 보이는 입금 계좌"
+    },
+    {
+      "ok": true,
+      "msg": "390 기본값이 입력칸에 표시 (카카오뱅크 / 79797600111)"
+    },
+    {
+      "ok": true,
+      "msg": "390 placeholder 카카오뱅크 / 79797600111"
+    },
+    {
+      "ok": true,
+      "msg": "390 미션 설정 — 정산 입금 계좌 카드 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "390 settleAccount 하위 경로만 단독 PUT 1회 (PUT together_mission_config/settleAccount)"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장값 = { bank: 국민은행, number: 123456789012, updatedAt: number }"
+    },
+    {
+      "ok": true,
+      "msg": "390 settleAccount 키 = bank·number·updatedAt (bank,number,updatedAt)"
+    },
+    {
+      "ok": true,
+      "msg": "390 규칙·참여자·벌금·정산 기록 등 다른 config 필드 불변"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장 토스트 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 저장 후 화면 입력칸에 바뀐 값 표시 (국민은행 / 123456789012)"
+    },
+    {
+      "ok": true,
+      "msg": "390 모달 계좌 박스에 바뀐 계좌 표시 (국민은행 / 123456789012)"
+    },
+    {
+      "ok": true,
+      "msg": "390 옛 기본 계좌번호는 더 이상 표시되지 않음"
+    },
+    {
+      "ok": true,
+      "msg": "390 복사도 바뀐 계좌번호 123456789012 ([\"123456789012\"])"
+    },
+    {
+      "ok": true,
+      "msg": "390 바뀐 계좌번호로 토스트 («계좌번호를 복사했습니다 (123456789012)»)"
+    },
+    {
+      "ok": true,
+      "msg": "390 바뀐 계좌 모달 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "360 정산 입력 모달 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "360 계좌 박스 1줄 컴팩트 (높이 50px · 너비 328 ≤ 328)"
+    },
+    {
+      "ok": true,
+      "msg": "360 미션 설정 계좌 카드 가로 넘침 없음 (360 ≤ 360)"
+    },
+    {
+      "ok": true,
+      "msg": "390 mock DB만 사용(together_*) · 운영 Firebase 차단 (3건)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/fine_settle_bank_1225_84_390.png",
+    "test/shots/fine_settle_bank_copied_1225_84_390.png",
+    "test/shots/mission_settle_account_cfg_1225_84_390.png",
+    "test/shots/mission_settle_account_cfg_saved_1225_84_390.png",
+    "test/shots/fine_settle_bank_custom_1225_84_390.png",
+    "test/shots/fine_settle_bank_1225_84_360.png",
+    "test/shots/mission_settle_account_cfg_1225_84_360.png"
+  ],
+  "summaryDb": {
+    "writes": 3
+  },
+  "summary": {
+    "passed": 40,
+    "failed": 0,
+    "total": 40
+  }
+}

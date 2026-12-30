@@ -71,6 +71,12 @@ Firebase 콘솔 → Realtime Database → **규칙**에서 기존 `rules { ... }
 제자들이 나가 두루 전파할쌔 주께서 함께 역사하사 그 따르는 표적으로 말씀을 확실히 증거하시니라
 ```
 
+## 정산 입금 계좌(1225-84)
+
+미션 › **내 미션** 맨 위 `💰 누적 벌금 요약` 카드의 **`＋ 정산 입력`** 팝업 맨 위에 **입금 계좌 박스(`#fineBankBox`)**를 표시합니다(은행명 + 계좌번호, 하이픈 없는 원문 그대로)와 오른쪽 **`복사`** 버튼(`#fineSettleCopyBtn`)이 있습니다. `복사`를 누르면 `navigator.clipboard.writeText`로 계좌번호를 복사하고(미지원·거부 시 숨은 textarea + `execCommand('copy')` 폴백) `계좌번호를 복사했습니다 (계좌번호)` 토스트를 띄우며 버튼이 잠시 `복사됨 ✓`로 바뀝니다.
+
+계좌 기본값은 `M.DEFAULT_SETTLE_ACCOUNT = { bank: '카카오뱅크', number: '79797600111' }`이고, `M.getSettleAccount()`는 `together_mission_config/settleAccount`에 유효한 `{ bank, number }`가 있으면 그 값을, 없으면 기본값을 돌려줍니다(배포만으로는 운영 DB에 아무것도 쓰지 않음). **관리 › 미션 설정** 탭의 **`💳 정산 입금 계좌`** 카드(`#settleAccountCard` · 오너·관리자 편집, `#settleBankInput`·`#settleNumberInput`·`#settleAccountSaveBtn`)에서 은행명·계좌번호를 바꿔 저장하면 **`together_mission_config/settleAccount = { bank, number, updatedAt }` 하위 경로만 단독 PUT**하며 미션 규칙·참여자·벌금·정산 기록은 그대로 둡니다. 이 계좌는 정산 시 모든 참여자에게 보이는 입금 계좌입니다.
+
 ## 앱 설치 (PWA)
 
 `beforeinstallprompt`를 `TG.install`에서 캡처해 상단 헤더 오른쪽의 **작은 📲 아이콘(`#installBtnTop`)**으로 한 번에 설치합니다(로그인 화면에는 작은 텍스트 링크). 프롬프트가 없는 환경(iOS Safari·삼성 인터넷·카카오톡 인앱)에서는 브라우저별 설치 안내 모달을 띄웁니다. **설치된 앱(standalone·`navigator.standalone`·`appinstalled` 후)에서는 헤더·로그인·모든 설치 버튼을 완전히 숨깁니다(`display:none`).** 일반 브라우저에서만 보입니다.

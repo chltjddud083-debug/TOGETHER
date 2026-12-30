@@ -73,6 +73,8 @@
       if (raw.finePaid && typeof raw.finePaid === 'object') out.finePaid = C.clone(raw.finePaid);
       if (raw.fineSettlements && typeof raw.fineSettlements === 'object') out.fineSettlements = C.clone(raw.fineSettlements);
       if (raw.mcheynePeriod && typeof raw.mcheynePeriod === 'object') out.mcheynePeriod = C.clone(raw.mcheynePeriod);
+      /* 1225-84: 정산 입금 계좌(settleAccount)는 규칙 저장과 별도 카드에서 관리 — 규칙 저장 시 덮어쓰지 않고 보존 */
+      if (raw.settleAccount && typeof raw.settleAccount === 'object') out.settleAccount = C.clone(raw.settleAccount);
       out.savedAt = Date.now(); out.savedBy = (C.auth.me() || {}).name || '';
       await C.db.set('together_mission_config', out);
       C.toast('미션 설정이 저장되었습니다.', 'success');
@@ -2557,10 +2559,82 @@
     var digits = String(el.value || '').replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 12);
     el.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
   };
+  /* 1225-84: 정산 입금 계좌 — 관리 › 미션 설정에서 바꾸기 전까지 기본값(카카오뱅크 79797600111)을 표시한다.
+     저장은 together_mission_config/settleAccount 하위 경로에만 한다(다른 미션 설정·기록 불변). */
+  M.DEFAULT_SETTLE_ACCOUNT = { bank: '카카오뱅크', number: '79797600111' };
+  M.getSettleAccount = function () {
+    var raw = (C.data && C.data.together_mission_config) ? C.data.together_mission_config.settleAccount : null;
+    if (raw && typeof raw === 'object') {
+      var bank = String(raw.bank == null ? '' : raw.bank).trim();
+      var number = String(raw.number == null ? '' : raw.number).trim();
+      if (bank && number && /[0-9]/.test(number)) return { bank: bank, number: number };
+    }
+    return { bank: M.DEFAULT_SETTLE_ACCOUNT.bank, number: M.DEFAULT_SETTLE_ACCOUNT.number };
+  };
+  M.fineBankBoxHtml = function () {
+    var acct = M.getSettleAccount();
+    return '<div class="fine-bank-box" id="fineBankBox">' +
+      '<div class="fine-bank-info">' +
+        '<span class="fine-bank-label">입금 계좌</span>' +
+        '<span class="fine-bank-name" id="fineBankName">' + C.esc(acct.bank) + '</span>' +
+        '<b class="fine-bank-acct" id="fineBankNumber">' + C.esc(acct.number) + '</b>' +
+      '</div>' +
+      '<button type="button" class="fine-bank-copy" id="fineSettleCopyBtn" onclick="TG.missions.copyFineAccount()" aria-label="계좌번호 복사">복사</button>' +
+      '</div>';
+  };
+  M._fineCopyFallback = function (text) {
+    var ta;
+    try {
+      ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.left = '-1000px'; ta.style.opacity = '0';
+      (document.body || document.documentElement).appendChild(ta);
+      try { ta.focus(); ta.select(); if (ta.setSelectionRange) ta.setSelectionRange(0, text.length); } catch (e) {}
+      var ok = false;
+      try { ok = !!(document.execCommand && document.execCommand('copy')); } catch (e2) { ok = false; }
+      if (ta.parentNode) ta.parentNode.removeChild(ta);
+      return ok;
+    } catch (e) {
+      if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+      return false;
+    }
+  };
+  M._fineCopyFeedback = function (ok) {
+    var acct = M.getSettleAccount();
+    if (!ok) { C.toast('복사가 안 됐어요. 계좌번호를 길게 눌러 직접 복사해 주세요.', 'info'); return false; }
+    C.toast('계좌번호를 복사했습니다 (' + acct.number + ')', 'success');
+    var btn = C.$('fineSettleCopyBtn');
+    if (btn) {
+      btn.textContent = '복사됨 ✓';
+      btn.classList.add('copied');
+      if (M._fineCopyTimer) clearTimeout(M._fineCopyTimer);
+      M._fineCopyTimer = setTimeout(function () {
+        var b = C.$('fineSettleCopyBtn');
+        if (b) { b.textContent = '복사'; b.classList.remove('copied'); }
+      }, 1500);
+    }
+    return true;
+  };
+  M.copyFineAccount = function () {
+    var text = M.getSettleAccount().number;
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin(ok) { if (done) return; done = true; resolve(M._fineCopyFeedback(!!ok)); }
+      try {
+        if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+          var pr = navigator.clipboard.writeText(text);
+          if (pr && pr.then) { pr.then(function () { fin(true); }, function () { fin(M._fineCopyFallback(text)); }); return; }
+          fin(true); return;
+        }
+      } catch (e) {}
+      fin(M._fineCopyFallback(text));
+    });
+  };
   M.openFineSettle = function () {
     var me = C.auth.me(); if (!me) return;
     var sm = M.fineCumSummary(me.key), today = C.today();
     var html = '<div id="fineSettleModal" class="fine-settle-form">' +
+      M.fineBankBoxHtml() +
       '<div class="card-sub">기준일 ' + C.esc(sm.startDate) + ' ~ 오늘 누적 · ' + C.esc(me.name || me.id || '') + ' 본인 정산 내역을 기록합니다.</div>' +
       '<label class="flabel" for="fineSettleAmount">정산 완료 금액 (원)</label>' +
       '<input class="input" id="fineSettleAmount" type="text" inputmode="numeric" placeholder="예: 10,000" oninput="TG.missions.fmtFineAmount(this)">' +
@@ -2893,6 +2967,40 @@
       '</div>';
   };
 
+  /* 1225-84: 미션 설정 — 💳 정산 입금 계좌 카드 (오너·관리자 편집 · 미션 규칙 저장과 분리)
+     저장은 together_mission_config/settleAccount 하위 경로만 단독 PUT — 규칙·참여자·벌금·정산 기록은 건드리지 않는다. */
+  M.canEditSettleAccount = function () { return M.canEditParticipants(); };
+  M.saveSettleAccount = async function () {
+    try {
+      if (!M.canEditSettleAccount()) throw new Error('정산 입금 계좌는 오너·관리자만 변경할 수 있습니다.');
+      var bank = String(C.val('settleBankInput') || '').replace(/\s+/g, ' ').trim();
+      var number = String(C.val('settleNumberInput') || '').replace(/\s+/g, '');
+      if (!bank) throw new Error('은행명을 입력하세요.');
+      if (!number || !/[0-9]/.test(number)) throw new Error('계좌번호를 입력하세요.');
+      if (bank.length > 30 || number.length > 30) throw new Error('은행명·계좌번호는 30자 이내로 입력하세요.');
+      await C.db.set('together_mission_config/settleAccount', { bank: bank, number: number, updatedAt: Date.now() });
+      C.toast('정산 입금 계좌가 저장되었습니다.', 'success');
+      return true;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
+  };
+  M.renderSettleAccountCard = function () {
+    var can = M.canEditSettleAccount();
+    var acct = M.getSettleAccount();
+    return '<div class="card" id="settleAccountCard">' +
+      '<div class="card-head"><div><div class="card-title">💳 정산 입금 계좌</div>' +
+      '<div class="card-sub">정산 시 모든 참여자에게 보이는 입금 계좌입니다 · ＋ 정산 입력 팝업 상단에 표시됩니다</div></div></div>' +
+      (can
+        ? '<div class="form-grid settle-acct-grid">' +
+            '<label class="cfg-lab">은행명<input class="input" id="settleBankInput" type="text" maxlength="30" placeholder="카카오뱅크" value="' + C.esc(acct.bank) + '"></label>' +
+            '<label class="cfg-lab">계좌번호<input class="input settle-acct-num" id="settleNumberInput" type="text" inputmode="numeric" maxlength="30" placeholder="79797600111" value="' + C.esc(acct.number) + '"></label>' +
+          '</div>' +
+          '<div class="btn-row"><button type="button" class="btn primary small" id="settleAccountSaveBtn" onclick="TG.missions.saveSettleAccount()">저장</button></div>'
+        : '<div class="notice">🔒 정산 입금 계좌 변경은 오너·관리자만 할 수 있습니다. 현재 설정만 보여 드립니다.</div>' +
+          '<div class="settle-acct-view" id="settleAccountView"><b>' + C.esc(acct.bank) + '</b> ' + C.esc(acct.number) + '</div>') +
+      '<div class="foot-note">정산 시 모든 참여자에게 보이는 입금 계좌입니다. 저장된 값이 없으면 기본값(카카오뱅크 79797600111)이 표시되며, 이 카드의 저장은 미션 규칙·참여자·정산 기록을 바꾸지 않습니다.</div>' +
+      '</div>';
+  };
+
   M.renderConfig = function () {
     var isOwner = C.auth.isOwner();
     var can = isOwner;
@@ -2924,6 +3032,7 @@
       (can ? '<div class="btn-row"><button type="button" class="btn primary" id="cfgSaveBtn" onclick="TG.missions.saveConfig()">설정 저장</button></div>' : '') +
       '<div class="foot-note">기본값: 조각말씀 매일(주 7회) · 성경읽기 매일 · 감사일기 주 1회 · 기도 10분 매일, 벌금 각 1,000원. <b>주 1~6회</b>로 바꾸면 한 주(월~일)에 서로 다른 날 그 횟수 이상 기록해야 성공하며, 부족한 횟수만큼 벌금이 붙습니다. 하루에 여러 번 기록해도 미션 인정은 1회입니다.</div>' +
       '</div>' +
+      M.renderSettleAccountCard() +
       M.mcPeriodHtml() +
       M.renderParticipantsCard();
   };
