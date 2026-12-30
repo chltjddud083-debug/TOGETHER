@@ -1,0 +1,754 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-87 (1225-87)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 팝업 초기 00:00 (00:00)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 누적 카드 안내 「10분 이상 실제 기도 시간 누적 · 하루 1회 인정」 (10분 이상 실제 기도 시간 누적 · 하루 1회 인정)"
+    },
+    {
+      "ok": true,
+      "msg": "390 안내 문구 — 10분에 진동 1번 · 계속 기도 시간 누적"
+    },
+    {
+      "ok": true,
+      "msg": "390 옛 「소리·진동 없이」 문구 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 누적 초기 0분 (0분)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 팝업 초기 가로 넘침 없음 (390 ≤ 390 · 시트 390 ≤ 390 · 기록 줄 넘침 false)"
+    },
+    {
+      "ok": true,
+      "msg": "390 시작 직후 알림 진동(배열 패턴) 0회 (탭 햅틱 숫자 패턴 [8,8,8,8,8])"
+    },
+    {
+      "ok": true,
+      "msg": "390 10:00 경과 표시 (10:00)"
+    },
+    {
+      "ok": true,
+      "msg": "390 10분 도달 순간 navigator.vibrate([250]) 정확히 1회 ([8,8,8,8,8,[250]])"
+    },
+    {
+      "ok": true,
+      "msg": "390 완료 처리 후에도 running=true · autoSaved·vibrated · recKey 저장"
+    },
+    {
+      "ok": true,
+      "msg": "390 10분 도달 → 당일 완료 기록 정확히 1회 저장 · recKey 일치 (기록 1 · POST 1)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기록 sec=elapsedSec=실제 경과 초 (600)"
+    },
+    {
+      "ok": true,
+      "msg": "390 「10분 달성! 계속 기도 중」 배지 · 계속 실행 중(시작 비활성·일시정지 활성)"
+    },
+    {
+      "ok": true,
+      "msg": "390 AudioContext 호출 0회"
+    },
+    {
+      "ok": true,
+      "msg": "390 604초에도 진동·완료 저장 추가 0 (반복 없음 · vibrate 1 · POST 1)"
+    },
+    {
+      "ok": true,
+      "msg": "390 10분 이후에도 타이머 계속 (10:04 · running=true)"
+    },
+    {
+      "ok": true,
+      "msg": "390 15분 30초 경과 표시 (15:30)"
+    },
+    {
+      "ok": true,
+      "msg": "390 10분 초과 → 30초 주기 동기화 PATCH 1회 이상 (1)"
+    },
+    {
+      "ok": true,
+      "msg": "390 PATCH 필드 elapsedSec·sec·updatedAt 평탄 키 · 930초 (930)"
+    },
+    {
+      "ok": true,
+      "msg": "390 모든 PATCH가 이번에 만든 내 recKey 기록 한 건에만"
+    },
+    {
+      "ok": true,
+      "msg": "390 DB 기록 elapsedSec·sec≈930 갱신 · completedAt·late 보존 (930)"
+    },
+    {
+      "ok": true,
+      "msg": "390 15분 30초까지 진동 1회·완료 저장 1회 그대로 (vibrate 1 · POST 1)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 누적 카드에 10분 초과 시간 반영 — 1회 · 15분 30초"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘·이번 주 목록의 진행 중 기록 기도 시간도 실시간 갱신 (15분 30초 / 15분 30초)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘 완료 목록 표시 (1줄)"
+    },
+    {
+      "ok": true,
+      "msg": "390 15분 30초 진행 중 가로 넘침 없음 (390 ≤ 390 · 시트 390 ≤ 390 · 기록 줄 넘침 false)"
+    },
+    {
+      "ok": true,
+      "msg": "390 일시정지 즉시 동기화 — 기록 931초 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘 완료 항목에 실제 기도 시간 표시 (15분 31초)"
+    },
+    {
+      "ok": true,
+      "msg": "390 이번 주 완료 = 기록 수만큼 4줄 (2026-12-29:1, 2026-12-28:2 + 오늘)"
+    },
+    {
+      "ok": true,
+      "msg": "390 이번 주 모든 항목에 기도 시간 표시 (15분 31초 / 10분 / 10분 / 10분)"
+    },
+    {
+      "ok": true,
+      "msg": "390 레거시 기록(sec만 600) = 10분 · 오늘 초과 기록 = 15분 31초 (DB 931초)"
+    },
+    {
+      "ok": true,
+      "msg": "390 이번 주 항목마다 날짜(M/D) 표시 (✓ 12/30 (수) 15:20 | ✓ 12/29 (화) 09:00 | ✓ 12/28 (월) 20:00 | ✓ 12/28 (월) 08:00)"
+    },
+    {
+      "ok": true,
+      "msg": "390 같은 날 추가 기록에 「추가 · 인정 1회」 배지 (1건)"
+    },
+    {
+      "ok": true,
+      "msg": "390 .pr-rec = display:flex · row · space-between · nowrap · border-box ({\"display\":\"flex\",\"dir\":\"row\",\"jc\":\"space-between\",\"wrap\":\"nowrap\",\"width\":\"358px\",\"boxSizing\":\"border-box\"})"
+    },
+    {
+      "ok": true,
+      "msg": "390 .prayer-log = 세로 column (한 줄에 한 기록)"
+    },
+    {
+      "ok": true,
+      "msg": "390 이번 주 완료 각 줄이 서로 다른 행에 한 줄씩 (640,676,712,748)"
+    },
+    {
+      "ok": true,
+      "msg": "390 각 줄 — 날짜·시간·기도 시간·취소가 한 줄에 정렬 (최대 높이 31px · 줄 넘침 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 각 줄 폭 = 목록 너비 가득 (358 / 358)"
+    },
+    {
+      "ok": true,
+      "msg": "390 각 줄 오른쪽 취소 버튼 유지"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 누적 카드 = 실제 기도 시간 합 45분 31초 · 3회 (4건)"
+    },
+    {
+      "ok": true,
+      "msg": "390 완료 목록 시드 후 가로 넘침 없음 (390 ≤ 390 · 시트 390 ≤ 390 · 기록 줄 넘침 false)"
+    },
+    {
+      "ok": true,
+      "msg": "390 초기화 → 로컬 00:00 · recKey 비움·정지"
+    },
+    {
+      "ok": true,
+      "msg": "390 초기화는 DB 완료 기록 유지 · DELETE 0 (1건 · 931초)"
+    },
+    {
+      "ok": true,
+      "msg": "390 mock DB만 사용(together_*) · 운영 Firebase 차단 (8건)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "360 앱 버전 1225-87 (1225-87)"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 팝업 초기 00:00 (00:00)"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 누적 카드 안내 「10분 이상 실제 기도 시간 누적 · 하루 1회 인정」 (10분 이상 실제 기도 시간 누적 · 하루 1회 인정)"
+    },
+    {
+      "ok": true,
+      "msg": "360 안내 문구 — 10분에 진동 1번 · 계속 기도 시간 누적"
+    },
+    {
+      "ok": true,
+      "msg": "360 옛 「소리·진동 없이」 문구 없음"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 누적 초기 0분 (0분)"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 팝업 초기 가로 넘침 없음 (360 ≤ 360 · 시트 360 ≤ 360 · 기록 줄 넘침 false)"
+    },
+    {
+      "ok": true,
+      "msg": "360 시작 직후 알림 진동(배열 패턴) 0회 (탭 햅틱 숫자 패턴 [8,8,8,8,8])"
+    },
+    {
+      "ok": true,
+      "msg": "360 10:00 경과 표시 (10:00)"
+    },
+    {
+      "ok": true,
+      "msg": "360 10분 도달 순간 navigator.vibrate([250]) 정확히 1회 ([8,8,8,8,8,[250]])"
+    },
+    {
+      "ok": true,
+      "msg": "360 완료 처리 후에도 running=true · autoSaved·vibrated · recKey 저장"
+    },
+    {
+      "ok": true,
+      "msg": "360 10분 도달 → 당일 완료 기록 정확히 1회 저장 · recKey 일치 (기록 1 · POST 1)"
+    },
+    {
+      "ok": true,
+      "msg": "360 기록 sec=elapsedSec=실제 경과 초 (600)"
+    },
+    {
+      "ok": true,
+      "msg": "360 「10분 달성! 계속 기도 중」 배지 · 계속 실행 중(시작 비활성·일시정지 활성)"
+    },
+    {
+      "ok": true,
+      "msg": "360 AudioContext 호출 0회"
+    },
+    {
+      "ok": true,
+      "msg": "360 604초에도 진동·완료 저장 추가 0 (반복 없음 · vibrate 1 · POST 1)"
+    },
+    {
+      "ok": true,
+      "msg": "360 10분 이후에도 타이머 계속 (10:04 · running=true)"
+    },
+    {
+      "ok": true,
+      "msg": "360 15분 30초 경과 표시 (15:30)"
+    },
+    {
+      "ok": true,
+      "msg": "360 10분 초과 → 30초 주기 동기화 PATCH 1회 이상 (1)"
+    },
+    {
+      "ok": true,
+      "msg": "360 PATCH 필드 elapsedSec·sec·updatedAt 평탄 키 · 930초 (930)"
+    },
+    {
+      "ok": true,
+      "msg": "360 모든 PATCH가 이번에 만든 내 recKey 기록 한 건에만"
+    },
+    {
+      "ok": true,
+      "msg": "360 DB 기록 elapsedSec·sec≈930 갱신 · completedAt·late 보존 (930)"
+    },
+    {
+      "ok": true,
+      "msg": "360 15분 30초까지 진동 1회·완료 저장 1회 그대로 (vibrate 1 · POST 1)"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 누적 카드에 10분 초과 시간 반영 — 1회 · 15분 30초"
+    },
+    {
+      "ok": true,
+      "msg": "360 오늘·이번 주 목록의 진행 중 기록 기도 시간도 실시간 갱신 (15분 30초 / 15분 30초)"
+    },
+    {
+      "ok": true,
+      "msg": "360 오늘 완료 목록 표시 (1줄)"
+    },
+    {
+      "ok": true,
+      "msg": "360 15분 30초 진행 중 가로 넘침 없음 (360 ≤ 360 · 시트 360 ≤ 360 · 기록 줄 넘침 false)"
+    },
+    {
+      "ok": true,
+      "msg": "360 일시정지 즉시 동기화 — 기록 930초 유지"
+    },
+    {
+      "ok": true,
+      "msg": "360 오늘 완료 항목에 실제 기도 시간 표시 (15분 30초)"
+    },
+    {
+      "ok": true,
+      "msg": "360 이번 주 완료 = 기록 수만큼 4줄 (2026-12-29:1, 2026-12-28:2 + 오늘)"
+    },
+    {
+      "ok": true,
+      "msg": "360 이번 주 모든 항목에 기도 시간 표시 (15분 30초 / 10분 / 10분 / 10분)"
+    },
+    {
+      "ok": true,
+      "msg": "360 레거시 기록(sec만 600) = 10분 · 오늘 초과 기록 = 15분 30초 (DB 930초)"
+    },
+    {
+      "ok": true,
+      "msg": "360 이번 주 항목마다 날짜(M/D) 표시 (✓ 12/30 (수) 15:20 | ✓ 12/29 (화) 09:00 | ✓ 12/28 (월) 20:00 | ✓ 12/28 (월) 08:00)"
+    },
+    {
+      "ok": true,
+      "msg": "360 같은 날 추가 기록에 「추가 · 인정 1회」 배지 (1건)"
+    },
+    {
+      "ok": true,
+      "msg": "360 .pr-rec = display:flex · row · space-between · nowrap · border-box ({\"display\":\"flex\",\"dir\":\"row\",\"jc\":\"space-between\",\"wrap\":\"nowrap\",\"width\":\"328px\",\"boxSizing\":\"border-box\"})"
+    },
+    {
+      "ok": true,
+      "msg": "360 .prayer-log = 세로 column (한 줄에 한 기록)"
+    },
+    {
+      "ok": true,
+      "msg": "360 이번 주 완료 각 줄이 서로 다른 행에 한 줄씩 (651,687,723,759)"
+    },
+    {
+      "ok": true,
+      "msg": "360 각 줄 — 날짜·시간·기도 시간·취소가 한 줄에 정렬 (최대 높이 31px · 줄 넘침 0)"
+    },
+    {
+      "ok": true,
+      "msg": "360 각 줄 폭 = 목록 너비 가득 (328 / 328)"
+    },
+    {
+      "ok": true,
+      "msg": "360 각 줄 오른쪽 취소 버튼 유지"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 누적 카드 = 실제 기도 시간 합 45분 30초 · 3회 (4건)"
+    },
+    {
+      "ok": true,
+      "msg": "360 완료 목록 시드 후 가로 넘침 없음 (360 ≤ 360 · 시트 360 ≤ 360 · 기록 줄 넘침 false)"
+    },
+    {
+      "ok": true,
+      "msg": "360 초기화 → 로컬 00:00 · recKey 비움·정지"
+    },
+    {
+      "ok": true,
+      "msg": "360 초기화는 DB 완료 기록 유지 · DELETE 0 (1건 · 930초)"
+    },
+    {
+      "ok": true,
+      "msg": "360 mock DB만 사용(together_*) · 운영 Firebase 차단 (7건)"
+    },
+    {
+      "ok": true,
+      "msg": "360 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/prayer_over10_1225_87_390.png",
+    "test/shots/prayer_log_rows_1225_87_390.png"
+  ],
+  "viewports": {
+    "360": {
+      "today": "2026-12-30",
+      "at600": {
+        "timer": "10:00",
+        "vibCount": 1,
+        "rec": {
+          "sec": 600,
+          "completedAt": 1798611617202,
+          "late": false,
+          "elapsedSec": 600
+        },
+        "recKey": "p001",
+        "posts": 1,
+        "st": {
+          "date": "2026-12-30",
+          "elapsedSec": 0,
+          "running": true,
+          "startedAt": 1798611017201,
+          "autoSaved": true,
+          "vibrated": true,
+          "recKey": "p001"
+        }
+      },
+      "at930": {
+        "timer": "15:30",
+        "patches": [
+          {
+            "p": "together_mission_prayer/u_f59d189c889ce9c89432/2026-12-30/p001",
+            "body": {
+              "elapsedSec": 930,
+              "sec": 930,
+              "updatedAt": 1798611618111
+            }
+          }
+        ],
+        "rec": {
+          "sec": 930,
+          "completedAt": 1798611617202,
+          "late": false,
+          "elapsedSec": 930,
+          "updatedAt": 1798611618111
+        },
+        "yearTime": "15분 30초",
+        "yearCount": "1회"
+      },
+      "seeded": {
+        "days": [
+          "2026-12-29:1",
+          "2026-12-28:2"
+        ],
+        "weekStart": "2026-12-28",
+        "today": "2026-12-30"
+      },
+      "list": {
+        "today": [
+          {
+            "top": 588,
+            "height": 30,
+            "width": 328,
+            "pillTop": 594,
+            "durTop": 594,
+            "cancelTop": 591,
+            "pillRight": 68,
+            "cancelLeft": 311,
+            "pillText": "✓ 15:20",
+            "durText": "15분 30초",
+            "cancelText": "취소",
+            "dup": 0,
+            "rowOverflow": false,
+            "childOrder": [
+              "pr-rec-main",
+              "mini-btn danger pr-cancel"
+            ]
+          }
+        ],
+        "week": [
+          {
+            "top": 651,
+            "height": 31,
+            "width": 328,
+            "pillTop": 657,
+            "durTop": 657,
+            "cancelTop": 654,
+            "pillRight": 119,
+            "cancelLeft": 311,
+            "pillText": "✓ 12/30 (수) 15:20",
+            "durText": "15분 30초",
+            "cancelText": "취소",
+            "dup": 0,
+            "rowOverflow": false,
+            "childOrder": [
+              "pr-rec-main",
+              "mini-btn danger pr-cancel"
+            ]
+          },
+          {
+            "top": 687,
+            "height": 31,
+            "width": 328,
+            "pillTop": 693,
+            "durTop": 693,
+            "cancelTop": 690,
+            "pillRight": 119,
+            "cancelLeft": 311,
+            "pillText": "✓ 12/29 (화) 09:00",
+            "durText": "10분",
+            "cancelText": "취소",
+            "dup": 0,
+            "rowOverflow": false,
+            "childOrder": [
+              "pr-rec-main",
+              "mini-btn danger pr-cancel"
+            ]
+          },
+          {
+            "top": 723,
+            "height": 31,
+            "width": 328,
+            "pillTop": 729,
+            "durTop": 729,
+            "cancelTop": 726,
+            "pillRight": 119,
+            "cancelLeft": 311,
+            "pillText": "✓ 12/28 (월) 20:00",
+            "durText": "10분",
+            "cancelText": "취소",
+            "dup": 1,
+            "rowOverflow": false,
+            "childOrder": [
+              "pr-rec-main",
+              "mini-btn danger pr-cancel"
+            ]
+          },
+          {
+            "top": 759,
+            "height": 30,
+            "width": 328,
+            "pillTop": 765,
+            "durTop": 765,
+            "cancelTop": 762,
+            "pillRight": 119,
+            "cancelLeft": 311,
+            "pillText": "✓ 12/28 (월) 08:00",
+            "durText": "10분",
+            "cancelText": "취소",
+            "dup": 0,
+            "rowOverflow": false,
+            "childOrder": [
+              "pr-rec-main",
+              "mini-btn danger pr-cancel"
+            ]
+          }
+        ],
+        "css": {
+          "display": "flex",
+          "dir": "row",
+          "jc": "space-between",
+          "wrap": "nowrap",
+          "width": "328px",
+          "boxSizing": "border-box"
+        },
+        "logDir": "column",
+        "logOpacity": "stretch",
+        "weekLogWidth": 328,
+        "weekPills": [
+          "✓ 12/30 (수) 15:20",
+          "✓ 12/29 (화) 09:00",
+          "✓ 12/28 (월) 20:00",
+          "✓ 12/28 (월) 08:00"
+        ],
+        "todayDurs": [
+          "15분 30초"
+        ],
+        "weekDurs": [
+          "15분 30초",
+          "10분",
+          "10분",
+          "10분"
+        ],
+        "yearTime": "45분 30초",
+        "yearCount": "3회",
+        "yearRecords": "기도 완료 기록 4건 · 하루에 여러 번 완료해도 인정은 1회",
+        "expTodayDur": "15분 30초"
+      }
+    },
+    "390": {
+      "today": "2026-12-30",
+      "at600": {
+        "timer": "10:00",
+        "vibCount": 1,
+        "rec": {
+          "sec": 600,
+          "completedAt": 1798611611008,
+          "late": false,
+          "elapsedSec": 600
+        },
+        "recKey": "p001",
+        "posts": 1,
+        "st": {
+          "date": "2026-12-30",
+          "elapsedSec": 0,
+          "running": true,
+          "startedAt": 1798611011008,
+          "autoSaved": true,
+          "vibrated": true,
+          "recKey": "p001"
+        }
+      },
+      "at930": {
+        "timer": "15:30",
+        "patches": [
+          {
+            "p": "together_mission_prayer/u_f59d189c889ce9c89432/2026-12-30/p001",
+            "body": {
+              "elapsedSec": 930,
+              "sec": 930,
+              "updatedAt": 1798611611916
+            }
+          }
+        ],
+        "rec": {
+          "sec": 930,
+          "completedAt": 1798611611008,
+          "late": false,
+          "elapsedSec": 930,
+          "updatedAt": 1798611611916
+        },
+        "yearTime": "15분 30초",
+        "yearCount": "1회"
+      },
+      "seeded": {
+        "days": [
+          "2026-12-29:1",
+          "2026-12-28:2"
+        ],
+        "weekStart": "2026-12-28",
+        "today": "2026-12-30"
+      },
+      "list": {
+        "today": [
+          {
+            "top": 577,
+            "height": 30,
+            "width": 358,
+            "pillTop": 583,
+            "durTop": 583,
+            "cancelTop": 580,
+            "pillRight": 68,
+            "cancelLeft": 341,
+            "pillText": "✓ 15:20",
+            "durText": "15분 31초",
+            "cancelText": "취소",
+            "dup": 0,
+            "rowOverflow": false,
+            "childOrder": [
+              "pr-rec-main",
+              "mini-btn danger pr-cancel"
+            ]
+          }
+        ],
+        "week": [
+          {
+            "top": 640,
+            "height": 31,
+            "width": 358,
+            "pillTop": 646,
+            "durTop": 646,
+            "cancelTop": 643,
+            "pillRight": 119,
+            "cancelLeft": 341,
+            "pillText": "✓ 12/30 (수) 15:20",
+            "durText": "15분 31초",
+            "cancelText": "취소",
+            "dup": 0,
+            "rowOverflow": false,
+            "childOrder": [
+              "pr-rec-main",
+              "mini-btn danger pr-cancel"
+            ]
+          },
+          {
+            "top": 676,
+            "height": 31,
+            "width": 358,
+            "pillTop": 682,
+            "durTop": 682,
+            "cancelTop": 679,
+            "pillRight": 119,
+            "cancelLeft": 341,
+            "pillText": "✓ 12/29 (화) 09:00",
+            "durText": "10분",
+            "cancelText": "취소",
+            "dup": 0,
+            "rowOverflow": false,
+            "childOrder": [
+              "pr-rec-main",
+              "mini-btn danger pr-cancel"
+            ]
+          },
+          {
+            "top": 712,
+            "height": 31,
+            "width": 358,
+            "pillTop": 718,
+            "durTop": 718,
+            "cancelTop": 715,
+            "pillRight": 119,
+            "cancelLeft": 341,
+            "pillText": "✓ 12/28 (월) 20:00",
+            "durText": "10분",
+            "cancelText": "취소",
+            "dup": 1,
+            "rowOverflow": false,
+            "childOrder": [
+              "pr-rec-main",
+              "mini-btn danger pr-cancel"
+            ]
+          },
+          {
+            "top": 748,
+            "height": 30,
+            "width": 358,
+            "pillTop": 754,
+            "durTop": 754,
+            "cancelTop": 751,
+            "pillRight": 119,
+            "cancelLeft": 341,
+            "pillText": "✓ 12/28 (월) 08:00",
+            "durText": "10분",
+            "cancelText": "취소",
+            "dup": 0,
+            "rowOverflow": false,
+            "childOrder": [
+              "pr-rec-main",
+              "mini-btn danger pr-cancel"
+            ]
+          }
+        ],
+        "css": {
+          "display": "flex",
+          "dir": "row",
+          "jc": "space-between",
+          "wrap": "nowrap",
+          "width": "358px",
+          "boxSizing": "border-box"
+        },
+        "logDir": "column",
+        "logOpacity": "stretch",
+        "weekLogWidth": 358,
+        "weekPills": [
+          "✓ 12/30 (수) 15:20",
+          "✓ 12/29 (화) 09:00",
+          "✓ 12/28 (월) 20:00",
+          "✓ 12/28 (월) 08:00"
+        ],
+        "todayDurs": [
+          "15분 31초"
+        ],
+        "weekDurs": [
+          "15분 31초",
+          "10분",
+          "10분",
+          "10분"
+        ],
+        "yearTime": "45분 31초",
+        "yearCount": "3회",
+        "yearRecords": "기도 완료 기록 4건 · 하루에 여러 번 완료해도 인정은 1회",
+        "expTodayDur": "15분 31초"
+      }
+    }
+  },
+  "summary": {
+    "passed": 92,
+    "failed": 0,
+    "total": 92
+  }
+}

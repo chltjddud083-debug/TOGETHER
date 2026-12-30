@@ -34,7 +34,7 @@
 | `together_mission_piece` | 조각말씀 묵상글 (`link`, `linkTitle` 자동 제목 포함) |
 | `together_mission_mcheyne` | `<userKey>/<YYYY-MM-DD>/<0..3>: true` |
 | `together_mission_thanks` | 감사일기 |
-| `together_mission_prayer` | `<userKey>/<YYYY-MM-DD>/<pushKey>: {sec, completedAt}` |
+| `together_mission_prayer` | `<userKey>/<YYYY-MM-DD>/<pushKey>: {sec, elapsedSec, completedAt, updatedAt?}` (1225-87: 10분 초과분은 `elapsedSec`·`sec` PATCH로 갱신) |
 | `together_attendance` | `<YYYY-MM-DD>/<sat\|sun\|wed>/<memberId>: true\|'late'\|'absent'`, 지각·결석 사유는 같은 세션의 `_reasons/<memberId>: '사유'` · 출석일 제외는 `_excluded/<YYYY-MM-DD>_<session>: { excluded:true, reason, date, session, at, by }` |
 | `together_accounting` | 회계 장부 `{ id, type: 'income'\|'expense', date: 'YYYY-MM-DD', title, amount, memo, authorKey, authorName, createdAt, updatedAt }` + `duesConfig`(회비 단가) + `duesPaid/<year>/<memberId>/<month>`(회비 납입) · 자동 회비 수입은 `source: 'dues'`, `duesRef: { year, memberId, paidYm }` |
 | `together_meta` | 앱 설정·연결 테스트 |
@@ -90,6 +90,14 @@ Firebase 콘솔 → Realtime Database → **규칙**에서 기존 `rules { ... }
 ## 일정 달력 기본 펼침(1225-86)
 
 `일정·교제 › 일정` 탭은 **달력 보기가 기본(펼침)**입니다. 앱을 새로 켜거나 처음 일정 탭에 들어오면 월별 달력(`#evCal`)이 바로 보이고, 상단 **`📆 달력`** 버튼(`#evCalBtn`, `aria-pressed`)을 누르면 목록만 보기로 접힌 뒤 다시 누르면 펼쳐집니다. 접은 상태는 같은 세션 새로고침(`tg_last_route`)에서 그대로 복원되고, 콜드 스타트(`tg_session_alive` 없음)·로그아웃 뒤에는 다시 펼침 기본값으로 돌아갑니다(`E.resetViewDefaults`). 이 변경은 `일정·교제 › 일정` 달력에만 적용하며 **미션 › 성경읽기 팝업의 월별 달력(`mcCalOpen = false` 기본 접힘)은 그대로**입니다.
+
+## 기도 타이머 진동·초과 시간 누적(1225-87)
+
+기도 타이머는 **10분(600초)에 도달하는 순간에만 진동을 하루 1번** 울립니다(`navigator.vibrate([250])`, 로컬 상태 `s.vibrated` · 브라우저 미지원이면 조용히 무시). 브라우저 알림(`tag: 'together-prayer-done'`)에는 `vibrate: [250]`·`silent: false`·`renotify: false`를 두어 같은 알림이 반복 진동하지 않습니다. 10분 달성 뒤에도 타이머는 멈추지 않고 계속 올라갑니다.
+
+10분을 넘겨 계속 기도한 시간도 **모두 누적**됩니다. 10분 달성 시 `together_mission_prayer/<ukey>/<YYYY-MM-DD>`에 새로 만든 기록에 **실제 경과 초**(`sec`, `elapsedSec`)를 저장하고 그 기록 키를 로컬 상태 `recKey`에 보관한 뒤, 계속 기도하는 동안 **이번에 만든 그 기록에만** `elapsedSec`·`sec`·`updatedAt`을 PATCH합니다(타이머 실행 중 30초마다 · `일시정지` 즉시 · 앱이 가려지거나(`visibilitychange` hidden) 닫히기 직전(`beforeunload`) 1회). **기존에 이미 저장된 다른 기록은 건드리지 않으며**, `초기화`는 로컬 타이머만 00:00으로 비우고 DB 완료 기록과 `recKey` 동기화를 끊습니다(이미 저장된 완료 기록은 그대로 남음).
+
+`M.prayerYearStats()`의 올해 기도 누적은 인정 일수(`count`)에 더해 **모든 기록의 실제 기도 시간 합(`totalSec`)**을 돌려주고(`elapsedSec` → `sec` → 600초 순으로 레거시 100% 호환), `prayer-year-card` 상단 안내는 「10분 이상 실제 기도 시간 누적 · 하루 1회 인정」, 누적 시간은 `1시간 23분`·`12분 30초`·`15분` 형식(`M.fmtPrayerDuration`)으로 표시합니다. `오늘 완료`·`이번 주 완료` 목록은 **한 줄에 한 기록(날짜)만** 보여 주며(`.pr-rec` 가로 flex 1줄 · 오른쪽 `취소`), 각 줄에 그 기록의 **실제 기도 시간** 배지(`.pr-dur`)가 붙고 실행 중인 내 오늘 기록은 실시간 타이머로 갱신됩니다.
 
 ## 앱 설치 (PWA)
 
