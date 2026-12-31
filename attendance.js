@@ -378,39 +378,25 @@
     if (mt) return (+mt[2]) + '/' + (+mt[3]);
     return b;
   };
+  /* 1225-96: ❤️ 심방 횟수는 실제로 작성된 심방교제록(together_fellowship · type==='visit')만 센다.
+     1225-94에서 넣은 together_events(일정 폼 ❤️ 심방 부서원 체크) 합산은 제거 —
+     일정은 계획일 뿐이라 체크만으로는 ❤️가 뜨지 않고, 심방교제록이 저장되면 그때 1회가 늘어난다.
+     (일정 → 제목 괄호(b/s) → 심방교제록 대상자 자동 체크 흐름은 events.js·fellowship.js에서 그대로 유지) */
   A.visitCount = function (m) {
     if (!m) return 0;
     var target = A.displayName(m), plain = String(m.name || '').trim();
     var fel = (C.data && C.data.together_fellowship) || {};
     function hitName(s) { s = String(s || '').trim(); return !!s && (s === target || s === plain); }
-    var n = 0, hitRec = {}, recByEvent = {};
+    var n = 0, F = C.fellowship;
     for (var k in fel) {
       var e = fel[k]; if (!e || e.type !== 'visit') continue;
-      if (e.eventId) { if (!recByEvent[e.eventId]) recByEvent[e.eventId] = []; recByEvent[e.eventId].push(k); }
-      var hit = (Array.isArray(e.people) ? e.people : []).some(hitName);
-      if (!hit && (typeof e.names === 'string' || typeof e.names2 === 'string')) {
-        hit = (String(e.names || '') + ' ' + String(e.names2 || '')).split(/[\s,，、;]+/).some(hitName);
+      /* 교제록 카드에 보이는 심방 대상자(F.visitPersonNames — 연결 일정에 체크된 부서원 폴백 포함) 기준 */
+      var names = (F && F.visitPersonNames) ? F.visitPersonNames(e) : [];
+      if (!names.length) names = (Array.isArray(e.people) ? e.people : []);
+      if (!names.length && (typeof e.names === 'string' || typeof e.names2 === 'string')) {
+        names = (String(e.names || '') + ' ' + String(e.names2 || '')).split(/[\s,，、;]+/);
       }
-      if (hit) { n++; hitRec[k] = true; }
-    }
-    /* 1225-94: 심방일정에서 체크한 부서원도 심방 간 것으로 집계
-       — 같은 일정에 연결된 심방교제록이 이미 셈했으면 중복 카운트 0 (연결은 eventId·fellowshipId 어느 쪽이든 인정) */
-    var F = C.fellowship, events = (C.data && C.data.together_events) || {};
-    if (F && F.visitMemberNamesOf && F.classifyEvent) {
-      for (var id in events) {
-        if (!Object.prototype.hasOwnProperty.call(events, id) || id.charAt(0) === '_') continue;
-        var ev = events[id];
-        if (!ev || typeof ev !== 'object' || Array.isArray(ev)) continue;
-        if (typeof ev.title !== 'string' || !C.isYmd(ev.start)) continue;
-        var cls = F.classifyEvent(ev);
-        if (!cls || cls.type !== 'visit') continue;
-        var names = F.visitMemberNamesOf(ev);
-        if (!names.length || !names.some(hitName)) continue;
-        var linkedRecs = recByEvent[id] ? recByEvent[id].slice() : [];
-        if (ev.fellowshipId && linkedRecs.indexOf(ev.fellowshipId) < 0) linkedRecs.push(ev.fellowshipId);
-        if (linkedRecs.some(function (rid) { return !!hitRec[rid]; })) continue;
-        n++;
-      }
+      if (names.some(hitName)) n++;
     }
     return n;
   };
