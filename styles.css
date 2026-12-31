@@ -2848,3 +2848,34 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .pr-week-label { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .pr-week-tag { display: inline-flex; align-items: center; flex: 0 0 auto; padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 800; line-height: 1.5; color: #475569; background: #fff; border: 1px solid #cbd5e1; white-space: nowrap; }
 .pr-week-sum { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: #64748b; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- 1225-100: 감사일기 기록 전체 나열(접힘 없음) — 주별 차분한 구분 ---------- */
+.thanks-weeks { border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.035); overflow: hidden; }
+.th-week + .th-week { border-top: 1px solid var(--line); }
+.th-week-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; background: #f1f5f9; font-size: 11px; font-weight: 800; color: #475569; min-width: 0; }
+.th-week-current .th-week-head { background: #eef2ff; color: #3730a3; }
+.th-week-label { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.th-week-now { display: inline-flex; align-items: center; flex: 0 0 auto; padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 800; line-height: 1.5; color: #3730a3; background: #eef2ff; border: 1px solid #c7d2fe; white-space: nowrap; }
+.th-week-tag { display: inline-flex; align-items: center; flex: 0 0 auto; padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 800; line-height: 1.5; color: #475569; background: #fff; border: 1px solid #cbd5e1; white-space: nowrap; }
+.th-week-count { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: #64748b; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.th-week-current .th-week-count { color: #4338ca; }
+.th-week-body { padding: 0 8px; }
+.th-week-body .entry { padding: 7px 0; }
+.th-week-body .entry:last-child { border-bottom: none; }
+
+/* ---------- 1225-100: 기도 제목 드래그 순서 변경 ---------- */
+.prt-hint { font-size: 11px; color: #94a3b8; line-height: 1.35; padding: 7px 2px 0; }
+.prt-hint[hidden] { display: none; }
+.prt-drag { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; min-height: 32px; border: none; background: transparent; cursor: grab; color: #94a3b8; font-size: 14px; line-height: 1; letter-spacing: -1px; padding: 4px 2px; margin: 0; border-radius: 6px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.prt-drag:active { cursor: grabbing; color: #475569; background: #f1f5f9; }
+.prt-row-drag { background: #fff; border-radius: 10px; box-shadow: 0 8px 20px rgba(15,23,42,.16), 0 1px 2px rgba(15,23,42,.06); border-bottom: none; }
+.prt-row-drag .prt-drag { cursor: grabbing; color: #1d4ed8; }
+.prt-ph { box-sizing: border-box; border: 1px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; margin: 0; }
+.prt-dragging .prt-toggle, .prt-dragging .prt-edit-btn, .prt-dragging .prt-del-btn { pointer-events: none; }
+.prt-dragging .prt-row:not(.prt-row-drag) { transition: transform .08s linear; }
+.prt-drag-body { -webkit-user-select: none; user-select: none; }
+@media (max-width: 380px) {
+  .prt-drag { min-width: 24px; padding: 4px 1px; }
+  .th-week-head { padding: 6px 6px; }
+  .th-week-body { padding: 0 6px; }
+}

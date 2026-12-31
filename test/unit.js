@@ -2623,11 +2623,11 @@ function makeFirebase() {
     has(cssP, '.fp-pv[data-design="dark"] .fp-pill { color: #14213a;', '모던다크 날짜 뱃지 어두운 글씨색(#14213a) 대비 규칙 유지');
     has(cssP, '.fp-pv[data-design="pastel"] { background: linear-gradient(160deg,#FDF3E3,#FDE8EF 55%,#E6F0FD); }', '파스텔 그라데이션 배경');
     has(cssP, '.fp-ov [hidden] { display: none !important; }', '포스터 내부 hidden 강제 숨김');
-    has(idxP, 'fellowship-poster.js?v=1225-99"></script>\n<script src="fellowship.js?v=1225-99', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
-    has(idxP, 'styles.css?v=1225-99', 'index.html: styles.css?v=1225-99');
-    has(swP, "var CACHE = 'together-v1225-99'", 'sw.js CACHE 1225-54');
+    has(idxP, 'fellowship-poster.js?v=1225-100"></script>\n<script src="fellowship.js?v=1225-100', 'index.html: fellowship-poster.js → fellowship.js 순서 · 1225-52');
+    has(idxP, 'styles.css?v=1225-100', 'index.html: styles.css?v=1225-100');
+    has(swP, "var CACHE = 'together-v1225-100'", 'sw.js CACHE 1225-54');
     has(swP, "'fellowship-poster.js'", 'sw.js 프리캐시 목록에 fellowship-poster.js');
-    eq(C.VERSION, '1225-99', 'core VERSION 1225-54');
+    eq(C.VERSION, '1225-100', 'core VERSION 1225-54');
     has(cssP, '@page fmportrait { size: A4 portrait; margin: 10mm; }', '월간교제록 @page A4 portrait · 여백 10mm');
     has(cssP, 'body:has(#fmSheet) .fm-toolbar, body:has(#fmSheet) .fm-noprint { display: none !important; }', '월간교제록 인쇄 시 버튼·도구 숨김');
     has(cssP, '.f-seg5 .seg-btn', '교제록 5개 서브탭 스타일');
@@ -3146,10 +3146,10 @@ function makeFirebase() {
     const setI = (id, v) => { const e = doc.getElementById(id); e.value = v; e.dispatchEvent(new win.Event('input', { bubbles: true })); };
 
     /* 캐시 1225-51 */
-    has(idx51, 'fellowship.js?v=1225-99', 'index.html: fellowship.js?v=1225-99');
-    has(idx51, 'styles.css?v=1225-99', 'index.html: styles.css?v=1225-99');
-    has(sw51, "var CACHE = 'together-v1225-99'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-99', 'core VERSION 1225-54');
+    has(idx51, 'fellowship.js?v=1225-100', 'index.html: fellowship.js?v=1225-100');
+    has(idx51, 'styles.css?v=1225-100', 'index.html: styles.css?v=1225-100');
+    has(sw51, "var CACHE = 'together-v1225-100'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-100', 'core VERSION 1225-54');
 
     /* 데이터(2027-02·2027-03 — 다른 절이 쓰지 않는 달): 2월 부서교제 기록+일정 / 3월 부서교제 일정+중복 기록 · 기도회(제외) · 임원 일정(임원 단어) · 심방 */
     await C.db.set('together_fellowship/fm51_n_dept', { type: 'dept', date: '2027-02-13', title: '2월 생활교제', people: ['김임원b'], body: '나눔', createdAt: 10 });
@@ -3260,10 +3260,10 @@ function makeFirebase() {
     const sw52 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
     /* 캐시 1225-53 */
-    has(idx52, 'styles.css?v=1225-99', 'index.html: styles.css?v=1225-99');
-    has(idx52, 'events.js?v=1225-99', 'index.html: events.js?v=1225-99');
-    has(sw52, "var CACHE = 'together-v1225-99'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-99', 'core VERSION 1225-54');
+    has(idx52, 'styles.css?v=1225-100', 'index.html: styles.css?v=1225-100');
+    has(idx52, 'events.js?v=1225-100', 'index.html: events.js?v=1225-100');
+    has(sw52, "var CACHE = 'together-v1225-100'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-100', 'core VERSION 1225-54');
 
     /* 카드 HTML: 체크리스트 있는 일정 → 접힌 요약(.ev-card-sum) 안에 바로 표시 */
     const evChk = { id: 'e_52_chk', title: '겨울 수련회 준비', typeId: 'youth', start: '2027-01-09', end: '', time: '18:00', place: '본당', note: '', author: '최성영', checklist: [{ text: '차량 준비', done: true }, { text: '식사 준비', done: false }, { text: '기도제목 나누기', done: false }] };
@@ -3301,11 +3301,11 @@ function makeFirebase() {
     const css53 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx53 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw53 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx53, 'fellowship.js?v=1225-99', 'index.html: fellowship.js?v=1225-99');
-    has(idx53, 'attendance.js?v=1225-99', 'index.html: attendance.js?v=1225-99');
-    has(idx53, 'styles.css?v=1225-99', 'index.html: styles.css?v=1225-99');
-    has(sw53, "var CACHE = 'together-v1225-99'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-99', 'core VERSION 1225-54');
+    has(idx53, 'fellowship.js?v=1225-100', 'index.html: fellowship.js?v=1225-100');
+    has(idx53, 'attendance.js?v=1225-100', 'index.html: attendance.js?v=1225-100');
+    has(idx53, 'styles.css?v=1225-100', 'index.html: styles.css?v=1225-100');
+    has(sw53, "var CACHE = 'together-v1225-100'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-100', 'core VERSION 1225-54');
     has(css53, '.member-order-bar[hidden] { display: none !important; }', 'CSS: 부서원 순서 저장 바 hidden 숨김');
     has(css53, '.f-offfilters', 'CSS: 임원교제 분류 필터 칩');
 
@@ -3552,11 +3552,11 @@ function makeFirebase() {
     const css54 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx54 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw54 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx54, 'fellowship.js?v=1225-99', 'index.html: fellowship.js?v=1225-99');
-    has(idx54, 'styles.css?v=1225-99', 'index.html: styles.css?v=1225-99');
-    has(idx54, 'attendance.js?v=1225-99', 'index.html: attendance.js?v=1225-99');
-    has(sw54, "var CACHE = 'together-v1225-99'", 'sw.js CACHE 1225-54');
-    eq(C.VERSION, '1225-99', 'core VERSION 1225-54');
+    has(idx54, 'fellowship.js?v=1225-100', 'index.html: fellowship.js?v=1225-100');
+    has(idx54, 'styles.css?v=1225-100', 'index.html: styles.css?v=1225-100');
+    has(idx54, 'attendance.js?v=1225-100', 'index.html: attendance.js?v=1225-100');
+    has(sw54, "var CACHE = 'together-v1225-100'", 'sw.js CACHE 1225-54');
+    eq(C.VERSION, '1225-100', 'core VERSION 1225-54');
     has(css54, '.off-dot', 'CSS: 임원교제 태그 색상 점');
     has(css54, '.f-photo-grid', 'CSS: 임원/심방 사진 썸네일 그리드');
     has(css54, '.att-badge.att-birth', 'CSS: 출석부 구원생일 배지');
@@ -3900,10 +3900,10 @@ function makeFirebase() {
     const att55 = fs.readFileSync(path.join(ROOT, 'attendance.js'), 'utf8');
     const core55 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     /* ---------- ① 버전 1225-55 ---------- */
-    has(idx55, 'fellowship.js?v=1225-99', '1225-55: index.html fellowship.js?v=1225-99');
-    has(idx55, 'attendance.js?v=1225-99', '1225-55: index.html attendance.js?v=1225-99');
-    has(sw55, "var CACHE = 'together-v1225-99'", '1225-55: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-55: core VERSION');
+    has(idx55, 'fellowship.js?v=1225-100', '1225-55: index.html fellowship.js?v=1225-100');
+    has(idx55, 'attendance.js?v=1225-100', '1225-55: index.html attendance.js?v=1225-100');
+    has(sw55, "var CACHE = 'together-v1225-100'", '1225-55: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-55: core VERSION');
     /* ---------- ② 정적 감사: PATCH 페이로드에 중첩 객체 패턴 제거 ---------- */
     has(fel55, "patches[e.id + '/officerTypeId'] = target.id;", '1225-55: saveOfficerTypes 평탄 키 e.id/officerTypeId');
     has(fel55, "patches[e.id + '/officerType'] = target.name;", '1225-55: saveOfficerTypes 평탄 키 e.id/officerType');
@@ -4048,9 +4048,9 @@ function makeFirebase() {
     const sw56 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const mis56 = fs.readFileSync(path.join(ROOT, 'missions.js'), 'utf8');
     const bv56 = fs.readFileSync(path.join(ROOT, 'bible-viewer.js'), 'utf8');
-    has(idx56, 'missions.js?v=1225-99', '1225-56: index.html missions.js?v=1225-99');
-    has(sw56, "var CACHE = 'together-v1225-99'", '1225-56: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-56: core VERSION 1225-56');
+    has(idx56, 'missions.js?v=1225-100', '1225-56: index.html missions.js?v=1225-100');
+    has(sw56, "var CACHE = 'together-v1225-100'", '1225-56: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-56: core VERSION 1225-56');
     ok(mis56.indexOf('toISOString') < 0, '1225-56: missions.js 는 날짜 비교에 UTC toISOString 미사용');
     has(mis56, 'M.isMcFuture = function', '1225-56: 맥체인 미래 날짜 잠금 판정 함수');
     has(mis56, 'weeklyTarget', '1225-56: 미션 설정 weeklyTarget 저장');
@@ -4293,9 +4293,9 @@ function makeFirebase() {
     has(css57, '#fabRefresh { display: none !important; } /* 1225-57: 인쇄에서 ↻ 숨김 */', '1225-57: 인쇄 미디어에서 ↻ 숨김');
     has(css57, '#fabRefresh.spinning { animation: tgFabSpin .6s linear infinite; }', '1225-57: 클릭 회전 피드백');
     has(css57, '.shell { padding-bottom: 228px; }', '1225-57: 4단 스택만큼 하단 여백 확보');
-    has(sw57, "var CACHE = 'together-v1225-99'", '1225-57: sw.js CACHE');
-    has(idx57, 'app.js?v=1225-99', '1225-57: index.html app.js?v=1225-99');
-    eq(C.VERSION, '1225-99', '1225-57: core VERSION');
+    has(sw57, "var CACHE = 'together-v1225-100'", '1225-57: sw.js CACHE');
+    has(idx57, 'app.js?v=1225-100', '1225-57: index.html app.js?v=1225-100');
+    eq(C.VERSION, '1225-100', '1225-57: core VERSION');
     has(app57, 'G.fabRefresh = function', '1225-57: app.js G.fabRefresh');
     has(app57, 'reg.update()', '1225-57: 서비스워커 최신 확인 registration.update()');
     has(app57, 'location.reload()', '1225-57: 페이지 새로고침 location.reload()');
@@ -4338,11 +4338,11 @@ function makeFirebase() {
     const css58 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const fel58 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const ev58 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
-    has(idx58, 'styles.css?v=1225-99', '1225-58: index.html styles.css?v=1225-99');
-    has(idx58, 'events.js?v=1225-99', '1225-58: index.html events.js?v=1225-99');
-    has(idx58, 'fellowship.js?v=1225-99', '1225-58: index.html fellowship.js?v=1225-99');
-    has(sw58, "var CACHE = 'together-v1225-99'", '1225-58: sw.js CACHE');
-    eq(C.VERSION, '1225-99', '1225-58: core VERSION');
+    has(idx58, 'styles.css?v=1225-100', '1225-58: index.html styles.css?v=1225-100');
+    has(idx58, 'events.js?v=1225-100', '1225-58: index.html events.js?v=1225-100');
+    has(idx58, 'fellowship.js?v=1225-100', '1225-58: index.html fellowship.js?v=1225-100');
+    has(sw58, "var CACHE = 'together-v1225-100'", '1225-58: sw.js CACHE');
+    eq(C.VERSION, '1225-100', '1225-58: core VERSION');
     has(fel58, 'F.classifyEvent = function (ev)', '1225-58: fellowship.js 공용 분류기 F.classifyEvent');
     has(fel58, 'F.isDeptEvent = function (ev) { var c = F.classifyEvent(ev); return !!c && c.type === \'dept\'; };', '1225-58: isDeptEvent 가 공용 분류기 위임(월간교제 규칙과 단일 소스)');
     has(fel58, 'F.isOfficerEvent = function (ev) { var c = F.classifyEvent(ev); return !!c && c.type === \'officer\'; };', '1225-58: isOfficerEvent 가 공용 분류기 위임');
@@ -4790,11 +4790,11 @@ function makeFirebase() {
     const css59 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const fel59 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const pos59 = fs.readFileSync(path.join(ROOT, 'fellowship-poster.js'), 'utf8');
-    has(idx59, 'styles.css?v=1225-99', '1225-61: index.html styles.css?v=1225-99');
-    has(idx59, 'fellowship.js?v=1225-99', '1225-61: index.html fellowship.js?v=1225-99');
-    has(idx59, 'fellowship-poster.js?v=1225-99', '1225-61: index.html fellowship-poster.js?v=1225-99');
-    has(sw59, "var CACHE = 'together-v1225-99'", '1225-61: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-61: core VERSION 1225-61');
+    has(idx59, 'styles.css?v=1225-100', '1225-61: index.html styles.css?v=1225-100');
+    has(idx59, 'fellowship.js?v=1225-100', '1225-61: index.html fellowship.js?v=1225-100');
+    has(idx59, 'fellowship-poster.js?v=1225-100', '1225-61: index.html fellowship-poster.js?v=1225-100');
+    has(sw59, "var CACHE = 'together-v1225-100'", '1225-61: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-61: core VERSION 1225-61');
     has(fel59, 'F.syncCandidates = function (type)', '1225-61: F.syncCandidates 탭별 미연결 일정 후보');
     has(fel59, 'F.syncEventsToFellowship = async function (selectedIds, type)', '1225-61: F.syncEventsToFellowship 선택 ID 배열 공용 로직');
     has(fel59, 'F.openSyncPicker = function (type)', '1225-61: F.openSyncPicker 선택 모달');
@@ -5056,11 +5056,11 @@ function makeFirebase() {
     const css60 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const fel60 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const ev60 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
-    has(idx60, 'styles.css?v=1225-99', '1225-61: index.html styles.css?v=1225-99');
-    has(idx60, 'events.js?v=1225-99', '1225-61: index.html events.js?v=1225-99');
-    has(idx60, 'fellowship.js?v=1225-99', '1225-61: index.html fellowship.js?v=1225-99');
-    has(sw60, "var CACHE = 'together-v1225-99'", '1225-61: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-61: core VERSION 1225-61');
+    has(idx60, 'styles.css?v=1225-100', '1225-61: index.html styles.css?v=1225-100');
+    has(idx60, 'events.js?v=1225-100', '1225-61: index.html events.js?v=1225-100');
+    has(idx60, 'fellowship.js?v=1225-100', '1225-61: index.html fellowship.js?v=1225-100');
+    has(sw60, "var CACHE = 'together-v1225-100'", '1225-61: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-61: core VERSION 1225-61');
     has(ev60, 'id="evPrefixSeg"', '1225-61: 일정 폼 머리말 칩 세그먼트(#evPrefixSeg)');
     has(ev60, 'E.PREFIXES = [', '1225-61: E.PREFIXES 4종');
     has(ev60, "{ kind: '', label: '없음' }", '1225-61: 머리말 — 없음');
@@ -5319,11 +5319,11 @@ function makeFirebase() {
     const fel61 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const pos61 = fs.readFileSync(path.join(ROOT, 'fellowship-poster.js'), 'utf8');
     const ev61Src = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
-    has(idx61, 'styles.css?v=1225-99', '1225-61: index.html styles.css?v=1225-99');
-    has(idx61, 'fellowship.js?v=1225-99', '1225-61: index.html fellowship.js?v=1225-99');
-    has(sw61, "var CACHE = 'together-v1225-99'", '1225-61: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-61: core VERSION 1225-61');
-    has(core61, "C.VERSION = '1225-99';", '1225-61: core.js VERSION');
+    has(idx61, 'styles.css?v=1225-100', '1225-61: index.html styles.css?v=1225-100');
+    has(idx61, 'fellowship.js?v=1225-100', '1225-61: index.html fellowship.js?v=1225-100');
+    has(sw61, "var CACHE = 'together-v1225-100'", '1225-61: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-61: core VERSION 1225-61');
+    has(core61, "C.VERSION = '1225-100';", '1225-61: core.js VERSION');
     has(fel61, 'F.eventLinkBoxHtml = function (ctx)', '1225-61: F.eventLinkBoxHtml 연결 표시·교체·해제 공용 박스');
     has(fel61, 'F.eventLinkReplace = function ()', '1225-61: F.eventLinkReplace 교체 버튼');
     has(fel61, 'F.eventLinkUnlink = function ()', '1225-61: F.eventLinkUnlink 연동 해제 버튼');
@@ -5699,13 +5699,13 @@ function makeFirebase() {
     const pos62 = fs.readFileSync(path.join(ROOT, 'fellowship-poster.js'), 'utf8');
     const acc62 = fs.readFileSync(path.join(ROOT, 'accounting.js'), 'utf8');
     const ev62 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
-    has(idx62, 'styles.css?v=1225-99', '1225-62: index.html styles.css?v=1225-99');
-    has(idx62, 'fellowship-poster.js?v=1225-99', '1225-62: index.html fellowship-poster.js?v=1225-99');
-    has(idx62, 'fellowship.js?v=1225-99', '1225-62: index.html fellowship.js?v=1225-99');
-    has(idx62, 'accounting.js?v=1225-99', '1225-62: index.html accounting.js?v=1225-99');
-    has(sw62, "var CACHE = 'together-v1225-99'", '1225-62: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-62: core VERSION 1225-62');
-    has(core62, "C.VERSION = '1225-99';", '1225-62: core.js VERSION');
+    has(idx62, 'styles.css?v=1225-100', '1225-62: index.html styles.css?v=1225-100');
+    has(idx62, 'fellowship-poster.js?v=1225-100', '1225-62: index.html fellowship-poster.js?v=1225-100');
+    has(idx62, 'fellowship.js?v=1225-100', '1225-62: index.html fellowship.js?v=1225-100');
+    has(idx62, 'accounting.js?v=1225-100', '1225-62: index.html accounting.js?v=1225-100');
+    has(sw62, "var CACHE = 'together-v1225-100'", '1225-62: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-62: core VERSION 1225-62');
+    has(core62, "C.VERSION = '1225-100';", '1225-62: core.js VERSION');
     ok(pos62.indexOf('포스터 미반영') < 0 && pos62.indexOf('fpTitle') < 0 && pos62.indexOf('fpPlace') < 0 && pos62.indexOf('fAlsoEvent') < 0 && pos62.indexOf('fpGrpRecord') < 0, '1225-62: 포스터 폼 소스 — 제목·장소·포스터 미반영 섹션·일정도 함께 등록 제거');
     has(fel62, 'F.linkedRecordForEvent = function', '1225-62: 연결 교제록 헬퍼 정의는 유지(다른 기능 공용)');
     ok(acc62.indexOf("C.db.patch('together_accounting/duesPaid/' + year, duesPatch)") >= 0 && acc62.indexOf('await C.db.set(ops[i].path') < 0 && acc62.indexOf('await C.db.del(ops[i].path') < 0, '1225-62: saveDuesEdit — 순차 set/del 제거 · duesPaid/<year> 평탄 multi-path PATCH 1방');
@@ -6004,13 +6004,13 @@ function makeFirebase() {
     const ev63 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
     const app63 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
     const css63 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx63, 'styles.css?v=1225-99', '1225-63: index.html styles.css?v=1225-99');
-    has(idx63, 'fellowship.js?v=1225-99', '1225-63: index.html fellowship.js?v=1225-99');
-    has(idx63, 'events.js?v=1225-99', '1225-63: index.html events.js?v=1225-99');
-    has(idx63, 'app.js?v=1225-99', '1225-63: index.html app.js?v=1225-99');
-    has(sw63, "var CACHE = 'together-v1225-99'", '1225-63: sw.js CACHE together-v1225-99');
-    has(core63, "C.VERSION = '1225-99';", '1225-63: core.js VERSION');
-    eq(C.VERSION, '1225-99', '1225-63: core VERSION 1225-63');
+    has(idx63, 'styles.css?v=1225-100', '1225-63: index.html styles.css?v=1225-100');
+    has(idx63, 'fellowship.js?v=1225-100', '1225-63: index.html fellowship.js?v=1225-100');
+    has(idx63, 'events.js?v=1225-100', '1225-63: index.html events.js?v=1225-100');
+    has(idx63, 'app.js?v=1225-100', '1225-63: index.html app.js?v=1225-100');
+    has(sw63, "var CACHE = 'together-v1225-100'", '1225-63: sw.js CACHE together-v1225-100');
+    has(core63, "C.VERSION = '1225-100';", '1225-63: core.js VERSION');
+    eq(C.VERSION, '1225-100', '1225-63: core VERSION 1225-63');
     ok(fel63.indexOf('fNew_') < 0 && fel63.indexOf('➕ 새 기록</button>') < 0 && fel63.indexOf("openForm(\\'' + type + '\\')") < 0, '1225-63: fellowship.js — 「➕ 새 기록」 버튼 제거');
     has(fel63, "F.NO_EVENT_MSG = '달력 일정 불러오기로 먼저 일정을 연결해 주세요.'", '1225-63: 안내 문구 상수');
     has(fel63, "F.SYNC_EMPTY_MSG = '불러올 새 일정이 없어요. 달력에서 먼저 일정을 등록해 주세요.'", '1225-63: 0건 안내 문구');
@@ -6310,13 +6310,13 @@ function makeFirebase() {
     const fel64 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const ev64 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
     const app64 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-    has(idx64, 'styles.css?v=1225-99', '1225-74: index.html styles.css?v=1225-99');
-    has(idx64, 'fellowship.js?v=1225-99', '1225-74: index.html fellowship.js?v=1225-99');
-    has(idx64, 'events.js?v=1225-99', '1225-74: index.html events.js?v=1225-99');
-    has(idx64, 'app.js?v=1225-99', '1225-74: index.html app.js?v=1225-99');
-    has(sw64, "var CACHE = 'together-v1225-99'", '1225-74: sw.js CACHE together-v1225-99');
-    has(core64, "C.VERSION = '1225-99';", '1225-74: core.js VERSION 1225-74');
-    eq(C.VERSION, '1225-99', '1225-74: core VERSION 1225-74');
+    has(idx64, 'styles.css?v=1225-100', '1225-74: index.html styles.css?v=1225-100');
+    has(idx64, 'fellowship.js?v=1225-100', '1225-74: index.html fellowship.js?v=1225-100');
+    has(idx64, 'events.js?v=1225-100', '1225-74: index.html events.js?v=1225-100');
+    has(idx64, 'app.js?v=1225-100', '1225-74: index.html app.js?v=1225-100');
+    has(sw64, "var CACHE = 'together-v1225-100'", '1225-74: sw.js CACHE together-v1225-100');
+    has(core64, "C.VERSION = '1225-100';", '1225-74: core.js VERSION 1225-74');
+    eq(C.VERSION, '1225-100', '1225-74: core VERSION 1225-74');
     has(ev64, 'E.displayTitle = function (ev)', '1225-74: E.displayTitle 표시 헬퍼');
     has(ev64, 'C.fellowship.parseEventTitle({ title: raw })', '1225-74: displayTitle — 제목 머리말을 parseEventTitle 로 정규화');
     has(fel64, 'F.stripEventExtraParens = function (s)', '1225-74: F.stripEventExtraParens — 추가글 바깥 괄호 1겹 제거');
@@ -6825,13 +6825,13 @@ function makeFirebase() {
     const ev67 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
     const pos67 = fs.readFileSync(path.join(ROOT, 'fellowship-poster.js'), 'utf8');
     const css67 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx67, 'styles.css?v=1225-99', '1225-74: index.html styles.css?v=1225-99');
-    has(idx67, 'fellowship-poster.js?v=1225-99', '1225-74: index.html fellowship-poster.js?v=1225-99');
-    has(idx67, 'fellowship.js?v=1225-99', '1225-74: index.html fellowship.js?v=1225-99');
-    has(idx67, 'events.js?v=1225-99', '1225-74: index.html events.js?v=1225-99');
-    has(sw67, "var CACHE = 'together-v1225-99'", '1225-74: sw.js CACHE together-v1225-99');
-    has(core67, "C.VERSION = '1225-99';", '1225-74: core.js VERSION 1225-74');
-    eq(C.VERSION, '1225-99', '1225-74: core VERSION 1225-74');
+    has(idx67, 'styles.css?v=1225-100', '1225-74: index.html styles.css?v=1225-100');
+    has(idx67, 'fellowship-poster.js?v=1225-100', '1225-74: index.html fellowship-poster.js?v=1225-100');
+    has(idx67, 'fellowship.js?v=1225-100', '1225-74: index.html fellowship.js?v=1225-100');
+    has(idx67, 'events.js?v=1225-100', '1225-74: index.html events.js?v=1225-100');
+    has(sw67, "var CACHE = 'together-v1225-100'", '1225-74: sw.js CACHE together-v1225-100');
+    has(core67, "C.VERSION = '1225-100';", '1225-74: core.js VERSION 1225-74');
+    eq(C.VERSION, '1225-100', '1225-74: core VERSION 1225-74');
 
     /* 정적 소스 확인 — 라벨 복원 · 교제 방식 제거 · 양방향 연동 함수 복원 · 월간 들여쓰기 헬퍼 */
     has(ev67, '교제 내용 <span class="muted small">(부서교제록과 양방향 연동 · 달력엔 표시 안 됨)</span>', '1225-74: 일정 폼 라벨 = 교제 내용(부서교제록과 양방향 연동 · 달력엔 표시 안 됨)');
@@ -7067,12 +7067,12 @@ function makeFirebase() {
     const sw68 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const fel68 = fs.readFileSync(path.join(ROOT, 'fellowship.js'), 'utf8');
     const mcd68 = fs.readFileSync(path.join(ROOT, 'mcheyne-data.js'), 'utf8');
-    has(idx68, 'styles.css?v=1225-99', '1225-74: index.html styles.css?v=1225-99');
-    has(idx68, 'missions.js?v=1225-99', '1225-74: index.html missions.js?v=1225-99');
-    has(idx68, 'bible-viewer.js?v=1225-99', '1225-74: index.html bible-viewer.js?v=1225-99');
-    has(idx68, 'mcheyne-data.js?v=1225-99', '1225-74: index.html mcheyne-data.js?v=1225-99');
-    has(sw68, "var CACHE = 'together-v1225-99'", '1225-74: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-74: core VERSION');
+    has(idx68, 'styles.css?v=1225-100', '1225-74: index.html styles.css?v=1225-100');
+    has(idx68, 'missions.js?v=1225-100', '1225-74: index.html missions.js?v=1225-100');
+    has(idx68, 'bible-viewer.js?v=1225-100', '1225-74: index.html bible-viewer.js?v=1225-100');
+    has(idx68, 'mcheyne-data.js?v=1225-100', '1225-74: index.html mcheyne-data.js?v=1225-100');
+    has(sw68, "var CACHE = 'together-v1225-100'", '1225-74: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-74: core VERSION');
     has(mcd68, 'todayBible: {', '1225-74: mcheyne-data.js — todayBible 별도 필드');
     has(ms68, 'M.todayBibleOf = function', '1225-74: missions.js — todayBibleOf 매핑 헬퍼');
     has(bv68, 'B.openTodayBible = function', '1225-74: bible-viewer.js — openTodayBible(책/장 바로 열기)');
@@ -7241,11 +7241,11 @@ function makeFirebase() {
     const sw69 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const bv69 = fs.readFileSync(path.join(ROOT, 'bible-viewer.js'), 'utf8');
     const css69 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx69, 'styles.css?v=1225-99', '1225-74: index.html styles.css?v=1225-99');
-    has(idx69, 'missions.js?v=1225-99', '1225-74: index.html missions.js?v=1225-99');
-    has(idx69, 'bible-viewer.js?v=1225-99', '1225-74: index.html bible-viewer.js?v=1225-99');
-    has(sw69, "var CACHE = 'together-v1225-99'", '1225-74: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-74: core VERSION');
+    has(idx69, 'styles.css?v=1225-100', '1225-74: index.html styles.css?v=1225-100');
+    has(idx69, 'missions.js?v=1225-100', '1225-74: index.html missions.js?v=1225-100');
+    has(idx69, 'bible-viewer.js?v=1225-100', '1225-74: index.html bible-viewer.js?v=1225-100');
+    has(sw69, "var CACHE = 'together-v1225-100'", '1225-74: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-74: core VERSION');
 
     /* (1) 미션 이름 성경읽기 통일 — 내부 key mcheyne 불변 */
     const def69 = M.defOf('mcheyne');
@@ -7467,11 +7467,11 @@ function makeFirebase() {
     const css70 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx70 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw70 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx70, 'styles.css?v=1225-99', '1225-74: index.html styles.css?v=1225-99');
-    has(idx70, 'missions.js?v=1225-99', '1225-74: index.html missions.js?v=1225-99');
-    has(idx70, 'core.js?v=1225-99', '1225-74: index.html core.js?v=1225-99');
-    has(sw70, "var CACHE = 'together-v1225-99'", '1225-74: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-74: core VERSION');
+    has(idx70, 'styles.css?v=1225-100', '1225-74: index.html styles.css?v=1225-100');
+    has(idx70, 'missions.js?v=1225-100', '1225-74: index.html missions.js?v=1225-100');
+    has(idx70, 'core.js?v=1225-100', '1225-74: index.html core.js?v=1225-100');
+    has(sw70, "var CACHE = 'together-v1225-100'", '1225-74: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-74: core VERSION');
     has(ms70, 'var uniqueRead = Object.keys(set).length;', '1225-74: missions.js — 고유 장수(uniqueRead) 별도 계산');
     ok(ms70.indexOf('if (read > total) read = total;') < 0, '1225-74: missions.js — read 1,189장 상한 클램프 제거');
     ok(ms70.indexOf('Math.min(100, b.pct)') < 0 && ms70.indexOf("pct >= 100 ? '100%'") < 0, '1225-74: missions.js — 퍼센트 100% 상한 제거');
@@ -7567,11 +7567,11 @@ function makeFirebase() {
     const css71 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const idx71 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const sw71 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    has(idx71, 'styles.css?v=1225-99', '1225-74: index.html styles.css?v=1225-99');
-    has(idx71, 'missions.js?v=1225-99', '1225-74: index.html missions.js?v=1225-99');
-    has(idx71, 'core.js?v=1225-99', '1225-74: index.html core.js?v=1225-99');
-    has(sw71, "var CACHE = 'together-v1225-99'", '1225-74: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-74: core VERSION');
+    has(idx71, 'styles.css?v=1225-100', '1225-74: index.html styles.css?v=1225-100');
+    has(idx71, 'missions.js?v=1225-100', '1225-74: index.html missions.js?v=1225-100');
+    has(idx71, 'core.js?v=1225-100', '1225-74: index.html core.js?v=1225-100');
+    has(sw71, "var CACHE = 'together-v1225-100'", '1225-74: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-74: core VERSION');
     has(ms71, 'M.RACE_LANES = 4;', '1225-74: 4레인 상수');
     has(css71, '@keyframes wkLegA', '1225-92: 관절 스윙 @keyframes wkLegA (다리)');
     has(css71, '@keyframes wkArmA', '1225-92: 관절 스윙 @keyframes wkArmA (팔)');
@@ -8062,9 +8062,9 @@ function makeFirebase() {
       /* 9) 페이지·서비스워커 버전 1225-74 */
       const idx73 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
       const sw73 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-      has(idx73, 'core.js?v=1225-99', '1225-74: index.html core.js?v=1225-99');
-      has(sw73, "var CACHE = 'together-v1225-99'", '1225-74: sw.js together-v1225-99');
-      eq(C.VERSION, '1225-99', '1225-74: core VERSION');
+      has(idx73, 'core.js?v=1225-100', '1225-74: index.html core.js?v=1225-100');
+      has(sw73, "var CACHE = 'together-v1225-100'", '1225-74: sw.js together-v1225-100');
+      eq(C.VERSION, '1225-100', '1225-74: core VERSION');
     } finally {
       try { if (F.monthlyEdit) await F.cancelMonthlyEdit(); } catch (e80) {}
       try { C.closeModal(); } catch (e81) {}
@@ -8367,9 +8367,9 @@ function makeFirebase() {
     const core75 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     const admin75 = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
     const css75 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx75, 'core.js?v=1225-99', '1225-83: index.html core.js?v=1225-99');
-    has(sw75, "var CACHE = 'together-v1225-99'", '1225-83: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-83: core VERSION');
+    has(idx75, 'core.js?v=1225-100', '1225-83: index.html core.js?v=1225-100');
+    has(sw75, "var CACHE = 'together-v1225-100'", '1225-83: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-83: core VERSION');
     has(core75, 'C.history = (function ()', '1225-83: core C.history 구현');
     has(admin75, 'together_change_log', '1225-83: 보안 규칙 안내에 together_change_log');
     has(admin75, '이 항목만 되돌리기', '1225-83: 관리 탭 항목별 되돌리기 버튼');
@@ -8567,9 +8567,9 @@ function makeFirebase() {
     const core76 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     const app76 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
     const css76 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx76, 'styles.css?v=1225-99', '1225-83: index.html styles.css?v=1225-99');
-    has(sw76, "var CACHE = 'together-v1225-99'", '1225-83: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-83: core VERSION');
+    has(idx76, 'styles.css?v=1225-100', '1225-83: index.html styles.css?v=1225-100');
+    has(sw76, "var CACHE = 'together-v1225-100'", '1225-83: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-83: core VERSION');
     const tb76 = idx76.slice(idx76.indexOf('<header class="topbar">'), idx76.indexOf('</header>'));
     ok(tb76.indexOf('동행하자') < 0 && tb76.indexOf('hero-slogan') < 0, '1225-83: 상단 고정 바(.topbar)에는 구호를 넣지 않음');
     has(app76, 'hero-greet-row', '1225-83: 홈 인사 배너에 인사+구호 줄(.hero-greet-row)');
@@ -8608,12 +8608,12 @@ function makeFirebase() {
     const acc77 = fs.readFileSync(path.join(ROOT, 'accounting.js'), 'utf8');
     const adm77 = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
     const css77 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx77, 'core.js?v=1225-99', '1225-83: index.html core.js?v=1225-99');
-    has(idx77, 'attendance.js?v=1225-99', '1225-83: index.html attendance.js?v=1225-99');
-    has(idx77, 'accounting.js?v=1225-99', '1225-83: index.html accounting.js?v=1225-99');
-    has(idx77, 'admin.js?v=1225-99', '1225-83: index.html admin.js?v=1225-99');
-    has(sw77, "var CACHE = 'together-v1225-99'", '1225-83: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-83: core VERSION');
+    has(idx77, 'core.js?v=1225-100', '1225-83: index.html core.js?v=1225-100');
+    has(idx77, 'attendance.js?v=1225-100', '1225-83: index.html attendance.js?v=1225-100');
+    has(idx77, 'accounting.js?v=1225-100', '1225-83: index.html accounting.js?v=1225-100');
+    has(idx77, 'admin.js?v=1225-100', '1225-83: index.html admin.js?v=1225-100');
+    has(sw77, "var CACHE = 'together-v1225-100'", '1225-83: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-83: core VERSION');
     ok(idx77.indexOf('1225-76') < 0 && sw77.indexOf('1225-76') < 0 && core77.indexOf("C.VERSION = '1225-76'") < 0, '1225-83: 옛 버전 1225-76 잔존 없음');
 
     /* 1) 표시 문자열 — 앱 코드 전체에 직장인/비직장인 0건 · 청년/대학생 표시 */
@@ -8777,10 +8777,10 @@ function makeFirebase() {
     const sw78 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core78 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     const bv78 = fs.readFileSync(path.join(ROOT, 'bible-viewer.js'), 'utf8');
-    has(idx78, 'styles.css?v=1225-99', '1225-83: index.html styles.css?v=1225-99');
-    has(idx78, 'bible-viewer.js?v=1225-99', '1225-83: index.html bible-viewer.js?v=1225-99');
-    has(sw78, "var CACHE = 'together-v1225-99'", '1225-83: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-83: core VERSION');
+    has(idx78, 'styles.css?v=1225-100', '1225-83: index.html styles.css?v=1225-100');
+    has(idx78, 'bible-viewer.js?v=1225-100', '1225-83: index.html bible-viewer.js?v=1225-100');
+    has(sw78, "var CACHE = 'together-v1225-100'", '1225-83: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-83: core VERSION');
     ok(idx78.indexOf('1225-77') < 0 && sw78.indexOf('1225-77') < 0 && core78.indexOf("C.VERSION = '1225-77'") < 0, '1225-83: 옛 버전 1225-77 잔존 없음');
     has(bv78, 'B.state.mode === \'todayBible\'', '1225-83: bible-viewer — todayBible 모드 체크 분기');
     has(bv78, 'B._toggleTodayRead = function', '1225-83: bible-viewer — 오늘의 성경 읽음 체크 토글 핸들러');
@@ -8988,12 +8988,12 @@ function makeFirebase() {
     const attSrc79 = fs.readFileSync(path.join(ROOT, 'attendance.js'), 'utf8');
     const appSrc79 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
     const css79 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    has(idx79, 'styles.css?v=1225-99', '1225-83: index.html styles.css?v=1225-99');
-    has(idx79, 'events.js?v=1225-99', '1225-83: index.html events.js?v=1225-99');
-    has(idx79, 'attendance.js?v=1225-99', '1225-83: index.html attendance.js?v=1225-99');
-    has(idx79, 'app.js?v=1225-99', '1225-83: index.html app.js?v=1225-99');
-    has(sw79, "var CACHE = 'together-v1225-99'", '1225-83: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-83: core VERSION');
+    has(idx79, 'styles.css?v=1225-100', '1225-83: index.html styles.css?v=1225-100');
+    has(idx79, 'events.js?v=1225-100', '1225-83: index.html events.js?v=1225-100');
+    has(idx79, 'attendance.js?v=1225-100', '1225-83: index.html attendance.js?v=1225-100');
+    has(idx79, 'app.js?v=1225-100', '1225-83: index.html app.js?v=1225-100');
+    has(sw79, "var CACHE = 'together-v1225-100'", '1225-83: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-83: core VERSION');
     ok(idx79.indexOf('1225-78') < 0 && sw79.indexOf('1225-78') < 0 && core79.indexOf("C.VERSION = '1225-78'") < 0, '1225-83: 옛 버전 1225-78 잔존 없음');
     has(evSrc79, 'E.detectDistrict = function', '1225-83: events — E.detectDistrict 순수 헬퍼');
     has(evSrc79, 'E.ourDistricts = function', '1225-83: events — E.ourDistricts 동적 계산(하드코딩 없음)');
@@ -9354,12 +9354,12 @@ function makeFirebase() {
     const evSrc80 = fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8');
     const css80 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const readme80 = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-    has(idx80, 'styles.css?v=1225-99', '1225-83: index.html styles.css?v=1225-99');
-    has(idx80, 'core.js?v=1225-99', '1225-83: index.html core.js?v=1225-99');
-    has(idx80, 'app.js?v=1225-99', '1225-83: index.html app.js?v=1225-99');
-    has(sw80, "var CACHE = 'together-v1225-99'", '1225-83: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-83: core VERSION');
-    has(core80, "C.VERSION = '1225-99';", '1225-83: core.js VERSION 리터럴');
+    has(idx80, 'styles.css?v=1225-100', '1225-83: index.html styles.css?v=1225-100');
+    has(idx80, 'core.js?v=1225-100', '1225-83: index.html core.js?v=1225-100');
+    has(idx80, 'app.js?v=1225-100', '1225-83: index.html app.js?v=1225-100');
+    has(sw80, "var CACHE = 'together-v1225-100'", '1225-83: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-83: core VERSION');
+    has(core80, "C.VERSION = '1225-100';", '1225-83: core.js VERSION 리터럴');
     ok(idx80.indexOf('1225-79') < 0 && sw80.indexOf('1225-79') < 0 && core80.indexOf("C.VERSION = '1225-79'") < 0, '1225-83: 옛 버전 1225-79 잔존 없음');
 
     /* (1) 하단 탭 「일정·교제」 라벨 · 하단 탭 onclick = navTab */
@@ -9576,12 +9576,12 @@ function makeFirebase() {
     const man81 = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
 
     /* (1) 버전 1225-83 */
-    has(idx81, 'styles.css?v=1225-99', '1225-83: index.html styles.css?v=1225-99');
-    has(idx81, 'core.js?v=1225-99', '1225-83: index.html core.js?v=1225-99');
-    has(idx81, 'app.js?v=1225-99', '1225-83: index.html app.js?v=1225-99');
-    has(sw81, "var CACHE = 'together-v1225-99'", '1225-83: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-83: core VERSION');
-    has(core81, "C.VERSION = '1225-99';", '1225-83: core.js VERSION 리터럴');
+    has(idx81, 'styles.css?v=1225-100', '1225-83: index.html styles.css?v=1225-100');
+    has(idx81, 'core.js?v=1225-100', '1225-83: index.html core.js?v=1225-100');
+    has(idx81, 'app.js?v=1225-100', '1225-83: index.html app.js?v=1225-100');
+    has(sw81, "var CACHE = 'together-v1225-100'", '1225-83: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-83: core VERSION');
+    has(core81, "C.VERSION = '1225-100';", '1225-83: core.js VERSION 리터럴');
     ok(idx81.indexOf('1225-80') < 0 && sw81.indexOf('1225-80') < 0 && core81.indexOf("C.VERSION = '1225-80'") < 0, '1225-83: 옛 버전 1225-80 잔존 없음');
     has(readme81, '1225-83', '1225-83: README 버전 표기');
 
@@ -9986,10 +9986,10 @@ function makeFirebase() {
     const mkText19 = '주 예수께서 말씀을 마치신 후에 하늘로 올리우사 하나님 우편에 앉으시니라';
 
     /* (1) 버전 1225-83 · 소스 변경 확인 */
-    has(idx83, 'styles.css?v=1225-99', '1225-83: index.html styles.css?v=1225-99');
-    has(idx83, 'bible-viewer.js?v=1225-99', '1225-83: index.html bible-viewer.js?v=1225-99');
-    has(sw83, "var CACHE = 'together-v1225-99'", '1225-83: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-83: core VERSION 1225-83');
+    has(idx83, 'styles.css?v=1225-100', '1225-83: index.html styles.css?v=1225-100');
+    has(idx83, 'bible-viewer.js?v=1225-100', '1225-83: index.html bible-viewer.js?v=1225-100');
+    has(sw83, "var CACHE = 'together-v1225-100'", '1225-83: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-83: core VERSION 1225-83');
     has(bv83, "return book ? (book + ch + ':' + v) : (ch + ':' + v);", '1225-83: verseRefLabel — 책이름과 장:절 사이 공백 제거');
     has(bv83, "return B.verseRefLabel(ch, v, bookName) + '\\n' + String(text == null ? '' : text).trim();", '1225-83: verseCopyText — 참조와 본문을 줄바꿈으로 구분');
     has(bv83, "}).join('\\n\\n');", '1225-83: copySelected — 여러 구절 사이 빈 줄(\\n\\n) 구분');
@@ -10073,10 +10073,10 @@ function makeFirebase() {
     await flush(4);
 
     /* (1) 버전 1225-87 · 소스 · 스타일 */
-    has(idx84, 'styles.css?v=1225-99', '1225-87: index.html styles.css?v=1225-99');
-    has(idx84, 'missions.js?v=1225-99', '1225-87: index.html missions.js?v=1225-99');
-    has(sw84, "var CACHE = 'together-v1225-99'", '1225-87: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-87: core VERSION 1225-87');
+    has(idx84, 'styles.css?v=1225-100', '1225-87: index.html styles.css?v=1225-100');
+    has(idx84, 'missions.js?v=1225-100', '1225-87: index.html missions.js?v=1225-100');
+    has(sw84, "var CACHE = 'together-v1225-100'", '1225-87: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-87: core VERSION 1225-87');
     has(mis84, "M.DEFAULT_SETTLE_ACCOUNT = { bank: '카카오뱅크', number: '79797600111' }", '1225-87: 기본 정산 계좌 카카오뱅크 79797600111');
     has(mis84, "C.db.set('together_mission_config/settleAccount'", '1225-87: settleAccount 하위 경로만 단독 저장');
     has(mis84, 'navigator.clipboard && navigator.clipboard.writeText', '1225-87: clipboard.writeText 우선');
@@ -10283,11 +10283,11 @@ function makeFirebase() {
     await flush(4);
 
     /* (1) 버전 1225-87 · 소스 · 스타일 · README */
-    has(idx85, 'styles.css?v=1225-99', '1225-87: index.html styles.css?v=1225-99');
-    has(idx85, 'missions.js?v=1225-99', '1225-87: index.html missions.js?v=1225-99');
-    has(idx85, 'attendance.js?v=1225-99', '1225-87: index.html attendance.js?v=1225-99');
-    has(sw85, "var CACHE = 'together-v1225-99'", '1225-87: sw.js CACHE together-v1225-99');
-    eq(C.VERSION, '1225-99', '1225-87: core VERSION 1225-87');
+    has(idx85, 'styles.css?v=1225-100', '1225-87: index.html styles.css?v=1225-100');
+    has(idx85, 'missions.js?v=1225-100', '1225-87: index.html missions.js?v=1225-100');
+    has(idx85, 'attendance.js?v=1225-100', '1225-87: index.html attendance.js?v=1225-100');
+    has(sw85, "var CACHE = 'together-v1225-100'", '1225-87: sw.js CACHE together-v1225-100');
+    eq(C.VERSION, '1225-100', '1225-87: core VERSION 1225-87');
     has(mis85, 'M.activeRange = function', '1225-87: missions.js M.activeRange');
     has(mis85, 'M.inActiveRange = function', '1225-87: missions.js M.inActiveRange');
     has(att85, 'A.goToCheck = function', '1225-87: attendance.js A.goToCheck');
@@ -10488,8 +10488,8 @@ function makeFirebase() {
       has(misSrc86, 'M.mcCalOpen = false;', '1225-87: missions.js mcCalOpen 기본 접힘 유지');
       ok(!/events\.state\.cal\s*=/.test(coreSrc86) && !/\.state\.cal\s*=\s*false/.test(coreSrc86), '1225-87: core.js에 events.state.cal = false 되돌리는 경로 없음');
       has(readme86, '## 일정 달력 기본 펼침(1225-86)', '1225-86: README 일정 달력 기본 펼침 절');
-      has(idx86, 'events.js?v=1225-99', '1225-87: index.html events.js?v=1225-99');
-      has(sw86, "var CACHE = 'together-v1225-99'", '1225-87: sw.js CACHE together-v1225-99');
+      has(idx86, 'events.js?v=1225-100', '1225-87: index.html events.js?v=1225-100');
+      has(sw86, "var CACHE = 'together-v1225-100'", '1225-87: sw.js CACHE together-v1225-100');
       ok(E86.calYm !== undefined, '1225-87: E.calYm 준비');
 
       /* (2) 기본 상태 · viewState/restoreViewState */
@@ -10639,9 +10639,9 @@ function makeFirebase() {
       has(css87, '.prayer-log { margin-top: 10px; font-size: 12.5px; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 5px; }', '1225-87: .prayer-log 세로로 1줄씩');
       has(css87, '.pr-dur {', '1225-87: 기도 시간 배지 .pr-dur');
       has(readme87, '## 기도 타이머 진동·초과 시간 누적(1225-87)', '1225-87: README 절');
-      has(idx87, 'missions.js?v=1225-99', '1225-87: index.html missions.js?v=1225-99');
-      has(sw87, "var CACHE = 'together-v1225-99'", '1225-87: sw.js CACHE together-v1225-99');
-      eq(C.VERSION, '1225-99', '1225-87: core VERSION');
+      has(idx87, 'missions.js?v=1225-100', '1225-87: index.html missions.js?v=1225-100');
+      has(sw87, "var CACHE = 'together-v1225-100'", '1225-87: sw.js CACHE together-v1225-100');
+      eq(C.VERSION, '1225-100', '1225-87: core VERSION');
 
       /* (2) 깨끗한 기도 DB + 다른 날 레거시 기록 1건(sec만 600) */
       await C.db.set('together_mission_prayer', {}); await flush(6);
@@ -10869,13 +10869,13 @@ function makeFirebase() {
       await flush(4);
 
       /* (1) 버전·문서·소스 */
-      has(idx88, 'styles.css?v=1225-99', '1225-88: index.html styles.css?v=1225-99');
-      has(idx88, 'fellowship.js?v=1225-99', '1225-88: index.html fellowship.js?v=1225-99');
-      has(idx88, 'fellowship-poster.js?v=1225-99', '1225-88: index.html fellowship-poster.js?v=1225-99');
-      has(idx88, 'events.js?v=1225-99', '1225-88: index.html events.js?v=1225-99');
-      has(sw88, "var CACHE = 'together-v1225-99'", '1225-88: sw.js CACHE together-v1225-99');
-      has(core88, "C.VERSION = '1225-99';", '1225-88: core.js C.VERSION 1225-88');
-      eq(C.VERSION, '1225-99', '1225-88: core VERSION');
+      has(idx88, 'styles.css?v=1225-100', '1225-88: index.html styles.css?v=1225-100');
+      has(idx88, 'fellowship.js?v=1225-100', '1225-88: index.html fellowship.js?v=1225-100');
+      has(idx88, 'fellowship-poster.js?v=1225-100', '1225-88: index.html fellowship-poster.js?v=1225-100');
+      has(idx88, 'events.js?v=1225-100', '1225-88: index.html events.js?v=1225-100');
+      has(sw88, "var CACHE = 'together-v1225-100'", '1225-88: sw.js CACHE together-v1225-100');
+      has(core88, "C.VERSION = '1225-100';", '1225-88: core.js C.VERSION 1225-88');
+      eq(C.VERSION, '1225-100', '1225-88: core VERSION');
       has(readme88, '## 부서교제록 일정 이동 확인·교제내용 연동(1225-88)', '1225-88: README 절');
       has(css88, '.f-open-ev-info {', '1225-88: styles.css 일정 이동 확인 정보 박스');
       has(fel88, 'F._goLinkedEvent = function', '1225-88: 연결 일정 이동 헬퍼');
@@ -11051,12 +11051,12 @@ function makeFirebase() {
       try { C.closeModal(); } catch (e0b) {}
 
       /* ---------- (1) 버전·문서·소스·CSS ---------- */
-      has(idx89, 'styles.css?v=1225-99', '1225-89: index.html styles.css?v=1225-99');
-      has(idx89, 'missions.js?v=1225-99', '1225-89: index.html missions.js?v=1225-99');
-      eq((idx89.match(/\?v=1225-99/g) || []).length, 14, '1225-89: index.html ?v=1225-99 14곳');
-      has(sw89, "var CACHE = 'together-v1225-99'", '1225-89: sw.js CACHE together-v1225-99');
-      has(core89, "C.VERSION = '1225-99';", '1225-89: core.js C.VERSION 1225-89');
-      eq(C.VERSION, '1225-99', '1225-89: core VERSION');
+      has(idx89, 'styles.css?v=1225-100', '1225-89: index.html styles.css?v=1225-100');
+      has(idx89, 'missions.js?v=1225-100', '1225-89: index.html missions.js?v=1225-100');
+      eq((idx89.match(/\?v=1225-100/g) || []).length, 14, '1225-89: index.html ?v=1225-100 14곳');
+      has(sw89, "var CACHE = 'together-v1225-100'", '1225-89: sw.js CACHE together-v1225-100');
+      has(core89, "C.VERSION = '1225-100';", '1225-89: core.js C.VERSION 1225-89');
+      eq(C.VERSION, '1225-100', '1225-89: core VERSION');
       has(readme89, '## 기도 제목 체크리스트·타이머 30분 상한(1225-89)', '1225-89: README 절');
       has(ms89, 'M.MAX_SEC = 1800;', '1225-89: M.MAX_SEC = 1800');
       has(ms89, 'M.PERSIST_EVERY_MS = 15000;', '1225-89: 15초 확정 저장 간격');
@@ -11455,10 +11455,10 @@ function makeFirebase() {
     const sw90 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const core90 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
     const readme90 = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-    eq((idx90.match(/\?v=1225-99/g) || []).length, 14, '1225-92: index.html 14곳 모두 v=1225-92');
-    has(sw90, "var CACHE = 'together-v1225-99';", '1225-92: sw.js CACHE together-v1225-99');
-    has(core90, "C.VERSION = '1225-99';", '1225-92: core.js C.VERSION 1225-92');
-    eq(C.VERSION, '1225-99', '1225-92: 런타임 VERSION');
+    eq((idx90.match(/\?v=1225-100/g) || []).length, 14, '1225-92: index.html 14곳 모두 v=1225-92');
+    has(sw90, "var CACHE = 'together-v1225-100';", '1225-92: sw.js CACHE together-v1225-100');
+    has(core90, "C.VERSION = '1225-100';", '1225-92: core.js C.VERSION 1225-92');
+    eq(C.VERSION, '1225-100', '1225-92: 런타임 VERSION');
     has(readme90, '## 주간 레이스 캐릭터·트랙 개편(1225-90)', '1225-90: README 절');
 
     /* 소스 — SVG 캐릭터 빌더·상태/배색·이모지 제거·CSS 애니메이션 */
@@ -11693,10 +11693,10 @@ function makeFirebase() {
       C.today = () => '2026-12-22';
 
       /* (1) 버전·문서·소스 */
-      eq((idx91.match(/\?v=1225-99/g) || []).length, 14, '1225-92: index.html 14곳 모두 v=1225-92');
-      has(sw91, "var CACHE = 'together-v1225-99';", '1225-92: sw.js CACHE together-v1225-99');
-      has(core91, "C.VERSION = '1225-99';", '1225-92: core.js C.VERSION 1225-92');
-      eq(C.VERSION, '1225-99', '1225-92: 런타임 VERSION');
+      eq((idx91.match(/\?v=1225-100/g) || []).length, 14, '1225-92: index.html 14곳 모두 v=1225-92');
+      has(sw91, "var CACHE = 'together-v1225-100';", '1225-92: sw.js CACHE together-v1225-100');
+      has(core91, "C.VERSION = '1225-100';", '1225-92: core.js C.VERSION 1225-92');
+      eq(C.VERSION, '1225-100', '1225-92: 런타임 VERSION');
       has(readme91, '## 교제록 공유 · 본문 입력칸 확대 · 출석 날짜 잠금 · 홈 일정 고정(1225-91)', '1225-92: README 절');
 
       /* (2) C.link·딥링크 키 */
@@ -12018,10 +12018,10 @@ function makeFirebase() {
       C.today = () => '2026-12-22';
 
       /* (1) 버전·문서·소스 */
-      eq((idx92.match(/\?v=1225-99/g) || []).length, 14, '1225-92: index.html 14곳 모두 v=1225-92');
-      has(sw92, "var CACHE = 'together-v1225-99';", '1225-92: sw.js CACHE together-v1225-99');
-      has(core92, "C.VERSION = '1225-99';", '1225-92: core.js C.VERSION 1225-92');
-      eq(C.VERSION, '1225-99', '1225-92: 런타임 VERSION');
+      eq((idx92.match(/\?v=1225-100/g) || []).length, 14, '1225-92: index.html 14곳 모두 v=1225-92');
+      has(sw92, "var CACHE = 'together-v1225-100';", '1225-92: sw.js CACHE together-v1225-100');
+      has(core92, "C.VERSION = '1225-100';", '1225-92: core.js C.VERSION 1225-92');
+      eq(C.VERSION, '1225-100', '1225-92: 런타임 VERSION');
       has(readme92, '## 교제록 본문 삼성 노트 스타일 편집 툴바(1225-92)', '1225-92: README 절');
       ok(!!R && typeof R.sanitize === 'function' && typeof R.toText === 'function' && typeof R.toolbarHtml === 'function', '1225-92: C.rich 모듈 로드');
       has(core92, 'C.rich = (function () {', '1225-92: core.js C.rich');
@@ -12324,10 +12324,10 @@ function makeFirebase() {
       C.today = () => '2026-12-22';
 
       /* (1) 버전·문서·소스 */
-      eq((idx94.match(/\?v=1225-99/g) || []).length, 14, '1225-96: index.html 14곳 모두 v=1225-96');
-      has(sw94, "var CACHE = 'together-v1225-99';", '1225-96: sw.js CACHE together-v1225-99');
-      has(core94, "C.VERSION = '1225-99';", '1225-96: core.js C.VERSION 1225-96');
-      eq(C.VERSION, '1225-99', '1225-96: 런타임 VERSION');
+      eq((idx94.match(/\?v=1225-100/g) || []).length, 14, '1225-96: index.html 14곳 모두 v=1225-96');
+      has(sw94, "var CACHE = 'together-v1225-100';", '1225-96: sw.js CACHE together-v1225-100');
+      has(core94, "C.VERSION = '1225-100';", '1225-96: core.js C.VERSION 1225-96');
+      eq(C.VERSION, '1225-100', '1225-96: 런타임 VERSION');
       has(readme94, '## 심방일정 부서원 체크 연동(1225-94)', '1225-94: README 절');
       has(ev94, 'id="evVisitWrap"', '1225-96: 일정 폼 심방 부서원 체크 영역');
       has(ev94, 'E.toggleVisitMember = function', '1225-96: E.toggleVisitMember');
@@ -12550,10 +12550,10 @@ function makeFirebase() {
       C.today = () => '2026-12-31';
 
       /* (1) 버전·문서·소스 */
-      eq((idx95.match(/\?v=1225-99/g) || []).length, 14, '1225-96: index.html 14곳 모두 v=1225-96');
-      has(sw95, "var CACHE = 'together-v1225-99';", '1225-96: sw.js CACHE together-v1225-99');
-      has(core95, "C.VERSION = '1225-99';", '1225-96: core.js C.VERSION 1225-96');
-      eq(C.VERSION, '1225-99', '1225-96: 런타임 VERSION');
+      eq((idx95.match(/\?v=1225-100/g) || []).length, 14, '1225-96: index.html 14곳 모두 v=1225-96');
+      has(sw95, "var CACHE = 'together-v1225-100';", '1225-96: sw.js CACHE together-v1225-100');
+      has(core95, "C.VERSION = '1225-100';", '1225-96: core.js C.VERSION 1225-96');
+      eq(C.VERSION, '1225-100', '1225-96: 런타임 VERSION');
       has(readme95, '## 미션 데이터 서버 최신화', '1225-96: README 절');
       has(core95, 'refresh: function (key, paths, opts)', '1225-96: core C.db.refresh');
       ok(typeof C.db.refresh === 'function', '1225-96: 런타임 C.db.refresh 함수');
@@ -12718,10 +12718,10 @@ function makeFirebase() {
       C.today = () => '2026-12-31';   /* 목요일 · 이번 주 월요일 = 2026-12-28 */
 
       /* (1) 버전·문서·소스 */
-      eq((idx96.match(/\?v=1225-99/g) || []).length, 14, '1225-96: index.html 14곳 모두 v=1225-96');
-      has(sw96, "var CACHE = 'together-v1225-99';", '1225-96: sw.js CACHE together-v1225-99');
-      has(core96, "C.VERSION = '1225-99';", '1225-96: core.js C.VERSION 1225-96');
-      eq(C.VERSION, '1225-99', '1225-96: 런타임 VERSION');
+      eq((idx96.match(/\?v=1225-100/g) || []).length, 14, '1225-96: index.html 14곳 모두 v=1225-96');
+      has(sw96, "var CACHE = 'together-v1225-100';", '1225-96: sw.js CACHE together-v1225-100');
+      has(core96, "C.VERSION = '1225-100';", '1225-96: core.js C.VERSION 1225-96');
+      eq(C.VERSION, '1225-100', '1225-96: 런타임 VERSION');
       has(readme96, '## 지난 미션·지난 주 글 조작 잠금', '1225-96: README 절');
       has(ms96, 'M.isMcPast = function', '1225-96: missions M.isMcPast');
       has(ms96, 'M.isPastWeekDate = function', '1225-96: missions M.isPastWeekDate');
@@ -13016,10 +13016,10 @@ function makeFirebase() {
       C.today = () => '2026-12-31';   /* 목요일 */
 
       /* (1) 버전·문서·소스 */
-      eq((idx97.match(/\?v=1225-99/g) || []).length, 14, '1225-97: index.html 14곳 모두 v=1225-97');
-      has(sw97, "var CACHE = 'together-v1225-99';", '1225-97: sw.js CACHE together-v1225-99');
-      has(core97, "C.VERSION = '1225-99';", '1225-97: core.js C.VERSION 1225-97');
-      eq(C.VERSION, '1225-99', '1225-97: 런타임 VERSION');
+      eq((idx97.match(/\?v=1225-100/g) || []).length, 14, '1225-97: index.html 14곳 모두 v=1225-97');
+      has(sw97, "var CACHE = 'together-v1225-100';", '1225-97: sw.js CACHE together-v1225-100');
+      has(core97, "C.VERSION = '1225-100';", '1225-97: core.js C.VERSION 1225-97');
+      eq(C.VERSION, '1225-100', '1225-97: 런타임 VERSION');
       has(readme97, '## 성경 읽음 완료 팝업 닫기·해제 확인(1225-97)', '1225-97: README 절');
       has(core97, 'C._pendingRelease = [];', '1225-97: core.js 겹쳐 닫은 레이어 히스토리 정리');
       has(ms97, 'M.maybeCloseBibleViewer = function', '1225-97: missions M.maybeCloseBibleViewer');
@@ -13280,10 +13280,10 @@ function makeFirebase() {
       C.today = () => '2026-12-31';   /* 목요일 */
 
       /* (1) 버전·소스·상수 */
-      eq((idx98.match(/\?v=1225-99/g) || []).length, 14, '1225-98: index.html 14곳 모두 v=1225-99');
-      has(sw98, "var CACHE = 'together-v1225-99';", '1225-98: sw.js CACHE together-v1225-99');
-      has(core98, "C.VERSION = '1225-99';", '1225-98: core.js C.VERSION 1225-98');
-      eq(C.VERSION, '1225-99', '1225-98: 런타임 VERSION');
+      eq((idx98.match(/\?v=1225-100/g) || []).length, 14, '1225-98: index.html 14곳 모두 v=1225-99');
+      has(sw98, "var CACHE = 'together-v1225-100';", '1225-98: sw.js CACHE together-v1225-100');
+      has(core98, "C.VERSION = '1225-100';", '1225-98: core.js C.VERSION 1225-98');
+      eq(C.VERSION, '1225-100', '1225-98: 런타임 VERSION');
       has(core98, 'C.autoBackup = (function', '1225-98: core.js C.autoBackup 모듈');
       has(admin98, '💾 자동 백업', '1225-98: admin.js 자동 백업 카드');
       has(admin98, '텍스트 데이터(JSON)만 저장 · 최근 30일 자동 유지', '1225-98: admin.js 자동 백업 안내 문구');
@@ -13313,7 +13313,7 @@ function makeFirebase() {
       await flush(8);
       const snap98 = AB.build('2026-12-31', { createdAt: 111, by: '테스터' });
       eq(Object.keys(snap98).sort(), ['appVersion', 'by', 'counts', 'createdAt', 'data', 'date', 'includedKeys', 'sizeBytes'], '1225-98: 스냅샷 필드 date·createdAt·by·appVersion·sizeBytes·includedKeys·counts·data');
-      eq([snap98.date, snap98.createdAt, snap98.by, snap98.appVersion], ['2026-12-31', 111, '테스터', '1225-99'], '1225-98: 스냅샷 메타 값');
+      eq([snap98.date, snap98.createdAt, snap98.by, snap98.appVersion], ['2026-12-31', 111, '테스터', '1225-100'], '1225-98: 스냅샷 메타 값');
       eq(snap98.includedKeys, AB.INCLUDE, '1225-98: includedKeys = 대상 11개 경로');
       ok(typeof snap98.sizeBytes === 'number' && snap98.sizeBytes > 0, '1225-98: sizeBytes 숫자 (' + snap98.sizeBytes + ')');
       ok(!snap98.data.together_users && snap98.includedKeys.indexOf('together_users') < 0, '1225-98: 스냅샷에 together_users 없음');
@@ -13335,7 +13335,7 @@ function makeFirebase() {
       ok(r98a.ok && r98a.created === true && r98a.date === '2026-12-31', '1225-98: 권한자 앱 열기 → 오늘(2026-12-31) 자동 백업 1회 생성');
       const daily98 = fb.db.together_edit_backups._daily || {}, idxNow98 = fb.db.together_edit_backups._daily_index || {};
       ok(!!daily98['2026-12-31'] && !!idxNow98['2026-12-31'], '1225-98: together_edit_backups/_daily/<오늘> · _daily_index/<오늘> 저장');
-      eq([daily98['2026-12-31'].date, daily98['2026-12-31'].appVersion, !!daily98['2026-12-31'].data.together_members.m98_a], ['2026-12-31', '1225-99', true], '1225-98: 저장된 스냅샷 내용');
+      eq([daily98['2026-12-31'].date, daily98['2026-12-31'].appVersion, !!daily98['2026-12-31'].data.together_members.m98_a], ['2026-12-31', '1225-100', true], '1225-98: 저장된 스냅샷 내용');
       ok(idxNow98['2026-12-31'].sizeBytes === daily98['2026-12-31'].sizeBytes && idxNow98['2026-12-31'].data === undefined, '1225-98: 색인은 data를 뺀 메타만(sizeBytes·counts)');
       ok(daily98['2026-11-20'] === undefined && idxNow98['2026-11-20'] === undefined, '1225-98: 30일 초과(2026-11-20, today-30d 미만) 날짜 키 자동 삭제');
       ok(!!daily98['2026-12-01'] && !!idxNow98['2026-12-01'], '1225-98: 딱 30일 전(2026-12-01)은 유지');
@@ -13474,11 +13474,11 @@ function makeFirebase() {
     };
     try {
       /* ---------- (1) 버전·문서·소스·CSS ---------- */
-      has(idx99, 'styles.css?v=1225-99', '1225-99: index.html styles.css?v=1225-99');
-      eq((idx99.match(/\?v=1225-99/g) || []).length, 14, '1225-99: index.html ?v=1225-99 14곳');
-      has(sw99, "var CACHE = 'together-v1225-99';", '1225-99: sw.js CACHE together-v1225-99');
-      has(core99, "C.VERSION = '1225-99';", '1225-99: core.js C.VERSION 1225-99');
-      eq(C.VERSION, '1225-99', '1225-99: 런타임 VERSION 1225-99');
+      has(idx99, 'styles.css?v=1225-100', '1225-99: index.html styles.css?v=1225-100');
+      eq((idx99.match(/\?v=1225-100/g) || []).length, 14, '1225-99: index.html ?v=1225-100 14곳');
+      has(sw99, "var CACHE = 'together-v1225-100';", '1225-99: sw.js CACHE together-v1225-100');
+      has(core99, "C.VERSION = '1225-100';", '1225-99: core.js C.VERSION 1225-99');
+      eq(C.VERSION, '1225-100', '1225-99: 런타임 VERSION 1225-99');
       has(ms99, 'id="prayerPastLog"', '1225-99: missions.js 지난 기록 구역 prayerPastLog');
       has(ms99, 'var pastWeeks = [], pwMap = {};', '1225-99: missions.js 지난 기록 주별 묶음');
       has(ms99, 'C.isYmd(d) && d < wkStart', '1225-99: missions.js 지난 기록 = 이번 주 월요일 이전 · 정규 YYYY-MM-DD만');
@@ -13587,6 +13587,256 @@ function makeFirebase() {
       await flush(12); if (C._ignorePop) C._ignorePop = 0;
     }
     console.log('30.55 결과: ' + (pass - pass99Start) + ' 통과, ' + (fail - fail99Start) + ' 실패');
+  }
+
+  /* ============ 30.56. 1225-100: 감사일기 기록 전체 나열(접힘 없음) · 기도 제목 드래그 순서 변경 ============ */
+  console.log('30.56) 1225-100 감사일기 기록 전체 나열 · 기도 제목 드래그 순서 변경');
+  {
+    const pass100Start = pass, fail100Start = fail;
+    const idx100 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sw100 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const core100 = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+    const ms100 = fs.readFileSync(path.join(ROOT, 'missions.js'), 'utf8');
+    const css100 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const readme100 = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    const prevToday100 = C.today, prevUi100 = C.ui;
+    const snapThanks100 = JSON.parse(JSON.stringify(fb.db.together_mission_thanks || {}));
+    const snapDataThanks100 = JSON.parse(JSON.stringify(C.data.together_mission_thanks || {}));
+    const snapMeta100 = JSON.parse(JSON.stringify(fb.db.together_meta || {}));
+    const snapDataMeta100 = JSON.parse(JSON.stringify(C.data.together_meta || {}));
+    const OPENKEY100 = 'together_prayerTitlesOpen_' + ownerKey;
+    const snapOpen100 = C.lsGet(OPENKEY100, null);
+    const sleep100 = (ms) => new Promise(r => setTimeout(r, ms));
+    const realFetch100 = win.fetch;
+    const cap100 = [];
+    win.fetch = function (u, opt) {
+      const m = ((opt && opt.method) || 'GET'); const us = String(u);
+      if (us.indexOf('firebaseio.com') >= 0 && m !== 'GET') {
+        let body = null; try { body = opt && opt.body != null ? JSON.parse(opt.body) : null; } catch (e) {}
+        cap100.push({ m: m, p: (us.split('.firebaseio.com/')[1] || '').split('.json')[0], body: body });
+      }
+      return realFetch100(u, opt);
+    };
+    const pev100 = (el, type, y) => el.dispatchEvent(new win.MouseEvent(type, { bubbles: true, cancelable: true, clientX: 10, clientY: y, button: 0 }));
+    const rows100 = () => Array.from(doc.querySelectorAll('#prayerTitlesList .prt-row'));
+    const rowIds100 = () => rows100().map(r => r.getAttribute('data-id'));
+    const setRects100 = () => {
+      rows100().forEach((r, i) => {
+        const top = 100 + i * 40;
+        r.getBoundingClientRect = () => ({ top: top, bottom: top + 40, left: 0, right: 340, width: 340, height: 40 });
+      });
+    };
+    try {
+      if (!C.auth.me() || C.auth.me().id !== 'choe') { try { Auth._doLogout(); } catch (e0) {} await Auth.login('choe', '5678', true); await flush(4); }
+      if (M.sheetKey) M.closeMission(true);
+      try { C.closeModal(); } catch (e0b) {}
+      C.today = () => '2027-01-01';
+      C.ui.tab = 'mission'; C.ui.mView = 'mine';
+
+      /* ---------- (1) 버전·문서·소스·CSS ---------- */
+      has(idx100, 'styles.css?v=1225-100', '1225-100: index.html styles.css?v=1225-100');
+      has(idx100, 'missions.js?v=1225-100', '1225-100: index.html missions.js?v=1225-100');
+      eq((idx100.match(/\?v=1225-100/g) || []).length, 14, '1225-100: index.html ?v=1225-100 14곳');
+      has(sw100, "var CACHE = 'together-v1225-100';", '1225-100: sw.js CACHE together-v1225-100');
+      has(core100, "C.VERSION = '1225-100';", '1225-100: core.js C.VERSION 1225-100');
+      eq(C.VERSION, '1225-100', '1225-100: 런타임 VERSION 1225-100');
+      has(readme100, '## 감사일기 기록 전체 나열 · 기도 제목 드래그 순서 변경(1225-100)', '1225-100: README 절');
+      ok(ms100.indexOf('moreThanksBtn') < 0, '1225-100: 감사일기 더보기 버튼 제거');
+      has(ms100, 'M.thanksWeekGroupsHtml = function', '1225-100: 감사일기 주별 구분 함수');
+      has(ms100, "class=\"prt-drag\"", '1225-100: 기도 제목 드래그 손잡이');
+      has(ms100, "id=\"prayerTitlesHint\"", '1225-100: 기도 제목 드래그 안내');
+      has(ms100, 'M.PRT_DRAG_THRESHOLD = 6;', '1225-100: 드래그 이동 threshold 6px');
+      has(ms100, 'M.savePrayerTitleOrder = function', '1225-100: 순서 저장 함수');
+      has(css100, '.th-week-head {', '1225-100: 감사일기 주별 소제목 CSS');
+      has(css100, '.th-week-now {', '1225-100: 이번 주 배지 CSS');
+      has(css100, '.th-week-tag {', '1225-100: 지난 주 태그 CSS');
+      has(css100, '.prt-drag {', '1225-100: 드래그 손잡이 CSS');
+      has(css100, 'touch-action: none;', '1225-100: 손잡이 touch-action: none');
+      has(css100, '.prt-row-drag {', '1225-100: 드래그 중 행 CSS');
+      has(css100, '.prt-ph {', '1225-100: 자리 표시 CSS');
+
+      /* ---------- (2) 감사일기 기록 전체 나열 — 더보기 없음 · 주별 구분 · 잠금 유지 ---------- */
+      const seedThanks100 = {
+        T100_today: { userKey: ownerKey, date: '2027-01-01', title: '새해 첫 감사', text: '2027년 첫 감사일기 본문', createdAt: 9001 },
+        T100_31: { userKey: 'u_someone100', date: '2026-12-31', title: '다른 부서원 감사', text: '12/31 감사 본문', createdAt: 9009 },
+        T100_w30: { userKey: ownerKey, date: '2026-12-30', title: '연말 감사', text: '한 해를 지켜 주셔서 감사', createdAt: 9002 },
+        T100_w29: { userKey: kimKey, date: '2026-12-29', title: '이번 주 김임원 감사', text: '이번 주 감사 본문', createdAt: 9003 },
+        T100_prev27: { userKey: ownerKey, date: '2026-12-27', title: '지난 주 내 감사', text: '지난 주 감사 본문', createdAt: 9004 },
+        T100_prev23: { userKey: kimKey, date: '2026-12-23', title: '지난 주 김임원 감사', text: '지난 주 김임원 본문', createdAt: 9005 },
+        T100_old18: { userKey: ownerKey, date: '2026-12-18', title: '그 이전 주 감사', text: '12/18 감사 본문', createdAt: 9006 },
+        T100_old07: { userKey: kimKey, date: '2026-12-07', title: '12월 첫주 감사', text: '12/07 감사 본문', createdAt: 9007 },
+        T100_2025: { userKey: ownerKey, date: '2025-12-29', title: '2025년 감사', text: '2025년 감사 본문', createdAt: 9008 }
+      };
+      await C.db.set('together_mission_thanks', seedThanks100); await flush(8);
+      M.allThanksShown = 5;
+      M.allFilter.thanks = { q: '', who: '' };
+      M.render(doc.getElementById('app'));
+      M.openMission('thanks'); await flush(8);
+      const thWrap100 = doc.getElementById('allThanksList');
+      ok(!!thWrap100 && !!doc.getElementById('allThanksWrap'), '1225-100: 감사일기 시트 모아보기 영역 표시');
+      eq(doc.querySelectorAll('#allThanksList .entry').length, 9, '1225-100: 감사일기 9건 모두 표시(5건 접힘 없음)');
+      ok(!doc.getElementById('moreThanksBtn'), '1225-100: 감사일기 더보기 버튼 없음');
+      ok(thWrap100.textContent.indexOf('더 보기') < 0, '1225-100: 감사일기 목록에 더 보기 문구 없음');
+      has(thWrap100.textContent, '2025년 감사', '1225-100: 가장 오래된 감사일기까지 표시');
+      has(thWrap100.textContent, '다른 부서원 감사', '1225-100: 다른 참가자 감사일기까지 표시');
+      const thWeeks100 = Array.from(doc.querySelectorAll('#allThanksList .th-week'));
+      eq(thWeeks100.map(w => w.getAttribute('data-week')), ['2026-12-28', '2026-12-21', '2026-12-14', '2026-12-07', '2025-12-29'], '1225-100: 감사일기 주별 묶음 최신 주가 위');
+      const norm100 = s => String(s || '').replace(/\s+/g, ' ').trim();
+      eq(thWeeks100.map(w => norm100(w.querySelector('.th-week-label').textContent)), ['이번 주 12/28 ~ 01/03', '지난 주 12/21 ~ 12/27', '12/14 ~ 12/20', '12/07 ~ 12/13', '2025. 12/29 ~ 01/04'], '1225-100: 주별 소제목 = 이번 주/지난 주 배지 · 날짜 범위 · 다른 해 연도');
+      eq(thWeeks100.map(w => norm100(w.querySelector('.th-week-count').textContent)), ['4건', '2건', '1건', '1건', '1건'], '1225-100: 주별 건수');
+      eq(thWeeks100[0].querySelector('.th-week-now').textContent, '이번 주', '1225-100: 이번 주 배지');
+      eq(thWeeks100[0].closest('.th-week').classList.contains('th-week-current'), true, '1225-100: 이번 주 묶음 강조 클래스');
+      eq(thWeeks100[1].querySelector('.th-week-tag').textContent, '지난 주', '1225-100: 지난 주 태그');
+      eq(Array.from(thWeeks100[0].querySelectorAll('.entry')).map(e => e.getAttribute('data-id')), ['T100_today', 'T100_31', 'T100_w30', 'T100_w29'], '1225-100: 이번 주 안 최신 날짜·글 순');
+      eq(Array.from(thWeeks100[1].querySelectorAll('.entry')).map(e => e.getAttribute('data-id')), ['T100_prev27', 'T100_prev23'], '1225-100: 지난 주 안 최신 날짜·글 순');
+      ok(thWeeks100[0].querySelectorAll('.entry').length === 4 && Array.from(thWeeks100[0].querySelectorAll('.entry')).every(e => e.querySelectorAll('.entry-acts .mini-btn').length === 2 && !e.querySelector('.entry-lock-tag')), '1225-100: 이번 주 4건 모두 수정·삭제 버튼');
+      ok(Array.from(thWeeks100.slice(1)).every(w => Array.from(w.querySelectorAll('.entry')).every(e => !e.querySelector('.mini-btn') && e.querySelector('.entry-lock-tag') && e.querySelector('.entry-lock-tag').textContent.indexOf('지난주 글') >= 0)), '1225-100: 지난 주·이전 주 글은 🔒 지난주 글만 · 수정·삭제 버튼 없음(1225-96 유지)');
+      /* allThanksShown 값을 작게 바꿔도 전부 표시 */
+      M.allThanksShown = 2; M.refreshAllList('thanks'); await flush(4);
+      eq(doc.querySelectorAll('#allThanksList .entry').length, 9, '1225-100: allThanksShown=2여도 9건 모두 표시');
+      ok(!doc.getElementById('moreThanksBtn'), '1225-100: 새로 그려도 더보기 버튼 없음');
+      /* 필터·검색 결과도 접힘 없이 전부 */
+      M.setAllFilter('thanks', 'q', '김임원'); await flush(4);
+      eq(doc.querySelectorAll('#allThanksList .entry').length, 3, '1225-100: 검색 결과 3건 모두 표시');
+      eq(Array.from(doc.querySelectorAll('#allThanksList .th-week')).map(w => w.getAttribute('data-week')), ['2026-12-28', '2026-12-21', '2026-12-07'], '1225-100: 검색 결과도 주별 구분');
+      ok(!doc.getElementById('moreThanksBtn'), '1225-100: 검색 결과에도 더보기 없음');
+      M.setAllFilter('thanks', 'q', ''); M.setAllFilter('thanks', 'who', kimKey); await flush(4);
+      eq(doc.querySelectorAll('#allThanksList .entry').length, 3, '1225-100: 작성자 필터(김임원) 3건 모두 표시');
+      M.resetAllFilter('thanks'); await flush(4);
+      eq(doc.querySelectorAll('#allThanksList .entry').length, 9, '1225-100: 필터 초기화 → 9건 모두 표시');
+      /* 확인 팝업·잠금 규칙 유지(1225-96·1225-97) */
+      doc.getElementById('toastRoot').innerHTML = '';
+      M.deleteThanks('T100_prev27'); await flush(4);
+      ok(!doc.getElementById('confirmOk') && doc.getElementById('toastRoot').textContent.indexOf('지난주에 쓴 글은 수정·삭제할 수 없어요') >= 0, '1225-96 유지: 지난 주 감사일기 삭제 → 확인 팝업 없이 잠금 토스트');
+      doc.getElementById('toastRoot').innerHTML = '';
+      M.editThanks('T100_prev27'); await flush(4);
+      ok(!M.editingThanks && doc.getElementById('toastRoot').textContent.indexOf('지난주에 쓴 글은 수정·삭제할 수 없어요') >= 0, '1225-96 유지: 지난 주 감사일기 수정 → 잠금 토스트');
+      const thanksBefore100 = JSON.stringify(fb.db.together_mission_thanks);
+      M.deleteThanks('T100_today'); await flush(4);
+      ok(!!doc.getElementById('confirmOk') && doc.getElementById('confirmCancel') && doc.getElementById('confirmOk').textContent === '삭제', '1225-97 유지: 이번 주 감사일기 삭제 → 확인 팝업 먼저');
+      C.closeModal(); await flush(4);
+      ok(JSON.stringify(fb.db.together_mission_thanks) === thanksBefore100, '1225-100: 확인 취소 → 감사일기 데이터 변화 0');
+      /* 주차 전환: 다음 주 월요일이 되면 이번 주 묶음이 지난 주로 내려간다 */
+      C.today = () => '2027-01-04'; M.renderSheetBody(); await flush(6);
+      const thWeeksRoll100 = Array.from(doc.querySelectorAll('#allThanksList .th-week'));
+      ok(thWeeksRoll100.length === 5 && !doc.querySelector('#allThanksList .th-week-now') && thWeeksRoll100[0].querySelector('.th-week-tag').textContent === '지난 주', '1225-100: 주차 전환 → 12/28 주가 지난 주로 내려감');
+      eq(norm100(thWeeksRoll100[0].querySelector('.th-week-label').textContent), '지난 주 12/28 ~ 01/03', '1225-100: 주차 전환 뒤 소제목');
+      eq(doc.querySelectorAll('#allThanksList .entry').length, 9, '1225-100: 주차 전환 뒤에도 9건 모두 표시');
+      C.today = () => '2027-01-01';
+      if (M.sheetKey) M.closeMission(true);
+
+      /* ---------- (3) 기도 제목 드래그 순서 변경 ---------- */
+      await C.db.set('together_meta/prayer_titles/' + ownerKey, {
+        pt100_a: { t: '첫 번째 제목', d: false, c: 101, dAt: null, o: 1 },
+        pt100_b: { t: '두 번째 제목', d: true, c: 102, dAt: 222, o: 2 },
+        pt100_c: { t: '세 번째 제목', d: false, c: 103, dAt: null, o: 3 },
+        pt100_d: { t: '네 번째 제목', d: false, c: 104, dAt: null, o: 4 }
+      });
+      await C.db.set('together_meta/prayer_titles/u_other100/ptOther100', { t: '남의 기도 제목', d: true, c: 1, dAt: 2, o: 1 });
+      await flush(10);
+      C.lsSet(OPENKEY100, true);
+      M.render(doc.getElementById('app'));
+      M.openMission('prayer'); await flush(12);
+      eq(rowIds100(), ['pt100_a', 'pt100_b', 'pt100_c', 'pt100_d'], '1225-100: 기도 제목 초기 순서 = o 1..4');
+      ok(rows100().every(r => { const h = r.querySelector('.prt-drag'); return !!h && h.textContent.trim() === '⋮⋮' && h.getAttribute('aria-label') === '기도 제목 순서 변경'; }), '1225-100: 각 줄 왼쪽에 ⋮⋮ 드래그 손잡이');
+      ok(doc.getElementById('prayerTitlesHint') && !doc.getElementById('prayerTitlesHint').hidden && doc.getElementById('prayerTitlesHint').textContent.indexOf('순서를 바꿀 수 있어요') >= 0, '1225-100: 2개 이상 → 드래그 안내 표시');
+      ok(rows100().every(r => !!r.querySelector('.prt-toggle') && !!r.querySelector('.prt-edit-btn') && !!r.querySelector('.prt-del-btn')), '1225-100: 체크·수정·삭제 버튼 그대로');
+      const pin100 = doc.getElementById('prayerTitleInput');
+      const prTimer100 = doc.getElementById('prTimer');
+      pin100.focus(); pin100.value = '기도 제목 초안';
+      ok(doc.activeElement === pin100, '1225-100: 준비 — 추가 입력칸 포커스');
+      /* 짧은 탭(이동 3px)은 순서 변경 없음 */
+      setRects100();
+      const markShort100 = cap100.length;
+      const hA0 = doc.querySelector('.prt-row[data-id="pt100_a"] .prt-drag');
+      pev100(hA0, 'pointerdown', 120); pev100(hA0, 'pointermove', 123); pev100(hA0, 'pointerup', 123); await flush(6);
+      eq(rowIds100(), ['pt100_a', 'pt100_b', 'pt100_c', 'pt100_d'], '1225-100: 6px 미만 짧은 탭 → 순서 변화 없음');
+      ok(!doc.querySelector('.prt-ph') && !doc.querySelector('.prt-row-drag'), '1225-100: 짧은 탭 → 자리 표시·드는 행 없음');
+      eq(cap100.slice(markShort100).filter(x => x.p.indexOf('together_meta') === 0).length, 0, '1225-100: 짧은 탭 → DB 쓰기 0');
+      /* 아래로 드래그: 첫 줄을 세 번째 자리로 */
+      setRects100();
+      const markDrag1 = cap100.length;
+      const hA1 = doc.querySelector('.prt-row[data-id="pt100_a"] .prt-drag');
+      pev100(hA1, 'pointerdown', 120); pev100(hA1, 'pointermove', 235); await flush(2);
+      const dragRow100 = doc.querySelector('#prayerTitlesList .prt-row-drag');
+      ok(!!doc.querySelector('#prayerTitlesList .prt-ph') && !!dragRow100 && dragRow100.getAttribute('data-id') === 'pt100_a' && dragRow100.style.position === 'fixed', '1225-100: 드래그 중 — 드는 행 fixed · 자리 표시 표시');
+      const kidsDrag100 = Array.from(doc.getElementById('prayerTitlesList').children);
+      const phDrag100 = doc.querySelector('#prayerTitlesList .prt-ph');
+      ok(kidsDrag100.indexOf(phDrag100) >= 0 && kidsDrag100.indexOf(phDrag100) < kidsDrag100.indexOf(doc.querySelector('.prt-row[data-id="pt100_d"]')), '1225-100: 자리 표시가 네 번째 줄 앞으로 이동');
+      pev100(hA1, 'pointerup', 235); await flush(10);
+      eq(rowIds100(), ['pt100_b', 'pt100_c', 'pt100_a', 'pt100_d'], '1225-100: 아래로 드래그 → [b, c, a, d] 순서');
+      ok(!doc.querySelector('.prt-ph') && !doc.querySelector('.prt-row-drag') && !dragRow100.classList.contains('prt-row-drag') && !dragRow100.getAttribute('style'), '1225-100: 놓은 뒤 자리 표시·고스트·인라인 스타일 정리');
+      const col100 = fb.db.together_meta.prayer_titles[ownerKey];
+      eq([col100.pt100_b.o, col100.pt100_c.o, col100.pt100_a.o, col100.pt100_d.o], [1, 2, 3, 4], '1225-100: o = 새 순서 1..4');
+      ok(col100.pt100_a.t === '첫 번째 제목' && col100.pt100_a.d === false && col100.pt100_a.c === 101 && col100.pt100_a.dAt === null && col100.pt100_b.t === '두 번째 제목' && col100.pt100_b.d === true && col100.pt100_b.c === 102 && col100.pt100_b.dAt === 222, '1225-100: t·d·c·dAt 다른 필드 모두 보존');
+      eq(JSON.stringify(fb.db.together_meta.prayer_titles.u_other100), JSON.stringify({ ptOther100: { t: '남의 기도 제목', d: true, c: 1, dAt: 2, o: 1 } }), '1225-100: 남의 기도 제목 변화 0');
+      const w1_100 = cap100.slice(markDrag1).filter(x => x.p.indexOf('together_meta') === 0);
+      eq(w1_100.length, 1, '1225-100: 순서 저장 DB 쓰기 1건');
+      ok(w1_100[0].m === 'PATCH' && w1_100[0].p === 'together_meta/prayer_titles/' + ownerKey, '1225-100: 본인 prayer_titles/<me.key> 평탄 PATCH');
+      const keys1_100 = Object.keys(w1_100[0].body || {}).sort();
+      ok(keys1_100.length === 3 && keys1_100.every(k => /^pt100_[abc]\/o$/.test(k)) && w1_100[0].body['pt100_a/o'] === 3 && w1_100[0].body['pt100_b/o'] === 1 && w1_100[0].body['pt100_c/o'] === 2, '1225-100: 바뀐 o 필드만 평탄 multi-path PATCH (' + keys1_100.join(',') + ')');
+      ok(doc.getElementById('prTimer') === prTimer100 && M.sheetKey === 'prayer', '1225-100: 저장 후 시트를 다시 그리지 않음 — 기도 타이머 요소 그대로');
+      ok(doc.activeElement === pin100 && pin100.value === '기도 제목 초안', '1225-100: 저장 후 추가 입력칸 포커스·초안 유지');
+      /* 재진입·재로드 후에도 새 o 순서대로 렌더 */
+      await C.db.load(); await flush(10);
+      M.closeMission(true); M.openMission('prayer'); await flush(10);
+      eq(rowIds100(), ['pt100_b', 'pt100_c', 'pt100_a', 'pt100_d'], '1225-100: 새로고침·재진입 후에도 바뀐 순서대로 렌더');
+      eq(M.prayerTitles(ownerKey).map(x => x.t), ['두 번째 제목', '세 번째 제목', '첫 번째 제목', '네 번째 제목'], '1225-100: prayerTitles() 정렬 = o 순서');
+      /* 위로 드래그: 마지막 줄을 맨 위로 */
+      setRects100();
+      const markDrag2 = cap100.length;
+      const hD2 = doc.querySelector('.prt-row[data-id="pt100_d"] .prt-drag');
+      pev100(hD2, 'pointerdown', 240); pev100(hD2, 'pointermove', 105); pev100(hD2, 'pointerup', 105); await flush(10);
+      eq(rowIds100(), ['pt100_d', 'pt100_b', 'pt100_c', 'pt100_a'], '1225-100: 위로 드래그 → [d, b, c, a]');
+      eq([fb.db.together_meta.prayer_titles[ownerKey].pt100_d.o, fb.db.together_meta.prayer_titles[ownerKey].pt100_b.o, fb.db.together_meta.prayer_titles[ownerKey].pt100_c.o, fb.db.together_meta.prayer_titles[ownerKey].pt100_a.o], [1, 2, 3, 4], '1225-100: 위로 드래그 후 o 1..4');
+      const w2_100 = cap100.slice(markDrag2).filter(x => x.p.indexOf('together_meta') === 0);
+      ok(w2_100.length === 1 && w2_100[0].m === 'PATCH' && w2_100[0].p === 'together_meta/prayer_titles/' + ownerKey && Object.keys(w2_100[0].body || {}).every(k => /\/o$/.test(k)), '1225-100: 위로 드래그도 o 필드만 PATCH');
+      /* pointercancel → 원래 순서 복구 · 쓰기 0 */
+      setRects100();
+      const markCancel100 = cap100.length;
+      const hB3 = doc.querySelector('.prt-row[data-id="pt100_b"] .prt-drag');
+      pev100(hB3, 'pointerdown', 160); pev100(hB3, 'pointermove', 255); await flush(2);
+      ok(!!doc.querySelector('.prt-ph') && !!doc.querySelector('.prt-row-drag'), '1225-100: 취소 전 드래그 진행 상태');
+      pev100(hB3, 'pointercancel', 255); await flush(6);
+      eq(rowIds100(), ['pt100_d', 'pt100_b', 'pt100_c', 'pt100_a'], '1225-100: pointercancel → 원래 순서로 복구');
+      eq(cap100.slice(markCancel100).filter(x => x.p.indexOf('together_meta') === 0).length, 0, '1225-100: pointercancel → DB 쓰기 0');
+      /* 체크 토글·길게 누르기 수정 그대로 동작 */
+      const tglB100 = doc.querySelector('.prt-row[data-id="pt100_b"] .prt-toggle');
+      pev100(tglB100, 'pointerdown', 140); pev100(tglB100, 'pointermove', 200); pev100(tglB100, 'pointerup', 200); await flush(4);
+      ok(!doc.querySelector('.prt-ph') && !doc.querySelector('.prt-row-drag') && rowIds100().join(',') === 'pt100_d,pt100_b,pt100_c,pt100_a', '1225-100: 체크 줄을 눌러 끌어도 드래그로 오인하지 않음');
+      const markTog100 = cap100.length;
+      M.togglePrayerTitle('pt100_b'); await flush(8);
+      const bNow100 = fb.db.together_meta.prayer_titles[ownerKey].pt100_b;
+      ok(bNow100.d === false && bNow100.dAt == null && bNow100.o === 2, '1225-100: 체크 해제 토글 정상 · o 필드 유지');
+      const togW100 = cap100.slice(markTog100).filter(x => x.p.indexOf('together_meta') === 0);
+      ok(togW100.length === 1 && togW100[0].m === 'PATCH' && Object.keys(togW100[0].body || {}).sort().join(',') === 'd,dAt', '1225-100: 체크 토글은 d·dAt만 PATCH (드래그와 무관)');
+      const tglC100 = doc.querySelector('.prt-row[data-id="pt100_c"] .prt-toggle');
+      pev100(tglC100, 'pointerdown', 180); await sleep100(540); await flush(4);
+      ok(!!doc.getElementById('prayerTitleEditInput'), '1225-100: 500ms 길게 누르기 인라인 수정 유지');
+      doc.getElementById('prayerTitleEditInput').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await flush(6);
+      ok(!doc.getElementById('prayerTitleEditInput') && rowIds100().join(',') === 'pt100_d,pt100_b,pt100_c,pt100_a', '1225-100: Esc → 인라인 수정 닫힘 · 순서 그대로');
+      /* 손잡이를 길게 눌러도 수정창이 열리지 않음 */
+      const hLong100 = doc.querySelector('.prt-row[data-id="pt100_d"] .prt-drag');
+      pev100(hLong100, 'pointerdown', 120); await sleep100(540); await flush(4);
+      ok(!doc.getElementById('prayerTitleEditInput') && !doc.querySelector('.prt-ph'), '1225-100: 손잡이 길게 누르기 → 수정창·드래그 없음');
+      pev100(hLong100, 'pointerup', 120); await flush(4);
+      eq(rowIds100(), ['pt100_d', 'pt100_b', 'pt100_c', 'pt100_a'], '1225-100: 손잡이 길게 누르기 뒤 순서 그대로');
+    } finally {
+      win.fetch = realFetch100;
+      try { if (M.sheetKey) M.closeMission(true); } catch (e100c) {}
+      try { C.closeModal && C.closeModal(); } catch (e100d) {}
+      try { document.body.classList.remove('prt-drag-body'); } catch (e100e) {}
+      if (snapOpen100 === null) { try { C.lsDel(OPENKEY100); } catch (e100f) {} } else { try { C.lsSet(OPENKEY100, snapOpen100); } catch (e100g) {} }
+      if (fb.db.together_mission_thanks === undefined) delete fb.db.together_mission_thanks; else fb.db.together_mission_thanks = JSON.parse(JSON.stringify(snapThanks100));
+      if (C.data.together_mission_thanks === undefined) delete C.data.together_mission_thanks; else C.data.together_mission_thanks = JSON.parse(JSON.stringify(snapDataThanks100));
+      if (fb.db.together_meta === undefined) delete fb.db.together_meta; else fb.db.together_meta = JSON.parse(JSON.stringify(snapMeta100));
+      if (C.data.together_meta === undefined) delete C.data.together_meta; else C.data.together_meta = JSON.parse(JSON.stringify(snapDataMeta100));
+      C.dataVersion = (C.dataVersion || 0) + 1;
+      C.today = prevToday100;
+      C.ui = prevUi100;
+      await flush(12);
+    }
+    console.log('30.56 결과: ' + (pass - pass100Start) + ' 통과, ' + (fail - fail100Start) + ' 실패');
   }
 
   /* ============ 16. 1223-10: 0초 낙관적 반영·복사·창 6:9·장 표시·알림 딥링크·개인 알림 설정 ============ */
