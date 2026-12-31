@@ -109,14 +109,10 @@ export function isMissionParticipant(userKey, user, config) {
   }
   return user.role === 'owner' || user.role === 'admin' || user.role === 'officer';
 }
+// 1225-101: 1독 기간 설정 폐지 — 맥체인은 기간(mcheynePeriod)과 상관없이 매년 1월 1일~12월 31일 반복된다.
+// (기존 together_mission_config/mcheynePeriod 값은 무시 — 그래프 집계도 항상 그 해 1/1~12/31)
 function mcheyneApplicable(config, date) {
-  const raw = config && config.mcheynePeriod;
-  if (raw && typeof raw === 'object' && (isYmd(raw.start) || isYmd(raw.end))) {
-    const start = isYmd(raw.start) ? raw.start : new Date(ymdToUtc(raw.end) - 364 * 86400000).toISOString().slice(0, 10);
-    const i = Math.round((ymdToUtc(date) - ymdToUtc(start)) / 86400000);
-    return i >= 0 && i < 365;
-  }
-  return !date.endsWith('-02-29'); // 앱 맥체인 표는 365일이라 2/29 본문이 없다
+  return !String(date || '').endsWith('-02-29'); // 앱 맥체인 표는 365일이라 2/29 본문이 없다
 }
 export function missionDoneOn(kind, userKey, data, date) {
   const d = data || {};
