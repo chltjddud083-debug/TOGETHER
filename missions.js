@@ -1232,10 +1232,16 @@
       var dup = link ? M.pieceDupInfoFor(link, me.key, M.editingPiece) : null;
       var oldP0 = M.editingPiece ? (C.data.together_mission_piece || {})[M.editingPiece] : null;
       if (oldP0 && M.isEntryLocked(oldP0)) throw new Error(M.WEEK_LOCK_MSG);   /* 1225-96: 지난 주 글 수정 차단 */
+      if (M.editingPiece && !M.canEditEntry(oldP0)) throw new Error('본인 글 또는 오너만 수정할 수 있습니다.');
       var sameAsOld = !!(oldP0 && link && M.pieceLinkKey(oldP0.link) === M.pieceLinkKey(link));
       /* 본인이 이미 올린 링크면 등록 전에 알려 주고, 그래도 올릴지 확인한다 */
       if (dup && dup.sameUser && !sameAsOld) {
         C.confirmBox('중복이에요. 이미 올린 링크와 같아요. 이번이 같은 링크 ' + dup.ordinal + '번째예요. 그래도 등록할까요?', function () { M._doSavePiece(dup); });
+        return;
+      }
+      /* 1225-97: 묵상글 수정 저장은 인앱 확인 팝업(취소/수정) 1회 뒤에만 반영 */
+      if (M.editingPiece) {
+        C.confirmBox('이 묵상글을 수정 저장할까요?', function () { M._doSavePiece(dup); }, { title: '묵상글 수정', ok: '수정' });
         return;
       }
       await M._doSavePiece(dup);
@@ -1279,7 +1285,7 @@
     if (!M.canEditEntry(e0)) { C.toast('본인 글 또는 오너만 삭제할 수 있습니다.', 'info'); return; }
     C.confirmBox('이 묵상 기록을 삭제할까요?', async function () {
       try { await C.db.del('together_mission_piece/' + id); if (M.editingPiece === id) M.editingPiece = null; C.toast('삭제되었습니다.'); M.refreshViews(); } catch (e) {}
-    });
+    }, { title: '묵상 기록 삭제', ok: '삭제' });
   };
   M.saveThanks = async function () {
     try {
@@ -1290,13 +1296,23 @@
         var oldT = (C.data.together_mission_thanks || {})[M.editingThanks];
         if (oldT && M.isEntryLocked(oldT)) throw new Error(M.WEEK_LOCK_MSG);   /* 1225-96: 지난 주 글 수정 차단 */
         if (!M.canEditEntry(oldT)) throw new Error('본인 글 또는 오너만 수정할 수 있습니다.');
-        await C.db.patch('together_mission_thanks/' + M.editingThanks, { title: title, text: text, updatedAt: Date.now() });
-        M.editingThanks = null; C.toast('감사일기가 수정되었습니다.', 'success');
-      } else {
-        var alreadyDayT = M.hasRecordOn('thanks', me.key, C.today());
-        await C.db.post('together_mission_thanks', { userKey: me.key, date: C.today(), title: title, text: text, createdAt: Date.now() });
-        C.toast('감사일기가 등록되었습니다 — ' + (alreadyDayT ? '오늘은 이미 인정됐어요 · 추가 작성(인정 1회)' : '오늘의 감사일기 성공 ✓'), 'success');
+        /* 1225-97: 감사일기 수정 저장은 인앱 확인 팝업(취소/수정) 1회 뒤에만 반영 */
+        C.confirmBox('이 감사일기를 수정 저장할까요?', function () { M._doSaveThanksEdit(title, text); }, { title: '감사일기 수정', ok: '수정' });
+        return;
       }
+      var alreadyDayT = M.hasRecordOn('thanks', me.key, C.today());
+      await C.db.post('together_mission_thanks', { userKey: me.key, date: C.today(), title: title, text: text, createdAt: Date.now() });
+      C.toast('감사일기가 등록되었습니다 — ' + (alreadyDayT ? '오늘은 이미 인정됐어요 · 추가 작성(인정 1회)' : '오늘의 감사일기 성공 ✓'), 'success');
+      afterWrite();
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
+  };
+  M._doSaveThanksEdit = async function (title, text) {
+    try {
+      var oldT = (C.data.together_mission_thanks || {})[M.editingThanks];
+      if (oldT && M.isEntryLocked(oldT)) throw new Error(M.WEEK_LOCK_MSG);
+      if (!M.canEditEntry(oldT)) throw new Error('본인 글 또는 오너만 수정할 수 있습니다.');
+      await C.db.patch('together_mission_thanks/' + M.editingThanks, { title: title, text: text, updatedAt: Date.now() });
+      M.editingThanks = null; C.toast('감사일기가 수정되었습니다.', 'success');
       afterWrite();
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
   };
@@ -1315,7 +1331,7 @@
     if (!M.canEditEntry(e0)) { C.toast('본인 글 또는 오너만 삭제할 수 있습니다.', 'info'); return; }
     C.confirmBox('이 감사일기를 삭제할까요?', async function () {
       try { await C.db.del('together_mission_thanks/' + id); if (M.editingThanks === id) M.editingThanks = null; C.toast('삭제되었습니다.'); M.refreshViews(); } catch (e) {}
-    });
+    }, { title: '감사일기 삭제', ok: '삭제' });
   };
   M.openLink = function (url) {
     url = String(url || '').trim(); if (!url) { C.toast('먼저 링크(URL)를 입력하세요.', 'info'); return; }
@@ -2576,8 +2592,13 @@
       card._prtEditing = '';
       var val = String(inp.value == null ? '' : inp.value).trim().slice(0, 80);
       if (save && val && val !== cur) {
-        var p = C.db.patch(M.prayerTitlePath(me.key, id), { t: val });
-        if (p && p.catch) p.catch(function () { M.refreshPrayerTitlesCard(); });
+        /* 1225-97: 기도 제목 수정은 인앱 확인 팝업(취소/수정) 1회 뒤에만 저장 */
+        C.confirmBox('기도 제목을 수정할까요? 「' + cur + '」 → 「' + val + '」', function () {
+          var p = C.db.patch(M.prayerTitlePath(me.key, id), { t: val });
+          if (p && p.catch) p.catch(function () { M.refreshPrayerTitlesCard(); });
+          M.refreshPrayerTitlesCard();
+          try { C.toast('기도 제목을 수정했습니다.', 'success'); } catch (e) {}
+        }, { title: '기도 제목 수정', ok: '수정' });
       }
       M.refreshPrayerTitlesCard();
     };
@@ -2599,7 +2620,7 @@
       if (p && p.catch) p.catch(function () { M.refreshPrayerTitlesCard(); });
       M.refreshPrayerTitlesCard();
       try { C.toast('기도 제목을 삭제했습니다.', 'info'); } catch (e) {}
-    });
+    }, { title: '기도 제목 삭제', ok: '삭제' });
   };
   /* 500ms 길게 누르기 → 인라인 수정 (짧은 탭은 체크 토글) · 목록은 innerHTML만 교체되므로 card에 위임 */
   M.prBindPrayerTitles = function () {
@@ -2732,7 +2753,7 @@
         if (M.sheetKey === 'prayer') M.renderSheetBody();
         M.refreshViews();
       } catch (e) {}
-    });
+    }, { title: '기도 기록 취소', ok: '기록 취소' });
   };
 
   M.sheetPieceHtml = function () {
@@ -2909,32 +2930,60 @@
   };
   var LATE_TOAST = '읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)';
   M.LATE_TOAST = LATE_TOAST;
-  /* 1225-68: 오늘의 성경 카드 본문 탭 → 읽음 체크/해제 (내일 이후 날짜는 자정까지 잠금) */
-  M.toggleTodayBible = async function (ymd) {
+  /* 1225-68: 오늘의 성경 카드 본문 탭 → 읽음 체크/해제 (내일 이후 날짜는 자정까지 잠금)
+     1225-97: 이미 완료된 상태에서 해제할 때는 항상 인앱 확인 팝업(취소/해제) — 확인 뒤에만 해제 저장 */
+  M.toggleTodayBible = async function (ymd, opts) {
     try {
       var me = C.auth.me(); if (!me) return false;
       ymd = C.isYmd(ymd) ? ymd : (M.mcDate || C.today());
       if (M.isMcFuture(ymd)) { C.toast(M.MC_FUTURE_MSG, 'info'); return false; }
       if (M.isMcPast(ymd)) { C.toast(M.MC_PAST_MSG, 'info'); return false; }   /* 1225-96: 지난 날짜 체크 잠금 */
       var was = M.todayBibleState(me.key, ymd);
+      if (was && !(opts && opts.confirmed)) {
+        var tbItem = M.todayBibleOf(ymd);
+        var tbLabel = tbItem ? (tbItem.label || (tbItem.bookName + ' ' + tbItem.chapter + '장')) : '';
+        C.confirmBox((tbLabel ? '「' + tbLabel + '」 ' : '') + '오늘의 성경 읽음 체크를 해제할까요?', function () { M.toggleTodayBible(ymd, { confirmed: true }); }, { title: '읽음 체크 해제', ok: '해제' });
+        return false;
+      }
       var on = await M.toggleTodayBibleAt(ymd);
       /* 1225-74: 지난 날짜의 뒤늦은 체크 → 맥체인 토글과 같은 지각 안내(벌금 부과) */
       if (on && !was && M.isLateFor('mcheyne', ymd)) C.toast(LATE_TOAST, 'info');
       M.refreshViews();
+      /* 1225-97: 확인 팝업에서 해제를 마쳤는데 이 날짜의 말씀 뷰어가 열려 있으면 함께 닫는다 */
+      if (!on && opts && opts.confirmed) M.maybeCloseBibleViewer(ymd, 'todayBible');
       return on;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', e.future ? 'info' : 'error'); return false; }
   };
-  M.mcToggle = async function (i) {
+  /* 1225-97: 확인 팝업에서 해제를 마친 뒤, 같은 날짜·같은 본문의 말씀 뷰어가 열려 있으면 닫는다 */
+  M.maybeCloseBibleViewer = function (ymd, mode, idx) {
     try {
-      var me = C.auth.me(); if (!me) return;
+      var B = C.bible;
+      if (!B || !B.isOpen || !B.isOpen()) return;
+      if (B.state.ymd !== ymd) return;
+      if (mode === 'todayBible' && B.state.mode !== 'todayBible') return;
+      if (mode === 'mcheyne' && (B.state.mode !== 'mcheyne' || (idx != null && B.state.idx !== idx))) return;
+      B.close();
+    } catch (e) {}
+  };
+  /* 1225-97: 성경읽기 체크 토글 — 완료된 본문을 해제할 때는 항상 확인 팝업(취소/해제) 1회 */
+  M.mcToggle = async function (i, opts) {
+    try {
+      var me = C.auth.me(); if (!me) return false;
       var ymd = M.mcDate || C.today();
-      if (M.isMcFuture(ymd)) { C.toast(M.MC_FUTURE_MSG, 'info'); return; }
-      if (M.isMcPast(ymd)) { C.toast(M.MC_PAST_MSG, 'info'); return; }   /* 1225-96: 지난 날짜 체크 잠금 */
+      if (M.isMcFuture(ymd)) { C.toast(M.MC_FUTURE_MSG, 'info'); return false; }
+      if (M.isMcPast(ymd)) { C.toast(M.MC_PAST_MSG, 'info'); return false; }   /* 1225-96: 지난 날짜 체크 잠금 */
       var was = !!M.mcheyneState(me.key, ymd)[i];
+      if (was && !(opts && opts.confirmed)) {
+        var refs = M.refsOf(ymd, me.key) || [];
+        var rLabel = refs[i] ? M.refLabel(refs[i]) : '';
+        C.confirmBox((rLabel ? '「' + rLabel + '」 ' : '') + '읽음 체크를 해제할까요?', function () { M.mcToggle(i, { confirmed: true }); }, { title: '읽음 체크 해제', ok: '해제' });
+        return false;
+      }
       await M.toggleMcheyne(ymd, i);
       if (!was && M.isLateFor('mcheyne', ymd)) C.toast(LATE_TOAST, 'info');
       M.refreshViews();
-    } catch (e) { if (!e.code) C.toast(e.message || '오류', e.future ? 'info' : 'error'); }
+      return true;
+    } catch (e) { if (!e.code) C.toast(e.message || '오류', e.future ? 'info' : 'error'); return false; }
   };
   /* 본문 뷰어 등 외부에서 특정 날짜·구절 체크 토글 (토스트는 호출자가 처리) */
   M.mcToggleAt = async function (ymd, i) {
@@ -2944,8 +2993,9 @@
       return true;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', e.future ? 'info' : 'error'); return false; }
   };
-  /* 1225-69: 성경읽기 필수 본문 전체 체크 / 해제 — 오늘의 성경이 있는 날은 맥체인 4본문 + _todayBible[ymd] = 5본문 함께 */
-  M.mcSetAll = async function (on) {
+  /* 1225-69: 성경읽기 필수 본문 전체 체크 / 해제 — 오늘의 성경이 있는 날은 맥체인 4본문 + _todayBible[ymd] = 5본문 함께
+     1225-97: 전체 해제는 인앱 확인 팝업(취소/해제) 1회 뒤에만 해제 */
+  M.mcSetAll = async function (on, opts) {
     try {
       var me = C.auth.me(); if (!me) return false;
       var ymd = M.mcDate || C.today();
@@ -2954,6 +3004,10 @@
       if (!M.refsOf(ymd, me.key)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
       var hasTb = !!M.todayBibleOf(ymd);
       var reqN = hasTb ? 5 : 4;
+      if (!on && !(opts && opts.confirmed)) {
+        C.confirmBox('이 날 읽음 체크(' + reqN + '본문)를 모두 해제할까요?', function () { M.mcSetAll(false, { confirmed: true }); }, { title: '전체 읽음 체크 해제', ok: '해제' });
+        return false;
+      }
       var base = 'together_mission_mcheyne/' + me.key;
       var late = on ? M.isLateFor('mcheyne', ymd) : false;
       if (on) {
