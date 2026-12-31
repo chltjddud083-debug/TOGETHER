@@ -80,4 +80,10 @@ assert.deepEqual(mt[0].missing, ['성경읽기', '기도 10분', '조각말씀',
 const mmsg = buildMessage('tok', '제목', '본문', { kind: 'mission', tab: 'mission', url: './index.html?tab=mission' }).message;
 assert.equal(mmsg.data.kind, 'mission');
 assert.equal(mmsg.data.tab, 'mission');
+// 1225-101: 1독 기간 설정 폐지 — 맥체인은 mcheynePeriod 와 무관하게 매년 1월 1일~12월 31일 반복(2/29만 제외)
+const cfgPer = { together_mission_config: { startDate: '2026-12-01', mcheynePeriod: { start: '2026-01-01', end: '2026-12-31' } },
+  together_mission_piece: {}, together_mission_thanks: {}, together_mission_mcheyne: {}, together_mission_prayer: {} };
+assert.deepEqual(incompleteDailyMissions('a', cfgPer, '2027-01-01').map((m) => m.name), ['성경읽기', '기도 10분', '조각말씀']);
+assert.deepEqual(incompleteDailyMissions('a', cfgPer, '2028-01-01').map((m) => m.name), ['성경읽기', '기도 10분', '조각말씀']);
+assert.deepEqual(incompleteDailyMissions('a', cfgPer, '2028-02-29').map((m) => m.name), ['기도 10분', '조각말씀']);
 console.log('mission push tests ok');

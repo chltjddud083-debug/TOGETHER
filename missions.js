@@ -72,7 +72,7 @@
       if (raw.participants && typeof raw.participants === 'object') out.participants = C.clone(raw.participants);
       if (raw.finePaid && typeof raw.finePaid === 'object') out.finePaid = C.clone(raw.finePaid);
       if (raw.fineSettlements && typeof raw.fineSettlements === 'object') out.fineSettlements = C.clone(raw.fineSettlements);
-      if (raw.mcheynePeriod && typeof raw.mcheynePeriod === 'object') out.mcheynePeriod = C.clone(raw.mcheynePeriod);
+      if (raw.mcheynePeriod && typeof raw.mcheynePeriod === 'object') out.mcheynePeriod = C.clone(raw.mcheynePeriod); /* 1225-101: 화면 설정은 없앴지만 기존 DB 값은 지우지 않고 보존(코드에서는 무시) */
       /* 1225-84: 정산 입금 계좌(settleAccount)는 규칙 저장과 별도 카드에서 관리 — 규칙 저장 시 덮어쓰지 않고 보존 */
       if (raw.settleAccount && typeof raw.settleAccount === 'object') out.settleAccount = C.clone(raw.settleAccount);
       out.savedAt = Date.now(); out.savedBy = (C.auth.me() || {}).name || '';
@@ -181,24 +181,13 @@
     return ymd < C.weekStart(t);
   };
   M.isEntryLocked = function (e) { return !!(e && M.isPastWeekDate(e.date)); };
-  /* 공통 1독 기간(관리자 설정): together_mission_config/mcheynePeriod = {start,end} (365일).
-     모든 참여자에게 동일하게 적용되며 시작일이 Day1, 미설정이면 기존 1월 1일 매핑 그대로.
-     ukey는 기존 호출부 호환용으로만 받는다. */
-  M.mcPeriod = function (ukey) {
-    var raw = (C.data.together_mission_config || {}).mcheynePeriod;
-    if (!raw || typeof raw !== 'object') return null;
-    if (validYmd(raw.start)) return { start: raw.start, end: C.addDays(raw.start, 364) };
-    if (validYmd(raw.end)) return { start: C.addDays(raw.end, -364), end: raw.end };
-    return null;
-  };
-  /* 1225-85: 해가 바뀌면 그래프·요약이 자동으로 새로 시작한다.
-     - mcheynePeriod 미설정(기본): 올해 1월 1일 ~ 12월 31일 (매년 1월 1일 자동 초기화)
-     - 관리자가 기간을 직접 설정한 경우: 그 start ~ end (365일)
+  /* 1225-101: 「1독 기간 설정」 기능 제거 — 2027-01-01 사용자 지시 "그냥 1독기간 자체를 없애고 년마다 집계되는거로해 1월1일부터 새로운 1독으로".
+     - 맥체인 본문(M.dayIndex·M.refsOf)은 기간과 상관없이 매년 1월 1일이 Day 1로 반복된다(월-일 매핑).
+     - 원형 그래프·요약(bibleStats·mcProgress)은 항상 그 해 1월 1일 ~ 12월 31일 기준으로 집계한다(해가 바뀌면 0부터 새 1독).
+     - 운영 DB 의 together_mission_config/mcheynePeriod 키는 삭제하지 않고 코드에서 완전히 무시한다(과거 기록도 그대로).
      activeRange 는 그래프/요약(bibleStats·mcProgress)의 표시 집계 범위로만 쓴다.
      DB(together_mission_mcheyne)·일별 미션 완료 판정·벌금 계산에는 아무 영향 없음. */
   M.activeRange = function (ukey) {
-    var period = M.mcPeriod(ukey);
-    if (period) return { start: period.start, end: period.end, custom: true, year: period.start.slice(0, 4) };
     var t = String(C.today() || '');
     var y = validYmd(t) ? t.slice(0, 4) : String(new Date().getFullYear());
     return { start: y + '-01-01', end: y + '-12-31', custom: false, year: y };
@@ -208,13 +197,10 @@
     var r = M.activeRange(ukey);
     return ymd >= r.start && ymd <= r.end;
   };
+  /* 맥체인 읽기표: 항상 매년 반복(월-일 매핑) — 2026-01-01 · 2027-01-01 · 2028-01-01 모두 Day 1(창세기 1 / 마태복음 1 / 에스라 1 / 사도행전 1),
+     12월 31일은 Day 365. 365일 표에 없는 2월 29일만 undefined. mcheynePeriod 는 읽기표에 관여하지 않는다. */
   M.dayIndex = function (ymd, ukey) {
     if (!validYmd(ymd)) return undefined;
-    var period = M.mcPeriod(ukey);
-    if (period) {
-      var i = C.diffDays(period.start, ymd);
-      return (i >= 0 && i < 365) ? i : undefined;
-    }
     var d = C.parseYmd(ymd);
     return M.buildMap()[(d.getMonth() + 1) + '-' + d.getDate()];
   };
@@ -313,7 +299,7 @@
     var done = 0, read = 0;
     for (var k in m) {
       if (k === '_period') continue;
-      /* 1225-85: 그래프·요약 집계는 활성 기간(기본 올해 1/1~12/31) 안의 날짜만 합산 — 작년 기록은 남겨 두되 새해 그래프엔 안 나온다 */
+      /* 1225-85: 그래프·요약 집계는 활성 기간(그 해 1/1~12/31, 1225-101부터 항상 연도 기준) 안의 날짜만 합산 — 작년 기록은 남겨 두되 새해 그래프엔 안 나온다 */
       if (!M.inActiveRange(k, ukey)) continue;
       if (!M.refsOf(k, ukey)) continue;
       var day = m[k] || {}; var c = 0;
@@ -2221,7 +2207,7 @@
     var read = 0;
     var m = (C.data.together_mission_mcheyne || {})[ukey] || {};
     for (var ymd in m) {
-      /* 1225-85: 1독 달성률은 활성 기간(기본 올해 1/1~12/31 · 직접 설정 시 그 365일)만 집계 — 매년 1월 1일 자동 초기화 */
+      /* 1225-85·1225-101: 1독 달성률은 활성 기간(항상 그 해 1/1~12/31)만 집계 — 년마다 1월 1일 새 1독으로 자동 초기화, 과거 기록은 DB에 그대로 남는다 */
       if (!M.inActiveRange(ymd, ukey)) continue;
       var refs = M.refsOf(ymd, ukey); if (!refs) continue;
       var s = M.mcheyneState(ukey, ymd);
@@ -2302,35 +2288,13 @@
     '</div>';
   };
 
-  /* 1독 기간 설정 UI (미션 설정 · 관리자) — 기간은 365일, 시작일이 Day1 */
-  M.mcPeriodHtml = function () {
-    var period = M.mcPeriod();
-    var auto = M.activeRange();
-    var nowTxt = period
-      ? '현재: 직접 설정 <b>' + C.fmtDay(period.start) + ' ~ ' + C.fmtDay(period.end) + '</b> (365일 · 시작일이 Day 1)'
-      : '현재: <b>매년 1월 1일 ~ 12월 31일 자동</b> (매년 그래프 초기화 · 올해 ' + C.fmtDay(auto.start) + ' ~ ' + C.fmtDay(auto.end) + ')';
-    return '<div class="card" id="mcPeriodCard">' +
-      '<div class="card-head"><div><div class="card-title">🗓️ 1독 기간 설정</div><div class="card-sub">관리자 설정 · 모든 참여자에게 동일하게 적용됩니다</div></div></div>' +
-      '<div class="muted small" id="mcPeriodNow">' + nowTxt + '</div>' +
-      '<div class="foot-note" id="mcPeriodAutoNote">' + (period
-        ? '기간을 직접 정해 두었습니다. <b>초기화</b>를 누르면 매년 1월 1일 자동 시작으로 돌아갑니다.'
-        : '기간을 직접 정하고 싶을 때만 아래에서 설정하세요 · 기존 읽기 기록·미션·벌금에는 영향 없음') + '</div>' +
-      '<div class="form-grid">' +
-        '<label class="cfg-lab">시작일<input class="input" id="mcPeriodStart" type="date" value="' + (period ? period.start : '') + '" onchange="TG.missions.mcPeriodInput(\'start\')"></label>' +
-        '<label class="cfg-lab">종료일<input class="input" id="mcPeriodEnd" type="date" value="' + (period ? period.end : '') + '" onchange="TG.missions.mcPeriodInput(\'end\')"></label>' +
-      '</div>' +
-      '<div class="foot-note">맥체인 분량은 365일이라 기간도 365일로 맞춰집니다. 시작일을 바꾸면 종료일이 시작+364일로, 종료일만 바꾸면 시작일이 종료-364일로 맞춰지고, 둘 다 입력한 상태에서는 시작일 기준으로 저장됩니다.</div>' +
-      '<div class="btn-row">' +
-        '<button type="button" class="btn primary small" id="mcPeriodSaveBtn" onclick="TG.missions.saveMcPeriod()">기간 저장</button>' +
-        '<button type="button" class="btn ghost small" id="mcPeriodResetBtn" onclick="TG.missions.resetMcPeriod()">초기화 (매년 1월 1일 자동)</button>' +
-      '</div></div>';
-  };
+  /* 1225-101: 「1독 기간 설정」 카드 제거 — 기간은 항상 그 해 1월 1일~12월 31일 자동 집계, 맥체인 본문은 매년 반복.
+     (기존 mcheynePeriod 값은 DB 에 그대로 두고 코드에서 무시한다) */
 
   M.sheetMcheyneHtml = function (me) {
     var today = C.today();
     if (!M.mcDate || !C.isYmd(M.mcDate)) M.mcDate = today;
     var sel = M.mcDate;
-    var period = M.mcPeriod(me.key);
     var refs = M.refsOf(sel, me.key);
     var st = M.mcheyneState(me.key, sel);
     /* 1225-69: 오늘의 성경이 있는 날은 필수 5본문(맥체인 4 + 오늘의 성경 1), 없는 날은 4본문 */
@@ -2358,9 +2322,9 @@
           '<span class="mc-row-txt"><span class="mc-full">' + C.esc(rLabel) + '</span>' + rowTag + '</span>' +
         '</button>' +
         '<button type="button" class="mc-read-btn mc-open" id="mcOpen' + i + '" data-idx="' + i + '" onclick="event.stopPropagation();TG.bible.openFromMcheyne(\'' + sel + '\',' + i + ')" title="' + C.esc(rLabel) + ' 개역한글 말씀 보기" aria-label="' + C.esc(rLabel) + ' 말씀 보기"><span aria-hidden="true">📖</span> 말씀</button></div>';
-    }).join('') : '<div class="empty">' + (period
-      ? '이 날짜는 설정한 1독 기간(' + period.start + ' ~ ' + period.end + ') 밖의 날입니다.'
-      : '이 날짜는 맥체인 읽기표(1월 1일~12월 31일)에 없는 날입니다.') + '</div>';
+    }).join('') : '<div class="empty">' + (sel.slice(5) === '02-29'
+      ? '2월 29일은 맥체인 365일 읽기표에 없는 날입니다.'
+      : '이 날짜는 맥체인 읽기표(매년 1월 1일~12월 31일)에 없는 날입니다.') + '</div>';
     /* 1225-68: 「오늘의 성경」 카드 — 맥체인 1번 본문(1 역대하 33장) 바로 위에 동일한 행 카드 형식 · 에메랄드 계열로 구분.
        읽기표 범위(2026-12-28 ~ 2027-08-02) 밖의 날짜는 카드를 표시하지 않는다. */
     var tbHtml = '';
@@ -3280,45 +3244,7 @@
       return true;
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
   };
-  /* 기간 입력: 한쪽을 바꾸면 반대쪽을 365일 기간에 맞게 채운다 */
-  M.mcPeriodInput = function (which) {
-    var startEl = C.$('mcPeriodStart'), endEl = C.$('mcPeriodEnd');
-    if (!startEl || !endEl) return;
-    if (which === 'start' && validYmd(startEl.value)) endEl.value = C.addDays(startEl.value, 364);
-    else if (which === 'end' && validYmd(endEl.value)) startEl.value = C.addDays(endEl.value, -364);
-  };
-  M.saveMcPeriod = async function () {
-    try {
-      if (!M.canOpenConfig()) throw new Error('1독 기간은 오너·관리자만 설정할 수 있습니다.');
-      var start = C.val('mcPeriodStart'), end = C.val('mcPeriodEnd');
-      if (start && !validYmd(start)) throw new Error('시작일을 올바르게 입력하세요.');
-      if (end && !validYmd(end)) throw new Error('종료일을 올바르게 입력하세요.');
-      if (!start && !end) throw new Error('시작일 또는 종료일을 입력하세요.');
-      var cur = M.mcPeriod();
-      if (cur && start === cur.start && end && end !== cur.end) {
-        /* 종료일만 바꾼 경우: 종료 기준으로 시작일을 맞춘다 */
-        start = C.addDays(end, -364);
-      } else if (start) {
-        /* 시작일 입력(둘 다 입력 포함): 시작일 기준 */
-        end = C.addDays(start, 364);
-      } else {
-        start = C.addDays(end, -364);
-      }
-      await C.db.set('together_mission_config/mcheynePeriod', { start: start, end: end });
-      C.toast('1독 기간을 ' + start + ' ~ ' + end + ' (365일)로 저장했습니다.', 'success');
-      if (M.refreshViews) M.refreshViews(); else M.renderSheetBody();
-      return true;
-    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
-  };
-  M.resetMcPeriod = async function () {
-    try {
-      if (!M.canOpenConfig()) throw new Error('1독 기간은 오너·관리자만 설정할 수 있습니다.');
-      await C.db.del('together_mission_config/mcheynePeriod');
-      C.toast('1독 기간을 초기화했습니다. (매년 1월 1일 자동 시작)', 'success');
-      if (M.refreshViews) M.refreshViews(); else M.renderSheetBody();
-      return true;
-    } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
-  };
+  /* 1225-101: 1독 기간 입력·저장·초기화 함수 제거 — 기간 설정 자체가 없어졌고(항상 그 해 자동 집계), 기존 DB mcheynePeriod 는 무시한다 */
   M.toggleCal = function () {
     M.mcCalOpen = !M.mcCalOpen;
     M.renderSheetBody();
@@ -4004,7 +3930,6 @@
       '<div class="foot-note">기본값: 조각말씀 매일(주 7회) · 성경읽기 매일 · 감사일기 주 1회 · 기도 10분 매일, 벌금 각 1,000원. <b>주 1~6회</b>로 바꾸면 한 주(월~일)에 서로 다른 날 그 횟수 이상 기록해야 성공하며, 부족한 횟수만큼 벌금이 붙습니다. 하루에 여러 번 기록해도 미션 인정은 1회입니다.</div>' +
       '</div>' +
       M.renderSettleAccountCard() +
-      M.mcPeriodHtml() +
       M.renderParticipantsCard();
   };
 
