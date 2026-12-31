@@ -1470,9 +1470,9 @@
   /* ---------------- 진행률 · 전체 참가자 현황 · 전체 모아보기 ---------------- */
   M.ALL_STEP = 5;
   M.allPieceShown = 5;
-  M.allThanksShown = 5;
+  M.allThanksShown = 5; /* 1225-100: 감사일기는 더보기 없이 전체를 계속 나열(값은 호환용으로만 유지) */
   M.morePiece = function () { M.allPieceShown = (M.allPieceShown || M.ALL_STEP) + M.ALL_STEP; M.refreshAllList('piece'); };
-  M.moreThanks = function () { M.allThanksShown = (M.allThanksShown || M.ALL_STEP) + M.ALL_STEP; M.refreshAllList('thanks'); };
+  M.moreThanks = function () { M.refreshAllList('thanks'); };
 
   function mstatHtml(k, st) {
     var d = M.defOf(k) || { name: k, icon: '' };
@@ -1580,15 +1580,43 @@
     if (!dup) return '';
     return ' <span class="dup-badge dup-day-badge">' + (today && date === today ? '오늘 이미 인정됨 (추가 작성)' : '이 날 이미 인정됨 (추가 작성)') + '</span>';
   };
+  /* 1225-100: 감사일기 기록은 접지 않고 모두 계속 나열 — 주(월~일)별로 차분하게 소제목만 구분 */
+  M.thanksWeekGroupsHtml = function (list, entryHtml) {
+    var today = C.today();
+    var wkStart = C.isYmd(today) ? C.weekStart(today) : '';
+    var prevWk = wkStart ? C.addDays(wkStart, -7) : '';
+    var todayYear = wkStart ? wkStart.slice(0, 4) : '';
+    var groups = [], gmap = {};
+    list.forEach(function (p) {
+      var wk = C.isYmd(p.date) ? C.weekStart(p.date) : '';
+      var g = gmap[wk];
+      if (!g) { g = gmap[wk] = { wk: wk, rows: [] }; groups.push(g); }
+      g.rows.push(p);
+    });
+    groups.sort(function (a, b) { return String(b.wk || '').localeCompare(String(a.wk || '')); });
+    var md = function (ymd) { return String(ymd || '').slice(5, 7) + '/' + String(ymd || '').slice(8, 10); };
+    return groups.map(function (g) {
+      var ws = g.wk, we = ws ? C.addDays(ws, 6) : '';
+      var isNow = !!ws && ws === wkStart;
+      var isPrev = !!ws && ws === prevWk;
+      var yrPrefix = (ws && !isNow && !isPrev && String(ws).slice(0, 4) !== todayYear) ? String(ws).slice(0, 4) + '. ' : '';
+      var range = ws ? md(ws) + ' ~ ' + md(we) : '날짜 미상';
+      var badge = isNow ? '<span class="th-week-now">이번 주</span> ' : (isPrev ? '<span class="th-week-tag">지난 주</span> ' : '');
+      return '<div class="th-week' + (isNow ? ' th-week-current' : '') + '" data-week="' + C.esc(ws) + '">' +
+        '<div class="th-week-head"><span class="th-week-label">' + badge + C.esc(yrPrefix + range) + '</span>' +
+        '<span class="th-week-count">' + g.rows.length + '건</span></div>' +
+        '<div class="th-week-body">' + g.rows.map(entryHtml).join('') + '</div>' +
+      '</div>';
+    }).join('');
+  };
   M.allListItemsHtml = function (kind) {
     var isPiece = kind === 'piece';
     var list = M.filteredAllEntries(kind);
     var f = M.allFilter[kind] || { q: '', who: '' };
-    var shownKey = isPiece ? 'allPieceShown' : 'allThanksShown';
-    var shown = M[shownKey] || M.ALL_STEP;
+    var shown = isPiece ? (M.allPieceShown || M.ALL_STEP) : list.length;
     var listId = isPiece ? 'allPieceList' : 'allThanksList';
-    var btnId = isPiece ? 'morePieceBtn' : 'moreThanksBtn';
-    var moreFn = isPiece ? 'morePiece' : 'moreThanks';
+    var btnId = 'morePieceBtn';
+    var moreFn = 'morePiece';
     var editFn = isPiece ? 'editPiece' : 'editThanks';
     var delFn = isPiece ? 'deletePiece' : 'deleteThanks';
     if (!list.length) {
@@ -1600,7 +1628,7 @@
     var dupMap = isPiece ? M.pieceDupMap() : {};
     var orderMap = M.entryOrderMap(kind);
     var dayDupMap = M.dupDayMap(kind), todayYmd = C.today();
-    var html = '<div class="entry-list all-entries" id="' + listId + '">' + list.slice(0, shown).map(function (p) {
+    var entryHtml = function (p) {
       var can = M.canEditEntry(p);
       /* 1225-96: 지난 주 글은 수정·삭제 버튼을 두지 않고 잠금 표시만 — 읽기는 그대로 */
       var acts = can ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.missions.' + editFn + '(\'' + p.id + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.missions.' + delFn + '(\'' + p.id + '\')">🗑</button></span>'
@@ -1613,7 +1641,12 @@
         linkHtml +
         '<div class="' + (isPiece ? 'entry-body piece-body' : 'entry-body') + '">' + C.esc(p.text || '') + '</div>' +
         '</div>';
-    }).join('') + '</div>';
+    };
+    if (!isPiece) {
+      /* 1225-100: 더 보기 버튼 없이 필터 결과의 모든 감사일기를 이번 주 → 지난 주 → 이전 주 순으로 계속 표시 */
+      return '<div class="entry-list all-entries thanks-weeks" id="allThanksList">' + M.thanksWeekGroupsHtml(list, entryHtml) + '</div>';
+    }
+    var html = '<div class="entry-list all-entries" id="' + listId + '">' + list.slice(0, shown).map(entryHtml).join('') + '</div>';
     if (list.length > shown) html += '<div class="btn-row"><button type="button" class="btn ghost small" id="' + btnId + '" onclick="TG.missions.' + moreFn + '()">더 보기 (' + (list.length - shown) + '건 남음)</button></div>';
     return html;
   };
@@ -2475,6 +2508,7 @@
     return items.map(function (it) {
       var id = C.esc(it.id);
       return '<div class="prt-row' + (it.d ? ' done' : '') + '" data-id="' + id + '">' +
+        '<button type="button" class="prt-drag" data-id="' + id + '" aria-label="기도 제목 순서 변경" title="누르고 위아래로 끌어 순서를 바꿔요">⋮⋮</button>' +
         '<button type="button" class="prt-toggle" data-id="' + id + '" aria-pressed="' + (it.d ? 'true' : 'false') + '" onclick="TG.missions.togglePrayerTitle(\'' + id + '\')">' +
           '<span class="prt-box">' + (it.d ? '☑' : '☐') + '</span>' +
           '<span class="prt-text">' + C.esc(it.t) + '</span>' +
@@ -2483,6 +2517,29 @@
         '<button type="button" class="prt-del-btn" data-id="' + id + '" aria-label="기도 제목 삭제" onclick="TG.missions.deletePrayerTitle(\'' + id + '\')">✕</button>' +
       '</div>';
     }).join('');
+  };
+  /* 1225-100: 본인 기도 제목의 o 필드만 평탄 multi-path PATCH로 저장 — t·d·c·dAt·남의 제목은 건드리지 않는다 */
+  M.savePrayerTitleOrder = function (ids) {
+    var me = C.auth.me(); if (!me || !Array.isArray(ids)) return Promise.resolve(false);
+    var col = (((C.data.together_meta || {}).prayer_titles || {})[me.key]) || {};
+    var patch = {}, n = 0, seen = {};
+    ids.forEach(function (id) {
+      if (!id || seen[id] || !Object.prototype.hasOwnProperty.call(col, id)) return;
+      var it = col[id]; if (!it || typeof it !== 'object') return;
+      seen[id] = 1; n++;
+      if (Number(it.o) !== n) patch[id + '/o'] = n;
+    });
+    Object.keys(col).forEach(function (id) {
+      if (seen[id]) return;
+      var it = col[id]; if (!it || typeof it !== 'object') return;
+      n++;
+      if (Number(it.o) !== n) patch[id + '/o'] = n;
+    });
+    if (!n) return Promise.resolve(false);
+    if (!Object.keys(patch).length) return Promise.resolve(true);
+    var p = C.db.patch(M.prayerTitlePath(me.key), patch);
+    if (p && p.catch) p.catch(function () { M.refreshPrayerTitlesCard(); });
+    return p || Promise.resolve(true);
   };
   M.prayerTitlesCountText = function (items) {
     var m = (items || []).length; if (!m) return '';
@@ -2497,6 +2554,7 @@
         '<span class="prt-head-right"><span class="prt-count" id="prayerTitlesCount">' + C.esc(M.prayerTitlesCountText(items)) + '</span><span class="prt-arrow" id="prayerTitlesArrow">' + (open ? '▴' : '▾') + '</span></span>' +
       '</button>' +
       '<div class="prt-body" id="prayerTitlesBody">' +
+        '<div class="prt-hint" id="prayerTitlesHint"' + (items.length >= 2 ? '' : ' hidden') + '>⋮⋮ 손잡이를 누르고 위아래로 끌어 순서를 바꿀 수 있어요</div>' +
         '<div class="prt-list" id="prayerTitlesList">' + M.prayerTitlesListHtml(items) + '</div>' +
         '<div class="prt-add-row">' +
           '<input class="input prt-add-input" id="prayerTitleInput" type="text" maxlength="400" autocomplete="off" placeholder="+ 기도 제목 추가 (Enter)" onkeydown="TG.missions.onPrayerTitleKey(event)">' +
@@ -2516,6 +2574,7 @@
     var items = M.prayerTitles(me.key);
     var list = C.$('prayerTitlesList');
     if (list) list.innerHTML = M.prayerTitlesListHtml(items);
+    var hint = C.$('prayerTitlesHint'); if (hint) hint.hidden = items.length < 2;
     M.refreshPrayerTitlesCountDom(items);
   };
   M.togglePrayerTitlesOpen = function () {
@@ -2623,6 +2682,7 @@
     }, { title: '기도 제목 삭제', ok: '삭제' });
   };
   /* 500ms 길게 누르기 → 인라인 수정 (짧은 탭은 체크 토글) · 목록은 innerHTML만 교체되므로 card에 위임 */
+  M.PRT_DRAG_THRESHOLD = 6;
   M.prBindPrayerTitles = function () {
     var card = C.$('prayerTitlesCard'); if (!card || card._prtBound) return;
     card._prtBound = true;
@@ -2652,6 +2712,144 @@
       if (ev.preventDefault) ev.preventDefault();
       if (ev.stopPropagation) ev.stopPropagation();
     }, true);
+
+    /* 1225-100: ⋮⋮ 손잡이를 누르고 위아래로 끌어 기도 제목 순서 변경 (Pointer Events · 6px threshold)
+       - 손잡이에만 touch-action: none → 시트 스크롤·체크 토글·500ms 길게 누르기 수정·✎·✕ 와 충돌하지 않는다
+       - 끌고 있는 행은 fixed로 띄우고 같은 자리 높이의 자리 표시(.prt-ph)가 움직이며 순서를 보여 준다
+       - 놓을 때 바뀐 순서의 o 값만 평탄 multi-path PATCH 저장 (시트 전체를 다시 그리지 않아 타이머·입력 포커스 보호) */
+    var drag = null;
+    var listOf = function () { return C.$('prayerTitlesList'); };
+    var rowIds = function () {
+      var list = listOf(); if (!list) return [];
+      return Array.prototype.slice.call(list.querySelectorAll('.prt-row')).map(function (r) { return r.getAttribute('data-id') || ''; }).filter(Boolean);
+    };
+    var resetVisual = function (d) {
+      try { if (d.ph && d.ph.parentNode) d.ph.parentNode.removeChild(d.ph); } catch (e) {}
+      if (d.row) {
+        d.row.classList.remove('prt-row-drag');
+        if (d.prevStyle) d.row.setAttribute('style', d.prevStyle); else d.row.removeAttribute('style');
+      }
+      card.classList.remove('prt-dragging');
+      try { if (document.body) document.body.classList.remove('prt-drag-body'); } catch (e) {}
+    };
+    var applyOrder = function (ids) {
+      var list = listOf(); if (!list) return;
+      var map = {};
+      Array.prototype.slice.call(list.querySelectorAll('.prt-row')).forEach(function (r) { map[r.getAttribute('data-id')] = r; });
+      ids.forEach(function (id) { if (map[id]) list.appendChild(map[id]); });
+    };
+    var moveGhost = function (d, clientY) {
+      d.top = d.rect.top + (clientY - d.startY);
+      d.row.style.top = d.top + 'px';
+      var centerY = d.top + d.rect.height / 2;
+      var list = listOf(); if (!list || !d.ph) return;
+      var others = Array.prototype.slice.call(list.querySelectorAll('.prt-row')).filter(function (r) { return r !== d.row; });
+      var before = null;
+      for (var i = 0; i < others.length; i++) {
+        var rr = others[i].getBoundingClientRect();
+        if (rr.height <= 0) continue;
+        if (centerY < rr.top + rr.height / 2) { before = others[i]; break; }
+      }
+      if (before) {
+        if (d.ph.nextSibling !== before) list.insertBefore(d.ph, before);
+      } else if (list.lastElementChild !== d.ph) {
+        list.appendChild(d.ph);
+      }
+    };
+    var onMove = function (ev) {
+      if (!drag) return;
+      if (drag.pointerId != null && ev.pointerId != null && ev.pointerId !== drag.pointerId) return;
+      var cy = Number(ev.clientY); if (!isFinite(cy)) cy = drag.startY;
+      var cx = Number(ev.clientX); if (!isFinite(cx)) cx = drag.startX;
+      if (!drag.active) {
+        if (Math.abs(cy - drag.startY) < M.PRT_DRAG_THRESHOLD && Math.abs(cx - drag.startX) < M.PRT_DRAG_THRESHOLD) return;
+        var row = drag.row, list = listOf(); if (!row || !list) return;
+        var rect = row.getBoundingClientRect();
+        if (!rect || !rect.height) rect = { top: row.offsetTop || 0, left: 0, width: list.clientWidth || 0, height: 40 };
+        drag.rect = { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+        var ph = document.createElement('div');
+        ph.className = 'prt-ph';
+        ph.style.height = Math.max(1, Math.round(rect.height)) + 'px';
+        list.insertBefore(ph, row);
+        drag.ph = ph;
+        drag.prevStyle = row.getAttribute('style') || '';
+        row.classList.add('prt-row-drag');
+        row.style.position = 'fixed';
+        row.style.left = rect.left + 'px';
+        row.style.top = rect.top + 'px';
+        row.style.width = rect.width + 'px';
+        row.style.height = rect.height + 'px';
+        row.style.zIndex = '60';
+        row.style.pointerEvents = 'none';
+        row.style.margin = '0';
+        row.style.boxSizing = 'border-box';
+        card.classList.add('prt-dragging');
+        try { if (document.body) document.body.classList.add('prt-drag-body'); } catch (e) {}
+        drag.active = true;
+      }
+      if (ev.cancelable && ev.preventDefault) ev.preventDefault();
+      moveGhost(drag, cy);
+    };
+    var finish = function (ev, cancelled) {
+      if (!drag) return;
+      var d = drag;
+      if (ev && d.pointerId != null && ev.pointerId != null && ev.pointerId !== d.pointerId) return;
+      drag = null;
+      try {
+        window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', onUp, true);
+        window.removeEventListener('pointercancel', onCancel, true);
+        window.removeEventListener('keydown', onKey, true);
+      } catch (e) {}
+      try { if (d.handle && d.handle.releasePointerCapture && d.pointerId != null) d.handle.releasePointerCapture(d.pointerId); } catch (e) {}
+      if (!d.active) return;   /* 6px 미만 짧은 탭은 순서 변경 없음 */
+      var ids = [];
+      var list = listOf();
+      if (list && d.ph && d.ph.parentNode === list) {
+        Array.prototype.slice.call(list.children).forEach(function (el) {
+          if (el === d.ph) { ids.push(d.id); return; }
+          if (el === d.row) return;
+          if (el.classList && el.classList.contains('prt-row')) ids.push(el.getAttribute('data-id') || '');
+        });
+      }
+      ids = ids.filter(Boolean);
+      resetVisual(d);
+      if (cancelled || !ids.length) { applyOrder(d.origOrder); return; }
+      applyOrder(ids);
+      if (ids.join('|') !== d.origOrder.join('|')) {
+        M.savePrayerTitleOrder(ids);
+        try { C.toast('기도 제목 순서를 저장했습니다.', 'success'); } catch (e) {}
+      }
+    };
+    var onUp = function (ev) { finish(ev, false); };
+    var onCancel = function (ev) { finish(ev, true); };
+    var onKey = function (ev) {
+      if (ev && (ev.key === 'Escape' || ev.key === 'Esc')) {
+        if (ev.preventDefault) ev.preventDefault();
+        finish(null, true);
+      }
+    };
+    card.addEventListener('pointerdown', function (ev) {
+      var handle = ev.target && ev.target.closest ? ev.target.closest('.prt-drag') : null;
+      if (!handle) return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      if (card._prtEditing || drag) return;
+      var row = handle.closest('.prt-row'); if (!row) return;
+      if (ev.preventDefault) ev.preventDefault();   /* 입력칸 포커스 유지 · 텍스트 선택 방지 */
+      drag = {
+        id: row.getAttribute('data-id') || '', row: row, handle: handle,
+        pointerId: ev.pointerId != null ? ev.pointerId : null,
+        startX: Number(ev.clientX) || 0, startY: Number(ev.clientY) || 0,
+        active: false, origOrder: rowIds(), rect: null, top: 0, ph: null, prevStyle: ''
+      };
+      try { if (handle.setPointerCapture && ev.pointerId != null) handle.setPointerCapture(ev.pointerId); } catch (e) {}
+      try {
+        window.addEventListener('pointermove', onMove, true);
+        window.addEventListener('pointerup', onUp, true);
+        window.addEventListener('pointercancel', onCancel, true);
+        window.addEventListener('keydown', onKey, true);
+      } catch (e) {}
+    });
   };
 
   M.sheetPrayerHtml = function (me, today) {
