@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-96';
+  C.VERSION = '1225-97';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -893,6 +893,9 @@ window.TG = window.TG || {};
   C._layers = [];
   C._histSeq = 0;
   C._ignorePop = 0;
+  /* 1225-97: 확인 팝업처럼 다른 레이어 위에 겹쳐 열린 레이어를 닫을 때, 그 뒤로가기가 끝난 다음
+     이어서 되돌려야 하는 히스토리 seq 목록 (예: 뷰어 위 확인 팝업 → 팝업·뷰어 모두 닫음) */
+  C._pendingRelease = [];
   C._hasLayer = function (id) {
     for (var i = 0; i < C._layers.length; i++) if (C._layers[i].id === id) return true;
     return false;
@@ -920,6 +923,8 @@ window.TG = window.TG || {};
     try {
       /* 이 레이어가 쌓은 히스토리 엔트리가 아직 맨 위일 때만 되돌린다 */
       if (window.history && window.history.state && window.history.state.seq === layer.seq) { C._ignorePop++; window.history.back(); }
+      /* 1225-97: 위에 다른 레이어 엔트리가 남아 맨 위가 아니면 — 그 뒤로가기가 끝난 뒤 이어서 되돌린다 */
+      else if (window.history && window.history.state) { C._pendingRelease.push(layer.seq); if (C._pendingRelease.length > 12) C._pendingRelease.shift(); }
     } catch (e) {}
   };
   /* ---------------- 탭 뒤로가기 가드 (모달 없음 → 다른 탭은 홈으로 · 홈은 2번 뒤로가면 종료) ---------------- */
@@ -941,7 +946,18 @@ window.TG = window.TG || {};
   };
   C.ensureGuard = function () { return C.pushGuard(); };
   C._onPopState = function () {
-    if (C._ignorePop > 0) { C._ignorePop--; return; } // 프로그램이 닫으며 되돌린 히스토리 — 무시
+    if (C._ignorePop > 0) {
+      C._ignorePop--;
+      /* 1225-97: 겹쳐 닫은 레이어의 히스토리도 이어서 정리 (seq 일치 시에만) */
+      try {
+        var pst = window.history && window.history.state;
+        if (pst && C._pendingRelease && C._pendingRelease.length) {
+          var pix = C._pendingRelease.indexOf(pst.seq);
+          if (pix >= 0) { C._pendingRelease.splice(pix, 1); C._ignorePop++; window.history.back(); }
+        }
+      } catch (e) {}
+      return;
+    } // 프로그램이 닫으며 되돌린 히스토리 — 무시
     var layer = C.topLayer();
     if (layer) {
       layer.histOk = false;
@@ -1022,8 +1038,14 @@ window.TG = window.TG || {};
     if (layer) C._releaseHistory(layer);
     C._closeModalNow();
   };
-  C.confirmBox = function (msg, onOk) {
-    C.modal('확인', '<p class="confirm-msg">' + C.esc(msg) + '</p><div class="modal-actions"><button class="btn ghost" onclick="TG.closeModal()">취소</button><button class="btn danger" id="confirmOk">확인</button></div>');
+  /* 1225-97: 인앱 확인 팝업 — opts { title, ok, cancel, okClass } 로 문구·버튼 이름을 바꿀 수 있다 (기본 확인/취소/확인) */
+  C.confirmBox = function (msg, onOk, opts) {
+    opts = opts || {};
+    var title = opts.title || '확인';
+    var okText = opts.ok || '확인';
+    var cancelText = opts.cancel || '취소';
+    var okCls = opts.okClass || 'btn danger';
+    C.modal(title, '<p class="confirm-msg">' + C.esc(msg) + '</p><div class="modal-actions"><button class="btn ghost" id="confirmCancel" onclick="TG.closeModal()">' + C.esc(cancelText) + '</button><button class="btn ' + okCls + '" id="confirmOk">' + C.esc(okText) + '</button></div>');
     var b = C.$('confirmOk'); if (b) b.onclick = function () { C.closeModal(); onOk(); };
   };
 

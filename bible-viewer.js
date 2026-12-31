@@ -755,7 +755,9 @@
     });
   };
 
-  /* 1225-78: 오늘의 성경 모드 하단 읽음 체크 — 해당 날짜(B.state.ymd)의 _todayBible 토글(뷰어는 닫지 않고 유지).
+  /* 1225-78: 오늘의 성경 모드 하단 읽음 체크 — 해당 날짜(B.state.ymd)의 _todayBible 토글.
+     1225-97: 체크(미완료 → 완료)가 저장되면 말씀 팝업을 자동으로 닫는다(실패·잠금이면 유지) ·
+     이미 완료된 상태에서 누르면 M.toggleTodayBible 이 인앱 확인 팝업(취소/해제)을 띄우고, 해제를 누르면 팝업을 닫는다.
      1225-74 지각·벌금 판정은 M.toggleTodayBible → toggleTodayBibleAt 경로를 그대로 탄다(메타 저장·지각 토스트·카드/진행률 동기화). */
   B._toggleTodayRead = function () {
     var me = C.auth.me(); if (!me) return Promise.resolve(false);
@@ -780,7 +782,31 @@
       if (B.state.open) B.updateCheckBtn();
       if (M.refreshViews) { try { M.refreshViews(); } catch (e) {} }
       C._renderedVersion = C.dataVersion;
+      /* 1225-97: 완료 체크가 실제로 저장된 뒤에만 말씀 팝업을 닫는다 (확인 팝업·잠금·오류로 실패하면 열어 둠) */
+      if (on === true && B.state.open) B.close();
       return !!on;
+    }, function (e) {
+      if (!e.code) C.toast(e.message || '오류', 'error');
+      if (B.state.open) B.updateCheckBtn();
+      return false;
+    });
+  };
+
+  /* 1225-97: 맥체인 본문 읽음 체크/해제 실행 — 저장이 끝나면 말씀 팝업을 닫는다 (실패 시 유지) */
+  B._toggleMcheyneRead = function (ymd, idx, was) {
+    var me = C.auth.me(); var M = C.missions;
+    if (!me || !M) return Promise.resolve(false);
+    var p;
+    try { p = M.toggleMcheyne(ymd, idx); } // 낙관적 로컬 반영은 이 호출 안에서 동기(0ms)로 끝난다
+    catch (e) { C.toast(e.message || '오류', 'error'); return Promise.resolve(false); }
+    return Promise.resolve(p).then(function () {
+      if (!was && M.isLateFor('mcheyne', ymd)) {
+        C.toast('읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)', 'info');
+      }
+      if (M.refreshViews) { try { M.refreshViews(); } catch (e) {} }
+      C._renderedVersion = C.dataVersion;
+      if (B.state.open) B.close();
+      return true;
     }, function (e) {
       if (!e.code) C.toast(e.message || '오류', 'error');
       if (B.state.open) B.updateCheckBtn();
@@ -807,29 +833,14 @@
       return Promise.resolve(false);
     }
     var was = !!M.mcheyneState(me.key, ymd)[idx];
-    var p;
-    try { p = M.toggleMcheyne(ymd, idx); } // 낙관적 로컬 반영은 이 호출 안에서 동기(0ms)로 끝난다
-    catch (e) { C.toast(e.message || '오류', 'error'); return Promise.resolve(false); }
-    if (!was) {
-      /* 읽음 완료로 전환 → 즉시 체크 반영 & 본문 팝업을 닫고 맥체인 팝업으로 복귀 */
-      B.close();
-      if (M.refreshViews) { try { M.refreshViews(); } catch (e) {} }
-    } else {
-      B.updateCheckBtn();
-      if (M.refreshViews) { try { M.refreshViews(); } catch (e) {} }
+    /* 1225-97: 이미 완료된 본문을 해제할 때는 항상 인앱 확인 팝업(취소/해제) — 취소하면 체크 유지·쓰기 0 */
+    if (was) {
+      var refs = M.refsOf(ymd, me.key) || [];
+      var rLabel = refs[idx] && M.refLabel ? M.refLabel(refs[idx]) : '';
+      C.confirmBox((rLabel ? '「' + rLabel + '」 ' : '') + '읽음 체크를 해제할까요?', function () { B._toggleMcheyneRead(ymd, idx, was); }, { title: '읽음 체크 해제', ok: '해제' });
+      return Promise.resolve(false);
     }
-    return Promise.resolve(p).then(function () {
-      if (!was && M.isLateFor('mcheyne', ymd)) {
-        C.toast('읽음 기록 완료 (자정 이후 지각 체크 · 벌금은 부과됩니다)', 'info');
-      }
-      if (M.refreshViews) { try { M.refreshViews(); } catch (e) {} }
-      C._renderedVersion = C.dataVersion;
-      return true;
-    }, function (e) {
-      if (!e.code) C.toast(e.message || '오류', 'error');
-      if (B.state.open) B.updateCheckBtn();
-      return false;
-    });
+    return B._toggleMcheyneRead(ymd, idx, was);
   };
 
   B.close = function (immediate) {

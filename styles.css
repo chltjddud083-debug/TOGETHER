@@ -421,7 +421,7 @@ code { background: #eef2ff; padding: 0 4px; border-radius: 4px; font-size: 0.92e
 .banner.err { background: #fee2e2; color: #991b1b; border-top: 1px solid #fca5a5; }
 .banner-x { margin-left: auto; background: transparent; border: none; font-size: 14px; cursor: pointer; padding: 0 4px; color: inherit; flex: none; }
 
-.modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 80; display: flex; align-items: flex-end; justify-content: center; }
+.modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 88; display: flex; align-items: flex-end; justify-content: center; } /* 1225-97: 말씀 뷰어(.bible-bg 85)·포스터(85)·출석 날짜(86) 위에 확인 팝업이 보이도록 80 → 88 (토스트 90 아래 유지) */
 .modal-box { background: #fff; width: 100%; max-width: 560px; max-height: 88vh; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; overflow: hidden; }
 .modal-box.wide { max-width: 640px; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); flex: none; }
