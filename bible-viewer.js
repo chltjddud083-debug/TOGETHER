@@ -607,6 +607,16 @@
       try { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-disabled', 'true'); } catch (e) {}
       return;
     }
+    /* 1225-96: 지난 날짜는 말씀 읽기만 — 읽음 체크는 잠금 (뷰어에서도 쓰기 0건) */
+    var past = !!(M && M.isMcPast && M.isMcPast(B.state.ymd));
+    if (past) {
+      btn.disabled = true;
+      btn.classList.add('locked');
+      btn.classList.remove('done');
+      btn.textContent = '🔒 ' + (M.MC_PAST_MSG || '지난 날짜는 완료 체크할 수 없어요');
+      try { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-disabled', 'true'); } catch (e) {}
+      return;
+    }
     btn.disabled = false;
     btn.classList.remove('locked');
     try { btn.removeAttribute('aria-disabled'); } catch (e) {}
@@ -757,6 +767,11 @@
       B.updateCheckBtn();
       return Promise.resolve(false);
     }
+    if (M.isMcPast && M.isMcPast(ymd)) {   /* 1225-96: 지난 날짜 체크 잠금 */
+      C.toast(M.MC_PAST_MSG || '지난 날짜는 완료 체크할 수 없어요', 'info');
+      B.updateCheckBtn();
+      return Promise.resolve(false);
+    }
     var p;
     try { p = M.toggleTodayBible(ymd); } // 낙관적 로컬 반영은 이 호출 안에서 동기(0ms)로 끝난다 (지각 토스트·뒤쪽 카드 동기화 포함)
     catch (e) { C.toast(e.message || '오류', 'error'); return Promise.resolve(false); }
@@ -783,6 +798,11 @@
     if (!M || !M.refsOf || !M.refsOf(ymd)) { C.toast('이 날짜는 맥체인 읽기표에 없습니다.', 'info'); return Promise.resolve(false); }
     if (M.isMcFuture && M.isMcFuture(ymd)) {
       C.toast(M.MC_FUTURE_MSG || '내일(00:00 이후)부터 체크할 수 있어요', 'info');
+      B.updateCheckBtn();
+      return Promise.resolve(false);
+    }
+    if (M.isMcPast && M.isMcPast(ymd)) {   /* 1225-96: 지난 날짜 체크 잠금 */
+      C.toast(M.MC_PAST_MSG || '지난 날짜는 완료 체크할 수 없어요', 'info');
       B.updateCheckBtn();
       return Promise.resolve(false);
     }

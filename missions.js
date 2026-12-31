@@ -163,6 +163,24 @@
     var t = C.today();
     return C.isYmd(t) && ymd > t;
   };
+  /* 1225-96: 지난 날짜 잠금 — 어제 이전 날짜(ymd < 오늘)의 성경읽기·기도는 들어가서 말씀은 읽을 수 있지만
+     완료 체크·해제·취소(쓰기)는 잠긴다. 오늘(그날)에만 조작할 수 있고, DB 기존 기록은 건드리지 않는다 */
+  M.MC_PAST_MSG = '지난 날짜는 완료 체크할 수 없어요 (그날에만 체크할 수 있어요)';
+  M.PR_PAST_MSG = '지난 날짜 기도 기록은 취소할 수 없어요';
+  M.WEEK_LOCK_MSG = '지난주에 쓴 글은 수정·삭제할 수 없어요';
+  M.isMcPast = function (ymd) {
+    if (!C.isYmd(ymd)) return false;
+    var t = C.today();
+    return C.isYmd(t) && ymd < t;
+  };
+  /* 1225-96: 지난 주(월~일) 글 — 이번 주 월요일 이전 날짜에 쓴 조각말씀·감사일기는 목록에서는 읽히지만 수정·삭제 잠금 */
+  M.isPastWeekDate = function (ymd) {
+    if (!C.isYmd(ymd)) return false;
+    var t = C.today();
+    if (!C.isYmd(t)) return false;
+    return ymd < C.weekStart(t);
+  };
+  M.isEntryLocked = function (e) { return !!(e && M.isPastWeekDate(e.date)); };
   /* 공통 1독 기간(관리자 설정): together_mission_config/mcheynePeriod = {start,end} (365일).
      모든 참여자에게 동일하게 적용되며 시작일이 Day1, 미설정이면 기존 1월 1일 매핑 그대로.
      ukey는 기존 호출부 호환용으로만 받는다. */
@@ -268,6 +286,8 @@
   M.toggleMcheyne = async function (ymd, i) {
     var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
     if (M.isMcFuture(ymd)) { var fErr = new Error(M.MC_FUTURE_MSG); fErr.future = true; throw fErr; }
+    /* 1225-96: 지난 날짜는 완료 체크/해제 불가 (뷰어·카드 어느 경로에서 불러도 쓰기 0건) */
+    if (M.isMcPast(ymd)) { var pErr = new Error(M.MC_PAST_MSG); pErr.past = true; throw pErr; }
     if (!M.refsOf(ymd, me.key)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
     var cur = M.mcheyneState(me.key, ymd)[i];
     var base = 'together_mission_mcheyne/' + me.key + '/' + ymd;
@@ -352,6 +372,8 @@
     var me = C.auth.me(); if (!me) throw new Error('로그인이 필요합니다.');
     if (!validYmd(ymd)) throw new Error('날짜가 올바르지 않습니다.');
     if (M.isMcFuture(ymd)) { var fErr = new Error(M.MC_FUTURE_MSG); fErr.future = true; throw fErr; }
+    /* 1225-96: 지난 날짜는 완료 체크/해제 불가 */
+    if (M.isMcPast(ymd)) { var pErr = new Error(M.MC_PAST_MSG); pErr.past = true; throw pErr; }
     if (!M.todayBibleOf(ymd)) throw new Error('이 날짜는 오늘의 성경 읽기표에 없습니다.');
     var cur = M.todayBibleState(me.key, ymd);
     var path = 'together_mission_mcheyne/' + me.key + '/_todayBible/' + ymd;
@@ -1140,6 +1162,7 @@
   /* — 조각말씀 / 감사일기 저장·수정·삭제 ---------------- */
   M.canEditEntry = function (e) {
     var me = C.auth.me(); if (!me || !e) return false;
+    if (M.isEntryLocked(e)) return false;   /* 1225-96: 지난 주 글은 본인·오너도 수정·삭제 불가 */
     return e.userKey === me.key || C.auth.isOwner();
   };
   /* 조각말씀 같은 링크 판정: 유튜브 형태 차이·추적 파라미터·끝 슬래시는 같은 링크로 본다 */
@@ -1208,6 +1231,7 @@
       if (!text) throw new Error('묵상글을 입력하세요.');
       var dup = link ? M.pieceDupInfoFor(link, me.key, M.editingPiece) : null;
       var oldP0 = M.editingPiece ? (C.data.together_mission_piece || {})[M.editingPiece] : null;
+      if (oldP0 && M.isEntryLocked(oldP0)) throw new Error(M.WEEK_LOCK_MSG);   /* 1225-96: 지난 주 글 수정 차단 */
       var sameAsOld = !!(oldP0 && link && M.pieceLinkKey(oldP0.link) === M.pieceLinkKey(link));
       /* 본인이 이미 올린 링크면 등록 전에 알려 주고, 그래도 올릴지 확인한다 */
       if (dup && dup.sameUser && !sameAsOld) {
@@ -1226,6 +1250,7 @@
       linkTitle = String(linkTitle || '').trim().slice(0, 120);
       if (M.editingPiece) {
         var oldP = (C.data.together_mission_piece || {})[M.editingPiece];
+        if (oldP && M.isEntryLocked(oldP)) throw new Error(M.WEEK_LOCK_MSG);   /* 1225-96: 지난 주 글 수정 차단(직접 호출 포함) */
         if (!M.canEditEntry(oldP)) throw new Error('본인 글 또는 오너만 수정할 수 있습니다.');
         await C.db.patch('together_mission_piece/' + M.editingPiece, { text: text, link: link, linkTitle: linkTitle, updatedAt: Date.now() });
         M.editingPiece = null; C.toast('묵상이 수정되었습니다.', 'success');
@@ -1241,6 +1266,7 @@
   };
   M.editPiece = function (id) {
     var e = (C.data.together_mission_piece || {})[id]; if (!e) return;
+    if (M.isEntryLocked(e)) { C.toast(M.WEEK_LOCK_MSG, 'info'); return; }
     if (!M.canEditEntry(e)) { C.toast('본인 글 또는 오너만 수정할 수 있습니다.', 'info'); return; }
     M.editingPiece = id; M.renderSheetBody();
     var t = C.$('pieceText'); if (t) { t.focus(); try { t.scrollIntoView({ block: 'center' }); } catch (err) {} }
@@ -1249,6 +1275,7 @@
   M.deletePiece = function (id) {
     var e0 = (C.data.together_mission_piece || {})[id];
     if (!e0) return;
+    if (M.isEntryLocked(e0)) { C.toast(M.WEEK_LOCK_MSG, 'info'); return; }
     if (!M.canEditEntry(e0)) { C.toast('본인 글 또는 오너만 삭제할 수 있습니다.', 'info'); return; }
     C.confirmBox('이 묵상 기록을 삭제할까요?', async function () {
       try { await C.db.del('together_mission_piece/' + id); if (M.editingPiece === id) M.editingPiece = null; C.toast('삭제되었습니다.'); M.refreshViews(); } catch (e) {}
@@ -1261,6 +1288,7 @@
       if (!title && !text) throw new Error('감사 제목이나 내용을 하나 이상 입력하세요.');
       if (M.editingThanks) {
         var oldT = (C.data.together_mission_thanks || {})[M.editingThanks];
+        if (oldT && M.isEntryLocked(oldT)) throw new Error(M.WEEK_LOCK_MSG);   /* 1225-96: 지난 주 글 수정 차단 */
         if (!M.canEditEntry(oldT)) throw new Error('본인 글 또는 오너만 수정할 수 있습니다.');
         await C.db.patch('together_mission_thanks/' + M.editingThanks, { title: title, text: text, updatedAt: Date.now() });
         M.editingThanks = null; C.toast('감사일기가 수정되었습니다.', 'success');
@@ -1274,6 +1302,7 @@
   };
   M.editThanks = function (id) {
     var e = (C.data.together_mission_thanks || {})[id]; if (!e) return;
+    if (M.isEntryLocked(e)) { C.toast(M.WEEK_LOCK_MSG, 'info'); return; }
     if (!M.canEditEntry(e)) { C.toast('본인 글 또는 오너만 수정할 수 있습니다.', 'info'); return; }
     M.editingThanks = id; M.renderSheetBody();
     var t = C.$('thanksTitle'); if (t) { t.focus(); try { t.scrollIntoView({ block: 'center' }); } catch (err) {} }
@@ -1282,6 +1311,7 @@
   M.deleteThanks = function (id) {
     var e0 = (C.data.together_mission_thanks || {})[id];
     if (!e0) return;
+    if (M.isEntryLocked(e0)) { C.toast(M.WEEK_LOCK_MSG, 'info'); return; }
     if (!M.canEditEntry(e0)) { C.toast('본인 글 또는 오너만 삭제할 수 있습니다.', 'info'); return; }
     C.confirmBox('이 감사일기를 삭제할까요?', async function () {
       try { await C.db.del('together_mission_thanks/' + id); if (M.editingThanks === id) M.editingThanks = null; C.toast('삭제되었습니다.'); M.refreshViews(); } catch (e) {}
@@ -1556,7 +1586,9 @@
     var dayDupMap = M.dupDayMap(kind), todayYmd = C.today();
     var html = '<div class="entry-list all-entries" id="' + listId + '">' + list.slice(0, shown).map(function (p) {
       var can = M.canEditEntry(p);
-      var acts = can ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.missions.' + editFn + '(\'' + p.id + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.missions.' + delFn + '(\'' + p.id + '\')">🗑</button></span>' : '';
+      /* 1225-96: 지난 주 글은 수정·삭제 버튼을 두지 않고 잠금 표시만 — 읽기는 그대로 */
+      var acts = can ? '<span class="entry-acts"><button type="button" class="mini-btn" onclick="TG.missions.' + editFn + '(\'' + p.id + '\')">✏️ 수정</button><button type="button" class="mini-btn danger" onclick="TG.missions.' + delFn + '(\'' + p.id + '\')">🗑</button></span>'
+        : (M.isEntryLocked(p) ? '<span class="entry-acts"><span class="entry-lock-tag" title="지난주에 쓴 글은 수정·삭제할 수 없어요" aria-label="지난주 글 · 수정 잠김">🔒 지난주 글</span></span>' : '');
       /* 조각말씀: 메타 줄 → 링크(맨 위, 눈에 띄게) → 묵상 내용(아래, 큰 글씨) */
       var linkHtml = (isPiece && p.link) ? '<div class="entry-link-row"><button type="button" class="linklike entry-link piece-link" data-url="' + C.esc(p.link) + '" onclick="TG.missions.openLink(\'' + C.esc(p.link).replace(/'/g, '&#39;') + '\')">🔗 ' + C.esc(M.linkLabel(p.link, p.linkTitle)) + '</button>' + M.pieceDupBadge(dupMap[p.id]) + '</div>' : '';
       return '<div class="entry' + (isPiece ? ' entry-piece' : '') + '" data-id="' + C.esc(p.id) + '">' +
@@ -2261,13 +2293,20 @@
     var prog = M.mcProgress(me.key);
     /* 1225-56: 아직 오지 않은 날짜(내일 이후)는 체크 버튼을 잠근다 — 00:00 지나면 자동 해제 */
     var future = M.isMcFuture(sel);
+    /* 1225-96: 지난 날짜(어제 이전)는 말씀은 눌러서 읽을 수 있지만 완료 체크/해제는 잠금 */
+    var past = M.isMcPast(sel);
+    var pastTag = '<span class="mc-lock-tag mc-past-lock-tag">🔒 지난 날짜 · 읽기만 · 체크 잠김</span>';
     var mcBtns = refs ? refs.map(function (r, i) {
       var info = M.mcheyneSlotInfo(me.key, sel, i);
       var rLabel = M.refLabel(r);
-      return '<div class="mc-read mc-read-row' + (st[i] ? ' done' : '') + (info.late ? ' late' : '') + (future ? ' locked' : '') + '" data-idx="' + i + '">' +
-        '<button type="button" class="mc-chk-btn mc-row-toggle' + (future ? ' locked' : '') + '" id="mcChk' + i + '" data-idx="' + i + '"' + (future ? ' disabled aria-disabled="true"' : '') + ' onclick="TG.missions.mcToggle(' + i + ')" aria-label="' + (future ? '미래 날짜 · 체크 잠김' : (st[i] ? '읽음 해제' : '읽음 체크')) + '">' +
+      var mainOnclick = past ? ("TG.bible.openFromMcheyne('" + sel + "'," + i + ')') : ('TG.missions.mcToggle(' + i + ')');
+      var rowTag = future ? '<span class="mc-lock-tag">내일(00:00 이후)부터 체크</span>'
+        : (past ? pastTag + (info.late ? ' <span class="late-badge">지각</span>' : '') : (info.late ? '<span class="late-badge">지각</span>' : ''));
+      var aria = future ? '미래 날짜 · 체크 잠김' : (past ? rLabel + ' 말씀 읽기 (지난 날짜 · 완료 체크 잠김)' : (st[i] ? '읽음 해제' : '읽음 체크'));
+      return '<div class="mc-read mc-read-row' + (st[i] ? ' done' : '') + (info.late ? ' late' : '') + (future ? ' locked' : '') + (past ? ' past-locked' : '') + '" data-idx="' + i + '">' +
+        '<button type="button" class="mc-chk-btn mc-row-toggle' + (future ? ' locked' : '') + (past ? ' past-read' : '') + '" id="mcChk' + i + '" data-idx="' + i + '"' + (future ? ' disabled aria-disabled="true"' : '') + ' onclick="' + mainOnclick + '" aria-label="' + C.esc(aria) + '">' +
           '<span class="mc-chk">' + (future ? '🔒' : (st[i] ? '✓' : (i + 1))) + '</span>' +
-          '<span class="mc-row-txt"><span class="mc-full">' + C.esc(rLabel) + '</span>' + (future ? '<span class="mc-lock-tag">내일(00:00 이후)부터 체크</span>' : (info.late ? '<span class="late-badge">지각</span>' : '')) + '</span>' +
+          '<span class="mc-row-txt"><span class="mc-full">' + C.esc(rLabel) + '</span>' + rowTag + '</span>' +
         '</button>' +
         '<button type="button" class="mc-read-btn mc-open" id="mcOpen' + i + '" data-idx="' + i + '" onclick="event.stopPropagation();TG.bible.openFromMcheyne(\'' + sel + '\',' + i + ')" title="' + C.esc(rLabel) + ' 개역한글 말씀 보기" aria-label="' + C.esc(rLabel) + ' 말씀 보기"><span aria-hidden="true">📖</span> 말씀</button></div>';
     }).join('') : '<div class="empty">' + (period
@@ -2279,10 +2318,14 @@
     if (tbItem) {
       var tbLabel = tbItem.label || (tbItem.bookName + ' ' + tbItem.chapter + '장');
       var tbBadge = (future ? '🔒 ' : (tbDone ? '✓ ' : '')) + '오늘의 성경';
-      tbHtml = '<div class="mc-read mc-today-bible' + (tbDone ? ' done' : '') + (tbInfo && tbInfo.late ? ' late' : '') + (future ? ' mc-tb-locked' : '') + '" id="mcTodayBibleRow" data-ymd="' + sel + '" data-book="' + tbItem.bookNum + '" data-ch="' + tbItem.chapter + '">' +
-        '<button type="button" class="mc-chk-btn mc-tb-toggle' + (future ? ' locked' : '') + '" id="mcTodayBibleChk"' + (future ? ' disabled aria-disabled="true"' : '') + ' onclick="TG.missions.toggleTodayBible(\'' + sel + '\')" aria-label="' + (future ? '미래 날짜 · 체크 잠김' : (tbDone ? '오늘의 성경 읽음 해제' : '오늘의 성경 읽음 체크')) + '">' +
+      var tbTag = future ? '<span class="mc-lock-tag">내일(00:00 이후)부터 체크</span>'
+        : (past ? pastTag + (tbInfo && tbInfo.late ? ' <span class="late-badge">지각</span>' : '') : (tbInfo && tbInfo.late ? '<span class="late-badge">지각</span>' : ''));
+      var tbOnclick = past ? ("TG.bible.openTodayBible('" + sel + "')") : ("TG.missions.toggleTodayBible('" + sel + "')");
+      var tbAria = future ? '미래 날짜 · 체크 잠김' : (past ? tbLabel + ' 말씀 읽기 (지난 날짜 · 완료 체크 잠김)' : (tbDone ? '오늘의 성경 읽음 해제' : '오늘의 성경 읽음 체크'));
+      tbHtml = '<div class="mc-read mc-today-bible' + (tbDone ? ' done' : '') + (tbInfo && tbInfo.late ? ' late' : '') + (future ? ' mc-tb-locked' : '') + (past ? ' mc-tb-past' : '') + '" id="mcTodayBibleRow" data-ymd="' + sel + '" data-book="' + tbItem.bookNum + '" data-ch="' + tbItem.chapter + '">' +
+        '<button type="button" class="mc-chk-btn mc-tb-toggle' + (future ? ' locked' : '') + (past ? ' past-read' : '') + '" id="mcTodayBibleChk"' + (future ? ' disabled aria-disabled="true"' : '') + ' onclick="' + tbOnclick + '" aria-label="' + C.esc(tbAria) + '">' +
           '<span class="mc-chk mc-tb-badge">' + C.esc(tbBadge) + '</span>' +
-          '<span class="mc-row-txt"><span class="mc-full">' + C.esc(tbLabel) + '</span>' + (future ? '<span class="mc-lock-tag">내일(00:00 이후)부터 체크</span>' : (tbInfo && tbInfo.late ? '<span class="late-badge">지각</span>' : '')) + '</span>' +
+          '<span class="mc-row-txt"><span class="mc-full">' + C.esc(tbLabel) + '</span>' + tbTag + '</span>' +
         '</button>' +
         '<button type="button" class="mc-read-btn mc-open" id="mcTodayBibleOpen" onclick="event.stopPropagation();TG.bible.openTodayBible(\'' + sel + '\')" title="' + C.esc(tbLabel) + ' 개역한글 말씀 보기" aria-label="' + C.esc(tbLabel) + ' 말씀 보기"><span aria-hidden="true">📖</span> 말씀</button></div>';
     }
@@ -2290,11 +2333,14 @@
     var allBtn = refs ? '<div class="mc-all-row">' +
       (future
         ? '<button type="button" class="btn ghost small mc-all-btn locked" id="mcCheckAllBtn" disabled aria-disabled="true">🔒 전체 체크 잠김</button><span class="muted small">' + C.esc(M.MC_FUTURE_MSG) + '</span></div>'
-        : '<button type="button" class="btn ghost small mc-all-btn' + (allRead ? ' done' : '') + '" id="mcCheckAllBtn" onclick="TG.missions.mcSetAll(' + (allRead ? 'false' : 'true') + ')">' + (allRead ? '↺ 전체 해제' : '✓ 전체 체크') + '</button>' +
-          '<span class="muted small" id="mcAllNote">' + (allRead ? reqN + '본문 모두 읽음' : reqN + '본문 한 번에 읽음 처리') + '</span></div>') : '';
+        : (past
+          ? '<button type="button" class="btn ghost small mc-all-btn locked" id="mcCheckAllBtn" disabled aria-disabled="true">🔒 전체 체크 잠김</button><span class="muted small" id="mcAllNote">' + C.esc(M.MC_PAST_MSG) + '</span></div>'
+          : '<button type="button" class="btn ghost small mc-all-btn' + (allRead ? ' done' : '') + '" id="mcCheckAllBtn" onclick="TG.missions.mcSetAll(' + (allRead ? 'false' : 'true') + ')">' + (allRead ? '↺ 전체 해제' : '✓ 전체 체크') + '</button>' +
+            '<span class="muted small" id="mcAllNote">' + (allRead ? reqN + '본문 모두 읽음' : reqN + '본문 한 번에 읽음 처리') + '</span></div>')) : '';
     if (!M.mcMonth) M.mcMonth = sel.slice(0, 7);
     var calHtml = M.mcCalOpen ? M.calHtml(me.key, sel, M.mcMonth) : '';
-    var lateNote = sel < today ? '<div class="mc-late-note" id="mcLateNote">📌 지난 날짜입니다 · 체크하면 진도에는 반영되지만 벌금은 부과됩니다 (자정 마감)</div>' : '';
+    /* 1225-96: 지난 날짜는 조작 잠금 — 말씀 읽기만 가능 */
+    var lateNote = past ? '<div class="mc-late-note" id="mcLateNote">🔒 지난 날짜입니다 · 말씀은 눌러서 읽을 수 있지만 완료 체크는 잠겨 있어요 (그날에만 체크할 수 있어요)</div>' : '';
     var futureNote = future ? '<div class="mc-future-note" id="mcFutureNote">🔒 아직 오지 않은 날짜입니다 · <b>' + C.esc(M.MC_FUTURE_MSG) + '</b> (그 전에는 읽기만 됩니다)</div>' : '';
     return '<div class="date-nav">' +
       '<button type="button" class="btn ghost small" id="mcPrev" aria-label="이전 날" onclick="TG.missions.mcStep(-1)">◀</button>' +
@@ -2604,7 +2650,9 @@
       var isLive = (date === today && k === prState.recKey);
       var recSec = M.prayerRecSec(r);
       var durSec = (isLive && prSec > recSec) ? Math.min(M.MAX_SEC, prSec) : recSec;
-      return '<div class="pr-rec' + (dup ? ' dup-day' : '') + '" data-pk="' + C.esc(k) + '" data-date="' + date + '">' +
+      /* 1225-96: 지난 날짜 기도 기록은 조회만 — 취소 버튼 대신 잠금 표시 */
+      var pastRec = M.isMcPast(date);
+      return '<div class="pr-rec' + (dup ? ' dup-day' : '') + (pastRec ? ' pr-rec-locked' : '') + '" data-pk="' + C.esc(k) + '" data-date="' + date + '">' +
         '<span class="pr-rec-main">' +
           '<span class="pill ' + (late ? 'late' : 'ok') + '">' +
             '<span class="pr-rec-chk">✓</span> ' +
@@ -2615,7 +2663,9 @@
           '<span class="pr-dur' + (isLive ? ' pr-live-dur' : '') + '"' + (isLive && !showDate ? ' id="prLiveDur"' : '') + ' data-sec="' + durSec + '">' + C.esc(M.fmtPrayerDuration(durSec)) + '</span>' +
           (dup ? '<span class="dup-badge dup-day-badge">추가 · 인정 1회</span>' : '') +
         '</span>' +
-        '<button type="button" class="mini-btn danger pr-cancel" data-pk="' + C.esc(k) + '" data-date="' + date + '" onclick="TG.missions.cancelPrayer(\'' + date + '\',\'' + C.esc(k) + '\')">취소</button></div>';
+        (pastRec
+          ? '<span class="pr-lock-tag" title="지난 날짜 기도 기록은 취소할 수 없어요" aria-label="지난 날짜 · 조회만">🔒 지난 날짜</span>'
+          : '<button type="button" class="mini-btn danger pr-cancel" data-pk="' + C.esc(k) + '" data-date="' + date + '" onclick="TG.missions.cancelPrayer(\'' + date + '\',\'' + C.esc(k) + '\')">취소</button>') + '</div>';
     };
     var todayHtml = todayKeys.length ? todayKeys.map(function (k) { return recRow(today, k, todayPr[k], false); }).join('') : '<div class="pr-empty muted small">아직 없음</div>';
     var wkStart = C.weekStart(today), wkRecs = [];
@@ -2673,6 +2723,8 @@
     var owner = ukey || me.key;
     if (owner !== me.key && !C.auth.isOwner()) { C.toast('본인 기록 또는 오너만 취소할 수 있습니다.', 'info'); return; }
     if (!C.isYmd(date) || !pk) return;
+    /* 1225-96: 지난 날짜 기도 기록은 조회만 — 새로 체크·추가·수정·삭제·타이머 반영 불가 (오늘 기록만 조작) */
+    if (M.isMcPast(date)) { C.toast(M.PR_PAST_MSG, 'info'); return; }
     C.confirmBox('이 기도 완료 기록을 취소할까요?', async function () {
       try {
         await C.db.del('together_mission_prayer/' + owner + '/' + date + '/' + pk);
@@ -2863,6 +2915,7 @@
       var me = C.auth.me(); if (!me) return false;
       ymd = C.isYmd(ymd) ? ymd : (M.mcDate || C.today());
       if (M.isMcFuture(ymd)) { C.toast(M.MC_FUTURE_MSG, 'info'); return false; }
+      if (M.isMcPast(ymd)) { C.toast(M.MC_PAST_MSG, 'info'); return false; }   /* 1225-96: 지난 날짜 체크 잠금 */
       var was = M.todayBibleState(me.key, ymd);
       var on = await M.toggleTodayBibleAt(ymd);
       /* 1225-74: 지난 날짜의 뒤늦은 체크 → 맥체인 토글과 같은 지각 안내(벌금 부과) */
@@ -2876,6 +2929,7 @@
       var me = C.auth.me(); if (!me) return;
       var ymd = M.mcDate || C.today();
       if (M.isMcFuture(ymd)) { C.toast(M.MC_FUTURE_MSG, 'info'); return; }
+      if (M.isMcPast(ymd)) { C.toast(M.MC_PAST_MSG, 'info'); return; }   /* 1225-96: 지난 날짜 체크 잠금 */
       var was = !!M.mcheyneState(me.key, ymd)[i];
       await M.toggleMcheyne(ymd, i);
       if (!was && M.isLateFor('mcheyne', ymd)) C.toast(LATE_TOAST, 'info');
@@ -2896,6 +2950,7 @@
       var me = C.auth.me(); if (!me) return false;
       var ymd = M.mcDate || C.today();
       if (M.isMcFuture(ymd)) { C.toast(M.MC_FUTURE_MSG, 'info'); return false; }
+      if (M.isMcPast(ymd)) { C.toast(M.MC_PAST_MSG, 'info'); return false; }   /* 1225-96: 지난 날짜 전체 체크 잠금 */
       if (!M.refsOf(ymd, me.key)) throw new Error('이 날짜는 맥체인 읽기표에 없습니다.');
       var hasTb = !!M.todayBibleOf(ymd);
       var reqN = hasTb ? 5 : 4;

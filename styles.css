@@ -2803,3 +2803,14 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
   .rt-btn { min-width: 34px; height: 34px; }
   .rt-swatch { width: 32px; height: 32px; }
 }
+
+/* ---------- 1225-96: 지난 날짜(성경읽기·기도) · 지난 주(조각말씀·감사일기) 조작 잠금 ---------- */
+.mc-read-row.past-locked { border-color: #cbd5e1; }
+.mc-read-row.past-locked .mc-chk-btn.past-read { cursor: pointer; }
+.mc-read-row.past-locked .mc-chk-btn.past-read:active { background: #f1f5f9; }
+.mc-past-lock-tag { color: #64748b; font-weight: 700; }
+.mc-today-bible.mc-tb-past { border-color: #cbd5e1; background: #f8fafc; }
+.mc-today-bible.mc-tb-past .mc-chk-btn.past-read { cursor: pointer; }
+.mc-today-bible.mc-tb-past .mc-chk-btn.past-read:active { background: #eef2f7; }
+.pr-rec .pr-lock-tag, span.pr-lock-tag { flex: 0 0 auto; font-size: 10px; font-weight: 700; color: #64748b; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 99px; padding: 1px 6px; white-space: nowrap; line-height: 1.5; }
+.entry-lock-tag { display: inline-flex; align-items: center; font-size: 10px; font-weight: 700; color: #64748b; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 99px; padding: 1px 6px; white-space: nowrap; line-height: 1.5; }
