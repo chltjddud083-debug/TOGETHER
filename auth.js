@@ -187,6 +187,7 @@
     var u = C.data.together_users && C.data.together_users[key];
     if (u) A.recordLastSeen(true, key); /* 로그인 직후 강제 기록 (15분 가드 무시) */
     C.app.start();
+    A.checkAutoBackup();
   };
 
   A.doSignup = async function () {
@@ -286,6 +287,16 @@
     C.toast('비밀번호가 변경되었습니다.', 'success');
   };
 
+  /* 1225-98: 오너·관리자·임원이 앱을 열면 하루 1번 조용히 자동 백업 (오늘 날짜 칸이 없을 때만 · 실패해도 앱 사용 방해 없음) */
+  A.checkAutoBackup = function () {
+    try {
+      if (C.autoBackup && C.autoBackup.dailyCheck) {
+        var p = C.autoBackup.dailyCheck();
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
+  };
+
   /* 앱 부팅: 캐시로 즉시 화면 표시 후 서버 데이터는 조용히 동기화 (로딩 화면·문구 없음) */
   A.boot = async function () {
     var s = A.session();
@@ -319,6 +330,8 @@
     if (C.app && C.app.resumeDeepLink) { try { C.app.resumeDeepLink(); } catch (eDL) {} }
     /* 1223-22: 첫 데이터 렌더까지 끝난 뒤 복원 대기 중이던 스크롤 위치를 한 번 더 보정하고 저장 재개 */
     if (C.finishScrollRestore) { try { C.finishScrollRestore(); } catch (e) {} }
+    /* 1225-98: 서버 최신 데이터로 불러온 뒤 오늘 자동 백업이 없으면 조용히 1회 생성 */
+    A.checkAutoBackup();
   };
 
   /* 화면을 다시 열 때(백그라운드 → 앞으로)도 최근 접속 갱신 — 15분 가드로 중복 쓰기 생략
@@ -330,6 +343,8 @@
         if (document.visibilityState === 'visible' && A.session()) {
           A.recordLastSeen(false);
           if (C.foregroundRefresh) { try { C.foregroundRefresh(); } catch (eFR) {} }
+          /* 1225-98: 자정을 넘긴 뒤 다시 열었을 때도 그날 백업이 없으면 1회 생성 */
+          A.checkAutoBackup();
         }
       });
     }

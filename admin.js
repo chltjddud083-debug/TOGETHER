@@ -53,6 +53,10 @@
     if (v === 'history' && isAdmin && !D._historyLoaded && !D._historyLoading) {
       try { D.loadHistory(); } catch (e0) {}
     }
+    /* 1225-98: 자동 백업 목록은 작은 색인(_daily_index)만 읽어서 보여 준다 */
+    if (v === 'backup' && isAdmin && !D._autoBkLoaded && !D._autoBkLoading) {
+      try { D.loadAutoBackups(); } catch (e1) {}
+    }
   };
 
   /* ---------------- 내 정보 ---------------- */
@@ -442,9 +446,161 @@
     results.forEach(function (r) { if (r.err) throw r.err; out.data[r.p] = r.v; });
     return out;
   };
+  /* ---------------- 1225-98: 자동 백업 카드 (하루 1번 · 최근 30일 유지 · 복원) ---------------- */
+  D._autoBkData = null;
+  D._autoBkLoaded = false;
+  D._autoBkLoading = false;
+  D._autoBkError = null;
+  D.lastAutoBackupDownload = null;
+  D.lastAutoBackupRestore = null;
+  D.autoBackupCountsText = function (counts) {
+    counts = counts || {};
+    var n = function (k) { return Number(counts[k]) || 0; };
+    var mission = n('together_mission_mcheyne') + n('together_mission_prayer') + n('together_mission_piece') + n('together_mission_thanks');
+    return '부서원 ' + n('together_members') + ' · 일정 ' + n('together_events') + ' · 교제록 ' + n('together_fellowship') +
+      ' · 출석 ' + n('together_attendance') + ' · 회계 ' + n('together_accounting') + ' · 미션 ' + mission;
+  };
+  D.autoBackupKb = function (bytes) {
+    var kb = (Number(bytes) || 0) / 1024;
+    if (kb >= 100) return Math.round(kb) + ' KB';
+    return (Math.round(kb * 10) / 10) + ' KB';
+  };
+  D.autoBackupStatusText = function () {
+    if (!D._autoBkLoaded) return D._autoBkError ? '자동 백업 목록을 불러오지 못했습니다.' : '자동 백업 목록을 불러오는 중…';
+    var idx = D._autoBkData || {}, dates = Object.keys(idx).filter(function (d) { return C.isYmd(d) && idx[d]; });
+    var today = C.today(), total = 0;
+    dates.forEach(function (d) { total += Number(idx[d].sizeBytes) || 0; });
+    return (idx[today] ? '오늘(' + today + ') 자동 백업 있음' : '오늘(' + today + ') 자동 백업 없음') +
+      ' · 최근 30일 ' + dates.length + '개 · 합계 ' + D.autoBackupKb(total);
+  };
+  D.autoBackupRowsHtml = function () {
+    if (D._autoBkError) return '<div class="notice auto-bk-err" id="autoBkError">자동 백업 목록을 불러오지 못했습니다. 잠시 뒤 「↻ 새로고침」을 눌러 주세요.</div>';
+    var idx = D._autoBkData || {};
+    var dates = Object.keys(idx).filter(function (d) { return C.isYmd(d) && idx[d] && typeof idx[d] === 'object'; }).sort().reverse();
+    if (!dates.length) return '<div class="empty auto-bk-empty">저장된 자동 백업이 없습니다. 「지금 백업」을 누르면 오늘 날짜로 저장됩니다.</div>';
+    var today = C.today();
+    return dates.map(function (d) {
+      var m = idx[d];
+      return '<div class="auto-bk-row" data-date="' + C.esc(d) + '">' +
+        '<div class="auto-bk-main">' +
+          '<div class="auto-bk-date"><b>' + C.esc(d) + '</b>' + (d === today ? ' <span class="pill ok">오늘</span>' : '') + '</div>' +
+          '<div class="auto-bk-meta">' + D.autoBackupKb(m.sizeBytes) + ' · ' + C.esc(C.tsFmt(m.createdAt)) + (m.by ? ' · ' + C.esc(m.by) : '') + '</div>' +
+          '<div class="auto-bk-counts">' + C.esc(D.autoBackupCountsText(m.counts)) + '</div>' +
+        '</div>' +
+        '<div class="auto-bk-acts">' +
+          '<button type="button" class="mini-btn auto-bk-json" id="autoBkJson_' + C.esc(d) + '" data-date="' + C.esc(d) + '" onclick="TG.admin.autoBackupDownload(\'' + C.esc(d) + '\')">⬇ JSON</button>' +
+          '<button type="button" class="mini-btn danger auto-bk-restore" id="autoBkRestore_' + C.esc(d) + '" data-date="' + C.esc(d) + '" onclick="TG.admin.autoBackupRestore(\'' + C.esc(d) + '\')">♻️ 복원</button>' +
+        '</div></div>';
+    }).join('');
+  };
+  D.renderAutoBackupCard = function () {
+    var loading = !D._autoBkLoaded;
+    return '<div class="card" id="autoBackupCard">' +
+      '<div class="card-head"><div><div class="card-title">💾 자동 백업</div>' +
+      '<div class="card-sub">텍스트 데이터(JSON)만 저장 · 최근 30일 자동 유지</div></div>' +
+      '<button type="button" class="mini-btn" id="autoBkReloadBtn" onclick="TG.admin.reloadAutoBackups()">↻ 새로고침</button></div>' +
+      '<div class="auto-bk-status" id="autoBkStatus">' + C.esc(D.autoBackupStatusText()) + '</div>' +
+      '<div class="btn-row"><button type="button" class="btn primary" id="autoBkNowBtn" onclick="TG.admin.autoBackupNow()">💾 지금 백업</button></div>' +
+      '<div class="auto-bk-list" id="autoBkList">' + (loading && !D._autoBkError ? '<div class="empty auto-bk-loading">자동 백업 목록을 불러오는 중…</div>' : D.autoBackupRowsHtml()) + '</div>' +
+      '<div class="foot-note">오너·관리자·임원이 앱을 열면 하루 1번 오늘 날짜로 자동 저장됩니다 · 30일이 지난 백업은 자동으로 지워집니다 · 회원 계정·비밀번호와 교제록 단체사진은 저장하지 않습니다.</div>' +
+      '</div>';
+  };
+  D.applyAutoBackupList = function () {
+    if (!D._autoBkLoaded) return;
+    if (!(C.ui && C.ui.tab === 'admin' && C.ui.adView === 'backup')) return;
+    var list = C.$('autoBkList'), st = C.$('autoBkStatus');
+    if (list) list.innerHTML = D.autoBackupRowsHtml();
+    if (st) st.textContent = D.autoBackupStatusText();
+  };
+  D.loadAutoBackups = function (force) {
+    if (D._autoBkLoading) return D._autoBkLoading;
+    if (D._autoBkLoaded && !force) return Promise.resolve(D._autoBkData);
+    D._autoBkError = null;
+    D._autoBkLoading = (async function () {
+      try {
+        var v = await C.api(C.autoBackup.INDEX_PATH, 'GET');
+        D._autoBkData = (v && typeof v === 'object') ? v : {};
+        D._autoBkLoaded = true; D._autoBkError = null;
+      } catch (e) {
+        D._autoBkError = e; D._autoBkData = D._autoBkData || {}; D._autoBkLoaded = true;
+      } finally {
+        D._autoBkLoading = false;
+        D.applyAutoBackupList();
+      }
+      return D._autoBkData;
+    })();
+    return D._autoBkLoading;
+  };
+  D.reloadAutoBackups = function () { D._autoBkLoaded = false; D._autoBkError = null; return D.loadAutoBackups(true); };
+  D.onAutoBackupChanged = function () {
+    D._autoBkLoaded = false; D._autoBkError = null;
+    if (C.ui && C.ui.tab === 'admin' && C.ui.adView === 'backup') { try { D.loadAutoBackups(true); } catch (e) {} }
+  };
+  D.autoBackupNow = async function () {
+    if (!C.auth.isAdmin()) { C.toast('자동 백업은 오너·관리자만 저장할 수 있습니다.', 'info'); return false; }
+    var btn = C.$('autoBkNowBtn'); if (btn) btn.disabled = true;
+    try {
+      var res = await C.autoBackup.runNow();
+      if (res && res.ok) {
+        C.toast('오늘(' + res.date + ') 자동 백업을 저장했습니다.', 'success');
+        D._autoBkLoaded = false; D._autoBkError = null;
+        await D.loadAutoBackups(true);
+        return true;
+      }
+      C.toast('자동 백업을 저장하지 못했습니다.', 'error');
+      return false;
+    } finally { var b2 = C.$('autoBkNowBtn'); if (b2) b2.disabled = false; }
+  };
+  D.autoBackupDownload = async function (date) {
+    if (!C.auth.isAdmin()) { C.toast('자동 백업은 오너·관리자만 받을 수 있습니다.', 'info'); return null; }
+    if (!C.isYmd(date)) return null;
+    try {
+      var snap = await C.autoBackup.fetchSnapshot(date);
+      var text = JSON.stringify(snap, null, 2);
+      var name = 'together-auto-backup-' + date.replace(/-/g, '') + '.json';
+      try {
+        var blob = new Blob([text], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a'); a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 3000);
+      } catch (e) {}
+      D.lastAutoBackupDownload = { date: date, name: name, length: text.length };
+      C.toast('자동 백업(' + name + ')을 내려받았습니다.', 'success');
+      return snap;
+    } catch (e) {
+      C.toast('백업 파일을 만들지 못했습니다.', 'error');
+      return null;
+    }
+  };
+  /* 복원은 인앱 확인 팝업 1회 뒤에만 — 취소하면 아무것도 바꾸지 않는다 */
+  D.autoBackupRestore = function (date) {
+    if (!C.auth.isAdmin()) { C.toast('복원은 오너·관리자만 할 수 있습니다.', 'info'); return false; }
+    if (!C.isYmd(date)) return false;
+    var msg = date + ' 자동 백업으로 복원할까요? 함께 쓰는 데이터(부서원·일정·교제록·출석·회계·미션·기타)가 이 백업 내용으로 덮어써지고, 백업 뒤에 새로 적은 내용은 사라집니다. 되돌릴 수 없습니다.';
+    C.confirmBox(msg, async function () {
+      var btn = C.$('autoBkRestore_' + date); if (btn) btn.disabled = true;
+      try {
+        var r = await C.autoBackup.restore(date);
+        D.lastAutoBackupRestore = { date: date, keys: (r && r.keys) || [] };
+        C.toast(date + ' 자동 백업으로 복원했습니다.', 'success');
+        D._autoBkLoaded = false; D._autoBkError = null;
+        if (C.app && C.app.render) C.app.render();
+        await D.loadAutoBackups(true);
+        return true;
+      } catch (e) {
+        C.toast((e && e.message) || '복원하지 못했습니다.', 'error');
+        return false;
+      } finally { var b2 = C.$('autoBkRestore_' + date); if (b2) b2.disabled = false; }
+    }, { title: '♻️ 자동 백업 복원', ok: '복원', okClass: 'btn danger' });
+    return true;
+  };
+
+  /* ---------------- 백업 / 복원 ---------------- */
   D.renderBackup = function () {
     if (!C.auth.isAdmin()) return '<div class="card"><div class="empty">백업·복원은 오너/관리자만 할 수 있습니다. 🔒</div></div>';
-    return '<div class="card">' +
+    return D.renderAutoBackupCard() +
+      '<div class="card">' +
       '<div class="card-title" style="margin-bottom:6px">💾 데이터 백업 (JSON 다운로드)</div>' +
       '<div class="card-sub">함께 쓰는 모든 데이터(<code>together_*</code> 11개 경로)를 JSON 한 파일로 내려받습니다.</div>' +
       '<div class="btn-row"><button type="button" class="btn primary" id="backupBtn" onclick="TG.admin.exportBackup()">⬇️ 백업 다운로드</button></div>' +
