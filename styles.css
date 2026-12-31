@@ -2814,3 +2814,22 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .mc-today-bible.mc-tb-past .mc-chk-btn.past-read:active { background: #eef2f7; }
 .pr-rec .pr-lock-tag, span.pr-lock-tag { flex: 0 0 auto; font-size: 10px; font-weight: 700; color: #64748b; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 99px; padding: 1px 6px; white-space: nowrap; line-height: 1.5; }
 .entry-lock-tag { display: inline-flex; align-items: center; font-size: 10px; font-weight: 700; color: #64748b; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 99px; padding: 1px 6px; white-space: nowrap; line-height: 1.5; }
+
+/* ---------- 1225-98: 자동 백업 카드 (관리 › 백업·복원) ---------- */
+#autoBackupCard .card-head { align-items: flex-start; }
+.auto-bk-status { font-size: 12px; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; margin: 6px 0 2px; line-height: 1.4; }
+.auto-bk-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; min-width: 0; }
+.auto-bk-row { display: flex; align-items: center; gap: 6px; padding: 8px 9px; border: 1px solid #e2e8f0; border-radius: 9px; background: #fff; min-width: 0; }
+.auto-bk-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.auto-bk-date { font-size: 13px; color: #0f172a; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.auto-bk-meta { font-size: 11px; color: #64748b; line-height: 1.35; overflow-wrap: anywhere; }
+.auto-bk-counts { font-size: 11px; color: #475569; line-height: 1.35; overflow-wrap: anywhere; }
+.auto-bk-acts { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
+.auto-bk-acts .mini-btn { min-height: 28px; padding: 3px 7px; font-size: 11px; white-space: nowrap; }
+.auto-bk-acts .mini-btn.danger { color: #b91c1c; border-color: #fecaca; }
+.auto-bk-loading, .auto-bk-empty { padding: 10px 0; font-size: 12px; }
+.auto-bk-err { margin-top: 6px; }
+@media (max-width: 380px) {
+  .auto-bk-row { padding: 7px 7px; gap: 5px; }
+  .auto-bk-acts .mini-btn { padding: 3px 5px; font-size: 10.5px; }
+}

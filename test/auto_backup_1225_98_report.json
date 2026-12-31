@@ -1,0 +1,176 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "앱 버전 1225-98 (1225-98)"
+    },
+    {
+      "ok": true,
+      "msg": "오늘 날짜(브라우저) = 2026-12-31"
+    },
+    {
+      "ok": true,
+      "msg": "① 오너 가입·로그인 직후 오늘(2026-12-31) 자동 백업이 조용히 생성됨 (_daily + _daily_index)"
+    },
+    {
+      "ok": true,
+      "msg": "① 스냅샷 저장 형태 확인 (appVersion,by,counts,createdAt,data,date,includedKeys,sizeBytes)"
+    },
+    {
+      "ok": true,
+      "msg": "① 스냅샷에 회원 계정(together_users) 없음"
+    },
+    {
+      "ok": true,
+      "msg": "② dailyCheck → 오늘(2026-12-31) 자동 백업 1회 생성"
+    },
+    {
+      "ok": true,
+      "msg": "② 서버 쓰기는 평탄 multi-path PATCH 1건 ([{\"m\":\"PATCH\",\"p\":\"together_edit_backups\",\"keys\":[\"_daily/2026-11-30\",\"_daily_index/2026-11-30\",\"_daily/2026-12-31\",\"_daily_index/2026-12-31\"],\"body\":{\"_daily/2026-11-30\":null,\"_daily_index/2026-11-30\":null,\"_daily/2026-12-31\":{\"date\":\"2026-12-31\",\"createdAt\":1798681375029,\"by\":\"최성영\",\"appVersion\":\"1225-98\",\"sizeBytes\":1326,\"includedKeys\":[\"together_members\",\"together_events\",\"together_fellowship\",\"together_attendance\",\"together_accounting\",\"together_mission_config\",\"together_mission_mcheyne\",\"together_mission_prayer\",\"together_mission_thanks\",\"together_mission_piece\",\"together_meta\"],\"counts\":{\"together_members\":2,\"together_events\":2,\"together_fellowship\":1,\"together_attendance\":1,\"together_accounting\":1,\"together_mission_config\":1,\"together_mission_mcheyne\":1,\"together_mission_prayer\":0,\"together_mission_thanks\":1,\"together_mission_piece\":1,\"together_meta\":1},\"data\":{\"together_members\":{\"m98_a\":{\"name\":\"박은혜\",\"gender\":\"s\",\"role\":\"자매총무\",\"active\":true,\"longAbsent\":false,\"order\":1,\"district\":\"12구역\",\"phone\":\"010-1111-0003\",\"birth\":\"\",\"note\":\"\",\"duesType\":\"worker\"},\"m98_b\":{\"name\":\"최성영\",\"gender\":\"b\",\"role\":\"부서장\",\"active\":true,\"longAbsent\":false,\"order\":2,\"district\":\"32구역\",\"phone\":\"010-1111-0001\",\"birth\":\"1996-03-04\",\"note\":\"\",\"duesType\":\"worker\"}},\"together_events\":{\"_types\":[{\"id\":\"church\",\"name\":\"교회\",\"color\":\"#2563eb\",\"bg\":\"#dbeafe\"}],\"ev98\":{\"title\":\"송구영신 예배\",\"typeId\":\"church\",\"start\":\"2026-12-31\"}},\"together_fellowship\":{\"f98\":{\"date\":\"2026-12-30\",\"title\":\"연말 교제\",\"body\":\"본문 내용\",\"people\":[\"m98_a\"]}},\"together_attendance\":{\"2026-12-30\":{\"wed\":{\"m98_a\":true,\"m98_b\":\"late\"}}},\"together_accounting\":{\"a98\":{\"type\":\"income\",\"date\":\"2026-12-30\",\"title\":\"감사헌금\",\"amount\":10000}},\"together_mission_config\":{\"startDate\":\"2026-12-01\"},\"together_mission_mcheyne\":{\"u_f59d189c889ce9c89432\":{\"2026-12-31\":{\"0\":true}}},\"together_mission_prayer\":{},\"together_mission_thanks\":{\"T98\":{\"userKey\":\"u_f59d189c889ce9c89432\",\"date\":\"2026-12-30\",\"title\":\"감사 98\",\"text\":\"내용\"}},\"together_mission_piece\":{\"P98\":{\"userKey\":\"u_f59d189c889ce9c89432\",\"date\":\"2026-12-30\",\"text\":\"묵상 98\"}},\"together_meta\":{\"auto_test\":{\"x\":1}}}},\"_daily_index/2026-12-31\":{\"date\":\"2026-12-31\",\"createdAt\":1798681375029,\"by\":\"최성영\",\"appVersion\":\"1225-98\",\"sizeBytes\":1326,\"includedKeys\":[\"together_members\",\"together_events\",\"together_fellowship\",\"together_attendance\",\"together_accounting\",\"together_mission_config\",\"together_mission_mcheyne\",\"together_mission_prayer\",\"together_mission_thanks\",\"together_mission_piece\",\"together_meta\"],\"counts\":{\"together_members\":2,\"together_events\":2,\"together_fellowship\":1,\"together_attendance\":1,\"together_accounting\":1,\"together_mission_config\":1,\"together_mission_mcheyne\":1,\"together_mission_prayer\":0,\"together_mission_thanks\":1,\"together_mission_piece\":1,\"together_meta\":1}}}}])"
+    },
+    {
+      "ok": true,
+      "msg": "② PATCH 키에 오늘 생성 + 30일 초과(2026-11-30) 삭제(null) 포함"
+    },
+    {
+      "ok": true,
+      "msg": "② 30일 초과(2026-11-30) 백업 자동 삭제 (스냅샷·색인 모두)"
+    },
+    {
+      "ok": true,
+      "msg": "② 딱 30일 전(2026-12-01) 백업은 유지"
+    },
+    {
+      "ok": true,
+      "msg": "② 오늘 스냅샷 건수 — 부서원 2 · 교제록 1"
+    },
+    {
+      "ok": true,
+      "msg": "② 기존 레코드별 백업(event/ev_keep) 불변"
+    },
+    {
+      "ok": true,
+      "msg": "② data:image 단체사진은 빼고 교제록 텍스트는 보존"
+    },
+    {
+      "ok": true,
+      "msg": "② 회원 계정 제외 · 색인은 data 뺀 메타만"
+    },
+    {
+      "ok": true,
+      "msg": "② 같은 날 중복 방지 — 다시 호출/앱 재오픈에도 쓰기 0 (done · exists · 쓰기 0)"
+    },
+    {
+      "ok": true,
+      "msg": "③ 관리 › 백업·복원에 「💾 자동 백업」 카드"
+    },
+    {
+      "ok": true,
+      "msg": "③ 안내 문구 「텍스트 데이터(JSON)만 저장 · 최근 30일 자동 유지」"
+    },
+    {
+      "ok": true,
+      "msg": "③ 상태 「오늘(2026-12-31) 자동 백업 있음 · 최근 30일 2개 · 합계 1.8 KB」"
+    },
+    {
+      "ok": true,
+      "msg": "③ 최근 백업 목록 — 날짜 내림차순 (2026-12-31, 2026-12-01)"
+    },
+    {
+      "ok": true,
+      "msg": "③ 목록에 용량 KB · 주요 건수 · 오늘 배지"
+    },
+    {
+      "ok": true,
+      "msg": "③ 「💾 지금 백업」 · 「⬇ JSON」 · 「♻️ 복원」 버튼"
+    },
+    {
+      "ok": true,
+      "msg": "자동 백업 카드 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "④ 「지금 백업」 → 오늘 스냅샷을 지금 내용으로 저장"
+    },
+    {
+      "ok": true,
+      "msg": "④ 저장 토스트 · 버튼 복구"
+    },
+    {
+      "ok": true,
+      "msg": "④ 목록 갱신 유지 (2개)"
+    },
+    {
+      "ok": true,
+      "msg": "⑤ 「⬇ JSON」 → together-auto-backup-20261231.json"
+    },
+    {
+      "ok": true,
+      "msg": "⑤ 다운로드 파일 저장 확인 (together-auto-backup-20261231.json)"
+    },
+    {
+      "ok": true,
+      "msg": "⑥ 「♻️ 복원」 → 인앱 확인 팝업 1회(취소/복원) · 경고 문구 (2026-12-31 자동 백업으로 복원할까요? 함께 쓰는 데이터(부서원·일정·교제록…)"
+    },
+    {
+      "ok": true,
+      "msg": "⑥ 확인 팝업 동안 서버 쓰기 0건 · 데이터 유지"
+    },
+    {
+      "ok": true,
+      "msg": "복원 확인 팝업 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "⑥ 복원 「취소」 → 아무것도 바뀌지 않음 (쓰기 0)"
+    },
+    {
+      "ok": true,
+      "msg": "⑥ 복원 「복원」 → 백업 시점 이름(박은혜)으로 서버·화면 복원"
+    },
+    {
+      "ok": true,
+      "msg": "⑥ 복원 완료 토스트"
+    },
+    {
+      "ok": true,
+      "msg": "⑥ 복원 후에도 지금 기록의 교제록 단체사진은 유지"
+    },
+    {
+      "ok": true,
+      "msg": "⑥ 복원이 자동 백업·회원 계정은 건드리지 않음"
+    },
+    {
+      "ok": true,
+      "msg": "⑥ 복원 대상 = 함께 쓰는 데이터 11개 경로 (회원 계정 제외)"
+    },
+    {
+      "ok": true,
+      "msg": "⑥ 복원 후 백업 목록 유지 (2개)"
+    },
+    {
+      "ok": true,
+      "msg": "복원 후 화면 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "실제 Firebase 요청 0건 (0)"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/auto_backup_1225_98_390.png",
+    "test/shots/auto_backup_restore_confirm_1225_98_390.png"
+  ],
+  "realFb": [],
+  "today": "2026-12-31",
+  "summary": {
+    "passed": 40,
+    "failed": 0,
+    "total": 40
+  }
+}

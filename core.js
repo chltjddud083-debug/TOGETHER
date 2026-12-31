@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-97';
+  C.VERSION = '1225-98';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -1969,6 +1969,229 @@ window.TG = window.TG || {};
       }
     };
     return H;
+  })();
+
+  /* ---------------- 1225-98: 하루 1회 자동 백업 · 최근 30일 자동 유지 · 복원 ----------------
+     · 저장 위치: together_edit_backups/_daily/<YYYY-MM-DD> = { date, createdAt, by, appVersion, sizeBytes, includedKeys, counts, data }
+       목록용 색인: together_edit_backups/_daily_index/<YYYY-MM-DD> (data만 뺀 같은 메타 — 목록은 이것만 읽는다)
+     · 기존 레코드별 1칸 백업(together_edit_backups/<scope>/<id>)과 _daily 키로 완전히 분리 — 기존 백업 값은 절대 건드리지 않는다.
+     · 대상은 핵심 텍스트 데이터 11개 경로. together_users(로그인 해시·솔트)는 제외하고,
+       교제록 단체사진 같은 data:image 바이너리는 빼고 저장한다. 함께 쓰는 백업 경로 자기 자신도 넣지 않는다.
+     · 오너·관리자·임원(권한자)이 앱을 열 때 오늘 날짜 칸이 없으면 1회 조용히 생성, today-30d 보다 오래된 날짜 칸은 자동 삭제.
+     · 저장은 평탄한 multi-path PATCH(예: { '_daily/2026-12-31': 조각, '_daily_index/2026-12-31': 메타 })만 쓴다.
+     · together_cache(C.PATHS)에는 넣지 않고 C.api 로 직접 읽고 쓴다. 실패는 조용히 무시(앱 사용 방해 0). */
+  C.autoBackup = (function () {
+    var B = {};
+    B.PARENT = 'together_edit_backups';
+    B.PATH = 'together_edit_backups/_daily';
+    B.INDEX_PATH = 'together_edit_backups/_daily_index';
+    B.KEEP_DAYS = 30;
+    B.RETRY_GAP_MS = 60000;
+    B.INCLUDE = [
+      'together_members', 'together_events', 'together_fellowship', 'together_attendance', 'together_accounting',
+      'together_mission_config', 'together_mission_mcheyne', 'together_mission_prayer', 'together_mission_thanks',
+      'together_mission_piece', 'together_meta'
+    ];
+    B.EXCLUDE = ['together_users', 'together_edit_backups', 'together_edit_locks', 'together_change_log'];
+    B._doneDate = null;
+    B._running = null;
+    B._lastTryDate = null;
+    B._lastTryAt = 0;
+    B._index = null;
+    B.lastResult = null;
+
+    function isBlob(v) { return typeof v === 'string' && /^data:(image|application|audio|video|font)\//i.test(v); }
+    function utf8Len(str) {
+      try { if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str).length; } catch (e) {}
+      try { return unescape(encodeURIComponent(str)).length; } catch (e2) { return str.length; }
+    }
+    /* 무거운 바이너리(data:… URL) 제거 — 사진 배열처럼 전부 바이너리면 키째 뺀다 */
+    B.stripHeavy = function (v) {
+      if (isBlob(v)) return undefined;
+      if (Array.isArray(v)) {
+        var out = [], dropped = 0;
+        for (var i = 0; i < v.length; i++) {
+          var c = B.stripHeavy(v[i]);
+          if (c === undefined) dropped++; else out.push(c);
+        }
+        if (v.length > 0 && dropped === v.length) return undefined;
+        return out;
+      }
+      if (v && typeof v === 'object') {
+        var o = {};
+        for (var k in v) {
+          if (!Object.prototype.hasOwnProperty.call(v, k)) continue;
+          var cv = B.stripHeavy(v[k]);
+          if (cv !== undefined) o[k] = cv;
+        }
+        return o;
+      }
+      return v;
+    };
+    B.isDateKey = function (s) { return C.isYmd(s); };
+    B.cutoff = function (today) { return C.addDays(today, -B.KEEP_DAYS); };
+    B.isStale = function (dateKey, today) { return B.isDateKey(dateKey) && dateKey < B.cutoff(today); };
+    B.staleList = function (index, today) {
+      return Object.keys(index || {}).filter(function (d) { return B.isStale(d, today); });
+    };
+    function countOf(key, v) {
+      if (v == null) return 0;
+      if (typeof v !== 'object') return 1;
+      var keys = Object.keys(v);
+      if (key === 'together_mission_mcheyne' || key === 'together_mission_prayer') {
+        var n = 0;
+        keys.forEach(function (uk) {
+          var u = v[uk]; if (u && typeof u === 'object') n += Object.keys(u).filter(function (d) { return C.isYmd(d); }).length;
+        });
+        return n;
+      }
+      return keys.length;
+    }
+    B.build = function (date, opts) {
+      opts = opts || {};
+      date = B.isDateKey(date) ? date : C.today();
+      var me = (C.auth && C.auth.me) ? C.auth.me() : null;
+      var data = {}, includedKeys = [], counts = {};
+      B.INCLUDE.forEach(function (k) {
+        var src = (C.data && C.data[k] != null) ? C.data[k] : null;
+        var cleaned = src == null ? null : B.stripHeavy(C.clone(src));
+        if (cleaned === undefined) cleaned = null;
+        data[k] = cleaned; includedKeys.push(k); counts[k] = countOf(k, cleaned);
+      });
+      var json = '';
+      try { json = JSON.stringify(data); } catch (e) { json = ''; }
+      return {
+        date: date, createdAt: opts.createdAt || Date.now(),
+        by: opts.by != null ? opts.by : (me ? (me.name || me.id || '') : ''),
+        appVersion: C.VERSION, sizeBytes: utf8Len(json),
+        includedKeys: includedKeys, counts: counts, data: data
+      };
+    };
+    B.meta = function (snap) {
+      return {
+        date: snap.date, createdAt: snap.createdAt, by: snap.by, appVersion: snap.appVersion,
+        sizeBytes: snap.sizeBytes, includedKeys: (snap.includedKeys || []).slice(), counts: snap.counts || {}
+      };
+    };
+    function cleanupFlat(stale) {
+      var flat = {};
+      (stale || []).forEach(function (d) { flat['_daily/' + d] = null; flat['_daily_index/' + d] = null; });
+      return flat;
+    }
+    B.loadIndex = async function (force) {
+      if (!force && B._index) return B._index;
+      var v = await C.api(B.INDEX_PATH, 'GET');
+      var out = (v && typeof v === 'object') ? v : {};
+      B._index = out;
+      return out;
+    };
+    B.save = async function (snap, stale) {
+      var flat = cleanupFlat(stale);
+      flat['_daily/' + snap.date] = snap;
+      flat['_daily_index/' + snap.date] = B.meta(snap);
+      await C.api(B.PARENT, 'PATCH', flat);
+      return true;
+    };
+    B.deleteStale = async function (stale) {
+      if (!stale || !stale.length) return 0;
+      await C.api(B.PARENT, 'PATCH', cleanupFlat(stale));
+      return stale.length;
+    };
+    function nextIndex(idx, snap, stale) {
+      var nidx = {};
+      for (var k in (idx || {})) { if (!Object.prototype.hasOwnProperty.call(idx, k)) continue; if ((stale || []).indexOf(k) < 0) nidx[k] = idx[k]; }
+      if (snap) nidx[snap.date] = B.meta(snap);
+      return nidx;
+    }
+    B.notifyChanged = function () {
+      try { if (C.admin && C.admin.onAutoBackupChanged) C.admin.onAutoBackupChanged(); } catch (e) {}
+    };
+    /* 하루 1회 자동 백업 — 권한자가 앱을 열 때 호출. 절대 throw 하지 않는다. */
+    B.dailyCheck = function () {
+      try {
+        if (!(C.auth && C.auth.isOfficer && C.auth.isOfficer())) return Promise.resolve({ ok: true, skipped: 'role' });
+      } catch (e) { return Promise.resolve({ ok: true, skipped: 'role' }); }
+      var today = C.today();
+      if (!B.isDateKey(today)) return Promise.resolve({ ok: true, skipped: 'date' });
+      if (B._doneDate === today) return Promise.resolve({ ok: true, skipped: 'done', date: today });
+      if (B._running) return B._running;
+      var now = Date.now();
+      if (B._lastTryDate === today && B._lastTryAt && (now - B._lastTryAt) < B.RETRY_GAP_MS) return Promise.resolve({ ok: true, skipped: 'throttle', date: today });
+      B._lastTryDate = today; B._lastTryAt = now;
+      var pr = (async function () {
+        try {
+          var idx = await B.loadIndex(true);
+          var stale = B.staleList(idx, today);
+          if (idx[today]) {
+            if (stale.length) { await B.deleteStale(stale); B._index = nextIndex(idx, null, stale); B.notifyChanged(); }
+            B._doneDate = today;
+            return { ok: true, skipped: 'exists', date: today, cleaned: stale.length };
+          }
+          var snap = B.build(today);
+          await B.save(snap, stale);
+          B._index = nextIndex(idx, snap, stale);
+          B._doneDate = today;
+          B.notifyChanged();
+          return { ok: true, created: true, date: today, cleaned: stale.length, sizeBytes: snap.sizeBytes };
+        } catch (e) {
+          return { ok: false, date: today, error: (e && e.message) || String(e) };
+        }
+      })();
+      B._running = pr;
+      pr.then(function (res) { if (B._running === pr) B._running = null; B.lastResult = res; return res; });
+      return pr;
+    };
+    /* 수동 「지금 백업」 — 오늘 날짜 칸을 지금 데이터로 새로 쓰고 30일 초과분을 정리한다 */
+    B.runNow = async function () {
+      try {
+        if (!(C.auth && C.auth.isOfficer && C.auth.isOfficer())) return { ok: false, error: '권한 없음' };
+        var today = C.today();
+        if (!B.isDateKey(today)) return { ok: false, error: '날짜 오류' };
+        var idx = await B.loadIndex(true);
+        var stale = B.staleList(idx, today);
+        var snap = B.build(today);
+        await B.save(snap, stale);
+        B._index = nextIndex(idx, snap, stale);
+        B._doneDate = today; B._lastTryDate = today; B._lastTryAt = Date.now();
+        B.notifyChanged();
+        return { ok: true, created: true, date: today, cleaned: stale.length, sizeBytes: snap.sizeBytes, meta: B.meta(snap) };
+      } catch (e) {
+        return { ok: false, error: (e && e.message) || String(e) };
+      }
+    };
+    B.fetchSnapshot = async function (date) {
+      if (!B.isDateKey(date)) throw new Error('잘못된 날짜입니다.');
+      var v = await C.api(B.PATH + '/' + date, 'GET');
+      if (!v || typeof v !== 'object' || !v.data || typeof v.data !== 'object') throw new Error('백업 데이터를 찾을 수 없습니다.');
+      return v;
+    };
+    /* 복원 — 스냅샷에 담긴 together_* 11개 경로만 덮어쓴다(회원 계정·백업 경로는 절대 건드리지 않음).
+       사진을 뺀 백업이므로, 지금 기록에 남아 있는 교제록 단체사진은 그 레코드가 살아 있으면 유지한다. */
+    B.restoreSnapshot = async function (snap) {
+      if (!snap || !snap.data || typeof snap.data !== 'object') throw new Error('백업 데이터를 찾을 수 없습니다.');
+      var data = snap.data;
+      var keys = B.INCLUDE.filter(function (k) { return Object.prototype.hasOwnProperty.call(data, k); });
+      if (!keys.length) throw new Error('복원할 데이터가 없습니다.');
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var val = data[k] == null ? null : C.clone(data[k]);
+        if (k === 'together_fellowship' && val && typeof val === 'object') {
+          var cur = (C.data && C.data.together_fellowship) || {};
+          Object.keys(val).forEach(function (id) {
+            var rec = val[id], old = cur[id];
+            if (rec && typeof rec === 'object' && !rec.photos && old && Array.isArray(old.photos) && old.photos.length) rec.photos = C.clone(old.photos);
+          });
+        }
+        await C.db.set(k, val);
+      }
+      await C.db.load();
+      return { ok: true, date: snap.date || '', keys: keys };
+    };
+    B.restore = async function (date) {
+      var snap = await B.fetchSnapshot(date);
+      return B.restoreSnapshot(snap);
+    };
+    return B;
   })();
 
   /* ---------------- 큰 탭 안 좌우 스와이프 → 세부 탭 이동 ---------------- */
