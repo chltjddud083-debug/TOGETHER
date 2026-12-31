@@ -1103,6 +1103,40 @@
     if (M.sheetKey) M.renderSheetBody();
     C._renderedVersion = C.dataVersion;
   };
+  /* ---------------- 1225-95: 미션 데이터 서버 최신화 (옛 캐시 고착 방지) ----------------
+     부팅 때 한 번 읽은 localStorage 캐시(12/23 스냅샷 등)가 그대로 남지 않도록
+     미션 탭 진입 · 미션 시트 열기 · 주간 현황 시트 열기 · (auth) 포그라운드 복귀 때
+     together_mission_* 경로를 서버에서 다시 읽는다. GET만 하고 쓰기는 0건,
+     네트워크 실패·빈 응답이면 기존 데이터를 유지한다. */
+  M.REFRESH_MIN_GAP = 1200;
+  M.MISSION_PATHS = ['together_mission_config', 'together_mission_piece', 'together_mission_mcheyne', 'together_mission_thanks', 'together_mission_prayer'];
+  M.PATH_BY_SHEET = {
+    piece: ['together_mission_piece', 'together_mission_config'],
+    thanks: ['together_mission_thanks', 'together_mission_config'],
+    prayer: ['together_mission_prayer', 'together_mission_config', 'together_meta'],
+    mcheyne: ['together_mission_mcheyne', 'together_mission_config'],
+    weekly: ['together_mission_config', 'together_mission_piece', 'together_mission_mcheyne', 'together_mission_thanks', 'together_mission_prayer']
+  };
+  M.refreshFromServer = function (kind, minGap, force) {
+    if (!C.db || !C.db.refresh) return Promise.resolve(null);
+    var known = !!(kind && M.PATH_BY_SHEET[kind]);
+    var paths = known ? M.PATH_BY_SHEET[kind] : M.MISSION_PATHS;
+    var key = 'mission:' + (known ? kind : 'all');
+    return C.db.refresh(key, paths, { minGap: minGap != null ? minGap : M.REFRESH_MIN_GAP, force: !!force });
+  };
+  /* 서버 재동기화로 데이터가 바뀌었을 때: 미션 탭·열린 시트를 조용히 다시 그린다 */
+  M.onServerUpdate = function (paths) {
+    var dirty = false;
+    try { dirty = !!(M.sheetDirty && M.sheetDirty()); } catch (e) {}
+    if (C.ui && C.ui.tab === 'mission') {
+      var root = C.$('app');
+      if (root) M.render(root);
+      if (M.sheetKey && !dirty) M.renderSheetBody();
+      C._renderedVersion = C.dataVersion;
+      return;
+    }
+    if (M.sheetKey && !dirty) M.renderSheetBody();
+  };
   /* — 조각말씀 / 감사일기 저장·수정·삭제 ---------------- */
   M.canEditEntry = function (e) {
     var me = C.auth.me(); if (!me || !e) return false;
@@ -1644,6 +1678,8 @@
       if (s.running) { M.startTicker(); M.prTick(); }
     }
     C._renderedVersion = C.dataVersion;
+    /* 1225-95: 미션 탭에 들어올 때마다(최소 4초 간격) 서버 최신값으로 갱신 */
+    try { M.refreshFromServer('', 4000); } catch (eRF) {}
   };
 
   /* ---------------- 미션 팝업 시트 ---------------- */
@@ -1713,7 +1749,7 @@
       '<div class="ws-foot"><button type="button" class="btn primary" id="weeklyGoAllBtn" onclick="TG.missions.viewAllFromWeekly()">전체 정산 보기 →</button></div>';
   };
   M.openWeeklyStatusSheet = function () {
-    if (M.sheetKey === 'weekly' && C.$('missionSheet')) { M.renderSheetBody(); return; }
+    if (M.sheetKey === 'weekly' && C.$('missionSheet')) { M.renderSheetBody(); try { M.refreshFromServer('weekly', 0, true); } catch (eRF) {} return; }
     if (M.sheetKey) M.closeMission(true);
     var me = C.auth.me(); if (!me) return;
     M.sheetKey = 'weekly';
@@ -1729,6 +1765,8 @@
     M.renderSheetBody();
     if (C.saveOpenSheet) C.saveOpenSheet({ kind: 'mission', key: 'weekly' });
     C.pushLayer({ id: 'mission:weekly', close: function () { M.closeMission(true); } });
+    /* 1225-95: 주간 현황 시트도 열 때 미션 데이터를 서버 최신값으로 */
+    try { M.refreshFromServer('weekly', 0, true); } catch (eRF) {}
   };
   M.viewAllFromWeekly = function () {
     if (M.sheetKey) M.closeMission(true);
@@ -1992,6 +2030,8 @@
       askClose: function () { M.showSheetConfirm(); },
       close: function () { M.closeMission(true); }
     });
+    /* 1225-95: 시트를 열 때 해당 미션 경로를 서버 최신값으로 갱신 — 바뀌면 목록·현황을 바로 다시 그린다 (열기는 명시적 동작이라 스로틀 무시) */
+    try { M.refreshFromServer(k, 0, true); } catch (eRF) {}
   };
 
   /* 저장 안 된 입력이 있는지 (조각말씀·감사일기 작성/수정 중) */

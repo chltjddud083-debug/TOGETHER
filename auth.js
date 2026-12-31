@@ -321,11 +321,24 @@
     if (C.finishScrollRestore) { try { C.finishScrollRestore(); } catch (e) {} }
   };
 
-  /* 화면을 다시 열 때(백그라운드 → 앞으로)도 최근 접속 갱신 — 15분 가드로 중복 쓰기 생략 */
+  /* 화면을 다시 열 때(백그라운드 → 앞으로)도 최근 접속 갱신 — 15분 가드로 중복 쓰기 생략
+     1225-95: 포그라운드 복귀·페이지 복원(pageshow)·네트워크 복구(online) 시 서버 데이터를 다시 읽어
+     옛 localStorage 캐시(예: 12/23 스냅샷)가 고착되지 않게 한다 (GET만·조용히·실패 시 기존 데이터 유지) */
   try {
     if (typeof document !== 'undefined' && document.addEventListener) {
       document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible' && A.session()) A.recordLastSeen(false);
+        if (document.visibilityState === 'visible' && A.session()) {
+          A.recordLastSeen(false);
+          if (C.foregroundRefresh) { try { C.foregroundRefresh(); } catch (eFR) {} }
+        }
+      });
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('pageshow', function (ev) {
+        if (A.session() && C.foregroundRefresh) { try { C.foregroundRefresh(); } catch (ePS) {} }
+      });
+      window.addEventListener('online', function () {
+        if (A.session() && C.foregroundRefresh) { try { C.foregroundRefresh(); } catch (eON) {} }
       });
     }
   } catch (e) {}
