@@ -2689,6 +2689,30 @@
           : '<button type="button" class="mini-btn danger pr-cancel" data-pk="' + C.esc(k) + '" data-date="' + date + '" onclick="TG.missions.cancelPrayer(\'' + date + '\',\'' + C.esc(k) + '\')">취소</button>') + '</div>';
     };
     var todayHtml = todayKeys.length ? todayKeys.map(function (k) { return recRow(today, k, todayPr[k], false); }).join('') : '<div class="pr-empty muted small">아직 없음</div>';
+    /* 1225-99: 기도 기록 전체 누적 — 오늘 완료 / 이번 주 완료(맨 위 살짝 구분) / 지난 기록(주별 묶음으로 아래 계속 나열) */
+    var mdShort = function (ymd) { return String(ymd || '').slice(5, 7) + '/' + String(ymd || '').slice(8, 10); };
+    var groupByDate = function (recs) {
+      var groups = [], gmap = {};
+      recs.forEach(function (x) {
+        var g = gmap[x.date];
+        if (!g) { g = gmap[x.date] = { date: x.date, rows: [], totalSec: 0 }; groups.push(g); }
+        g.rows.push(x);
+        var rs = M.prayerRecSec(x.rec);
+        if (x.date === today && x.key === prState.recKey && prSec > rs) rs = Math.min(M.MAX_SEC, prSec);
+        g.totalSec += rs;
+      });
+      groups.sort(function (a, b) { return b.date.localeCompare(a.date); });
+      return groups;
+    };
+    var dayGroupsHtml = function (groups) {
+      return groups.map(function (g) {
+        return '<div class="pr-group" data-date="' + g.date + '">' +
+          '<div class="pr-group-head"><span class="pr-group-date">' + C.esc(C.fmtShort(g.date)) + '</span>' +
+          '<span class="pr-group-sum">합계 ' + C.esc(M.fmtPrayerDuration(g.totalSec)) + (g.rows.length > 1 ? ' · ' + g.rows.length + '회' : '') + '</span></div>' +
+          g.rows.map(function (x) { return recRow(x.date, x.key, x.rec, true); }).join('') +
+        '</div>';
+      }).join('');
+    };
     var wkStart = C.weekStart(today), wkRecs = [];
     C.rangeDays(wkStart, today).forEach(function (d) {
       var day = myPrayer[d] || {};
@@ -2696,23 +2720,47 @@
     });
     wkRecs.sort(function (a, b) { return b.date.localeCompare(a.date) || ((b.rec.completedAt || 0) - (a.rec.completedAt || 0)); });
     /* 1225-89: 이번 주 완료는 날짜별로 묶어 — 최신 날짜가 위, 날짜 소제목(12/30 (수)) + 그날 합계 */
-    var wkGroups = [], wkGroupMap = {};
-    wkRecs.forEach(function (x) {
-      var g = wkGroupMap[x.date];
-      if (!g) { g = wkGroupMap[x.date] = { date: x.date, rows: [], totalSec: 0 }; wkGroups.push(g); }
-      g.rows.push(x);
-      var rs = M.prayerRecSec(x.rec);
-      if (x.date === today && x.key === prState.recKey && prSec > rs) rs = Math.min(M.MAX_SEC, prSec);
-      g.totalSec += rs;
+    var wkGroups = groupByDate(wkRecs);
+    var wkTotalSec = 0;
+    wkGroups.forEach(function (g) { wkTotalSec += g.totalSec; });
+    var weekHtml = wkGroups.length ? dayGroupsHtml(wkGroups) : '<div class="pr-empty muted small">아직 없음</div>';
+    /* 1225-99: 지난 기록 — 이번 주 월요일 이전의 모든 날짜(C.isYmd)를 버리지 않고 주(월~일)별로 묶어 최신 주·최신 날짜부터 계속 나열.
+       주가 바뀌면(C.weekStart(today) 자동 갱신) 지난 주가 이 구역 맨 위로 내려온다. 과거 기록은 조회만(🔒) — 잠금·확인 팝업 규칙 불변 */
+    var pastWeeks = [], pwMap = {};
+    Object.keys(myPrayer).filter(function (d) { return C.isYmd(d) && d < wkStart; }).sort(function (a, b) { return b.localeCompare(a); }).forEach(function (d) {
+      var day = myPrayer[d] || {};
+      var keys = Object.keys(day).filter(function (k) { return !!day[k]; });
+      if (!keys.length) return;
+      var wk = C.weekStart(d), pw = pwMap[wk];
+      if (!pw) { pw = pwMap[wk] = { wk: wk, recs: [], count: 0, totalSec: 0 }; pastWeeks.push(pw); }
+      keys.sort(function (a, b) { return ((day[b].completedAt || 0) - (day[a].completedAt || 0)); }).forEach(function (k) {
+        pw.recs.push({ date: d, key: k, rec: day[k] });
+        pw.count++;
+        pw.totalSec += M.prayerRecSec(day[k]);
+      });
     });
-    wkGroups.sort(function (a, b) { return b.date.localeCompare(a.date); });
-    var weekHtml = wkGroups.length ? wkGroups.map(function (g) {
-      return '<div class="pr-group" data-date="' + g.date + '">' +
-        '<div class="pr-group-head"><span class="pr-group-date">' + C.esc(C.fmtShort(g.date)) + '</span>' +
-        '<span class="pr-group-sum">합계 ' + C.esc(M.fmtPrayerDuration(g.totalSec)) + (g.rows.length > 1 ? ' · ' + g.rows.length + '회' : '') + '</span></div>' +
-        g.rows.map(function (x) { return recRow(x.date, x.key, x.rec, true); }).join('') +
+    pastWeeks.sort(function (a, b) { return b.wk.localeCompare(a.wk); });
+    var pastTotalCount = 0, pastTotalSec = 0;
+    pastWeeks.forEach(function (pw) { pastTotalCount += pw.count; pastTotalSec += pw.totalSec; });
+    var prevWkStart = C.addDays(wkStart, -7);
+    var todayYear = String(today).slice(0, 4);
+    var pastHtml = pastWeeks.map(function (pw) {
+      var ws = pw.wk, we = C.addDays(ws, 6);
+      var range = mdShort(ws) + ' ~ ' + mdShort(we);
+      var yrPrefix = (pw.wk !== prevWkStart && String(ws).slice(0, 4) !== todayYear) ? String(ws).slice(0, 4) + '. ' : '';
+      var tag = pw.wk === prevWkStart ? '<span class="pr-week-tag">지난 주</span> ' : '';
+      return '<div class="pr-week" data-week="' + ws + '">' +
+        '<div class="pr-week-head"><span class="pr-week-label">' + tag + C.esc(yrPrefix + range) + '</span>' +
+        '<span class="pr-week-sum">' + pw.count + '회 · 합계 ' + C.esc(M.fmtPrayerDuration(pw.totalSec)) + '</span></div>' +
+        '<div class="pr-week-body">' + dayGroupsHtml(groupByDate(pw.recs)) + '</div>' +
       '</div>';
-    }).join('') : '<div class="pr-empty muted small">아직 없음</div>';
+    }).join('');
+    var pastLogHtml = pastWeeks.length
+      ? '<div class="prayer-log prayer-log-past" id="prayerPastLog">' +
+          '<div class="sub-title pr-head pr-head-past"><span class="pr-head-main"><span class="pr-week-badge pr-badge-past">지난 기록</span> 전체 ' + pastTotalCount + '회 · 합계 ' + C.esc(M.fmtPrayerDuration(pastTotalSec)) + '</span></div>' +
+          '<div class="pr-list pr-list-past">' + pastHtml + '</div>' +
+        '</div>'
+      : '';
     var yr = today.slice(0, 4);
     var ys = M.prayerYearStatsLive(me);
     var wkAccepted = M.acceptedDays('prayer', me.key, wkStart, today);
@@ -2736,7 +2784,8 @@
       yearCard +
       '<div class="foot-note">00:00부터 올라가는 스톱워치예요 · 10분(600초)이 되면 완료 기록이 1회 자동 저장되고 타이머는 멈추지 않고 계속 올라가요 · 그만할 때 <b>일시정지</b>를 누르세요 · 10분이 되면 진동으로 1번만 알려 드리고, 계속 기도한 시간도 모두 누적돼요 · 오늘 누적 시간은 하루 동안 이어지고 앱을 끄지 않는 한 날짜가 바뀌어도 계속 이어져요 · 완료 기록은 <b>취소</b>로 되돌릴 수 있어요</div>' +
       '<div class="prayer-log" id="prayerTodayLog"><div class="sub-title">오늘 완료 ' + todayKeys.length + '회' + (todayKeys.length > 1 ? ' · 인정 1회' : '') + '</div><div class="pr-list pr-list-today">' + todayHtml + '</div></div>' +
-      '<div class="prayer-log" id="prayerWeekLog"><div class="sub-title">이번 주 완료 ' + wkRecs.length + '회' + (wkRecs.length > wkAccepted ? ' · 인정 ' + wkAccepted + '회' : '') + '</div><div class="pr-list pr-list-week">' + weekHtml + '</div></div>';
+      '<div class="prayer-log prayer-log-week" id="prayerWeekLog"><div class="sub-title pr-head pr-head-week"><span class="pr-head-main"><span class="pr-week-badge">이번 주</span> 완료 ' + wkRecs.length + '회' + (wkRecs.length > wkAccepted ? ' · 인정 ' + wkAccepted + '회' : '') + '</span>' + (wkRecs.length ? '<span class="pr-head-sum">합계 ' + C.esc(M.fmtPrayerDuration(wkTotalSec)) + '</span>' : '') + '</div><div class="pr-list pr-list-week">' + weekHtml + '</div></div>' +
+      pastLogHtml;
   };
   /* 기도 완료 기록 취소 (본인 기록 또는 오너) */
   M.cancelPrayer = function (date, pk, ukey) {
