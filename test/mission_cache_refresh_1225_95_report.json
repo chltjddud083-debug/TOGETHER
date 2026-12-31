@@ -1,0 +1,86 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "앱 버전 1225-95 (1225-95)"
+    },
+    {
+      "ok": true,
+      "msg": "① 서버 1건일 때 시트 1건 (현재 1건)"
+    },
+    {
+      "ok": true,
+      "msg": "② 서버만 3건, 앱 메모리는 아직 1건 (옛 캐시 상태 재현)"
+    },
+    {
+      "ok": true,
+      "msg": "③ 시트 열기 → 3건·목록 3개 표시 (3건 / 3)"
+    },
+    {
+      "ok": true,
+      "msg": "③ 12/30 글 2건(내 글·다른 계정 글) 모두 표시"
+    },
+    {
+      "ok": true,
+      "msg": "③ 다른 계정 작성자(김임원) 표시"
+    },
+    {
+      "ok": true,
+      "msg": "③ 앱 메모리 데이터도 3건으로 교체"
+    },
+    {
+      "ok": true,
+      "msg": "③ 재동기화 중 서버 쓰기 0건 (0)"
+    },
+    {
+      "ok": true,
+      "msg": "③ together_mission_piece GET 호출됨"
+    },
+    {
+      "ok": true,
+      "msg": "조각말씀 시트(3건) 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "④ 포그라운드 복귀 → thanks 최신 1건 (1)"
+    },
+    {
+      "ok": true,
+      "msg": "④ 복귀 → mcheyne 최신값 반영 ([true,true,false,false])"
+    },
+    {
+      "ok": true,
+      "msg": "④ 복귀 → prayer 최신값 반영 (1)"
+    },
+    {
+      "ok": true,
+      "msg": "④ 복귀 → piece 4건 반영 (4)"
+    },
+    {
+      "ok": true,
+      "msg": "복귀 후 미션 탭 가로 넘침 없음 (390 ≤ 390)"
+    },
+    {
+      "ok": true,
+      "msg": "⑤ 네트워크 실패 중 시트 열어도 기존 4건 유지 (4건 / 4)"
+    },
+    {
+      "ok": true,
+      "msg": "콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "실제 Firebase 요청 0건 (0)"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/piece_refresh_1225_95_390.png"
+  ],
+  "realFb": [],
+  "summary": {
+    "passed": 18,
+    "failed": 0,
+    "total": 18
+  }
+}

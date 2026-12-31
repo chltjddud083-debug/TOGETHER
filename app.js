@@ -68,6 +68,7 @@
     }
     if (C.markSessionAlive) C.markSessionAlive();
     if (!C.ui.tab) C.ui.tab = 'home';
+    G._started = true; /* 1225-95: 부팅 완료 표시 — 서버 재동기화 알림이 화면을 다시 그릴 수 있게 */
     G.render();
     G.animateView();
     if (C.resetGuard) C.resetGuard();
@@ -424,6 +425,8 @@
     else if (tab === 'admin') C.admin.render(root);
     else C.home.render(root);
     C._renderedVersion = C.dataVersion;
+    /* 1225-95: 홈(미션 진행률·주간 현황)도 들어올 때마다 서버 최신값으로 갱신 (최소 4초 간격) */
+    if (tab === 'home' && C.missions && C.missions.refreshFromServer) { try { C.missions.refreshFromServer('', 4000); } catch (eRF) {} }
   };
 
   /* 서버 동기화 후 조용한 재렌더 — 입력 중이거나 모달이 열려 있으면 건드리지 않음 */

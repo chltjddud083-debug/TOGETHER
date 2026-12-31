@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-94';
+  C.VERSION = '1225-95';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -14,6 +14,9 @@ window.TG = window.TG || {};
   C.data = {};
   C.ui = { tab: 'home', fellowshipType: 'events', mView: 'mine', aView: 'check', accView: 'ledger' };
   C.dataLoaded = false;
+  C._pendingWrites = 0; /* 1225-95: 서버 쓰기 요청 진행 중 카운트 — 재동기화(GET)가 낙관적 쓰기를 덮지 않게 */
+  C._localSeq = 0;
+  C._topLocalSeq = {};
 
   /* ---------------- 기본 유틸 ---------------- */
   C.esc = function (s) {
@@ -1248,6 +1251,9 @@ window.TG = window.TG || {};
   C.applyLocal = function (sub, method, val, key) {
     var segs = String(sub).split('/').filter(Boolean), top = segs[0];
     if (C.PATHS.indexOf(top) < 0) return;
+    /* 1225-95: 로컬 변경 순번 — 이 시점 이전에 시작된 서버 GET 응답이 로컬 변경을 덮지 않게 */
+    C._localSeq = (C._localSeq || 0) + 1;
+    C._topLocalSeq[top] = C._localSeq;
     if (top === 'together_mission_config') {
       if (method === 'PUT') {
         if (segs.length === 1) { TG.data[top] = val == null ? null : C.clone(val); saveCache(); return; }
@@ -1386,7 +1392,10 @@ window.TG = window.TG || {};
     if (method === 'DEL') req = C.api(sub, 'DELETE');
     else if (method === 'POST') req = C.api(sub, 'POST', val);
     else req = C.api(sub, method, val);
+    C._pendingWrites = (C._pendingWrites || 0) + 1;
+    function writeDone() { C._pendingWrites = Math.max(0, (C._pendingWrites || 1) - 1); }
     return req.then(function (res) {
+      writeDone();
       if (method === 'POST') {
         var key = (res && res.name) || tempKey;
         if (key !== tempKey) {
@@ -1398,38 +1407,143 @@ window.TG = window.TG || {};
       }
       return undefined;
     }, function (e) {
+      writeDone();
       if (method === 'POST') { removeLocalKey(sub, tempKey); saveCache(); C._notifyData(sub); }
       else if (snap) C._restorePath(snap);
       C._dbFail(e);
       throw e;
     });
   };
+  /* ---------------- 1225-95: 서버 재동기화 (옛 캐시 고착 버그 근본 수정) ----------------
+     · 이 앱은 서버 데이터(together_mission_* 포함)를 부팅 때 C.db.load()로 한 번만 읽었다.
+       앱을 오래 켜 둔 PWA(백그라운드 → 포그라운드 복귀), 미션 탭·시트 열기, 네트워크 복구 때는 다시 읽지 않아
+       12/23 스냅샷 같은 옛 localStorage 캐시가 그대로 남아 다른 사람 글·미션 성공 횟수가 사라져 보였다.
+     · C.db.refresh(key, paths) 는 C.api GET(cache:'no-store')으로 서버 최신값을 다시 읽어 바뀐 경로만 교체·캐시 갱신 후
+       화면에 조용히 반영한다. 같은 경로의 동시 GET 은 합치고(_inflight), 같은 채널은 minGap 안에 반복 요청하지 않는다.
+     · 네트워크 실패·빈 응답(null)이면 기존 데이터를 그대로 유지한다(화면이 비거나 되돌아가지 않음).
+     · 서버 쓰기(PUT/PATCH/POST/DELETE)는 전혀 하지 않는다 — GET 만 한다. */
+  function fetchPath(p) {
+    if (C.db._inflight[p]) return C.db._inflight[p];
+    var pr = C.api(p, 'GET').then(function (v) { return { p: p, v: v, ok: true }; }, function (e) { return { p: p, e: e, ok: false }; });
+    C.db._inflight[p] = pr;
+    pr.then(function () { if (C.db._inflight[p] === pr) delete C.db._inflight[p]; });
+    return pr;
+  }
   C.db = {
     get: function (sub) { return C.api(sub, 'GET'); },
     set: function (sub, val) { return C._dbWrite('PUT', sub, val); },
     patch: function (sub, val) { return C._dbWrite('PATCH', sub, val); },
     del: function (sub) { return C._dbWrite('DEL', sub); },
     post: function (sub, val) { return C._dbWrite('POST', sub, val); },
-    load: async function () {
-      var cache = C.applyCache();
-      // 캐시 먼저 반영 (즉시 표시용)
-      var results = await Promise.all(C.PATHS.map(function (p) {
-        return C.api(p, 'GET').then(function (v) { return { p: p, v: v, ok: true }; }, function (e) { return { p: p, e: e, ok: false }; });
-      }));
-      var anyOk = false, firstErr = null;
+    load: async function (paths, opts) {
+      opts = opts || {};
+      var list = (Array.isArray(paths) && paths.length) ? paths : C.PATHS;
+      var cache = C.lsGet('together_cache', {}) || {};
+      // 첫 로딩이면 캐시를 먼저 메모리로 복원 (즉시 표시용) — 이후 재동기화는 메모리의 최신값을 건드리지 않는다
+      if (!C.dataLoaded && !opts.noApplyCache) { try { cache = C.applyCache() || cache; } catch (eAC) {} }
+      var startLocalSeq = C._localSeq || 0;
+      var results = await Promise.all(list.map(fetchPath));
+      var anyOk = false, firstErr = null, changed = false, changedPaths = [];
       results.forEach(function (r) {
         if (r.ok) {
           anyOk = true;
-          if (r.p === 'together_mission_config') C.data[r.p] = r.v;
-          else C.data[r.p] = r.v && typeof r.v === 'object' ? r.v : {};
+          /* 1225-95: GET 중에 생긴 로컬 쓰기(낙관적 반영)가 있으면 그 경로는 서버 응답으로 덮지 않는다 */
+          if ((C._topLocalSeq[r.p] || 0) > startLocalSeq || (C._pendingWrites || 0) > 0) {
+            r.skipped = true; C.db._lastPathSync[r.p] = Date.now(); return;
+          }
+          var cur = C.data[r.p], nv;
+          if (r.p === 'together_mission_config') {
+            nv = (r.v === undefined) ? null : r.v;
+            if (nv == null && cur != null) nv = cur; // 빈 응답(null)이면 기존 값 유지
+          } else if (r.v == null) {
+            // 1225-95: 서버가 빈 응답(null)을 준 경우 이미 갖고 있는 데이터가 있으면 유지
+            nv = (cur && typeof cur === 'object' && Object.keys(cur).length > 0) ? cur : {};
+          } else {
+            nv = (typeof r.v === 'object') ? r.v : {};
+          }
+          if (JSON.stringify(cur) !== JSON.stringify(nv)) {
+            C.data[r.p] = nv; changed = true;
+            if (changedPaths.indexOf(r.p) < 0) changedPaths.push(r.p);
+          }
           cache[r.p] = C.data[r.p];
-        } else if (!firstErr) firstErr = r.e;
+          C.db._lastPathSync[r.p] = Date.now();
+        } else {
+          // 1225-95: 네트워크 실패 등이면 기존 메모리 값 유지 (없을 때만 캐시 폴백)
+          if (C.data[r.p] === undefined && cache[r.p] !== undefined) C.data[r.p] = cache[r.p];
+          if (!firstErr) firstErr = r.e;
+        }
       });
-      C.dataLoaded = anyOk;
-      if (anyOk) C.lsSet('together_cache', cache);
-      if (firstErr) C.handleDbError(firstErr); else C.hideBanner();
+      if (anyOk) { C.dataLoaded = true; C.lsSet('together_cache', cache); }
+      C.db._lastLoadAt = Date.now();
+      if (opts.silent !== true) { if (firstErr) C.handleDbError(firstErr); else C.hideBanner(); }
+      if (changed) {
+        C.dataVersion++;
+        if (opts.notify !== false) C._serverSyncNotify(changedPaths);
+      }
       return results;
+    },
+    /* 채널(key) 단위 재동기화 — 실패·빈 응답은 조용히 무시하고 기존 데이터 유지, 쓰기 0 */
+    refresh: function (key, paths, opts) {
+      opts = opts || {};
+      key = key || 'all';
+      var list = (Array.isArray(paths) && paths.length) ? paths : C.PATHS;
+      var gap = (opts.minGap != null) ? opts.minGap : C.db.REFRESH_MIN_GAP;
+      if (C.db._refreshes[key]) return C.db._refreshes[key];
+      var now = Date.now();
+      if (!opts.force && C.db._lastRefresh[key] && (now - C.db._lastRefresh[key]) < gap) {
+        return Promise.resolve({ ok: true, skipped: true, results: [] });
+      }
+      if ((C._pendingWrites || 0) > 0) {
+        // 저장 요청이 끝난 뒤에 다시 시도 (낙관적 쓰기를 옛 서버값으로 덮지 않게)
+        return new Promise(function (res) {
+          var tries = 0;
+          var t = setInterval(function () {
+            if ((C._pendingWrites || 0) <= 0 || ++tries > 60) {
+              clearInterval(t);
+              res(C.db.refresh(key, paths, { force: true, minGap: 0 }));
+            }
+          }, 50);
+        });
+      }
+      C.db._lastRefresh[key] = now;
+      var pr = C.db.load(list, { silent: true, noApplyCache: true }).then(function (results) {
+        delete C.db._refreshes[key];
+        var okAny = !!(results && results.some(function (r) { return r.ok; }));
+        var anySkipped = !!(results && results.some(function (r) { return r.skipped; }));
+        if (okAny) C.db._lastRefresh[key] = anySkipped ? 0 : Date.now();
+        return { ok: okAny, results: results || [] };
+      }, function (e) {
+        delete C.db._refreshes[key];
+        return { ok: false, error: e, results: [] };
+      });
+      C.db._refreshes[key] = pr;
+      return pr;
     }
+  };
+  C.db._inflight = {};
+  C.db._refreshes = {};
+  C.db._lastRefresh = {};
+  C.db._lastPathSync = {};
+  C.db._lastLoadAt = 0;
+  C.db.REFRESH_MIN_GAP = 1000;
+  /* 서버에서 데이터가 실제로 바뀌었을 때 현재 화면을 조용히 다시 그린다 (입력 중·모달 열림 보호) */
+  C._serverSyncNotify = function (paths) {
+    if (!(C.auth && C.auth.me && C.auth.me())) return;
+    if (!(C.app && C.app._started)) return;
+    try {
+      if (C.missions && C.missions.onServerUpdate) {
+        C.missions.onServerUpdate(paths || []);
+        if (C.ui && C.ui.tab === 'mission') return;
+      }
+    } catch (e) {}
+    try { if (C.app && C.app.refresh) C.app.refresh(); } catch (e) {}
+  };
+  /* 1225-95: 앱 포그라운드 복귀·네트워크 복구 시 전체 서버 데이터를 최신으로 (GET만) */
+  C.foregroundRefresh = function (force) {
+    try { if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return Promise.resolve(null); } catch (e) {}
+    if (!(C.auth && C.auth.me && C.auth.me())) return Promise.resolve(null);
+    if (!C.db || !C.db.refresh) return Promise.resolve(null);
+    return C.db.refresh('all', C.PATHS, { minGap: force ? 0 : 2500 });
   };
   /* ---------------- 1225-73: 수정 잠금 · updatedAt 충돌 감지 · 저장 전 1칸 백업 ----------------
      · together_edit_locks/<scope>/<id> = { by, byKey, at }  (하트비트 30초 · TTL 2분)
