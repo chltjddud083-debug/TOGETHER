@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-101';
+  C.VERSION = '1225-102';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -1168,9 +1168,13 @@ window.TG = window.TG || {};
   C.roleBadge = function (r) { return '<span class="badge role-' + C.esc(r) + '">' + (C.ROLE_ICON[r] || '') + ' ' + C.esc(C.roleName(r)) + '</span>'; };
 
   /* ---------------- Firebase REST ---------------- */
-  C.api = async function (path, method, body) {
+  C.api = async function (path, method, body, extraOpt) {
     var url = C.FB + '/' + path + '.json';
     var opt = { method: method || 'GET', cache: 'no-store' };
+    /* 1225-102: 호출자가 keepalive 등 fetch 옵션을 덧붙일 수 있다 (백그라운드 전환 시 기도 기록 동기화) */
+    if (extraOpt && typeof extraOpt === 'object') {
+      for (var xk in extraOpt) { if (Object.prototype.hasOwnProperty.call(extraOpt, xk) && xk !== 'method' && xk !== 'body' && xk !== 'headers') opt[xk] = extraOpt[xk]; }
+    }
     if (body !== undefined && method !== 'GET' && method !== 'DELETE') {
       opt.headers = { 'Content-Type': 'application/json' };
       opt.body = JSON.stringify(body);
@@ -1482,6 +1486,10 @@ window.TG = window.TG || {};
             nv = (cur && typeof cur === 'object' && Object.keys(cur).length > 0) ? cur : {};
           } else {
             nv = (typeof r.v === 'object') ? r.v : {};
+          }
+          /* 1225-102: 아직 전송 안 된 기도 오프라인 대기 큐(임시 기록·미반영 시간)를 서버 응답으로 덮지 않게 합친다 */
+          if (r.p === 'together_mission_prayer' && C.missions && C.missions.prMergeServerData) {
+            try { nv = C.missions.prMergeServerData(nv); } catch (ePrayerMerge) {}
           }
           if (JSON.stringify(cur) !== JSON.stringify(nv)) {
             C.data[r.p] = nv; changed = true;

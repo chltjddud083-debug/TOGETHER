@@ -188,6 +188,8 @@
     if (u) A.recordLastSeen(true, key); /* 로그인 직후 강제 기록 (15분 가드 무시) */
     C.app.start();
     A.checkAutoBackup();
+    /* 1225-102: 로그인 완료 직후 오프라인 기도 대기 큐·밀린 자정 마무리를 자동 재전송 */
+    try { if (C.missions && C.missions.prOnLogin) C.missions.prOnLogin(); } catch (eQ) {}
   };
 
   A.doSignup = async function () {
@@ -332,6 +334,8 @@
     if (C.finishScrollRestore) { try { C.finishScrollRestore(); } catch (e) {} }
     /* 1225-98: 서버 최신 데이터로 불러온 뒤 오늘 자동 백업이 없으면 조용히 1회 생성 */
     A.checkAutoBackup();
+    /* 1225-102: 앱 재진입(boot) 직후에도 오프라인 기도 대기 큐·밀린 자정 마무리를 자동 재전송 */
+    try { if (C.missions && C.missions.prOnLogin) C.missions.prOnLogin(); } catch (eQ) {}
   };
 
   /* 화면을 다시 열 때(백그라운드 → 앞으로)도 최근 접속 갱신 — 15분 가드로 중복 쓰기 생략
