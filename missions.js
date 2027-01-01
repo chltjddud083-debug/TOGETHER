@@ -187,14 +187,24 @@
      - 운영 DB 의 together_mission_config/mcheynePeriod 키는 삭제하지 않고 코드에서 완전히 무시한다(과거 기록도 그대로).
      activeRange 는 그래프/요약(bibleStats·mcProgress)의 표시 집계 범위로만 쓴다.
      DB(together_mission_mcheyne)·일별 미션 완료 판정·벌금 계산에는 아무 영향 없음. */
-  M.activeRange = function (ukey) {
+  /* 1225-105: year 인자(2026 숫자/문자열 또는 'YYYY-MM-DD')를 주면 그 해 1/1~12/31, 생략하면 오늘(C.today())의 연도.
+     성경읽기 시트처럼 날짜를 돌려 보는 화면은 선택한 날짜의 연도를 넘겨 그 해 그래프를 본다. */
+  M._yearOf = function (year) {
+    if (year !== undefined && year !== null && year !== '') {
+      var s = String(year).trim();
+      if (/^\d{4}$/.test(s)) return s;
+      if (validYmd(s.slice(0, 10))) return s.slice(0, 4);
+    }
     var t = String(C.today() || '');
-    var y = validYmd(t) ? t.slice(0, 4) : String(new Date().getFullYear());
+    return validYmd(t) ? t.slice(0, 4) : String(new Date().getFullYear());
+  };
+  M.activeRange = function (ukey, year) {
+    var y = M._yearOf(year);
     return { start: y + '-01-01', end: y + '-12-31', custom: false, year: y };
   };
-  M.inActiveRange = function (ymd, ukey) {
+  M.inActiveRange = function (ymd, ukey, year) {
     if (!validYmd(ymd)) return false;
-    var r = M.activeRange(ukey);
+    var r = M.activeRange(ukey, year);
     return ymd >= r.start && ymd <= r.end;
   };
   /* 맥체인 읽기표: 항상 매년 반복(월-일 매핑) — 2026-01-01 · 2027-01-01 · 2028-01-01 모두 Day 1(창세기 1 / 마태복음 1 / 에스라 1 / 사도행전 1),
@@ -294,13 +304,13 @@
     }
     return !cur;
   };
-  M.mcProgress = function (ukey) {
+  M.mcProgress = function (ukey, year) {
     var m = (C.data.together_mission_mcheyne || {})[ukey] || {};
     var done = 0, read = 0;
     for (var k in m) {
       if (k === '_period') continue;
-      /* 1225-85: 그래프·요약 집계는 활성 기간(그 해 1/1~12/31, 1225-101부터 항상 연도 기준) 안의 날짜만 합산 — 작년 기록은 남겨 두되 새해 그래프엔 안 나온다 */
-      if (!M.inActiveRange(k, ukey)) continue;
+      /* 1225-85: 그래프·요약 집계는 활성 기간(해당 연도 1/1~12/31, 1225-101부터 항상 연도 기준) 안의 날짜만 합산 — 1225-105: year 를 주면 그 해 기준 */
+      if (!M.inActiveRange(k, ukey, year)) continue;
       if (!M.refsOf(k, ukey)) continue;
       var day = m[k] || {}; var c = 0;
       for (var i = 0; i < 4; i++) if (day[i]) c++;
@@ -3034,14 +3044,15 @@
   };
 
   /* ---------------- 성경 1독 달성률 (도넛 그래프 · 1225-70: 1독(1,189장) 달성 후에도 초과 누적) ---------------- */
-  M.bibleStats = function (ukey) {
+  M.bibleStats = function (ukey, year) {
     var total = (C.bible && C.bible.TOTAL_CHAPTERS) || 1189;
     var set = {};
     var read = 0;
     var m = (C.data.together_mission_mcheyne || {})[ukey] || {};
+    var range = M.activeRange(ukey, year);
     for (var ymd in m) {
-      /* 1225-85·1225-101: 1독 달성률은 활성 기간(항상 그 해 1/1~12/31)만 집계 — 년마다 1월 1일 새 1독으로 자동 초기화, 과거 기록은 DB에 그대로 남는다 */
-      if (!M.inActiveRange(ymd, ukey)) continue;
+      /* 1225-85·1225-101·1225-105: 1독 달성률은 해당 연도 1/1~12/31만 집계(year 를 주면 그 해, 생략 시 오늘 연도) — 년마다 1월 1일 새 1독으로 자동 초기화, 과거 기록은 DB에 그대로 남는다 */
+      if (!M.inActiveRange(ymd, ukey, range.year)) continue;
       var refs = M.refsOf(ymd, ukey); if (!refs) continue;
       var s = M.mcheyneState(ukey, ymd);
       for (var i = 0; i < 4; i++) {
@@ -3055,7 +3066,7 @@
     /* 1225-68: 「오늘의 성경」에서 체크한 장도 같은 누적 장수·고유 장 집합에 합친다 */
     var tbMap = m._todayBible || {};
     for (var tbd in tbMap) {
-      if (!M.inActiveRange(tbd, ukey)) continue;
+      if (!M.inActiveRange(tbd, ukey, range.year)) continue;
       if (!M.todayBibleState(ukey, tbd)) continue;
       var tbi = M.todayBibleOf(tbd); if (!tbi) continue;
       var tbKey = tbi.bookNum + ':' + tbi.chapter;
@@ -3065,13 +3076,14 @@
       for (var tj = 0; tj < tbKeys.length; tj++) set[tbKeys[tj]] = true;
     }
     var uniqueRead = Object.keys(set).length;
-    var prog = M.mcProgress(ukey);
+    var prog = M.mcProgress(ukey, range.year);
     /* 1225-70: 퍼센트 상한(Math.min(100, …)) 제거 — 105.1% · 141.1% 처럼 소수 첫째 자리까지 초과 표시 */
     var pct = total ? Math.round(read / total * 1000) / 10 : 0;
     var remain = Math.max(0, total - read);
     var overflow = Math.max(0, read - total);
     var lap = total ? Math.floor(read / total) : 0;
     return {
+      year: range.year,
       total: total, read: read, uniqueRead: uniqueRead,
       remaining: remain, remain: remain, overflow: overflow, lap: lap, pct: pct,
       pct1: Math.min(100, pct), pct2: pct > 100 ? Math.min(100, pct - 100) : 0,
@@ -3079,8 +3091,9 @@
       daysDone: prog.done, daysTotal: 365
     };
   };
-  M.donutHtml = function (ukey) {
-    var b = M.bibleStats(ukey);
+  M.donutHtml = function (ukey, year) {
+    var b = M.bibleStats(ukey, year);
+    var yLabel = C.esc(b.year + '년');
     var r = 34, c = 2 * Math.PI * r;
     var f1 = b.pct1, f2 = b.pct2;
     var over = b.pct > 100;
@@ -3101,7 +3114,7 @@
       : '';
     return '<div class="card mc-donut-card' + (over ? ' over' : '') + '" id="mcDonutCard">' +
       '<div class="mc-donut-svg-wrap">' +
-        '<svg class="mc-donut" viewBox="0 0 88 88" role="img" aria-label="성경 1독 달성률 ' + C.esc(b.pctText) + '">' +
+        '<svg class="mc-donut" viewBox="0 0 88 88" role="img" aria-label="' + yLabel + ' 성경 1독 달성률 ' + C.esc(b.pctText) + '">' +
           '<circle class="mc-donut-track" cx="44" cy="44" r="' + r + '"></circle>' +
           '<circle class="mc-donut-fill" id="mcDonutFill" cx="44" cy="44" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '" transform="rotate(-90 44 44)"></circle>' +
           overArc +
@@ -3109,12 +3122,12 @@
         '<div class="mc-donut-center' + (over ? ' over' : '') + '"><b id="mcDonutPct">' + C.esc(b.pctText) + '</b><span>' + centerSub + '</span></div>' +
       '</div>' +
       '<div class="mc-donut-info">' +
-        '<div class="mc-donut-title">📖 성경 1독 달성률</div>' +
+        '<div class="mc-donut-title" id="mcDonutTitle">📖 ' + yLabel + ' 성경 1독 달성률</div>' +
         '<div class="mc-donut-row"><span>읽은 장수</span><b id="mcDonutRead">' + b.read.toLocaleString('ko-KR') + ' / 1,189장</b></div>' +
         '<div class="mc-donut-row"><span>' + remainLabel + '</span><b id="mcDonutRemain">' + remainText + '</b></div>' +
         '<div class="mc-donut-row"><span>완료 일수</span><b id="mcDonutDays">' + b.daysDone + ' / 365일</b></div>' +
       '</div>' +
-      '<div class="mc-donut-bar" id="mcDonutBar" role="progressbar" aria-label="성경 1독 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.min(100, Math.round(b.pct)) + '">' +
+      '<div class="mc-donut-bar" id="mcDonutBar" role="progressbar" aria-label="' + yLabel + ' 성경 1독 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.min(100, Math.round(b.pct)) + '">' +
         '<div class="mc-donut-bar-fill" id="mcDonutBarFill" style="width:' + f1.toFixed(1) + '%"></div>' +
         overBar +
       '</div>' +
@@ -3136,7 +3149,9 @@
     var tbInfo = tbItem ? M.todayBibleInfo(me.key, sel) : null;
     var reqN = tbItem ? 5 : 4;
     var cnt = st.filter(Boolean).length + (tbDone ? 1 : 0);
-    var prog = M.mcProgress(me.key);
+    /* 1225-105: 그래프·하단 진도는 지금 보고 있는 날짜(sel)의 연도 기준 — 날짜를 돌리면 그 해 그래프로 즉시 바뀐다 */
+    var prog = M.mcProgress(me.key, sel);
+    var selYear = validYmd(sel) ? sel.slice(0, 4) : M._yearOf();
     /* 1225-56: 아직 오지 않은 날짜(내일 이후)는 체크 버튼을 잠근다 — 00:00 지나면 자동 해제 */
     var future = M.isMcFuture(sel);
     /* 1225-96: 지난 날짜(어제 이전)는 말씀은 눌러서 읽을 수 있지만 완료 체크/해제는 잠금 */
@@ -3195,13 +3210,13 @@
       '<button type="button" class="btn ghost small" id="mcToday" onclick="TG.missions.setMcDate(TG.today())">오늘</button>' +
       '</div>' +
       '<div class="mc-date-label">' + C.fmtDay(sel) + '</div>' +
-      M.donutHtml(me.key) +
+      M.donutHtml(me.key, sel) +
       lateNote +
       futureNote +
       allBtn +
       '<div class="mc-reads">' + tbHtml + mcBtns + '</div>' +
       '<div class="bar" style="margin:10px 0 4px"><div class="bar-fill" style="width:' + Math.round(cnt / reqN * 100) + '%"></div></div>' +
-      '<div class="foot-note">이 날 <b>' + cnt + '/' + reqN + '</b> 본문 · 전체 진도 <b>' + prog.done + '일</b> / 365일 (' + prog.pct + '%) · 읽은 본문 ' + prog.readings + '/1460</div>' +
+      '<div class="foot-note">이 날 <b>' + cnt + '/' + reqN + '</b> 본문 · ' + C.esc(selYear) + '년 전체 진도 <b>' + prog.done + '일</b> / 365일 (' + prog.pct + '%) · 읽은 본문 ' + prog.readings + '/1460</div>' +
       '<div class="btn-row"><button type="button" class="btn ghost small" id="mcCalBtn" onclick="TG.missions.toggleCal()">📅 월별 달력 ' + (M.mcCalOpen ? '접기' : '보기') + '</button>' +
       '<button type="button" class="btn ghost small" id="mcBibleAllBtn" onclick="TG.bible.openAll()">📚 전체성경</button></div>' +
       calHtml;
