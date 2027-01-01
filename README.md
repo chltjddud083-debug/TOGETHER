@@ -197,6 +197,14 @@ Firebase 콘솔 → Realtime Database → **규칙**에서 기존 `rules { ... }
 - **저장 누락 버그 수정**: ① `autoSaved`는 서버 성공 뒤에만 저장하고 진행 중 중복 방지는 메모리 플래그(`M._completing`)로만 처리하며, `autoSaved=true`인데 완료 기록이 실제로 없으면 다음 틱에 자동 재시도합니다. ② 로그인·세션(`C.auth.me()`)이 준비되기 전에는 `prState`/`prSave`가 저장 상태를 덮어쓰지 않고, `auth.me()`가 준비되면 밀린 자정 마무리(`pendingFinalize`)를 수행하며 실패하면 다음 복귀 때 재시도합니다. ③ 자정을 걸친 한 세션(예: `23:55~00:07` 연속 12분)은 어제 10분 미만분(`carrySec`)을 오늘 누적에 이어 붙여 연속 10분 도달 시 완료로 인정합니다(어제 진행 중 기록은 `done:false`·`carriedTo`로 남기고 완료 집계에서 제외).
 - **오프라인 대기 큐**: 네트워크가 없거나 요청이 실패해도 시작·일시정지·주기·10분 완료·30분 캡·자정 마무리가 유실되지 않도록 사용자별 `localStorage` `together_prayer_pending_<me.key>`에 `{ clientId, date, sec, elapsedSec, startedAt, completedAt, done, late, recKey }` 항목으로 저장하고, 같은 세션(`clientId`)의 갱신은 같은 항목을 덮어씁니다. `online` 이벤트, `visibilitychange(visible)`·포그라운드 복귀, 로그인·부팅 직후, 15초 주기 체크에서 자동 재전송하며 **서버 성공 응답 후에만** 항목을 삭제합니다. 대기 중에는 타이머 아래 `📴 오프라인 저장 대기` 안내를 띄웁니다.
 
+## 다른 미션 오프라인 대기 큐(1225-103)
+
+- **대상**: 성경읽기(맥체인 체크/해제 · 오늘의 말씀 체크/해제 · 전체 체크/해제), 조각말씀·감사일기 작성/수정/삭제, 기도 제목 추가·수정·체크·삭제·드래그 순서 변경. 인터넷이 없거나(`navigator.onLine === false`) 저장 요청이 네트워크 오류(`DB_NET`)로 실패하면 이전 상태로 되돌리지 않고 사용자별 `localStorage` `together_mission_pending_<me.key>`(Firebase 경로 아님)에 보관합니다. 기도 타이머는 `1225-102`의 `together_prayer_pending_<me.key>` 큐를 그대로 쓰므로 충돌하지 않습니다.
+- **즉시 반영 · 병합**: 오프라인에서도 화면·로컬 통계(오늘 완료·주간·벌금 면제)에 바로 반영됩니다. 큐 항목은 `{ id, op, path, value|tempKey, seq }` 이고 같은 경로(예: 특정 날짜·구절 `<ymd>/<i>`, 오늘의 말씀 `_todayBible/<ymd>`)의 연속 토글은 마지막 상태 하나만 남깁니다(PUT ↔ DELETE 최신). 평탄 multi-path PATCH 는 경로별 쓰기로 펼쳐 병합합니다.
+- **글 작성 임시 키**: 조각말씀·감사일기는 오프라인 작성 시 `tmpm_<cid>` 임시 키로 목록에 즉시 보이고, 같은 임시 항목의 수정은 대기 POST 본문에 병합, 삭제는 POST 자체를 취소해 온라인 복귀 때도 서버 POST 0건입니다. 온라인 복귀 후 서버가 돌려준 실제 키로 로컬 항목을 교체합니다.
+- **자동 재전송**: `window` `online`, `visibilitychange(visible)`·`pageshow`·`focus`, 로그인·부팅 직후(`M.prOnLogin`), 15초 주기 체크에서 seq 순서대로 전송하며 **서버 성공 응답 후에만** 항목을 삭제합니다(실패 시 유지 후 다음에 재시도). `C.db.load`/`C.db.refresh`/`M.refreshFromServer` 서버 재조회는 `M.mqMergeServerData`로 대기 큐를 합쳐 미전송 로컬 변경을 덮지 않습니다.
+- **안내**: 대기 중인 항목이 있으면 미션 탭·미션 시트 상단에 `📴 오프라인 저장 대기 N건 · 연결되면 자동 저장돼요`(`.mq-offline-note`)를 작게 표시합니다. `1225-96` 지난 날짜/지난 주 잠금은 오프라인에서도 그대로 차단합니다.
+
 ## 자동 백업 · 30일 자동 정리(1225-98)
 
 - **하루 1회 자동 백업**: 오너·관리자·임원(권한자)이 앱을 열 때 오늘(`YYYY-MM-DD`, KST 기준 `C.today()`) 날짜 자동 백업이 없으면 1회 조용히 생성합니다(`C.autoBackup.dailyCheck()` — 로그인·부팅 후 서버 로드 뒤·포그라운드 복귀(`visibilitychange`)에서 호출). 실패해도 토스트·배너 없이 무시되어 앱 사용을 방해하지 않습니다.
