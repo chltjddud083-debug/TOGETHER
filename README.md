@@ -190,6 +190,13 @@ Firebase 콘솔 → Realtime Database → **규칙**에서 기존 `rules { ... }
 - **원형 그래프는 항상 그 해 1월 1일 ~ 12월 31일 집계**: `M.activeRange()`가 항상 `오늘 연도-01-01 ~ 오늘 연도-12-31`(`custom: false`)을 돌려주고, `M.bibleStats()`·`M.mcProgress()`가 그 해 날짜만 합산합니다. 2027-01-01이 되면 도넛이 0.0%(0 / 1,189장 · 0 / 365일)로 자동으로 새 1독을 시작하며, **과거 연도 기록(`together_mission_mcheyne`)은 지우지 않고 그대로 보존**되어 `2026-12-31` 날짜로 이동하면 체크 상태가 그대로 보입니다.
 - **푸시 알림**: `tools/send-push.mjs`의 `mcheyneApplicable`도 `mcheynePeriod`를 무시하고 2월 29일만 제외합니다 — 해가 바뀌어도 밤 미션 알림의 미완료 항목에 성경읽기가 그대로 포함됩니다.
 
+## 기도 즉시 저장·미완료 분리·오프라인 대기 큐(1225-102)
+
+- **시작 즉시 저장(10분 미만 포함)**: 기도 타이머 `시작`을 누르면 10분을 기다리지 않고 바로 `together_mission_prayer/<me.key>/<YYYY-MM-DD>`에 `{ sec: 0, elapsedSec: 0, startedAt, done: false, late: false, clientId }` 기록을 POST합니다(기존 `s.recKey`가 있으면 중복 POST 없이 같은 기록만 PATCH). 실행 중에는 15초마다 로컬 확정 저장, 30초마다 `elapsedSec·sec` PATCH, `일시정지` 즉시 PATCH, 백그라운드 전환(`visibilitychange` hidden · `pagehide` · `beforeunload`)에는 `keepalive: true`로 동기화합니다.
+- **완료 판정 분리**: 기록의 `done === false`이거나 `max(sec, elapsedSec) < 600`이면 **미완료(진행 중·10분 미만)**이며 기도 완료 배지, 주간·연간 성공 횟수(`count`·`records`), 주간 레이스, 벌금 면제(`onTimeDatesWith`), 중복 완료 차단(`prayerDoneToday`) 어디에도 완료로 잡히지 않습니다. `done` 필드가 없는 옛 기록은 `sec/elapsedSec >= 600`(또는 아주 옛 `completedAt`만 있는 기록)이면 그대로 완료로 인정합니다. 10분(600초) 도달 시 새 키를 POST하지 않고 기존 `s.recKey` 기록에 `{ done: true, completedAt, late, sec, elapsedSec }` PATCH로 완료 전환하며(recKey가 없을 때만 안전망 POST), 타이머는 멈추지 않고 계속됩니다. UI 기록 목록(오늘·이번 주·지난 기록)에는 10분 미만 기록도 `⏳ 03:20 · 진행 중/미달`·회색 `.pr-rec-undone` 행·`미완료` 배지로 완료 기록과 구분해 표시합니다.
+- **저장 누락 버그 수정**: ① `autoSaved`는 서버 성공 뒤에만 저장하고 진행 중 중복 방지는 메모리 플래그(`M._completing`)로만 처리하며, `autoSaved=true`인데 완료 기록이 실제로 없으면 다음 틱에 자동 재시도합니다. ② 로그인·세션(`C.auth.me()`)이 준비되기 전에는 `prState`/`prSave`가 저장 상태를 덮어쓰지 않고, `auth.me()`가 준비되면 밀린 자정 마무리(`pendingFinalize`)를 수행하며 실패하면 다음 복귀 때 재시도합니다. ③ 자정을 걸친 한 세션(예: `23:55~00:07` 연속 12분)은 어제 10분 미만분(`carrySec`)을 오늘 누적에 이어 붙여 연속 10분 도달 시 완료로 인정합니다(어제 진행 중 기록은 `done:false`·`carriedTo`로 남기고 완료 집계에서 제외).
+- **오프라인 대기 큐**: 네트워크가 없거나 요청이 실패해도 시작·일시정지·주기·10분 완료·30분 캡·자정 마무리가 유실되지 않도록 사용자별 `localStorage` `together_prayer_pending_<me.key>`에 `{ clientId, date, sec, elapsedSec, startedAt, completedAt, done, late, recKey }` 항목으로 저장하고, 같은 세션(`clientId`)의 갱신은 같은 항목을 덮어씁니다. `online` 이벤트, `visibilitychange(visible)`·포그라운드 복귀, 로그인·부팅 직후, 15초 주기 체크에서 자동 재전송하며 **서버 성공 응답 후에만** 항목을 삭제합니다. 대기 중에는 타이머 아래 `📴 오프라인 저장 대기` 안내를 띄웁니다.
+
 ## 자동 백업 · 30일 자동 정리(1225-98)
 
 - **하루 1회 자동 백업**: 오너·관리자·임원(권한자)이 앱을 열 때 오늘(`YYYY-MM-DD`, KST 기준 `C.today()`) 날짜 자동 백업이 없으면 1회 조용히 생성합니다(`C.autoBackup.dailyCheck()` — 로그인·부팅 후 서버 로드 뒤·포그라운드 복귀(`visibilitychange`)에서 호출). 실패해도 토스트·배너 없이 무시되어 앱 사용을 방해하지 않습니다.

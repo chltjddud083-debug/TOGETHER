@@ -1,0 +1,361 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-102 (1225-102)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오너 세션 준비 (u_f59d189c889ce9c89432)"
+    },
+    {
+      "ok": true,
+      "msg": "390 시작 클릭 즉시 기록 저장 — done:false · sec:0 · clientId"
+    },
+    {
+      "ok": true,
+      "msg": "390 즉시 저장 응답 키가 타이머 상태 s.recKey 에 반영 (autoSaved false)"
+    },
+    {
+      "ok": true,
+      "msg": "390 시작 즉시 POST 1회 (POST)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘 목록에 진행 중(미완료) 행 — \"⏳ 00:00 · 진행 중\""
+    },
+    {
+      "ok": true,
+      "msg": "390 헤더·연간 횟수에 미완료 기록 미포함 (오늘 완료 0회 · 진행 중·미달 1건 / 0회)"
+    },
+    {
+      "ok": true,
+      "msg": "390 시작 직후 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 200초 일시정지 → 같은 기록에 PATCH(elapsedSec≈200 · done:false) · 새 POST 0 (200초)"
+    },
+    {
+      "ok": true,
+      "msg": "390 미완료 행 표시 = \"⏳ 03:20 · 미달\" · 3분 20초"
+    },
+    {
+      "ok": true,
+      "msg": "390 계속 클릭 — 중복 POST 0 · 같은 recKey 기록 이어서 PATCH"
+    },
+    {
+      "ok": true,
+      "msg": "390 600초 도달 → 기존 기록이 done:true·600초 이상으로 완료 전환 (601초)"
+    },
+    {
+      "ok": true,
+      "msg": "390 600초 완료에서 새 키 POST 0 (즉시 저장 1건뿐)"
+    },
+    {
+      "ok": true,
+      "msg": "390 완료 PATCH 본문 = { done, completedAt, late, sec, elapsedSec } ({\"done\":true,\"completedAt\":1797984601000,\"late\":false,\"sec\":601,\"elapsedSec\":601})"
+    },
+    {
+      "ok": true,
+      "msg": "390 완료 후 UI — 배지·완료 행 1줄·오늘 완료 1회·연간 1회 (오늘 완료 1회)"
+    },
+    {
+      "ok": true,
+      "msg": "390 10분 초과 720초 — 같은 기록에 elapsedSec 동기화 · done 유지 · autoSaved true (1326초)"
+    },
+    {
+      "ok": true,
+      "msg": "390 일시정지 후에도 기록 1건 · running false"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 시작 — 서버 기록·요청 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 대기 큐 1항목 — clientId·date·sec·elapsedSec·startedAt·completedAt·done·late·recKey"
+    },
+    {
+      "ok": true,
+      "msg": "390 UI 「오프라인 저장 대기」 안내 (📴 오프라인 저장 대기 1건 · 연결되면 자동 저장돼요)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 진행 중 행 표시 — \"⏳ 00:00 · 진행 중\""
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 대기 화면 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 200초 일시정지 — 같은 큐 항목 갱신(중복 항목 0 · 200초)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 일시정지까지 서버 기록·요청 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 10분 도달 — 같은 큐 항목 done:true·completedAt·802초"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 완료 — 서버 기록 0 · autoSaved false (서버 성공 전)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 완료 직후에도 화면에 완료 기록·연간 1회 반영 (오늘 완료 1회 / 1회)"
+    },
+    {
+      "ok": true,
+      "msg": "390 온라인 복귀 → 서버에 완료 기록 정확히 1건 (같은 clientId · tmp 키 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "390 온라인 복귀 자동 업로드 POST 정확히 1회 (중복 0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 업로드 성공 후 대기 큐 비움"
+    },
+    {
+      "ok": true,
+      "msg": "390 업로드 후 상태 — recKey 실제 키 · autoSaved true · 완료 행 1줄 · 오늘 완료 1회 (오늘 완료 1회)"
+    },
+    {
+      "ok": true,
+      "msg": "390 동기화 후 오프라인 대기 안내 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 다시 online 이벤트가 와도 중복 POST 0 · 기록 1건"
+    },
+    {
+      "ok": true,
+      "msg": "390 동기화 후 화면 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 mock DB만 사용(together_*) (9건)"
+    },
+    {
+      "ok": true,
+      "msg": "390 온라인(12/23)·오프라인 복귀(1/2) 두 날짜 기록 모두 mock DB 에 존재 (2026-12-23, 2027-01-02)"
+    },
+    {
+      "ok": true,
+      "msg": "390 실제 Firebase 요청 0 (0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "360 앱 버전 1225-102 (1225-102)"
+    },
+    {
+      "ok": true,
+      "msg": "360 오너 세션 준비 (u_f59d189c889ce9c89432)"
+    },
+    {
+      "ok": true,
+      "msg": "360 시작 클릭 즉시 기록 저장 — done:false · sec:0 · clientId"
+    },
+    {
+      "ok": true,
+      "msg": "360 즉시 저장 응답 키가 타이머 상태 s.recKey 에 반영 (autoSaved false)"
+    },
+    {
+      "ok": true,
+      "msg": "360 시작 즉시 POST 1회 (POST)"
+    },
+    {
+      "ok": true,
+      "msg": "360 오늘 목록에 진행 중(미완료) 행 — \"⏳ 00:00 · 진행 중\""
+    },
+    {
+      "ok": true,
+      "msg": "360 헤더·연간 횟수에 미완료 기록 미포함 (오늘 완료 0회 · 진행 중·미달 1건 / 0회)"
+    },
+    {
+      "ok": true,
+      "msg": "360 시작 직후 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 200초 일시정지 → 같은 기록에 PATCH(elapsedSec≈200 · done:false) · 새 POST 0 (200초)"
+    },
+    {
+      "ok": true,
+      "msg": "360 미완료 행 표시 = \"⏳ 03:20 · 미달\" · 3분 20초"
+    },
+    {
+      "ok": true,
+      "msg": "360 계속 클릭 — 중복 POST 0 · 같은 recKey 기록 이어서 PATCH"
+    },
+    {
+      "ok": true,
+      "msg": "360 600초 도달 → 기존 기록이 done:true·600초 이상으로 완료 전환 (601초)"
+    },
+    {
+      "ok": true,
+      "msg": "360 600초 완료에서 새 키 POST 0 (즉시 저장 1건뿐)"
+    },
+    {
+      "ok": true,
+      "msg": "360 완료 PATCH 본문 = { done, completedAt, late, sec, elapsedSec } ({\"done\":true,\"completedAt\":1797984601000,\"late\":false,\"sec\":601,\"elapsedSec\":601})"
+    },
+    {
+      "ok": true,
+      "msg": "360 완료 후 UI — 배지·완료 행 1줄·오늘 완료 1회·연간 1회 (오늘 완료 1회)"
+    },
+    {
+      "ok": true,
+      "msg": "360 10분 초과 720초 — 같은 기록에 elapsedSec 동기화 · done 유지 · autoSaved true (1326초)"
+    },
+    {
+      "ok": true,
+      "msg": "360 일시정지 후에도 기록 1건 · running false"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 시작 — 서버 기록·요청 0건"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 대기 큐 1항목 — clientId·date·sec·elapsedSec·startedAt·completedAt·done·late·recKey"
+    },
+    {
+      "ok": true,
+      "msg": "360 UI 「오프라인 저장 대기」 안내 (📴 오프라인 저장 대기 1건 · 연결되면 자동 저장돼요)"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 진행 중 행 표시 — \"⏳ 00:00 · 진행 중\""
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 대기 화면 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 200초 일시정지 — 같은 큐 항목 갱신(중복 항목 0 · 200초)"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 일시정지까지 서버 기록·요청 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 10분 도달 — 같은 큐 항목 done:true·completedAt·802초"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 완료 — 서버 기록 0 · autoSaved false (서버 성공 전)"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 완료 직후에도 화면에 완료 기록·연간 1회 반영 (오늘 완료 1회 / 1회)"
+    },
+    {
+      "ok": true,
+      "msg": "360 온라인 복귀 → 서버에 완료 기록 정확히 1건 (같은 clientId · tmp 키 없음)"
+    },
+    {
+      "ok": true,
+      "msg": "360 온라인 복귀 자동 업로드 POST 정확히 1회 (중복 0)"
+    },
+    {
+      "ok": true,
+      "msg": "360 업로드 성공 후 대기 큐 비움"
+    },
+    {
+      "ok": true,
+      "msg": "360 업로드 후 상태 — recKey 실제 키 · autoSaved true · 완료 행 1줄 · 오늘 완료 1회 (오늘 완료 1회)"
+    },
+    {
+      "ok": true,
+      "msg": "360 동기화 후 오프라인 대기 안내 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "360 다시 online 이벤트가 와도 중복 POST 0 · 기록 1건"
+    },
+    {
+      "ok": true,
+      "msg": "360 동기화 후 화면 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 mock DB만 사용(together_*) (9건)"
+    },
+    {
+      "ok": true,
+      "msg": "360 온라인(12/23)·오프라인 복귀(1/2) 두 날짜 기록 모두 mock DB 에 존재 (2026-12-23, 2027-01-02)"
+    },
+    {
+      "ok": true,
+      "msg": "360 실제 Firebase 요청 0 (0)"
+    },
+    {
+      "ok": true,
+      "msg": "360 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/prayer_undone_1225_102_390.png",
+    "test/shots/prayer_done_1225_102_390.png",
+    "test/shots/prayer_offline_done_1225_102_390.png"
+  ],
+  "viewports": {
+    "360": {
+      "key": "u_f59d189c889ce9c89432",
+      "final": {
+        "allWrites": [
+          "PUT together_users/u_f59d189c889ce9c89432",
+          "PATCH together_users/u_f59d189c889ce9c89432",
+          "PATCH together_edit_backups",
+          "POST together_mission_prayer/u_f59d189c889ce9c89432/2026-12-23",
+          "PATCH together_mission_prayer/u_f59d189c889ce9c89432/2026-12-23/p001",
+          "PATCH together_mission_prayer/u_f59d189c889ce9c89432/2026-12-23/p001",
+          "PATCH together_mission_prayer/u_f59d189c889ce9c89432/2026-12-23/p001",
+          "PATCH together_mission_prayer/u_f59d189c889ce9c89432/2026-12-23/p001",
+          "POST together_mission_prayer/u_f59d189c889ce9c89432/2027-01-02"
+        ],
+        "prayerDays": [
+          "2026-12-23",
+          "2027-01-02"
+        ]
+      }
+    },
+    "390": {
+      "key": "u_f59d189c889ce9c89432",
+      "final": {
+        "allWrites": [
+          "PUT together_users/u_f59d189c889ce9c89432",
+          "PATCH together_users/u_f59d189c889ce9c89432",
+          "PATCH together_edit_backups",
+          "POST together_mission_prayer/u_f59d189c889ce9c89432/2026-12-23",
+          "PATCH together_mission_prayer/u_f59d189c889ce9c89432/2026-12-23/p001",
+          "PATCH together_mission_prayer/u_f59d189c889ce9c89432/2026-12-23/p001",
+          "PATCH together_mission_prayer/u_f59d189c889ce9c89432/2026-12-23/p001",
+          "PATCH together_mission_prayer/u_f59d189c889ce9c89432/2026-12-23/p001",
+          "POST together_mission_prayer/u_f59d189c889ce9c89432/2027-01-02"
+        ],
+        "prayerDays": [
+          "2026-12-23",
+          "2027-01-02"
+        ]
+      }
+    }
+  },
+  "summary": {
+    "passed": 76,
+    "failed": 0,
+    "total": 76
+  }
+}
