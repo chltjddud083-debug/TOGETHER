@@ -1594,16 +1594,338 @@
   };
   M.resumeTimer = function () {
     var s = M.prState();
-    /* 1225-102: 복귀·온라인 시 밀린 자정 마무리와 오프라인 대기 큐를 즉시 재전송 */
+    /* 1225-102: 복귀·온라인 시 밀린 자정 마무리와 오프라인 대기 큐를 즉시 재전송 · 1225-103: 다른 미션 대기 큐도 즉시 */
     try { M.prFlushPending(null, true); } catch (e0) {}
     try { M.prQueueTick(true); } catch (e1) {}
+    try { M.mqQueueTick(true); } catch (e1c) {}
     if (s.running) { M.startTicker(); M.prTick(); }
     else if (s.elapsedSec >= M.MAX_SEC && !s.capDone && !M._capBusy) { try { M.prCapComplete(); } catch (e) {} }
   };
   M.prOnLogin = function () {
     try { M.prFlushPending(null, true); } catch (e0) {}
     try { M.prQueueTick(true); } catch (e1) {}
+    try { M.mqQueueTick(true); } catch (e1b) {}
     try { M.prTick(); } catch (e2) {}
+  };
+
+  /* ---------------- 1225-103: 나머지 미션 오프라인 대기 큐 (자동 재동기화) ----------------
+     기도(1225-102 · 기도 전용 대기 큐)와 별도로, 성경읽기(맥체인·오늘의 말씀 체크/해제),
+     조각말씀·감사일기 작성/수정/삭제, 기도 제목 추가/수정/체크/삭제/순서 변경을 인터넷이 없거나 요청이 실패해도
+     사용자별 localStorage(together_mission_pending_<me.key> · Firebase 경로 아님)에 보관했다가
+     온라인 복귀 시 자동으로 서버에 반영한다. 큐 항목은 { id, op, path, value|tempKey, seq } 이고
+     같은 경로의 연속 변경은 최신 상태 하나만 남기며(seq = 마지막 변경 순서), 서버 성공 응답 후에만 삭제한다.
+     글 작성(POST)은 tmpm_<cid> 임시 키로 목록에 즉시 보이고, 그 임시 항목의 수정은 같은 POST 에 병합,
+     삭제는 POST 자체를 취소해 서버 POST 0건이 된다. */
+  M.MQ_KEY_PREFIX = ('together_mission_' + 'pending_');
+  M.MQ_EVERY_MS = 15000;
+  M._mqFlushP = null;
+  M._mqLastTickAt = 0;
+  M.mqKey = function () {
+    var me = (C.auth && C.auth.me) ? C.auth.me() : null;
+    return me ? M.MQ_KEY_PREFIX + me.key : '';
+  };
+  M.mqIsOffline = function () {
+    try { if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) return true; } catch (e) {}
+    return false;
+  };
+  /* 오프라인 큐 대상 경로 — 기도(together_mission_prayer)는 1225-102 자체 큐가 담당하므로 제외 */
+  M.mqIsEligible = function (sub) {
+    var s = String(sub || '');
+    if (s.indexOf('together_mission_prayer') === 0) return false;
+    if (s === 'together_mission_piece' || s.indexOf('together_mission_piece/') === 0) return true;
+    if (s === 'together_mission_thanks' || s.indexOf('together_mission_thanks/') === 0) return true;
+    if (s === 'together_mission_mcheyne' || s.indexOf('together_mission_mcheyne/') === 0) return true;
+    if (s.indexOf('together_meta/prayer_titles/') === 0) return true;
+    return false;
+  };
+  M.mqQueueGet = function () {
+    var k = M.mqKey(); if (!k) return {};
+    var q = C.lsGet(k, null);
+    return (q && typeof q === 'object' && !Array.isArray(q)) ? q : {};
+  };
+  M.mqQueueSet = function (q) { var k = M.mqKey(); if (!k) return; C.lsSet(k, q || {}); };
+  M.mqPendingCount = function () { return Object.keys(M.mqQueueGet()).length; };
+  M.mqNewTempKey = function () {
+    var rnd = ''; try { rnd = Math.random().toString(36).slice(2, 8); } catch (e) { rnd = 'x'; }
+    return 'tmpm_' + Date.now().toString(36) + rnd;
+  };
+  function mqSetFrom(obj, segs, val) {
+    if (!obj || typeof obj !== 'object' || !segs.length) return;
+    var cur = obj;
+    for (var i = 0; i < segs.length - 1; i++) {
+      if (cur[segs[i]] == null || typeof cur[segs[i]] !== 'object') cur[segs[i]] = {};
+      cur = cur[segs[i]];
+    }
+    if (val === null || val === undefined) delete cur[segs[segs.length - 1]];
+    else cur[segs[segs.length - 1]] = C.clone(val);
+  }
+  function mqDelFrom(obj, segs) {
+    if (!obj || typeof obj !== 'object' || !segs.length) return;
+    var cur = obj;
+    for (var i = 0; i < segs.length - 1; i++) {
+      if (cur == null || typeof cur !== 'object') return;
+      cur = cur[segs[i]];
+    }
+    if (cur && typeof cur === 'object') delete cur[segs[segs.length - 1]];
+  }
+  function mqFieldSegs(k) { return String(k).split('/').filter(Boolean); }
+  function mqNextSeq(q) {
+    var max = 0;
+    for (var id in q) { var s = Number(q[id] && q[id].seq) || 0; if (s > max) max = s; }
+    var now = Date.now();
+    return now > max ? now : max + 1;
+  }
+  /* 경로 하나에 대한 대기 항목 — 같은 경로면 마지막 상태 하나만 남긴다. null 값은 삭제(DELETE) */
+  function mqPutPathEntry(q, fullPath, value) {
+    fullPath = String(fullPath || '').replace(/\/+/g, '/').replace(/^\/+|\/+$/g, '');
+    if (!fullPath) return;
+    var ts = Date.now(), seq = mqNextSeq(q);
+    var isDel = (value === null || value === undefined);
+    var prev = q[fullPath];
+    if (isDel) {
+      for (var k in q) {
+        if (k === fullPath) continue;
+        var e = q[k]; if (!e || e.op === 'POST') continue;
+        if (String(e.path).indexOf(fullPath + '/') === 0) delete q[k];
+      }
+      q[fullPath] = { id: fullPath, op: 'DELETE', path: fullPath, seq: seq, createdAt: (prev && prev.createdAt) || ts, updatedAt: ts };
+      return;
+    }
+    q[fullPath] = { id: fullPath, op: 'PUT', path: fullPath, value: C.clone(value), seq: seq, createdAt: (prev && prev.createdAt) || ts, updatedAt: ts };
+  }
+  /* C.db 쓰기 1건을 대기 큐에 반영한다. PATCH 의 평탄 multi-path 본문은 경로별 쓰기로 펼친다. */
+  M.mqEnqueueWrite = function (method, sub, val, tempKey) {
+    var me = (C.auth && C.auth.me) ? C.auth.me() : null;
+    if (!me) return null;
+    var path = String(sub || '').replace(/^\/+|\/+$/g, '');
+    if (!path) return null;
+    var q = M.mqQueueGet();
+    var op = (method === 'DEL') ? 'DELETE' : String(method || 'PUT').toUpperCase();
+    var ts = Date.now();
+    if (op === 'POST') {
+      var tk = tempKey || '';
+      if (!tk) return null;
+      var pkey = 'POST|' + path + '|' + tk;
+      var pv = q[pkey];
+      q[pkey] = { id: pkey, op: 'POST', path: path, tempKey: tk, value: C.clone(val), seq: mqNextSeq(q), createdAt: (pv && pv.createdAt) || ts, updatedAt: ts };
+      M.mqQueueSet(q);
+      return pkey;
+    }
+    /* tmpm_ 임시 키 항목에 대한 수정·삭제 → 같은 대기 POST 항목에 병합하거나 작성 자체를 취소(서버 POST 0건) */
+    var tmpHit = null;
+    for (var pk in q) {
+      var pe = q[pk];
+      if (!pe || pe.op !== 'POST' || !pe.tempKey) continue;
+      var tbase = pe.path + '/' + pe.tempKey;
+      if (path === tbase || path.indexOf(tbase + '/') === 0) { tmpHit = pe; break; }
+    }
+    if (tmpHit) {
+      var rel = path.slice((tmpHit.path + '/' + tmpHit.tempKey).length);
+      if (op === 'DELETE' && !rel) {
+        delete q[tmpHit.id];
+        M.mqQueueSet(q);
+        return true;
+      }
+      var ap = rel.split('/').filter(Boolean);
+      if (op === 'DELETE') mqDelFrom(tmpHit.value, ap);
+      else if (val && typeof val === 'object' && !Array.isArray(val)) {
+        for (var fk in val) {
+          if (!Object.prototype.hasOwnProperty.call(val, fk)) continue;
+          mqSetFrom(tmpHit.value, ap.concat(mqFieldSegs(fk)), val[fk]);
+        }
+      } else mqSetFrom(tmpHit.value, ap, val);
+      tmpHit.seq = mqNextSeq(q); tmpHit.updatedAt = ts;
+      M.mqQueueSet(q);
+      return true;
+    }
+    if (op === 'DELETE') {
+      var wasNew = !!(q[path] && q[path].op === 'PUT');
+      for (var dk in q) {
+        var de = q[dk]; if (!de || de.op === 'POST') continue;
+        if (de.path === path || String(de.path).indexOf(path + '/') === 0) delete q[dk];
+      }
+      /* 기도 제목: 오프라인에서 새로 만든 항목(항목 PUT)을 서버에 올리기 전에 지우면 요청 자체를 취소 — 서버 요청 0건 */
+      if (wasNew && path.indexOf('together_meta/prayer_titles/') === 0) { M.mqQueueSet(q); return true; }
+      mqPutPathEntry(q, path, null);
+      M.mqQueueSet(q);
+      return true;
+    }
+    if (op === 'PATCH' && val && typeof val === 'object' && !Array.isArray(val)) {
+      for (var k in val) {
+        if (!Object.prototype.hasOwnProperty.call(val, k)) continue;
+        mqPutPathEntry(q, path + '/' + String(k), val[k]);
+      }
+      M.mqQueueSet(q);
+      return true;
+    }
+    mqPutPathEntry(q, path, val);
+    M.mqQueueSet(q);
+    return true;
+  };
+  M.mqOfflineNoteText = function (n) { return '📴 오프라인 저장 대기 ' + n + '건 · 연결되면 자동 저장돼요'; };
+  /* 대기 중인 항목이 있을 때만 작은 안내 — 탭(renderMine)·미션 시트 상단에 표시 */
+  M.mqOfflineNoteHtml = function () {
+    var n = M.mqPendingCount();
+    return n > 0 ? '<div class="mq-offline-note">' + M.mqOfflineNoteText(n) + '</div>' : '';
+  };
+  M.mqUpdateOfflineNoteDom = function () {
+    try {
+      if (typeof document === 'undefined' || !document.querySelectorAll) return;
+      var n = M.mqPendingCount();
+      if (n > 0) {
+        /* 열려 있는 미션 시트에 안내가 아직 없으면 맨 위에 끼워 넣는다 (탭 쪽 안내 유무와 무관) */
+        var host = document.getElementById('sheetBody');
+        if (host && !host.querySelector('.mq-offline-note')) {
+          var d = document.createElement('div');
+          d.className = 'mq-offline-note';
+          d.textContent = M.mqOfflineNoteText(n);
+          host.insertBefore(d, host.firstChild);
+        }
+      }
+      var els = document.querySelectorAll('.mq-offline-note');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (n > 0) { el.textContent = M.mqOfflineNoteText(n); el.style.display = ''; el.hidden = false; }
+        else { el.style.display = 'none'; el.hidden = true; }
+      }
+    } catch (e) {}
+  };
+  M.mqAfterEnqueue = function () { try { M.mqUpdateOfflineNoteDom(); } catch (e) {} };
+  function mqSortEntries(q) {
+    return Object.keys(q).map(function (id) { return q[id]; }).filter(Boolean).sort(function (a, b) {
+      return (Number(a.seq) || 0) - (Number(b.seq) || 0) || String(a.id).localeCompare(String(b.id));
+    });
+  }
+  function mqSendEntry(e) {
+    return Promise.resolve().then(function () {
+      if (!e || !e.path) return { ok: true };
+      if (M.mqIsOffline()) return { ok: false };
+      if (e.op === 'POST') {
+        return C.api(e.path, 'POST', e.value).then(function (res) {
+          var newKey = (res && res.name) ? String(res.name) : '';
+          return newKey ? { ok: true, newKey: newKey } : { ok: false };
+        }, function () { return { ok: false }; });
+      }
+      var p = (e.op === 'DELETE') ? C.api(e.path, 'DELETE') : C.api(e.path, 'PUT', e.value);
+      return p.then(function () { return { ok: true }; }, function () { return { ok: false }; });
+    });
+  }
+  async function mqAfterSent(cur, r) {
+    var q = M.mqQueueGet();
+    var fresh = q[cur.id];
+    if (!fresh) return;
+    var newer = (Number(fresh.seq) || 0) > (Number(cur.seq) || 0);
+    if (cur.op === 'POST') {
+      var base = cur.path, newKey = r.newKey;
+      var live = ((C.data[base] || {})[cur.tempKey]) || cur.value;
+      var val = C.clone(newer ? live : cur.value);
+      try { C.applyLocal(base + '/' + cur.tempKey, 'DELETE', null); } catch (e1) {}
+      try { C.applyLocal(base, 'POST', val, newKey); } catch (e2) {}
+      try {
+        if (M.editingPiece === cur.tempKey) M.editingPiece = newKey;
+        if (M.editingThanks === cur.tempKey) M.editingThanks = newKey;
+      } catch (e3) {}
+      for (var k in q) {
+        if (k === cur.id) continue;
+        var e = q[k]; if (!e || !e.path) continue;
+        if (String(e.path).indexOf(cur.tempKey) >= 0) e.path = String(e.path).split(cur.tempKey).join(newKey);
+      }
+      if (!newer) delete q[cur.id];
+      else {
+        delete q[cur.id];
+        var nk = 'PUT|' + base + '/' + newKey;
+        var prevN = q[nk];
+        q[nk] = { id: nk, op: 'PUT', path: base + '/' + newKey, value: val, seq: mqNextSeq(q), createdAt: (prevN && prevN.createdAt) || Date.now(), updatedAt: Date.now() };
+      }
+      M.mqQueueSet(q);
+      try { C._notifyData(base); } catch (e4) {}
+      return;
+    }
+    if (!newer) {
+      delete q[cur.id];
+      M.mqQueueSet(q);
+      try {
+        if (cur.op === 'DELETE') C.applyLocal(cur.path, 'DELETE', null);
+        else C.applyLocal(cur.path, 'PUT', cur.value);
+      } catch (e5) {}
+      try { C._notifyData(cur.path); } catch (e6) {}
+    }
+  }
+  /* 대기 큐 전송 — seq 순서대로(서버 성공 후에만 항목 삭제, 실패하면 남은 항목 유지) */
+  M.mqFlushQueue = function () {
+    if (M._mqFlushP) return M._mqFlushP;
+    var me = (C.auth && C.auth.me) ? C.auth.me() : null;
+    if (!me) return Promise.resolve(false);
+    if (!Object.keys(M.mqQueueGet()).length) return Promise.resolve(true);
+    if (M.mqIsOffline()) return Promise.resolve(false);
+    var run = (async function () {
+      var allOk = true;
+      for (var pass = 0; pass < 6; pass++) {
+        var list = mqSortEntries(M.mqQueueGet());
+        if (!list.length) break;
+        var progressed = false;
+        for (var i = 0; i < list.length; i++) {
+          var cur = M.mqQueueGet()[list[i].id];
+          if (!cur) continue;
+          var r = false;
+          try { r = await mqSendEntry(cur); } catch (er) { r = { ok: false }; }
+          if (!r || !r.ok) { allOk = false; break; }
+          try { await mqAfterSent(cur, r); } catch (e2) {}
+          progressed = true;
+        }
+        if (!allOk || !progressed) break;
+      }
+      return allOk;
+    })();
+    var fin = function (ret) { M._mqFlushP = null; try { M.mqRefreshAfterFlush(); } catch (e) {} return ret; };
+    var p = run.then(fin, function () { return fin(false); });
+    M._mqFlushP = p;
+    return p;
+  };
+  M.mqQueueTick = function (force) {
+    var me = (C.auth && C.auth.me) ? C.auth.me() : null; if (!me) return Promise.resolve(false);
+    if (!Object.keys(M.mqQueueGet()).length) return Promise.resolve(true);
+    var now = Date.now();
+    if (!force && M._mqLastTickAt && now - M._mqLastTickAt < M.MQ_EVERY_MS) return Promise.resolve(false);
+    M._mqLastTickAt = now;
+    return M.mqFlushQueue();
+  };
+  M.mqRefreshAfterFlush = function () {
+    try { M.mqUpdateOfflineNoteDom(); } catch (e0) {}
+    try {
+      if (M.sheetKey && !(M.sheetDirty && M.sheetDirty())) M.renderSheetBody();
+    } catch (e1) {}
+    try {
+      if (C.ui && C.ui.tab === 'mission') {
+        var root = C.$('app'); if (root) { M.render(root); }
+      } else if (C.ui && C.ui.tab === 'home' && C.home && C.home.render) {
+        C.home.render(C.$('app'));
+      }
+    } catch (e2) {}
+  };
+  /* 서버 GET 재조회(C.db.refresh·M.refreshFromServer)가 아직 전송 안 된 대기 항목을 덮어쓰지 않도록 서버 응답에 합친다 */
+  M.mqMergeServerData = function (topPath, srv) {
+    var me = (C.auth && C.auth.me) ? C.auth.me() : null;
+    if (!me) return srv;
+    var q = M.mqQueueGet();
+    if (!Object.keys(q).length) return srv;
+    var out = (srv && typeof srv === 'object' && !Array.isArray(srv)) ? srv : {};
+    var list = mqSortEntries(q);
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i]; if (!e || !e.path) continue;
+      if (e.op === 'POST') {
+        if (e.path === topPath && e.tempKey) out[e.tempKey] = C.clone(e.value);
+        continue;
+      }
+      var rel = null;
+      if (e.path === topPath) rel = [];
+      else if (e.path.indexOf(topPath + '/') === 0) rel = e.path.slice(topPath.length + 1).split('/').filter(Boolean);
+      if (rel === null) continue;
+      if (!rel.length) continue;
+      if (e.op === 'DELETE') mqDelFrom(out, rel);
+      else mqSetFrom(out, rel, e.value);
+    }
+    return out;
   };
 
   /* DB 쓰기 뒤: 같은 프레임에 한 번만 렌더 (이미 같은 데이터로 그렸으면 생략) */
@@ -2866,7 +3188,7 @@
     /* 1225-96: 지난 날짜는 조작 잠금 — 말씀 읽기만 가능 */
     var lateNote = past ? '<div class="mc-late-note" id="mcLateNote">🔒 지난 날짜입니다 · 말씀은 눌러서 읽을 수 있지만 완료 체크는 잠겨 있어요 (그날에만 체크할 수 있어요)</div>' : '';
     var futureNote = future ? '<div class="mc-future-note" id="mcFutureNote">🔒 아직 오지 않은 날짜입니다 · <b>' + C.esc(M.MC_FUTURE_MSG) + '</b> (그 전에는 읽기만 됩니다)</div>' : '';
-    return '<div class="date-nav">' +
+    return M.mqOfflineNoteHtml() + '<div class="date-nav">' +
       '<button type="button" class="btn ghost small" id="mcPrev" aria-label="이전 날" onclick="TG.missions.mcStep(-1)">◀</button>' +
       '<input class="input date-input" id="mcDateInput" type="date" value="' + sel + '" onchange="TG.missions.setMcDate(this.value)">' +
       '<button type="button" class="btn ghost small" id="mcNext" aria-label="다음 날" onclick="TG.missions.mcStep(1)">▶</button>' +
@@ -3479,6 +3801,7 @@
       '<div class="pr-badges" id="prBadges">' + prBadgeHtml(prSec) + '</div>' +
       '<div class="timer-state" id="prTimerState">' + C.esc(prStateText(prState, prSec)) + '</div>' +
       (pendN ? '<div class="pr-offline-note" id="prayerOfflineNote">📴 오프라인 저장 대기 ' + pendN + '건 · 연결되면 자동 저장돼요</div>' : '') +
+      M.mqOfflineNoteHtml() +
       '</div>' +
       '<div class="btn-row timer-btns">' +
       '<button type="button" class="btn primary" id="prStartBtn" onclick="TG.missions.prStart()"' + (prState.running || prSec >= M.MAX_SEC ? ' disabled' : '') + '>' + (prState.running ? '기도 중' : (prSec >= M.MAX_SEC ? '완료' : (prSec > 0 ? '계속' : '시작'))) + '</button>' +
@@ -3540,7 +3863,7 @@
     M._pieceBase = { link: link, text: text, linkTitle: linkTitle };
     M._titleAuto = '';
     var previewTxt = linkTitle ? ('🔗 ' + linkTitle) : (link ? ('🔗 ' + M.linkLabel(link, '')) : '');
-    return '<label class="flabel" for="pieceLink">조각말씀 링크 (공통/개인 URL)</label>' +
+    return M.mqOfflineNoteHtml() + '<label class="flabel" for="pieceLink">조각말씀 링크 (공통/개인 URL)</label>' +
       '<div class="field-with-btn"><input class="input" id="pieceLink" type="url" inputmode="url" placeholder="https://..." value="' + C.esc(link) + '" oninput="TG.missions.onPieceLinkInput()" onblur="TG.missions.onPieceLinkInput()" onpaste="setTimeout(function(){TG.missions.onPieceLinkInput();},0)">' +
       '<button type="button" class="btn ghost" id="pieceOpenBtn" onclick="TG.missions.openLink(TG.val(\'pieceLink\'))">열기 ↗</button></div>' +
       '<input class="input piece-title-input" id="pieceLinkTitle" type="text" maxlength="120" placeholder="' + C.esc(M.TITLE_PH) + '" value="' + C.esc(linkTitle) + '" oninput="TG.missions._titleManual=true">' +
@@ -3561,7 +3884,7 @@
     var title = edT ? (edT.title || '') : '';
     var text = edT ? (edT.text || '') : '';
     M._thanksBase = { title: title, text: text };
-    return '<label class="flabel" for="thanksTitle">' + (edT ? '제목 수정 (' + C.fmtShort(edT.date) + ')' : '감사 제목') + '</label>' +
+    return M.mqOfflineNoteHtml() + '<label class="flabel" for="thanksTitle">' + (edT ? '제목 수정 (' + C.fmtShort(edT.date) + ')' : '감사 제목') + '</label>' +
       '<input class="input" id="thanksTitle" type="text" placeholder="예: 오늘도 지켜 주셔서 감사" value="' + C.esc(title) + '">' +
       '<label class="flabel" for="thanksText">감사 내용</label>' +
       '<textarea class="input textarea" id="thanksText" rows="3" placeholder="감사한 일을 적어 보세요">' + C.esc(text) + '</textarea>' +
@@ -3676,7 +3999,7 @@
     var today = C.today();
     var notPartBanner = M.isParticipant(me.key) ? '' :
       '<div class="notice" id="notParticipantNote">🔔 현재 미션 참여 대상이 아닙니다. 관리자/오너가 참여자로 추가하면 함께 시작할 수 있습니다. 아래에서 다른 참가자들의 현황과 기록은 그대로 볼 수 있습니다.</div>';
-    return notPartBanner +
+    return M.mqOfflineNoteHtml() + notPartBanner +
       M.myFineSummaryCardHtml(me, today) +
       M.renderProgress(me) +
       '<div class="mission-sums" id="missionSums">' + M.DEFS.map(function (d) { return M.summaryCardHtml(d, me, today); }).join('') + '</div>';
@@ -4515,6 +4838,7 @@
     var onForeground = function () {
       try { M.resumeTimer(); } catch (e) {}
       try { M.prTick(); } catch (e) {}
+      try { M.mqQueueTick(true); } catch (e2) {}
     };
     try {
       if (typeof document !== 'undefined' && document.addEventListener) {
@@ -4533,6 +4857,10 @@
         window.addEventListener('pageshow', onForeground);
         window.addEventListener('focus', onForeground);
         window.addEventListener('online', onForeground);
+      }
+      /* 1225-103: 15초 주기로 다른 미션 오프라인 대기 큐를 자동 재전송 */
+      if (!M._mqTimer) {
+        M._mqTimer = setInterval(function () { try { M.mqQueueTick(false); } catch (e3) {} }, M.MQ_EVERY_MS);
       }
     } catch (e) {}
   };

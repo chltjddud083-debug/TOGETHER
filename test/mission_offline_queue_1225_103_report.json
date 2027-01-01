@@ -1,0 +1,477 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "msg": "390 앱 버전 1225-103 (1225-103)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오너 세션 준비 (u_f59d189c889ce9c89432)"
+    },
+    {
+      "ok": true,
+      "msg": "390 미션 대기 큐 0 · 맥체인 초기 미체크 · 안내 없음"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘의 말씀 행 존재 (2027-01-02)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 맥체인 체크 → 로컬·화면 즉시 ✓"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 체크 — 서버 기록·요청 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 대기 큐 2항목(슬롯 · _meta/<i>)만"
+    },
+    {
+      "ok": true,
+      "msg": "390 시트 안내 \"📴 오프라인 저장 대기 2건 · 연결되면 자동 저장돼요\""
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 대기 화면 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 체크→해제 연속 토글 — 같은 경로 2항목이 DELETE 로만 갱신"
+    },
+    {
+      "ok": true,
+      "msg": "390 재체크 + 오늘의 말씀 체크 → 대기 3항목 · 화면 완료 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 안내가 3건으로 갱신 (\"📴 오프라인 저장 대기 3건 · 연결되면 자동 저장돼요\")"
+    },
+    {
+      "ok": true,
+      "msg": "390 온라인 복귀 → 서버에 맥체인 슬롯·_meta 반영"
+    },
+    {
+      "ok": true,
+      "msg": "390 온라인 복귀 → 서버에 오늘의 말씀 완료 반영"
+    },
+    {
+      "ok": true,
+      "msg": "390 연속 토글 병합 → 슬롯 경로 서버 요청 정확히 1회 (PUT)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오늘의 말씀 경로 서버 요청 1회"
+    },
+    {
+      "ok": true,
+      "msg": "390 업로드 성공 후 대기 큐 비움 · 오프라인 안내 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 감사일기 작성 → tmpm_<cid> 임시 키로 로컬 즉시 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 작성 — 서버 감사일기 기록 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 대기 큐 POST 1항목"
+    },
+    {
+      "ok": true,
+      "msg": "390 시트 목록에 임시 글·안내 표시 (\"📴 오프라인 저장 대기 1건 · 연결되면 자동 저장돼요\")"
+    },
+    {
+      "ok": true,
+      "msg": "390 감사일기 오프라인 화면 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 임시 감사일기 수정 → 큐 항목 증가 0 · POST 본문에 병합"
+    },
+    {
+      "ok": true,
+      "msg": "390 온라인 복귀 → 서버 감사일기 정확히 1건(수정 최종본)"
+    },
+    {
+      "ok": true,
+      "msg": "390 온라인 복귀 POST 정확히 1회 (중복 0 · 1)"
+    },
+    {
+      "ok": true,
+      "msg": "390 로컬 임시 키 제거 → 실제 서버 키로 교체"
+    },
+    {
+      "ok": true,
+      "msg": "390 동기화 후 오프라인 안내 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 작성 후 삭제 → 서버 POST 0건 · 임시 글 제거"
+    },
+    {
+      "ok": true,
+      "msg": "390 작성→삭제 글은 서버에 남지 않음(기존 1건 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 조각말씀 → tmpm_ 임시 키 · 대기 POST 1항목"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 조각말씀 — 서버 기록 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 조각말씀 시트 임시 글·안내 표시"
+    },
+    {
+      "ok": true,
+      "msg": "390 온라인 복귀 → 조각말씀 서버 1건 · POST 정확히 1회"
+    },
+    {
+      "ok": true,
+      "msg": "390 조각말씀 로컬 키 교체 · 큐 비움 · 안내 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 기도 제목 2개 추가 → 로컬 목록·대기 PUT 2항목"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 기도 제목 — 서버 기록 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 시트 오프라인 저장 대기 안내 (\"📴 오프라인 저장 대기 2건 · 연결되면 자동 저장돼요\")"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 시트 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 드래그 순서 변경 → 로컬 순서 B→A · o 1·2 (기도제목B:1, 기도제목A:2)"
+    },
+    {
+      "ok": true,
+      "msg": "390 순서 변경 o 값이 대기 큐에 저장"
+    },
+    {
+      "ok": true,
+      "msg": "390 오프라인 기도 제목 체크 → 로컬 즉시 ☑"
+    },
+    {
+      "ok": true,
+      "msg": "390 온라인 복귀 → 서버 기도 제목 2개(추가·순서·체크 최종 일치)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 제목 동기화 후 오프라인 안내 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 시트 동기화 후 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "390 mock DB만 사용(together_*) (14건)"
+    },
+    {
+      "ok": true,
+      "msg": "390 기도 큐 경로와 분리 — together_mission_prayer 쓰기 0건"
+    },
+    {
+      "ok": true,
+      "msg": "390 최종 mock 서버 상태 — 맥체인 1 · 감사일기 1 · 조각말씀 1 · 기도 제목 2"
+    },
+    {
+      "ok": true,
+      "msg": "390 실제 Firebase 요청 0 (0)"
+    },
+    {
+      "ok": true,
+      "msg": "390 콘솔 에러 0 ()"
+    },
+    {
+      "ok": true,
+      "msg": "360 앱 버전 1225-103 (1225-103)"
+    },
+    {
+      "ok": true,
+      "msg": "360 오너 세션 준비 (u_f59d189c889ce9c89432)"
+    },
+    {
+      "ok": true,
+      "msg": "360 미션 대기 큐 0 · 맥체인 초기 미체크 · 안내 없음"
+    },
+    {
+      "ok": true,
+      "msg": "360 오늘의 말씀 행 존재 (2027-01-02)"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 맥체인 체크 → 로컬·화면 즉시 ✓"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 체크 — 서버 기록·요청 0건"
+    },
+    {
+      "ok": true,
+      "msg": "360 대기 큐 2항목(슬롯 · _meta/<i>)만"
+    },
+    {
+      "ok": true,
+      "msg": "360 시트 안내 \"📴 오프라인 저장 대기 2건 · 연결되면 자동 저장돼요\""
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 대기 화면 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 체크→해제 연속 토글 — 같은 경로 2항목이 DELETE 로만 갱신"
+    },
+    {
+      "ok": true,
+      "msg": "360 재체크 + 오늘의 말씀 체크 → 대기 3항목 · 화면 완료 표시"
+    },
+    {
+      "ok": true,
+      "msg": "360 안내가 3건으로 갱신 (\"📴 오프라인 저장 대기 3건 · 연결되면 자동 저장돼요\")"
+    },
+    {
+      "ok": true,
+      "msg": "360 온라인 복귀 → 서버에 맥체인 슬롯·_meta 반영"
+    },
+    {
+      "ok": true,
+      "msg": "360 온라인 복귀 → 서버에 오늘의 말씀 완료 반영"
+    },
+    {
+      "ok": true,
+      "msg": "360 연속 토글 병합 → 슬롯 경로 서버 요청 정확히 1회 (PUT)"
+    },
+    {
+      "ok": true,
+      "msg": "360 오늘의 말씀 경로 서버 요청 1회"
+    },
+    {
+      "ok": true,
+      "msg": "360 업로드 성공 후 대기 큐 비움 · 오프라인 안내 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 감사일기 작성 → tmpm_<cid> 임시 키로 로컬 즉시 표시"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 작성 — 서버 감사일기 기록 0건"
+    },
+    {
+      "ok": true,
+      "msg": "360 대기 큐 POST 1항목"
+    },
+    {
+      "ok": true,
+      "msg": "360 시트 목록에 임시 글·안내 표시 (\"📴 오프라인 저장 대기 1건 · 연결되면 자동 저장돼요\")"
+    },
+    {
+      "ok": true,
+      "msg": "360 감사일기 오프라인 화면 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 임시 감사일기 수정 → 큐 항목 증가 0 · POST 본문에 병합"
+    },
+    {
+      "ok": true,
+      "msg": "360 온라인 복귀 → 서버 감사일기 정확히 1건(수정 최종본)"
+    },
+    {
+      "ok": true,
+      "msg": "360 온라인 복귀 POST 정확히 1회 (중복 0 · 1)"
+    },
+    {
+      "ok": true,
+      "msg": "360 로컬 임시 키 제거 → 실제 서버 키로 교체"
+    },
+    {
+      "ok": true,
+      "msg": "360 동기화 후 오프라인 안내 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 작성 후 삭제 → 서버 POST 0건 · 임시 글 제거"
+    },
+    {
+      "ok": true,
+      "msg": "360 작성→삭제 글은 서버에 남지 않음(기존 1건 유지)"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 조각말씀 → tmpm_ 임시 키 · 대기 POST 1항목"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 조각말씀 — 서버 기록 0건"
+    },
+    {
+      "ok": true,
+      "msg": "360 조각말씀 시트 임시 글·안내 표시"
+    },
+    {
+      "ok": true,
+      "msg": "360 온라인 복귀 → 조각말씀 서버 1건 · POST 정확히 1회"
+    },
+    {
+      "ok": true,
+      "msg": "360 조각말씀 로컬 키 교체 · 큐 비움 · 안내 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 기도 제목 2개 추가 → 로컬 목록·대기 PUT 2항목"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 기도 제목 — 서버 기록 0건"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 시트 오프라인 저장 대기 안내 (\"📴 오프라인 저장 대기 2건 · 연결되면 자동 저장돼요\")"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 시트 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 드래그 순서 변경 → 로컬 순서 B→A · o 1·2 (기도제목B:1, 기도제목A:2)"
+    },
+    {
+      "ok": true,
+      "msg": "360 순서 변경 o 값이 대기 큐에 저장"
+    },
+    {
+      "ok": true,
+      "msg": "360 오프라인 기도 제목 체크 → 로컬 즉시 ☑"
+    },
+    {
+      "ok": true,
+      "msg": "360 온라인 복귀 → 서버 기도 제목 2개(추가·순서·체크 최종 일치)"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 제목 동기화 후 오프라인 안내 숨김"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 시트 동기화 후 가로 넘침 0"
+    },
+    {
+      "ok": true,
+      "msg": "360 mock DB만 사용(together_*) (14건)"
+    },
+    {
+      "ok": true,
+      "msg": "360 기도 큐 경로와 분리 — together_mission_prayer 쓰기 0건"
+    },
+    {
+      "ok": true,
+      "msg": "360 최종 mock 서버 상태 — 맥체인 1 · 감사일기 1 · 조각말씀 1 · 기도 제목 2"
+    },
+    {
+      "ok": true,
+      "msg": "360 실제 Firebase 요청 0 (0)"
+    },
+    {
+      "ok": true,
+      "msg": "360 콘솔 에러 0 ()"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "test/shots/mission_offline_mcheyne_1225_103_390.png",
+    "test/shots/thanks_offline_1225_103_390.png",
+    "test/shots/prayer_titles_offline_1225_103_390.png"
+  ],
+  "viewports": {
+    "360": {
+      "key": "u_f59d189c889ce9c89432",
+      "final": {
+        "allWrites": [
+          "PUT together_users/u_f59d189c889ce9c89432",
+          "PATCH together_users/u_f59d189c889ce9c89432",
+          "PATCH together_edit_backups",
+          "PUT together_mission_mcheyne/u_f59d189c889ce9c89432/2027-01-02/_meta/0",
+          "PUT together_mission_mcheyne/u_f59d189c889ce9c89432/2027-01-02/0",
+          "PUT together_mission_mcheyne/u_f59d189c889ce9c89432/_todayBible/2027-01-02",
+          "POST together_mission_thanks",
+          "POST together_mission_piece",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk001c4i",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk002p3o",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk002p3o/o",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk001c4i/o",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk001c4i/d",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk001c4i/dAt"
+        ],
+        "allNet": 60,
+        "mc": {
+          "0": true,
+          "_meta": {
+            "0": {
+              "completedAt": 1798848000000,
+              "late": false
+            }
+          }
+        },
+        "thanksToday": 1,
+        "pieceToday": 1,
+        "pt": 2
+      }
+    },
+    "390": {
+      "key": "u_f59d189c889ce9c89432",
+      "final": {
+        "allWrites": [
+          "PUT together_users/u_f59d189c889ce9c89432",
+          "PATCH together_users/u_f59d189c889ce9c89432",
+          "PATCH together_edit_backups",
+          "PUT together_mission_mcheyne/u_f59d189c889ce9c89432/2027-01-02/_meta/0",
+          "PUT together_mission_mcheyne/u_f59d189c889ce9c89432/2027-01-02/0",
+          "PUT together_mission_mcheyne/u_f59d189c889ce9c89432/_todayBible/2027-01-02",
+          "POST together_mission_thanks",
+          "POST together_mission_piece",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk0017xl",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk002y99",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk002y99/o",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk0017xl/o",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk0017xl/d",
+          "PUT together_meta/prayer_titles/u_f59d189c889ce9c89432/ptmydnnk0017xl/dAt"
+        ],
+        "allNet": 60,
+        "mc": {
+          "0": true,
+          "_meta": {
+            "0": {
+              "completedAt": 1798848000000,
+              "late": false
+            }
+          }
+        },
+        "thanksToday": 1,
+        "pieceToday": 1,
+        "pt": 2
+      }
+    }
+  },
+  "summary": {
+    "passed": 98,
+    "failed": 0,
+    "total": 98
+  }
+}

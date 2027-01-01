@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-102';
+  C.VERSION = '1225-103';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -1404,16 +1404,25 @@ window.TG = window.TG || {};
     } catch (e3) {}
   };
   C._dbWrite = function (method, sub, val) {
+    /* 1225-103: 미션 오프라인 대기 큐 대상 경로(성경읽기·조각말씀·감사일기·기도 제목) — 기도 타이머는 1225-102 자체 큐 사용 */
+    var mq = (C.missions && C.missions.mqIsEligible && C.missions.mqIsEligible(sub)) ? C.missions : null;
     var snap = method === 'POST' ? null : C._snapshotPath(sub);
     var tempKey = null;
     if (method === 'POST') {
-      tempKey = 'tmp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      /* 1225-103: 오프라인에서 쓴 글은 tmpm_<cid> 임시 키로 목록에 즉시 보인다 */
+      tempKey = (mq && mq.mqNewTempKey) ? mq.mqNewTempKey() : ('tmp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
       C.applyLocal(sub, 'POST', val, tempKey);
     } else {
       C.applyLocal(sub, method === 'DEL' ? 'DELETE' : method, val);
     }
     C.hideBanner();
     C._notifyData(sub); // 0ms 즉시 UI 반영 (렌더는 다음 프레임 배치)
+    /* 1225-103: 오프라인이면 서버 요청 없이 바로 대기 큐에 저장 — 화면·로컬 통계는 그대로 반영 */
+    if (mq && mq.mqIsOffline && mq.mqIsOffline()) {
+      try { mq.mqEnqueueWrite(method, sub, val, tempKey); } catch (eQ0) {}
+      try { mq.mqAfterEnqueue(); } catch (eQ1) {}
+      return Promise.resolve(method === 'POST' ? tempKey : undefined);
+    }
     var req;
     if (method === 'DEL') req = C.api(sub, 'DELETE');
     else if (method === 'POST') req = C.api(sub, 'POST', val);
@@ -1434,6 +1443,12 @@ window.TG = window.TG || {};
       return undefined;
     }, function (e) {
       writeDone();
+      /* 1225-103: 네트워크 오류면 이전 상태로 되돌리지 않고 대기 큐에 보관 — 연결 복귀 시 자동 재전송 */
+      if (mq && e && e.code === 'DB_NET') {
+        try { mq.mqEnqueueWrite(method, sub, val, tempKey); } catch (eQ2) {}
+        try { mq.mqAfterEnqueue(); } catch (eQ3) {}
+        return method === 'POST' ? tempKey : undefined;
+      }
       if (method === 'POST') { removeLocalKey(sub, tempKey); saveCache(); C._notifyData(sub); }
       else if (snap) C._restorePath(snap);
       C._dbFail(e);
@@ -1490,6 +1505,10 @@ window.TG = window.TG || {};
           /* 1225-102: 아직 전송 안 된 기도 오프라인 대기 큐(임시 기록·미반영 시간)를 서버 응답으로 덮지 않게 합친다 */
           if (r.p === 'together_mission_prayer' && C.missions && C.missions.prMergeServerData) {
             try { nv = C.missions.prMergeServerData(nv); } catch (ePrayerMerge) {}
+          }
+          /* 1225-103: 다른 미션 오프라인 대기 큐(성경읽기·조각말씀·감사일기·기도 제목)도 서버 응답에 합친다 */
+          if (C.missions && C.missions.mqMergeServerData && (r.p.indexOf('together_mission_') === 0 || r.p === 'together_meta')) {
+            try { nv = C.missions.mqMergeServerData(r.p, nv); } catch (eMqMerge) {}
           }
           if (JSON.stringify(cur) !== JSON.stringify(nv)) {
             C.data[r.p] = nv; changed = true;
