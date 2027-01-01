@@ -94,7 +94,7 @@ async function runViewport(browser, base, w, h, tag) {
   page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 300)); });
   page.on('pageerror', (e) => errs.push('pageerror: ' + String((e && e.message) || e).slice(0, 300)));
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 2 });
-  await page.evaluateOnNewDocument(() => { try { localStorage.removeItem('__tg_mock_db'); } catch (e) {} });
+  await page.evaluateOnNewDocument(() => { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} });
   await page.evaluateOnNewDocument(stubPage);
   await page.setRequestInterception(true);
   page.on('request', (req) => {
@@ -163,13 +163,13 @@ async function runViewport(browser, base, w, h, tag) {
   await wait(() => window.TG && TG.app && TG.auth && TG.auth.me && TG.auth.me() && TG.auth.me().id === 'choe', 8000);
   await sleep(300);
   const ver = await page.evaluate(() => TG.VERSION);
-  check(ver === '1225-93', tag + ' 앱 버전 1225-93 (' + ver + ')');
+  check(ver === '1225-104', tag + ' 앱 버전 1225-104 (' + ver + ')');
   await page.evaluate(async (mSeed) => {
     window.__db.together_members = mSeed;
     window.__db.together_attendance = {};
     window.__saveMock();
     await TG.db.load();
-    TG.today = () => '2026-12-27'; /* 일요일 — 어제 12-26(토·청년회교제) · 내일 12-28(월) */
+    TG.today = () => '2026-12-27'; /* 일요일 — 어제 12-26(토·청년회교제) · 다음 모임일 12-30(수) (1225-104: 비모임 요일은 직전 모임일로 보정) */
     TG.app.go('meeting'); TG.attendance.setView('check');
     TG.attendance.setCheckDate('2026-12-27');
   }, membersSeed);
@@ -239,22 +239,22 @@ async function runViewport(browser, base, w, h, tag) {
   st = await state();
   check(st.locked === true && st.kind === 'old', tag + ' 날짜 이동 후 재진입 → 어제 기본 잠김');
 
-  /* ---------- 3) 내일(미래) — 잠김 ---------- */
-  await page.evaluate(() => { TG.attendance.setCheckDate('2026-12-28'); });
+  /* ---------- 3) 다음 모임일(미래) — 잠김 (1225-104: 비모임 요일 월 12-28 대신 다음 모임일 수 12-30) ---------- */
+  await page.evaluate(() => { TG.attendance.setCheckDate('2026-12-30'); });
   await sleep(350);
   st = await state();
-  check(st.date === '2026-12-28' && st.locked === true && st.kind === 'future', tag + ' 내일 2026-12-28 (미래) → 잠김');
+  check(st.date === '2026-12-30' && st.locked === true && st.kind === 'future', tag + ' 다음 모임일 2026-12-30 (미래) → 잠김');
   check(st.banner.indexOf('아직 오지 않은 날짜') >= 0 && !st.hasUnlock, tag + ' 미래 잠금 배너 · 잠금 풀기 버튼 없음');
   check(st.disN === st.dis && st.disN > 0 && st.allPresentDis && st.resetDis, tag + ' 미래 날짜 — 출석 버튼·전체 출석·초기화 비활성');
-  check(await attVal('2026-12-28', 'wed', 'm93_1') === null && await attVal('2026-12-28', 'sun', 'm93_1') === null, tag + ' 미래 날짜 저장 0건');
+  check(await attVal('2026-12-30', 'wed', 'm93_1') === null, tag + ' 미래 날짜 저장 0건');
   await overflow('출석체크(내일 잠김)');
   await clearToasts();
 
   /* ---------- 4) 자정 경계 — 같은 날짜가 오늘이 되면 자동 해제 ---------- */
-  await page.evaluate(() => { TG.today = () => '2026-12-28'; TG.attendance.render(document.getElementById('app')); });
+  await page.evaluate(() => { TG.today = () => '2026-12-30'; TG.attendance.render(document.getElementById('app')); });
   await sleep(350);
   st = await state();
-  check(st.date === '2026-12-28' && st.locked === false && st.kind === '' && !st.banner && st.disN === 0, tag + ' 자정 지나 12-28 이 오늘이 되면 자동 해제(배너 없음 · 버튼 활성)');
+  check(st.date === '2026-12-30' && st.locked === false && st.kind === '' && !st.banner && st.disN === 0, tag + ' 자정 지나 12-30 이 오늘이 되면 자동 해제(배너 없음 · 버튼 활성)');
   await page.evaluate(() => { TG.today = () => '2026-12-27'; });
   await sleep(200);
 

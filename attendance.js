@@ -16,13 +16,50 @@
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
 
+  /* ---------------- 1225-104: 비모임 요일(월·화·목·금) 보정 — 날짜 ↔ 모임 정합성 ----------------
+     출석 모임은 수(수요말씀)·토(청년회교제)·일(주일말씀)뿐이다.
+     월·화·목·금에 출석부에 들어오면 그 날짜의 모임이 없는데 예전에는 오늘 날짜 그대로 + '수요말씀'으로 열려
+     잠금이 풀리고 엉뚱한 날짜(예: 금요일)에 출석이 저장됐다.
+     → 가장 가까운 직전 모임일로 보정한다: 목·금 → 이번 주 수요일(wed) · 월·화 → 지난 주 일요일(sun).
+     → checkDate와 checkSession이 어긋난 상태(잘못 저장된 경로 복원 포함)도 normalizeCheck가 항상 바로잡는다. */
+  A.resolveMeetingDate = function (date) {
+    if (!C.isYmd(date)) return null;
+    for (var i = 0; i <= 6; i++) {
+      var d = i ? C.addDays(date, -i) : date;
+      var k = A.defaultSessionFor(d);
+      if (k) return { date: d, session: k };
+    }
+    return null;
+  };
+  A.normalizeCheck = function () {
+    if (!A.state) A.initState();
+    var st = A.state;
+    var k = A.isSessionKey(st.checkSession) ? st.checkSession : '';
+    if (!C.isYmd(st.checkDate)) {
+      var r0 = A.resolveMeetingDate(C.today()) || { date: C.today(), session: 'wed' };
+      st.checkDate = r0.date; st.checkSession = r0.session;
+      return st;
+    }
+    if (!k) {
+      var r1 = A.resolveMeetingDate(st.checkDate);
+      if (r1) { st.checkDate = r1.date; st.checkSession = r1.session; }
+      else st.checkSession = 'wed';
+      return st;
+    }
+    var eff = A.sessionDateInWeek(st.checkDate, k);
+    if (eff && eff !== st.checkDate) st.checkDate = eff;
+    st.checkSession = k;
+    return st;
+  };
+
   A.state = null;
   A.initState = function () {
     if (A.state) return;
     var t = C.today(), d = C.parseYmd(t);
+    var first = A.resolveMeetingDate(t) || { date: t, session: 'wed' };
     A.state = {
-      checkDate: t,
-      checkSession: A.defaultSessionFor(t) || 'wed',
+      checkDate: first.date,
+      checkSession: first.session,
       stats: { periodType: 'month', year: d.getFullYear(), month: d.getMonth() + 1, quarter: Math.floor(d.getMonth() / 3) + 1, half: d.getMonth() < 6 ? 1 : 2, session: 'all', search: '' },
       award: { year: d.getFullYear(), quarter: Math.floor(d.getMonth() / 3) + 1, mode: 'quarter' },
       exclPanel: false,
@@ -55,11 +92,13 @@
   };
   A.isCheckLocked = function () {
     if (!A.state) return false;
+    A.normalizeCheck();
     return A.isDateLocked(A.state.checkDate);
   };
   /* 현재 날짜의 잠금 상태: ''(자유) · 'future' · 'old' · 'unlocked'(오래된 날짜지만 잠금을 품) */
   A.checkLockKind = function () {
     if (!A.state) return '';
+    A.normalizeCheck();
     var r = A.dateLockReason(A.state.checkDate);
     if (!r) return '';
     if (r === 'old' && A.isDateUnlocked(A.state.checkDate)) return 'unlocked';
@@ -75,6 +114,7 @@
   A.unlockDate = function (date) {
     if (!C.auth.isOfficer()) { C.toast('잠금 풀기는 임원 이상만 할 수 있습니다.', 'info'); return false; }
     A.initState();
+    A.normalizeCheck();
     var dv = C.isYmd(date) ? date : A.state.checkDate;
     if (A.dateLockReason(dv) !== 'old') { C.toast('이 날짜는 잠금 풀기가 필요하지 않습니다.', 'info'); return false; }
     if (!A.state.unlocked) A.state.unlocked = {};
@@ -338,6 +378,7 @@
   };
   A.saveExclFromCheck = function () {
     var el = C.$('attExclReason');
+    A.normalizeCheck();
     return A.setExcluded(A.state.checkDate, A.state.checkSession, el ? el.value : '');
   };
   A.clearExcludedFromCheck = function () { return A.clearExcluded(A.state.checkDate, A.state.checkSession); };
@@ -361,6 +402,7 @@
   A.render = function (root) {
     if (!root) return;
     A.initState();
+    A.normalizeCheck();
     var v = C.ui.aView === 'stats' ? 'stats' : 'check';
     var seg = '<div class="seg a-seg">' +
       '<button class="seg-btn' + (v === 'check' ? ' active' : '') + '" data-av="check" onclick="TG.attendance.setView(\'check\')">✅ 출석체크</button>' +
@@ -530,9 +572,17 @@
      - 모임 버튼(수·토·일): 지금 날짜가 속한 주(월~일)의 해당 요일 날짜로 자동 이동 */
   A.setCheckDate = function (v) {
     if (!C.isYmd(v)) return;
+    A.initState();
     A.state.checkDate = v;
     A.relockDates();
-    var def = A.defaultSessionFor(v); if (def) A.state.checkSession = def;
+    var def = A.defaultSessionFor(v);
+    if (def) { A.state.checkSession = def; }
+    else {
+      /* 1225-104: 비모임 요일(월·화·목·금)을 직접 골라도 모임 탭과 날짜가 어긋나 잠금이 풀리지 않게 직전 모임일로 보정 */
+      var r = A.resolveMeetingDate(v);
+      if (r) { A.state.checkDate = r.date; A.state.checkSession = r.session; }
+    }
+    A.normalizeCheck();
     if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
   };
@@ -544,9 +594,11 @@
   };
   A.setCheckSession = function (k) {
     if (A.SESSION_OFFSET[k] === undefined) return;
+    A.initState();
     var target = A.sessionDateInWeek(A.state.checkDate, k);
     if (target) A.state.checkDate = target;
     A.state.checkSession = k;
+    A.normalizeCheck();
     A.relockDates();
     if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
@@ -564,13 +616,25 @@
     A.relockDates();
     A.render(C.$('app'));
   };
+  /* 1225-104: 외부(홈·딥링크·미체크 행)에서 지정한 날짜·모임을 checkDate·checkSession에 반영하고 정합성 보정 */
+  A.setCheckTarget = function (dateStr, session) {
+    A.initState();
+    var sk = (session === 'wed' || session === 'sat' || session === 'sun') ? session : '';
+    if (C.isYmd(dateStr)) A.state.checkDate = dateStr;
+    if (sk) {
+      A.state.checkSession = sk;
+      var t = A.sessionDateInWeek(A.state.checkDate, sk);
+      if (t) A.state.checkDate = t;
+    } else if (C.isYmd(dateStr)) {
+      var r = A.resolveMeetingDate(dateStr);
+      if (r) { A.state.checkDate = r.date; A.state.checkSession = r.session; }
+    }
+    return A.normalizeCheck();
+  };
   /* 홈 등 외부에서 특정 날짜·모임(수/토/일) 출석체크로 바로 이동 */
   A.openDate = function (dateStr, session) {
-    A.initState();
     A.relockDates();
-    if (C.isYmd(dateStr)) A.state.checkDate = dateStr;
-    var k = (session === 'wed' || session === 'sat' || session === 'sun') ? session : A.defaultSessionFor(A.state.checkDate);
-    if (k) A.state.checkSession = k;
+    A.setCheckTarget(dateStr, session);
     C.ui.aView = 'check';
     if (C.saveRoute) C.saveRoute();
     if (C.app && C.app.go) C.app.go('meeting');
@@ -578,11 +642,8 @@
   };
   /* 1225-85: 출석 통계의 미체크 행에서 해당 날짜·모임 출석체크 화면으로 바로 이동 */
   A.goToCheck = function (date, session) {
-    A.initState();
     A.relockDates();
-    if (C.isYmd(date)) A.state.checkDate = date;
-    var k = (session === 'wed' || session === 'sat' || session === 'sun') ? session : A.defaultSessionFor(A.state.checkDate);
-    if (k) A.state.checkSession = k;
+    A.setCheckTarget(date, session);
     C.ui.aView = 'check';
     if (C.saveRoute) C.saveRoute();
     A.render(C.$('app'));
@@ -593,6 +654,7 @@
 
   A.mark = async function (memberId, status) {
     if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    A.normalizeCheck();
     if (A.isCheckLocked()) { C.toast(A.lockToastText(), 'info'); return; }
     try {
       var st = A.state; var cur = A.attVal(st.checkDate, st.checkSession, memberId);
@@ -608,6 +670,7 @@
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); }
   };
   A.saveReason = async function (memberId, value) {
+    A.normalizeCheck();
     if (A.isCheckLocked()) return false;
     try {
       var st = A.state; var v = A.attVal(st.checkDate, st.checkSession, memberId);
@@ -627,6 +690,7 @@
   };
   A.allPresent = async function () {
     if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    A.normalizeCheck();
     if (A.isCheckLocked()) { C.toast(A.lockToastText(), 'info'); return; }
     try {
       var st = A.state; var map = {};
@@ -640,6 +704,7 @@
   /* 출석 전체 해제(초기화) — 그 날짜·모임의 체크 상태와 사유(_reasons)를 모두 비운다 */
   A.resetSession = function () {
     if (!C.auth.isOfficer()) { C.toast('출석체크는 임원 이상만 할 수 있습니다.', 'info'); return; }
+    A.normalizeCheck();
     if (A.isCheckLocked()) { C.toast(A.lockToastText(), 'info'); return; }
     var st = A.state;
     C.confirmBox('이 날짜·모임의 출석 기록과 사유를 모두 초기화할까요? (' + C.fmtDay(st.checkDate) + ' · ' + A.session(st.checkSession).label + ')', async function () {
@@ -654,6 +719,7 @@
   /* 출석체크 현 상황을 카톡에 붙여넣을 텍스트로 만든다 (전화번호는 넣지 않음) */
   A.attendanceCopyText = function () {
     A.initState();
+    A.normalizeCheck();
     var st = A.state;
     var groups = { present: [], late: [], absent: [], none: [] };
     A.rosterMembers().forEach(function (m) {
@@ -1453,6 +1519,7 @@
   /* 1223-22: 출석부 화면 상태 — 출석 날짜·모임 + 통계 기간/연도/세부기간/모임 필터·검색 + 개근상·엑셀 기간 */
   A.viewState = function () {
     if (!A.state) A.initState();
+    A.normalizeCheck();
     var st = A.state, ss = st.stats || {}, aw = st.award || {}, ex = st.exp || null;
     return {
       date: st.checkDate, session: st.checkSession,
@@ -1466,8 +1533,20 @@
     if (!v || typeof v !== 'object') return false;
     A.initState();
     var st = A.state, ss = st.stats, aw = st.award;
-    if (C.isYmd(v.date)) st.checkDate = v.date;
-    if (v.session === 'wed' || v.session === 'sat' || v.session === 'sun') st.checkSession = v.session;
+    var hasSessV = (v.session === 'wed' || v.session === 'sat' || v.session === 'sun');
+    if (C.isYmd(v.date)) {
+      st.checkDate = v.date;
+      var defV = A.defaultSessionFor(v.date);
+      if (hasSessV) st.checkSession = v.session;
+      else if (defV) st.checkSession = defV;
+      else {
+        /* 1225-104: 모임이 없는 날짜(비모임 요일)만 넘어오면 직전 모임일·모임으로 보정 */
+        var rV = A.resolveMeetingDate(v.date);
+        if (rV) { st.checkDate = rV.date; st.checkSession = rV.session; }
+      }
+    } else if (hasSessV) st.checkSession = v.session;
+    /* 1225-104: 예전 잘못 저장된 비모임 요일·모임 불일치 상태도 모임 날짜로 보정해 복원 */
+    A.normalizeCheck();
     if (['month', 'quarter', 'half', 'year'].indexOf(v.mode) >= 0) ss.periodType = v.mode;
     var y = Number(v.year); if (isFinite(y) && y >= 2000 && y <= 2100) ss.year = y;
     var mo = Number(v.month); if (isFinite(mo) && mo >= 1 && mo <= 12) ss.month = mo;
