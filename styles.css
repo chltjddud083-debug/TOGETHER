@@ -2755,6 +2755,10 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .att-btn[disabled], .att-date-locked .att-btn[disabled] { opacity: .45; cursor: not-allowed; filter: grayscale(.4); background: #f1f5f9; color: #94a3b8; }
 .att-btn[disabled].on { opacity: .6; }
 .att-btn[disabled]:active { transform: none; }
+/* ===== 1225-106: 출석일 제외 = 출석체크 잠금 (제외 배너에 잠금 안내 · 사유 입력칸/전체출석/초기화 비활성) ===== */
+.att-excl-banner .att-excl-lock { font-weight: 800; color: #7c2d12; }
+.att-reason-row .input[disabled], .att-reason-row .mini-btn[disabled] { opacity: .5; cursor: not-allowed; filter: grayscale(.4); background: #f1f5f9; color: #94a3b8; }
+.att-summary-acts .btn[disabled] { opacity: .45; cursor: not-allowed; }
 
 /* ===== 1225-91: 홈 상단 고정 — 가장 가까운 다가오는 일정 카드 ===== */
 .up-pin { padding: 8px 10px 2px; }
