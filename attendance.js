@@ -90,15 +90,20 @@
     if (reason === 'old' && A.isDateUnlocked(dv)) return false;
     return true;
   };
+  /* 1225-106: 출석일 제외(_excluded)된 날짜·모임은 날짜 잠금을 풀었더라도 항상 잠김 —
+     🔒 잠금 풀기(unlockDate)로는 열리지 않고, 출석일 제외를 해제(clearExcluded)해야만 다시 열린다. */
   A.isCheckLocked = function () {
     if (!A.state) return false;
     A.normalizeCheck();
+    if (A.isExcluded(A.state.checkDate, A.state.checkSession)) return true;
     return A.isDateLocked(A.state.checkDate);
   };
-  /* 현재 날짜의 잠금 상태: ''(자유) · 'future' · 'old' · 'unlocked'(오래된 날짜지만 잠금을 품) */
+  /* 현재 날짜의 잠금 상태: ''(자유) · 'excluded'(출석일 제외 — 최우선) · 'future' · 'old' · 'unlocked'(오래된 날짜지만 잠금을 품) */
   A.checkLockKind = function () {
     if (!A.state) return '';
     A.normalizeCheck();
+    /* 1225-106: 출석일 제외가 날짜 잠금보다 우선 — 제외일은 'excluded' 잠금으로 표시 */
+    if (A.isExcluded(A.state.checkDate, A.state.checkSession)) return 'excluded';
     var r = A.dateLockReason(A.state.checkDate);
     if (!r) return '';
     if (r === 'old' && A.isDateUnlocked(A.state.checkDate)) return 'unlocked';
@@ -106,6 +111,7 @@
   };
   A.lockToastText = function () {
     var k = A.checkLockKind();
+    if (k === 'excluded') return '출석일에서 제외된 날이라 출석을 체크할 수 없습니다. 제외를 해제하면 다시 열립니다.';
     if (k === 'future') return '아직 오지 않은 날짜라 출석을 체크할 수 없습니다. 그 날짜가 되면 자동으로 열립니다.';
     if (k === 'old') return '하루 지난 날짜는 잠겨 있습니다. 🔒 잠금 풀기를 눌러 주세요.';
     return '이 날짜는 잠겨 있습니다.';
@@ -116,6 +122,9 @@
     A.initState();
     A.normalizeCheck();
     var dv = C.isYmd(date) ? date : A.state.checkDate;
+    /* 1225-106: 출석일 제외된 날짜·모임은 날짜 잠금을 풀어도 열리지 않는다 — 제외를 먼저 해제해야 한다 */
+    var sk = (dv === A.state.checkDate) ? A.state.checkSession : (A.defaultSessionFor(dv) || A.state.checkSession);
+    if (A.isExcluded(dv, sk)) { C.toast('출석일에서 제외된 날은 잠금을 풀 수 없습니다. 제외를 해제한 뒤 다시 시도해 주세요.', 'info'); return false; }
     if (A.dateLockReason(dv) !== 'old') { C.toast('이 날짜는 잠금 풀기가 필요하지 않습니다.', 'info'); return false; }
     if (!A.state.unlocked) A.state.unlocked = {};
     A.state.unlocked[dv] = true;
@@ -452,9 +461,10 @@
       return '<button type="button" class="att-btn ' + cls + (v === status ? ' on' : '') + '" data-m="' + C.esc(m.id) + '" data-s="' + status + '"' + dis + ' onclick="TG.attendance.mark(this.getAttribute(\'data-m\'),this.getAttribute(\'data-s\'))">' + label + '</button>';
     };
     var reason = (v === 'late' || v === 'absent') ? A.attReason(st.checkDate, st.checkSession, m.id) : '';
+    /* 1225-106: 잠긴 날짜(제외일 포함)에는 사유 입력칸·저장 버튼도 함께 비활성 */
     var reasonRow = (v === 'late' || v === 'absent') ? '<div class="att-reason-row" data-mid="' + C.esc(m.id) + '">' +
-      '<input class="input att-reason" id="attReason_' + C.esc(m.id) + '" data-mid="' + C.esc(m.id) + '" type="text" maxlength="80" placeholder="사유 입력 (예: 야근, 감기, 개인 사정)" value="' + C.esc(reason) + '" onblur="TG.attendance.saveReason(this.getAttribute(\'data-mid\'), this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">' +
-      '<button type="button" class="mini-btn att-reason-save" data-mid="' + C.esc(m.id) + '" onclick="TG.attendance.saveReasonFromBtn(this.getAttribute(\'data-mid\'))">저장</button>' +
+      '<input class="input att-reason" id="attReason_' + C.esc(m.id) + '" data-mid="' + C.esc(m.id) + '" type="text" maxlength="80" placeholder="사유 입력 (예: 야근, 감기, 개인 사정)" value="' + C.esc(reason) + '"' + dis + ' onblur="TG.attendance.saveReason(this.getAttribute(\'data-mid\'), this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">' +
+      '<button type="button" class="mini-btn att-reason-save" data-mid="' + C.esc(m.id) + '"' + dis + ' onclick="TG.attendance.saveReasonFromBtn(this.getAttribute(\'data-mid\'))">저장</button>' +
       '</div>' : '';
     var noteTxt = String(m.note || '').trim();
     var noteIco = noteTxt ? ' <span class="att-note-ico" title="참고사항: ' + C.esc(noteTxt) + '" aria-label="참고사항 있음">📝</span>' : '';
@@ -504,8 +514,10 @@
 
     /* 1223-15: 출석일 제외 배너·토글·사유 입력칸 · 1223-16: 제외 버튼을 모임 버튼 줄 위로 이동 */
     var exclInfo = A.excludedInfo(st.checkDate, st.checkSession);
+    /* 1225-106: 제외일 = 출석체크 잠김 — 별도 잠금 배너 없이 이 배너에 함께 안내한다(제외 설정/해제 버튼은 잠기지 않음) */
     var exclBanner = exclInfo ? '<div class="att-excl-banner" id="attExclBanner">🚫 출석일 제외됨' +
       (exclInfo.reason ? ' (사유: ' + C.esc(exclInfo.reason) + ')' : ' (사유 없음)') +
+      '<span class="att-excl-lock"> · 🔒 출석체크 잠김 · ' + (can ? '제외를 해제하면 다시 열립니다' : '임원 이상이 제외를 해제하면 다시 열립니다') + '</span>' +
       '<span class="muted small"> · 출석률·개근상 계산에서 제외</span></div>' : '';
     var exclRow = '', exclPanel = '';
     if (can) {
@@ -537,7 +549,8 @@
       exclRow +
       '</div>';
 
-    /* 1225-91: 날짜 잠금 배너 — 미래 날짜(자정 지나면 자동 해제) · 오래된 날짜(잠금 풀기 버튼) · 풀린 상태 */
+    /* 1225-91: 날짜 잠금 배너 — 미래 날짜(자정 지나면 자동 해제) · 오래된 날짜(잠금 풀기 버튼) · 풀린 상태
+       1225-106: 'excluded'(출석일 제외)는 위 #attExclBanner 에서 안내하므로 lockBanner 를 따로 띄우지 않는다 */
     var lockBanner = '';
     if (lockKind === 'future') {
       lockBanner = '<div class="att-lock-banner future" id="attLockBanner" role="status"><span class="att-lock-tx">🔒 <b>아직 오지 않은 날짜</b>입니다 — ' + C.esc(st.checkDate) + '가 되면 자정이 지나면 자동으로 체크할 수 있어요.</span></div>';
@@ -559,8 +572,8 @@
       lockBanner + exclPanel + exclBanner +
       '<div class="att-summary"><span class="pill ok">출석 ' + counts.present + '</span><span class="pill late">지각 ' + counts.late + '</span><span class="pill absent">결석 ' + counts.absent + '</span><span class="pill todo">미체크 ' + counts.none + '</span>' +
       '<div class="att-summary-acts"><button type="button" class="btn ghost small" id="copyAttBtn" onclick="TG.attendance.copyAttendanceStatus()">📋 카톡 복사</button>' +
-      (can ? '<button type="button" class="btn ghost small" id="allPresentBtn"' + (lockedNow ? ' disabled' : '') + ' onclick="TG.attendance.allPresent()">전체 출석</button>' +
-        '<button type="button" class="btn ghost small" id="resetAttBtn"' + (lockedNow ? ' disabled' : '') + ' onclick="TG.attendance.resetSession()">초기화</button>' : '<span class="muted small">🔒 임원 이상 체크 가능</span>') +
+      (can ? '<button type="button" class="btn ghost small" id="allPresentBtn"' + (lockedNow ? ' disabled aria-disabled="true"' : '') + ' onclick="TG.attendance.allPresent()">전체 출석</button>' +
+        '<button type="button" class="btn ghost small" id="resetAttBtn"' + (lockedNow ? ' disabled aria-disabled="true"' : '') + ' onclick="TG.attendance.resetSession()">초기화</button>' : '<span class="muted small">🔒 임원 이상 체크 가능</span>') +
       '</div></div>' +
       '</div>' +
       '<div class="card att-list" id="attMainList">' + rows + '</div>' + longHtml +
@@ -671,7 +684,7 @@
   };
   A.saveReason = async function (memberId, value) {
     A.normalizeCheck();
-    if (A.isCheckLocked()) return false;
+    if (A.isCheckLocked()) { C.toast(A.lockToastText(), 'info'); return false; }
     try {
       var st = A.state; var v = A.attVal(st.checkDate, st.checkSession, memberId);
       if (v !== 'late' && v !== 'absent') return false;
@@ -685,6 +698,8 @@
     } catch (e) { if (!e.code) C.toast(e.message || '오류', 'error'); return false; }
   };
   A.saveReasonFromBtn = function (memberId) {
+    A.normalizeCheck();
+    if (A.isCheckLocked()) { C.toast(A.lockToastText(), 'info'); return false; }
     var el = C.$('attReason_' + memberId);
     if (el) return A.saveReason(memberId, el.value);
   };
@@ -2301,6 +2316,8 @@
     if (!A.detail || !A.detail.day) return;
     var de = A.detail.day, memberId = A.detail.memberId, date = de.date, sess = de.session;
     if (!sess || !C.isYmd(date)) return;
+    /* 1225-106: 개인 달력 날짜 팝업에서도 출석일 제외된 날짜·모임은 출석 변경 차단 */
+    if (A.isExcluded(date, sess)) { C.toast('출석일에서 제외된 날이라 출석을 체크할 수 없습니다. 제외를 해제하면 다시 열립니다.', 'info'); return; }
     var base = 'together_attendance/' + date + '/' + sess;
     var sub = base + '/' + memberId;
     var cur = A.attVal(date, sess, memberId);
@@ -2324,6 +2341,8 @@
     if (!A.detail || !A.detail.day) return false;
     var de = A.detail.day, memberId = A.detail.memberId, date = de.date, sess = de.session;
     if (!sess) return false;
+    /* 1225-106: 개인 달력 날짜 팝업에서도 출석일 제외된 날짜·모임은 사유 저장 차단 */
+    if (A.isExcluded(date, sess)) { C.toast('출석일에서 제외된 날이라 출석을 체크할 수 없습니다. 제외를 해제하면 다시 열립니다.', 'info'); return false; }
     var v = A.attVal(date, sess, memberId);
     if (v !== 'late' && v !== 'absent') return false;
     try {
