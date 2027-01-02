@@ -2870,6 +2870,12 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 /* ---------- 1225-100: 기도 제목 드래그 순서 변경 ---------- */
 .prt-hint { font-size: 11px; color: #94a3b8; line-height: 1.35; padding: 7px 2px 0; }
 .prt-hint[hidden] { display: none; }
+/* 1225-108: 기도 제목 전체선택 / 전체해제 — 차분한 회색 톤의 작은 버튼 두 개 */
+.prt-bulk { display: flex; align-items: center; gap: 6px; padding: 8px 0 2px; }
+.prt-bulk[hidden] { display: none; }
+.prt-bulk-btn { flex: 0 0 auto; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 8px; padding: 5px 10px; min-height: 30px; font: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+.prt-bulk-btn:disabled { color: #94a3b8; background: #f1f5f9; border-color: #e2e8f0; cursor: default; }
+.prt-bulk-btn:not(:disabled):active { background: #e2e8f0; }
 .prt-drag { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; min-height: 32px; border: none; background: transparent; cursor: grab; color: #94a3b8; font-size: 14px; line-height: 1; letter-spacing: -1px; padding: 4px 2px; margin: 0; border-radius: 6px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .prt-drag:active { cursor: grabbing; color: #475569; background: #f1f5f9; }
 .prt-row-drag { background: #fff; border-radius: 10px; box-shadow: 0 8px 20px rgba(15,23,42,.16), 0 1px 2px rgba(15,23,42,.06); border-bottom: none; }
