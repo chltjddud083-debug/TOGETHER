@@ -1505,6 +1505,8 @@
   };
   /* 틱: 전체 탭 DOM을 다시 그리지 않고 타이머 숫자·진행률·배지 textContent만 직접 갱신 (벅벅임 0) */
   M.prTick = function () {
+    /* 1225-108: 자정을 넘기면(날짜가 바뀌면) 어제 체크한 기도 제목을 자동 전체해제 */
+    try { M.ptDayTick(); } catch (ePt0) {}
     var s = M.prState();
     var sec = M.prElapsedSec();
     var txt = fmtElapsed(sec);
@@ -1608,6 +1610,8 @@
     try { M.prFlushPending(null, true); } catch (e0) {}
     try { M.prQueueTick(true); } catch (e1) {}
     try { M.mqQueueTick(true); } catch (e1c) {}
+    /* 1225-108: 포그라운드 복귀 시 어제 체크한 기도 제목 자동 전체해제 */
+    try { M.resetStalePrayerTitles(); } catch (e1d) {}
     if (s.running) { M.startTicker(); M.prTick(); }
     else if (s.elapsedSec >= M.MAX_SEC && !s.capDone && !M._capBusy) { try { M.prCapComplete(); } catch (e) {} }
   };
@@ -1615,6 +1619,8 @@
     try { M.prFlushPending(null, true); } catch (e0) {}
     try { M.prQueueTick(true); } catch (e1) {}
     try { M.mqQueueTick(true); } catch (e1b) {}
+    /* 1225-108: 로그인·앱 진입 후 어제 체크한 기도 제목 자동 전체해제 */
+    try { M.resetStalePrayerTitles(); } catch (e1c) {}
     try { M.prTick(); } catch (e2) {}
   };
 
@@ -1973,12 +1979,18 @@
     var known = !!(kind && M.PATH_BY_SHEET[kind]);
     var paths = known ? M.PATH_BY_SHEET[kind] : M.MISSION_PATHS;
     var key = 'mission:' + (known ? kind : 'all');
-    return C.db.refresh(key, paths, { minGap: minGap != null ? minGap : M.REFRESH_MIN_GAP, force: !!force });
+    return C.db.refresh(key, paths, { minGap: minGap != null ? minGap : M.REFRESH_MIN_GAP, force: !!force }).then(function (r) {
+      /* 1225-108: 서버 최신값을 받은 뒤 어제 체크한 기도 제목 자동 전체해제 */
+      try { M.resetStalePrayerTitles(); } catch (ePt) {}
+      return r;
+    });
   };
   /* 서버 재동기화로 데이터가 바뀌었을 때: 미션 탭·열린 시트를 조용히 다시 그린다 */
   M.onServerUpdate = function (paths) {
     var dirty = false;
     try { dirty = !!(M.sheetDirty && M.sheetDirty()); } catch (e) {}
+    /* 1225-108: 서버 최신값에 어제 체크된 기도 제목이 있으면 먼저 자동 전체해제 */
+    try { M.resetStalePrayerTitles(); } catch (ePtU) {}
     if (C.ui && C.ui.tab === 'mission') {
       var root = C.$('app');
       if (root) M.render(root);
@@ -3019,6 +3031,8 @@
     /* 1225-89: 기도 시트를 다시 그려도 추가 입력칸에 치던 글·포커스·스크롤을 그대로 유지 */
     var prevAdd = { val: '', focused: false, top: 0 };
     if (k === 'prayer') {
+      /* 1225-108: 어제 체크된 기도 제목은 시트를 그리기 전에 먼저 자동 전체해제 (로컬 반영은 동기) */
+      try { M.resetStalePrayerTitles(me.key, today); } catch (ePt) {}
       var ai0 = C.$('prayerTitleInput');
       if (ai0) { prevAdd.val = String(ai0.value || ''); prevAdd.focused = (document.activeElement === ai0); }
       prevAdd.top = body.scrollTop || 0;
@@ -3316,6 +3330,59 @@
   M.prayerTitleDoneCount = function (items) {
     var n = 0; (items || []).forEach(function (it) { if (it && it.d) n++; }); return n;
   };
+  /* ---------------- 1225-108: 전체선택 / 전체해제 · 자정 넘김 자동 리셋 ----------------
+     · 체크 상태는 d(boolean)와 dAt(체크 시각 ms). 체크한 그 날(dAt 의 한국 시간 날짜 YYYY-MM-DD)까지만 체크로 인정하고
+       해가 바뀌면(자정 넘김·다음 날) 어제 체크된 본인 항목을 자동으로 전체해제한다.
+     · 쓰기는 항상 본인 트리(together_meta/prayer_titles/<me.key>) 아래 평탄 multi-path 키(<id>/d, <id>/dAt)만 PATCH — t·o·c·남의 제목 불변.
+     · 오프라인이거나 네트워크 오류면 core.js 의 1225-103 대기 큐(together_mission_pending_<me.key>)를 타고 연결되면 전송된다. */
+  M.KST_OFFSET_MS = 9 * 3600 * 1000;
+  /* dAt(ms) → 한국 시간 날짜 YYYY-MM-DD (값이 없거나 잘못됐으면 '') */
+  M.prayerCheckedYmdKst = function (ts) {
+    var n = Number(ts);
+    if (!isFinite(n) || n <= 0) return '';
+    var d = new Date(n + M.KST_OFFSET_MS);
+    var y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, da = d.getUTCDate();
+    if (!isFinite(y) || !isFinite(m) || !isFinite(da)) return '';
+    return y + '-' + (m < 10 ? '0' : '') + m + '-' + (da < 10 ? '0' : '') + da;
+  };
+  /* 어제(또는 그 이전) 체크된 항목 id 목록 — d===true 이면서 dAt 날짜가 today 보다 이전이거나 레거시(dAt 없음/무효) */
+  M.stalePrayerTitleIds = function (items, todayStr) {
+    var today = C.isYmd(todayStr) ? todayStr : C.today();
+    var out = [];
+    (items || []).forEach(function (it) {
+      if (!it || !it.d) return;
+      var day = M.prayerCheckedYmdKst(it.dAt);
+      if (!day || day < today) out.push(it.id);
+    });
+    return out;
+  };
+  M.prayerBulkState = function (items) {
+    items = items || [];
+    var done = M.prayerTitleDoneCount(items);
+    return { total: items.length, done: done, canAll: items.length > 0 && done < items.length, canNone: done > 0, show: items.length > 0 };
+  };
+  /* 전체선택 / 전체해제 버튼 — 항목이 0개면 숨김, 이미 모두 그 상태면 비활성 */
+  M.prayerTitlesBulkHtml = function (items) {
+    var st = M.prayerBulkState(items);
+    return '<div class="prt-bulk" id="prayerTitlesBulk"' + (st.show ? '' : ' hidden') + '>' +
+      '<button type="button" class="prt-bulk-btn" id="prayerTitlesAllBtn" onclick="TG.missions.setAllPrayerTitles(true)"' + (st.canAll ? '' : ' disabled') + '>전체선택</button>' +
+      '<button type="button" class="prt-bulk-btn" id="prayerTitlesNoneBtn" onclick="TG.missions.setAllPrayerTitles(false)"' + (st.canNone ? '' : ' disabled') + '>전체해제</button>' +
+      '</div>';
+  };
+  /* 상태가 바뀌는 본인 항목만 골라 평탄 multi-path 패치 본문을 만든다 */
+  M.prayerBulkPatch = function (items, wantDone, now) {
+    var want = !!wantDone;
+    var ts = (now != null) ? Number(now) : Date.now();
+    var patch = {}, n = 0;
+    (items || []).forEach(function (it) {
+      if (!it || !it.id) return;
+      if (!!it.d === want) return;
+      patch[it.id + '/d'] = want;
+      patch[it.id + '/dAt'] = want ? ts : null;
+      n++;
+    });
+    return { patch: patch, count: n };
+  };
   M.prayerTitlesListHtml = function (items) {
     if (!items || !items.length) return '<div class="prt-empty muted small" id="prayerTitlesEmpty">아직 등록한 기도 제목이 없어요 · 위에서 + 로 추가해 보세요</div>';
     return items.map(function (it) {
@@ -3367,6 +3434,7 @@
         '<span class="prt-head-right"><span class="prt-count" id="prayerTitlesCount">' + C.esc(M.prayerTitlesCountText(items)) + '</span><span class="prt-arrow" id="prayerTitlesArrow">' + (open ? '▴' : '▾') + '</span></span>' +
       '</button>' +
       '<div class="prt-body" id="prayerTitlesBody">' +
+        M.prayerTitlesBulkHtml(items) +
         '<div class="prt-hint" id="prayerTitlesHint"' + (items.length >= 2 ? '' : ' hidden') + '>⋮⋮ 손잡이를 누르고 위아래로 끌어 순서를 바꿀 수 있어요</div>' +
         '<div class="prt-list" id="prayerTitlesList">' + M.prayerTitlesListHtml(items) + '</div>' +
         '<div class="prt-add-row">' +
@@ -3381,6 +3449,18 @@
     var cnt = C.$('prayerTitlesCount');
     if (cnt) cnt.textContent = M.prayerTitlesCountText(items);
   };
+  /* 1225-108: 전체선택/전체해제 버튼 상태만 갱신 (숨김·비활성) — 체크 토글 뒤 카드 전체를 다시 그리지 않기 위함 */
+  M.refreshPrayerTitlesButtonDom = function (items) {
+    var me = (C.auth && C.auth.me) ? C.auth.me() : null;
+    items = items || M.prayerTitles(me ? me.key : '');
+    var bulk = C.$('prayerTitlesBulk');
+    if (!bulk) return;
+    var st = M.prayerBulkState(items);
+    bulk.hidden = !st.show;
+    var bAll = C.$('prayerTitlesAllBtn'), bNone = C.$('prayerTitlesNoneBtn');
+    if (bAll) bAll.disabled = !st.canAll;
+    if (bNone) bNone.disabled = !st.canNone;
+  };
   /* 목록과 진행 n/m 만 다시 그린다 (추가 입력칸은 건드리지 않아 포커스 유지) */
   M.refreshPrayerTitlesCard = function () {
     var me = C.auth.me(); if (!me) return;
@@ -3388,7 +3468,65 @@
     var list = C.$('prayerTitlesList');
     if (list) list.innerHTML = M.prayerTitlesListHtml(items);
     var hint = C.$('prayerTitlesHint'); if (hint) hint.hidden = items.length < 2;
+    M.refreshPrayerTitlesButtonDom(items);
     M.refreshPrayerTitlesCountDom(items);
+  };
+  /* 1225-108: 전체선택(true)/전체해제(false) — 상태가 바뀌는 항목만 평탄 multi-path PATCH · 바뀔 항목 0이면 요청 0건 */
+  M.setAllPrayerTitles = function (wantDone) {
+    var me = (C.auth && C.auth.me) ? C.auth.me() : null;
+    if (!me) return Promise.resolve(false);
+    var items = M.prayerTitles(me.key);
+    if (!items.length) return Promise.resolve(false);
+    var r = M.prayerBulkPatch(items, !!wantDone, Date.now());
+    if (!r.count) return Promise.resolve(false);
+    var p;
+    try { p = C.db.patch(M.prayerTitlePath(me.key), r.patch); }
+    catch (e) { return Promise.resolve(false); }
+    /* 시트 전체를 다시 그리지 않고 카드(목록·카운트·버튼 상태)만 갱신 — 타이머·입력칸 포커스 유지 */
+    M.refreshPrayerTitlesCard();
+    if (p && p.catch) p.catch(function () { M.refreshPrayerTitlesCard(); });
+    return Promise.resolve(p).then(function () { M.refreshPrayerTitlesCard(); return true; }, function () { M.refreshPrayerTitlesCard(); return false; });
+  };
+  /* 1225-108: 자정 넘김 자동 전체해제 — 어제(또는 레거시) 체크된 본인 항목만 { <id>/d:false, <id>/dAt:null } 평탄 PATCH.
+     리셋할 항목이 0개면 DB 쓰기 0건. 오프라인·네트워크 오류이면 1225-103 대기 큐에 쌓여 연결 시 자동 전송된다. */
+  M._ptResetBusy = false;
+  M.resetStalePrayerTitles = function (ukey, todayStr) {
+    var me = (C.auth && C.auth.me) ? C.auth.me() : null;
+    if (!me) return Promise.resolve({ changed: 0 });
+    var key = ukey || me.key;
+    if (key !== me.key) return Promise.resolve({ changed: 0 });   /* 본인 것만 */
+    var today = C.isYmd(todayStr) ? todayStr : C.today();
+    var items = M.prayerTitles(key);
+    var stale = M.stalePrayerTitleIds(items, today);
+    if (!stale.length) return Promise.resolve({ changed: 0 });
+    if (M._ptResetBusy) return Promise.resolve({ changed: 0, busy: true });
+    var patch = {};
+    stale.forEach(function (id) { patch[id + '/d'] = false; patch[id + '/dAt'] = null; });
+    M._ptResetBusy = true;
+    var p;
+    try { p = C.db.patch(M.prayerTitlePath(key), patch); }
+    catch (e) { M._ptResetBusy = false; return Promise.resolve({ changed: 0 }); }
+    try { M.refreshPrayerTitlesCard(); } catch (e1) {}
+    return Promise.resolve(p).then(function () {
+      M._ptResetBusy = false;
+      try { M.refreshPrayerTitlesCard(); } catch (e2) {}
+      return { changed: stale.length };
+    }, function () {
+      M._ptResetBusy = false;
+      try { M.refreshPrayerTitlesCard(); } catch (e3) {}
+      return { changed: 0 };
+    });
+  };
+  /* 날짜가 바뀔 때 한 번만 자동 리셋 (같은 날 중복 실행 방지) — prTick·15초 타이머·포그라운드에서 호출 */
+  M._ptDaySeen = '';
+  M.ptDayTick = function (force) {
+    var me = (C.auth && C.auth.me) ? C.auth.me() : null;
+    if (!me) return Promise.resolve({ changed: 0 });
+    var today = C.today();
+    var key = me.key + '|' + today;
+    if (!force && M._ptDaySeen === key) return Promise.resolve({ changed: 0 });
+    M._ptDaySeen = key;
+    return M.resetStalePrayerTitles(me.key, today);
   };
   M.togglePrayerTitlesOpen = function () {
     var me = C.auth.me(); if (!me) return;
@@ -3443,6 +3581,7 @@
         var btn = row.querySelector('.prt-toggle'); if (btn) btn.setAttribute('aria-pressed', next ? 'true' : 'false');
       }
       M.refreshPrayerTitlesCountDom();
+      M.refreshPrayerTitlesButtonDom();
     }
     if (p && p.catch) p.catch(function () { M.refreshPrayerTitlesCard(); });
   };
@@ -4875,7 +5014,7 @@
       }
       /* 1225-103: 15초 주기로 다른 미션 오프라인 대기 큐를 자동 재전송 */
       if (!M._mqTimer) {
-        M._mqTimer = setInterval(function () { try { M.mqQueueTick(false); } catch (e3) {} }, M.MQ_EVERY_MS);
+        M._mqTimer = setInterval(function () { try { M.mqQueueTick(false); } catch (e3) {} try { M.ptDayTick(); } catch (e4) {} }, M.MQ_EVERY_MS);
       }
     } catch (e) {}
   };

@@ -4,7 +4,7 @@ window.TG = window.TG || {};
   'use strict';
   var C = TG;
   C.APP_NAME = '동행부';
-  C.VERSION = '1225-107';
+  C.VERSION = '1225-108';
   C.FB = window.TOGETHER_FB_URL || 'https://churchschool-7aad6-default-rtdb.firebaseio.com';
   C.PATHS = [
     'together_users', 'together_members', 'together_fellowship', 'together_events', 'together_mission_config',
@@ -1592,7 +1592,11 @@ window.TG = window.TG || {};
     try { if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return Promise.resolve(null); } catch (e) {}
     if (!(C.auth && C.auth.me && C.auth.me())) return Promise.resolve(null);
     if (!C.db || !C.db.refresh) return Promise.resolve(null);
-    return C.db.refresh('all', C.PATHS, { minGap: force ? 0 : 2500 });
+    return C.db.refresh('all', C.PATHS, { minGap: force ? 0 : 2500 }).then(function (r) {
+      /* 1225-108: 포그라운드 복귀 후 어제 체크한 기도 제목 자동 전체해제 */
+      try { if (C.missions && C.missions.resetStalePrayerTitles) C.missions.resetStalePrayerTitles(); } catch (e) {}
+      return r;
+    });
   };
   /* ---------------- 1225-73: 수정 잠금 · updatedAt 충돌 감지 · 저장 전 1칸 백업 ----------------
      · together_edit_locks/<scope>/<id> = { by, byKey, at }  (하트비트 30초 · TTL 2분)
