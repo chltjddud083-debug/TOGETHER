@@ -3607,6 +3607,8 @@
         '<div class="fm-tools">' +
           (editable ? '<button type="button" class="btn small ghost" id="fmReload" title="달력·교제록에서 5개 칸을 다시 불러옵니다" onclick="TG.fellowship.reloadMonthly()">↻ 달력에서 다시 불러오기</button>' : '') +
           '<button type="button" class="btn small ghost" id="fmPrint" onclick="TG.fellowship.printMonthly()">🖨 인쇄 / PDF 저장</button>' +
+          /* 1225-107: 월간교제록 PNG 이미지 저장 — 열람 전용(일반 회원)·임원·편집 중 모두 사용 가능 */
+          '<button type="button" class="btn small ghost" id="fmImgBtn" onclick="TG.fellowship.saveMonthlyImage()">🖼 이미지 저장</button>' +
           (can
             ? (editing
               ? '<span class="fm-edit-acts"><button type="button" class="btn small ghost" id="fmCancel" onclick="TG.fellowship.cancelMonthlyEdit()">취소</button><button type="button" class="btn small primary" id="fmSave" onclick="TG.fellowship.saveMonthly()">수정 완료</button></span>'
@@ -3711,6 +3713,106 @@
       F.fmUpdateCounts();
     }
     try { window.print(); } catch (e) {}
+  };
+  /* ---------- 1225-107: 월간교제록 PNG 이미지 저장 ----------
+     html2canvas 는 textarea/input 의 여러 줄 글을 잘라 먹는다 → #fmSheet 를 그대로 캡처하지 않고
+     고정 폭 794px(A4 비율) 오프스크린 복제 컨테이너에 옮겨 담은 뒤 캡처한다.
+       · 복제본에서 .fm-noprint(줄 추가·삭제 버튼 등) 제거
+       · 모든 textarea · input[type=text] 를 같은 클래스(모양·글자)의 <div class="fm-img-text"> 로 치환하고 실제 입력값을 textContent 로 넣는다
+         (여러 줄은 white-space:pre-wrap 으로 그대로, HTML 태그는 텍스트로만 표시, 빈 칸은 nbsp 로 최소 높이 유지)
+       · 원래 화면(#fmSheet)은 건드리지 않는다. 캡처가 끝나면 복제 컨테이너는 반드시 DOM 에서 제거한다. */
+  F.MONTHLY_IMG_WIDTH = 794;
+  F.monthlyImageName = function (ym) {
+    return '동행부_월간교제록_' + (fmValidYm(ym) ? ym : F.monthlyYmGet()) + '.png';
+  };
+  F.buildMonthlyImageNode = function (sheet, ym) {
+    var src = sheet || C.$('fmSheet');
+    if (!src) return null;
+    var stage = document.createElement('div');
+    stage.className = 'fm-img-stage';
+    stage.setAttribute('data-fm-img-stage', '1');
+    stage.setAttribute('aria-hidden', 'true');
+    stage.style.width = F.MONTHLY_IMG_WIDTH + 'px';
+    var clone = src.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.className = String(src.className || 'fm-sheet') + ' fm-img-sheet';
+    /* 인쇄 전용 버튼·줄 추가/삭제 같은 .fm-noprint 는 이미지에 넣지 않는다 */
+    Array.prototype.forEach.call(clone.querySelectorAll('.fm-noprint'), function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+    /* 입력칸 → 글상자 치환: 원본(live)의 실제 값(.value)을 그대로 쓴다 */
+    var liveFields = Array.prototype.slice.call(src.querySelectorAll('textarea, input'));
+    var cloneFields = Array.prototype.slice.call(clone.querySelectorAll('textarea, input'));
+    cloneFields.forEach(function (el, i) {
+      var live = liveFields[i] || null;
+      var tag = String(el.tagName || '').toLowerCase();
+      var type = String(el.getAttribute('type') || 'text').toLowerCase();
+      if (tag === 'input' && type !== 'text') return;
+      var val = live && live.value != null ? String(live.value) : String(el.value != null ? el.value : (el.getAttribute('value') || ''));
+      var d = document.createElement('div');
+      var cls = String(el.className || '').trim();
+      d.className = (cls ? cls + ' ' : '') + 'fm-img-text' + (cls.indexOf('fm-note-in') >= 0 ? ' fm-img-note' : '');
+      if (live && live.disabled) d.classList.add('is-ro');
+      if (!val.trim()) d.classList.add('is-empty');
+      d.textContent = val;
+      if (el.parentNode) el.parentNode.replaceChild(d, el);
+    });
+    /* 복제본 안의 id 는 모두 제거해 원본(#fmSheet·#fmCal …)과 겹치지 않게 한다 */
+    Array.prototype.forEach.call(clone.querySelectorAll('[id]'), function (n) { n.removeAttribute('id'); });
+    stage.appendChild(clone);
+    return stage;
+  };
+  F.saveMonthlyImage = function () {
+    var btn = C.$('fmImgBtn');
+    if (!btn || btn.disabled || F._fmImgBusy) return Promise.resolve(false);
+    var ym = F.monthlyYmGet();
+    var fname = F.monthlyImageName(ym);
+    var orig = btn.getAttribute('data-fm-label');
+    if (orig == null) { orig = btn.textContent; btn.setAttribute('data-fm-label', orig); }
+    btn.disabled = true;
+    btn.textContent = '이미지 만드는 중…';
+    F._fmImgBusy = true;
+    var stage = null;
+    function dropStage() {
+      if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+      stage = null;
+    }
+    function restore() {
+      F._fmImgBusy = false;
+      var b = C.$('fmImgBtn');
+      if (b) { b.disabled = false; b.textContent = orig; }
+    }
+    function fail() {
+      dropStage();
+      restore();
+      if (C.toast) C.toast('이미지를 만들지 못했어요. 화면을 캡처해 저장해 주세요.', 'error');
+      return false;
+    }
+    try {
+      stage = F.buildMonthlyImageNode(C.$('fmSheet'), ym);
+      if (!stage) return Promise.resolve(fail());
+      document.body.appendChild(stage);
+    } catch (e) { return Promise.resolve(fail()); }
+    var run;
+    if (window.TGPoster && typeof window.TGPoster.saveImage === 'function') {
+      var h = 1123;
+      try {
+        var inner = stage.firstChild;
+        h = Math.max(1123, Math.ceil(stage.scrollHeight || (inner && inner.scrollHeight) || 0));
+      } catch (e2) {}
+      run = window.TGPoster.saveImage(stage, fname, { backgroundColor: '#ffffff', windowWidth: F.MONTHLY_IMG_WIDTH, windowHeight: h });
+    } else {
+      run = Promise.reject(new Error('no-poster'));
+    }
+    return Promise.resolve(run).then(function (msg) {
+      dropStage();
+      restore();
+      if (C.toast && msg) C.toast(msg, 'success');
+      return true;
+    }, function () {
+      return fail();
+    }).then(function (ok) {
+      dropStage();
+      return ok;
+    });
   };
 
   F.confirmDelete = function (type, id) {

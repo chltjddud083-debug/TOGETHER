@@ -2893,3 +2893,31 @@ body.fp-open #fabHome, body.fp-open #fabTop, body.fp-open #fabBottom, body.fp-op
 .pr-offline-note { margin-top: 6px; text-align: center; font-size: 11.5px; font-weight: 700; color: #92400e; background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 10px; padding: 4px 8px; }
 /* 1225-103: 다른 미션(성경읽기·조각말씀·감사일기·기도 제목) 오프라인 저장 대기 안내 */
 .mq-offline-note { margin: 0 0 8px; text-align: center; font-size: 11.5px; font-weight: 700; color: #92400e; background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 10px; padding: 4px 8px; }
+
+/* ---------- 1225-107: 월간교제록 이미지 저장(🖼) — 오프스크린 794px 복제본 ----------
+   html2canvas 캡처 전용 컨테이너. 화면 밖(왼쪽 -10000px)에 두어 앱 화면에는 전혀 보이지 않는다.
+   복제본은 #fmSheet 와 같은 클래스를 쓰되 794px 고정 폭·여백·테두리 없음으로 A4 세로 비율에 맞추고,
+   휴대폰 폭(≤420px)의 축소 규칙과 상관없이 같은 크기의 이미지가 나오도록 크기를 고정한다. */
+.fm-img-stage { position: fixed; left: -10000px; top: 0; width: 794px; background: #ffffff; pointer-events: none; z-index: -1; }
+.fm-img-stage .fm-sheet { width: 794px; max-width: none; margin: 0; padding: 30px 32px; border: 0; border-radius: 0; box-shadow: none; background: #ffffff; font-size: 13px; line-height: 1.5; color: #111827; box-sizing: border-box; }
+.fm-img-stage .fm-head { margin-bottom: 12px; }
+.fm-img-stage .fm-badge { font-size: 15px; padding: 5px 14px; }
+.fm-img-stage .fm-titlebar { font-size: 15px; padding: 5px 10px; letter-spacing: -0.4px; }
+.fm-img-stage .fm-sec { margin-bottom: 11px; }
+.fm-img-stage .fm-h { font-size: 13.5px; margin-bottom: 4px; }
+.fm-img-stage .fm-sub { font-size: 13px; margin: 7px 0 2px; }
+.fm-img-stage .fm-ta { font-size: 13px; line-height: 1.5; padding: 5px 8px; min-height: 28px; margin: 4px 0 5px; }
+.fm-img-stage .fm-note-no { font-size: 13px; min-width: 20px; }
+.fm-img-stage .fm-note-in { font-size: 13px; }
+.fm-img-stage .fm-img-note { height: auto; min-height: 30px; padding: 5px 8px; line-height: 1.5; }
+.fm-img-stage .fm-cal { font-size: 11px; }
+.fm-img-stage .fm-cal th, .fm-img-stage .fm-cal td { padding: 3px 2px; }
+.fm-img-stage .fm-cal thead th { font-size: 11.5px; padding: 4px 2px; }
+.fm-img-stage .fm-cal .fm-wk { font-size: 11px; width: 44px; }
+.fm-img-stage .fm-day { height: 48px; }
+.fm-img-stage .fm-dn { font-size: 11.5px; }
+.fm-img-stage .fm-it { font-size: 10px; line-height: 1.3; }
+.fm-img-text { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
+.fm-img-text.is-empty::before { content: '\00a0'; }
+.fm-img-stage .fm-note-in.is-ro { border-color: transparent; background: transparent; }
+.fm-img-stage .fm-ta.is-ro { background: #f8fafc; border-color: #e2e8f0; }

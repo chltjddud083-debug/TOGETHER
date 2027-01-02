@@ -110,10 +110,16 @@
   }
 
   /* 포스터 DOM(미리보기·카드 정적 포스터 공통)을 PNG 로 내보낸다 — html2canvas 는 처음 필요할 때만 CDN 에서 불러온다 */
-  function exportPng(pv, fname) {
+  function exportPng(pv, fname, opts) {
+    opts = opts || {};
     return loadH2C().then(function (h2c) {
-      var scale = Math.max(2, 1080 / (pv.clientWidth || 360));
-      return h2c(pv, { scale: scale, backgroundColor: null, useCORS: true });
+      var scale = (typeof opts.scale === 'number' && opts.scale > 0) ? opts.scale : Math.max(2, 1080 / (pv.clientWidth || 360));
+      /* 1225-107: 월간교제록 이미지 저장이 backgroundColor·windowWidth·windowHeight 등을 넘길 수 있게 옵션을 그대로 전달(기존 포스터 호출은 opts 없음 → 동작 동일) */
+      var hc = { scale: scale, backgroundColor: opts.backgroundColor !== undefined ? opts.backgroundColor : null, useCORS: true };
+      ['width', 'height', 'windowWidth', 'windowHeight', 'scrollX', 'scrollY'].forEach(function (k) {
+        if (typeof opts[k] === 'number') hc[k] = opts[k];
+      });
+      return h2c(pv, hc);
     }).then(function (canvas) {
       return new Promise(function (res) { canvas.toBlob(res, 'image/png'); });
     }).then(function (blob) {
@@ -231,7 +237,7 @@
       fitOne(pv);
     });
   }
-  function saveImage(pv, fname) { return exportPng(pv, fname); }
+  function saveImage(pv, fname, opts) { return exportPng(pv, fname, opts); }
   /* 1225-50: 사진을 정해진 긴 변·품질로 다시 압축(JPEG). 이미지가 아니거나 실패하면 원본을 돌려준다. */
   function shrinkDataUrl(u, maxSide, q) {
     return new Promise(function (res) {
@@ -985,5 +991,5 @@
     try { body.scrollTop = 0; } catch (x) {}
   }
 
-  window.TGPoster = { open: open, close: function () { if (currentClose) currentClose(false); }, THEMES: THEMES, DESIGNS: DESIGNS, mix: mix, splitNames: splitNames, staticPv: staticPv, staticPvHtml: staticPvHtml, fitStatic: fitStatic, saveImage: saveImage, PHOTO: PHOTO, fitPhotos: fitPhotosTotal, shrinkDataUrl: shrinkDataUrl };
+  window.TGPoster = { open: open, close: function () { if (currentClose) currentClose(false); }, THEMES: THEMES, DESIGNS: DESIGNS, mix: mix, splitNames: splitNames, staticPv: staticPv, staticPvHtml: staticPvHtml, fitStatic: fitStatic, saveImage: saveImage, loadH2C: loadH2C, PHOTO: PHOTO, fitPhotos: fitPhotosTotal, shrinkDataUrl: shrinkDataUrl };
 })();
